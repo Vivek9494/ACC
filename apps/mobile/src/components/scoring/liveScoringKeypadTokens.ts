@@ -8,8 +8,8 @@ export const SCORING_KEYPAD_RUNS_TEXT = 'text-text';
 export const SCORING_KEYPAD_FOUR_BG = 'bg-secondary';
 export const SCORING_KEYPAD_FOUR_TEXT = 'text-text-inverse';
 
-export const SCORING_KEYPAD_SIX_BG = 'bg-primary';
-export const SCORING_KEYPAD_SIX_TEXT = 'text-text-inverse';
+export const SCORING_KEYPAD_SIX_BG = 'bg-gold';
+export const SCORING_KEYPAD_SIX_TEXT = 'text-text';
 
 export const SCORING_KEYPAD_WICKET_BG = 'bg-secondary-900';
 export const SCORING_KEYPAD_WICKET_TEXT = 'text-text-inverse';

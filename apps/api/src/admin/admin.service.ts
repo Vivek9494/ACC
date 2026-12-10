@@ -44,8 +44,8 @@ import { generateSecureTemporaryPassword } from '../auth/password.util';
 import { AuditService } from '../audit/audit.service';
 import { auditDiff } from '../audit/audit-snapshot';
 import { PlayerStatsService } from '../player-stats/player-stats.service';
+import { CaptainService } from '../captain/captain.service';
 import { DashboardFeaturedMatchesService } from '../matches/dashboard-featured-matches.service';
-import { ScorerDashboardMatchService } from '../matches/scorer-dashboard-match.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { RedisService } from '../redis/redis.service';
 import { MediaUrlResolver } from '../storage/media-url.resolver';
@@ -70,7 +70,7 @@ export class AdminService {
     private readonly redis: RedisService,
     private readonly mediaUrls: MediaUrlResolver,
     private readonly dashboardFeaturedMatches: DashboardFeaturedMatchesService,
-    private readonly scorerDashboardMatch: ScorerDashboardMatchService,
+    private readonly captain: CaptainService,
   ) {}
 
   async listUsers(actor: AuthUser, query: ListAdminUsersDto): Promise<AdminUsersPage> {
@@ -1061,7 +1061,7 @@ export class AdminService {
       pendingApprovalsCount,
       liveMatchesRaw,
       upcomingMatchesRaw,
-      scorerMatch,
+      duties,
     ] = await Promise.all([
       this.prisma.province.count({ where: { isActive: true } }),
       this.prisma.center.count({ where: { isActive: true } }),
@@ -1082,9 +1082,10 @@ export class AdminService {
       }),
       this.dashboardFeaturedMatches.loadLiveMatches(actor),
       this.dashboardFeaturedMatches.loadUpcomingMatches(actor),
-      this.scorerDashboardMatch.loadStartableMatch(actor.id),
+      this.captain.loadPendingCaptainDuties(actor),
     ]);
 
+    const scorerMatch = duties.scorerMatch;
     const excludeScorer = <T extends { matchId: string }>(matches: T[]) =>
       scorerMatch ? matches.filter((match) => match.matchId !== scorerMatch.matchId) : matches;
 
@@ -1099,6 +1100,8 @@ export class AdminService {
       liveMatches: excludeScorer(liveMatchesRaw),
       upcomingMatches: excludeScorer(upcomingMatchesRaw),
       scorerMatch,
+      pendingManOfMatch: duties.pendingManOfMatch,
+      pendingScorecardConfirmations: duties.pendingScorecardConfirmations,
     };
   }
 }

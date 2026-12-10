@@ -41,6 +41,8 @@ const RUNS_OFF_BAT: readonly (readonly { runs: number; boundary: boolean }[])[] 
 
 export interface ScoringInputPanelProps {
   disabled: boolean;
+  /** Saving — ignore presses, keep full opacity. */
+  busy?: boolean;
   onRuns: (runs: number, isBoundary: boolean) => void;
   /** Wide — same event as WideBallDialog (`extraRuns: 1 + ranPortion`). */
   onWide: (ranPortion: number) => void;
@@ -77,21 +79,24 @@ function KeyCap({
   label,
   onPress,
   disabled,
+  busy,
   className,
   textClassName,
 }: {
   label: string;
   onPress?: () => void;
   disabled: boolean;
+  busy: boolean;
   className: string;
   textClassName: string;
 }): React.ReactElement {
+  const notReady = (disabled && !busy) || !onPress;
   return (
     <Pressable
-      disabled={disabled || !onPress}
+      disabled={disabled || busy || !onPress}
       onPress={onPress}
       className={`h-7 min-w-0 items-center justify-center rounded px-0.5 ${className} ${
-        disabled || !onPress ? 'opacity-40' : 'active:opacity-80'
+        notReady ? 'opacity-40' : 'active:opacity-80'
       }`}
       accessibilityRole="button"
       accessibilityLabel={label}
@@ -130,6 +135,7 @@ function formatNbLabel(runsBat: number): string {
 
 export function ScoringInputPanel({
   disabled,
+  busy = false,
   onRuns,
   onWide,
   onNoBall,
@@ -150,9 +156,10 @@ export function ScoringInputPanel({
               key={runs}
               label={String(runs)}
               disabled={disabled}
+              busy={busy}
               onPress={() => onRuns(runs, boundary)}
-              className={runs === 6 ? 'bg-primary' : 'bg-secondary'}
-              textClassName="text-text-inverse"
+              className={runs === 6 ? 'bg-gold' : 'bg-secondary'}
+              textClassName={runs === 6 ? 'text-text' : 'text-text-inverse'}
             />
           ))}
         </Cluster>
@@ -163,6 +170,7 @@ export function ScoringInputPanel({
               key={ranPortion}
               label={formatWideLabel(ranPortion)}
               disabled={disabled}
+              busy={busy}
               onPress={() => onWide(ranPortion)}
               className="bg-secondary-700"
               textClassName="text-text-inverse"
@@ -176,6 +184,7 @@ export function ScoringInputPanel({
               key={runsBat}
               label={formatNbLabel(runsBat)}
               disabled={disabled}
+              busy={busy}
               onPress={() => onNoBall(runsBat)}
               className="bg-secondary-800"
               textClassName="text-text-inverse"
@@ -189,6 +198,7 @@ export function ScoringInputPanel({
               key={runs}
               label={`${runs} B`}
               disabled={disabled}
+              busy={busy}
               onPress={() => onBye(runs)}
               className="bg-secondary-600"
               textClassName="text-text-inverse"
@@ -202,6 +212,7 @@ export function ScoringInputPanel({
               key={runs}
               label={`${runs} LB`}
               disabled={disabled}
+              busy={busy}
               onPress={() => onLegBye(runs)}
               className="bg-stone-600"
               textClassName="text-text-inverse"
@@ -217,6 +228,7 @@ export function ScoringInputPanel({
             <KeyCap
               label="WICKET"
               disabled={disabled}
+              busy={busy}
               onPress={onWicket}
               className="bg-secondary-900"
               textClassName="text-text-inverse"
@@ -224,6 +236,7 @@ export function ScoringInputPanel({
             <KeyCap
               label="Catch/Drop"
               disabled={disabled}
+              busy={busy}
               onPress={onOpenCatchDrop}
               className="bg-stone-500"
               textClassName="text-text-inverse"
@@ -231,6 +244,7 @@ export function ScoringInputPanel({
             <KeyCap
               label="Bonus ±"
               disabled={disabled}
+              busy={busy}
               onPress={onOpenBonus}
               className="bg-stone-500"
               textClassName="text-text-inverse"
@@ -238,6 +252,7 @@ export function ScoringInputPanel({
             <KeyCap
               label="Pen 5"
               disabled={disabled}
+              busy={busy}
               onPress={onPenalty}
               className="bg-primary-700"
               textClassName="text-text-inverse"
@@ -245,6 +260,7 @@ export function ScoringInputPanel({
             <KeyCap
               label="More ▾"
               disabled={disabled}
+              busy={busy}
               onPress={onOpenMore}
               className="border border-outline-variant bg-surface-container-low"
               textClassName="text-on-surface"

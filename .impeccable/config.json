@@ -1,0 +1,17 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "side-tab",
+        "value": "*",
+        "files": [
+          "apps/mobile/src/components/InningsScorecardView.tsx"
+        ],
+        "createdAt": "2026-12-07T00:33:33.677Z",
+        "reason": "Existing live score header uses the same orange left accent as Card accent / MatchSummaryCard; not introduced in this slice."
+      }
+    ]
+  }
+}

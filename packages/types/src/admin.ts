@@ -1,4 +1,4 @@
-import type { CaptainFeaturedMatchSummary } from './captain';
+import type { CaptainFeaturedMatchSummary, CaptainPendingManOfMatch } from './captain';
 import type { JerseySize } from './jersey-size';
 import { UserRole } from './auth';
 import { Permission, PERMISSION_MATRIX, type BallType } from './rbac';
@@ -12,6 +12,7 @@ import type {
   PlayerProfileYearSummary,
 } from './player-profile';
 import type { ScorerStartableMatch } from './player';
+import type { PendingScorecardConfirmationCardView } from './scorecard';
 
 /** Admin dashboard aggregate counts (GET /admin/overview). */
 export interface AdminOverview {
@@ -32,6 +33,10 @@ export interface AdminOverview {
    * Same resume card Player/Captain dashboards use.
    */
   scorerMatch: ScorerStartableMatch | null;
+  /** Winning-captain MoM pick when this Admin is also Captain/VC of that team. */
+  pendingManOfMatch: CaptainPendingManOfMatch | null;
+  /** Own-team scorecard confirmations when this Admin is also Captain/VC. */
+  pendingScorecardConfirmations: PendingScorecardConfirmationCardView[];
 }
 
 /** One center row in Admin users-by-geography. */

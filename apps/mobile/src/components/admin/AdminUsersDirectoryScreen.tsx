@@ -19,6 +19,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { AdminUserListCard } from './AdminUserListCard';
 import { CircularAddButton } from '../ui/CircularAddButton';
 import { KeyboardAwareFormContainer } from '../ui/KeyboardAwareFormScrollView';
+import { ScreenHeader } from '../ui/ScreenHeader';
 import { Select } from '../ui/Select';
 import { Text } from '../ui/Text';
 import { TextInput } from '../ui/TextInput';
@@ -333,23 +334,22 @@ export function AdminUsersDirectoryScreen({
 
   return (
     <SafeAreaView className="flex-1 bg-background" edges={['top']}>
+      <ScreenHeader
+        showBack={false}
+        title="Users"
+        subtitle="System-wide user directory"
+        titleTrailing={
+          manageUsers && newUserHref ? (
+            <CircularAddButton
+              accessibilityLabel="Add user"
+              onPress={() => router.push(newUserHref)}
+            />
+          ) : undefined
+        }
+      />
       <KeyboardAwareFormContainer>
-        <View className="z-10 bg-background px-4 pb-4 pt-4">
-          <View className="flex-row items-start justify-between">
-            <View className="min-w-0 flex-1 pr-3">
-              <Text className="font-sans-bold text-2xl text-text">Users</Text>
-              <Text className="mt-1 font-sans text-sm text-text-muted">
-                System-wide user directory
-              </Text>
-            </View>
-            {manageUsers && newUserHref ? (
-              <CircularAddButton
-                accessibilityLabel="Add user"
-                onPress={() => router.push(newUserHref)}
-              />
-            ) : null}
-          </View>
-          <View className="mt-4 flex-row gap-3">
+        <View className="z-10 bg-background px-4 pb-4">
+          <View className="flex-row gap-3">
             <View className="min-w-0 flex-1">
               <Select
                 label="Province"

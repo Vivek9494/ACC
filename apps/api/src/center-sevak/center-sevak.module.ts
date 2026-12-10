@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 
 import { AuthModule } from '../auth/auth.module';
 import { AuthzModule } from '../authz/authz.module';
+import { CaptainModule } from '../captain/captain.module';
 import { MatchesModule } from '../matches/matches.module';
 import { ParticipationPollModule } from '../participation-poll/participation-poll.module';
 import { PlayerStatsModule } from '../player-stats/player-stats.module';
@@ -14,6 +15,7 @@ import { CenterSevakService } from './center-sevak.service';
   imports: [
     AuthModule,
     AuthzModule,
+    CaptainModule,
     ScoringModule,
     PlayerStatsModule,
     TournamentsModule,

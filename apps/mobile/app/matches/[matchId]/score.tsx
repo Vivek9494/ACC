@@ -50,6 +50,10 @@ import { NoBallDialog, type NoBallSelection } from '../../../src/components/scor
 import { WideBallDialog } from '../../../src/components/scoring/WideBallDialog';
 import { LiveScoringHeader } from '../../../src/components/scoring/LiveScoringHeader';
 import { LiveScoringKeypad } from '../../../src/components/scoring/LiveScoringKeypad';
+import {
+  ScoringSaveStatusBar,
+  type ScoringSaveStatus,
+} from '../../../src/components/scoring/ScoringSaveStatusBar';
 import { LiveScoringPlayerCards } from '../../../src/components/scoring/LiveScoringPlayerCards';
 import { canCorrectNonStriker } from '../../../src/components/scoring/canCorrectNonStriker';
 import { LiveScoringScorecardTab } from '../../../src/components/scoring/LiveScoringScorecardTab';
@@ -94,6 +98,7 @@ import {
   enterScoringSession,
   getMatch,
   getScorecard,
+  isRequestTimeoutError,
   recordDelivery,
   setDeliveryShotPlacement,
   setDlsTarget,
@@ -120,8 +125,25 @@ import { useAuth } from '../../../src/lib/auth-context';
 import { useDesktopLayout } from '../../../src/lib/desktop-layout';
 import { homeRouteForUser } from '../../../src/lib/home-route';
 import { useMatchScorerRevokeListener } from '../../../src/lib/live-socket';
+import {
+  SCORING_SAVED_FLASH_MS,
+  SCORING_WRITE_TIMEOUT_MESSAGE,
+  deliverySaveLabel,
+} from '../../../src/lib/scoring-save';
 
 type ScoringViewTab = 'live' | 'scorecard';
+
+type PendingScoringWrite =
+  | {
+      kind: 'delivery';
+      label: string;
+      body: Omit<RecordDeliveryRequest, 'expectedVersion'>;
+      strikerId: string | null;
+      nonStrikerId: string | null;
+      bowlerId: string | null;
+      opts: { promptBowlers?: boolean };
+    }
+  | { kind: 'undo'; label: string };
 
 const SCORING_VIEW_TAB_OPTIONS = [
   { value: 'live' as const, label: 'Live' },
@@ -303,6 +325,7 @@ export default function LiveScoringScreen(): React.ReactElement {
   const [scoringViewTab, setScoringViewTab] = useState<ScoringViewTab>('live');
   const [sessionBlocked, setSessionBlocked] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [saveStatus, setSaveStatus] = useState<ScoringSaveStatus>({ kind: 'idle' });
 
   const [strikerId, setStrikerId] = useState<string | null>(null);
   const [nonStrikerId, setNonStrikerId] = useState<string | null>(null);
@@ -354,6 +377,14 @@ export default function LiveScoringScreen(): React.ReactElement {
   const skipNextFocusLoadRef = useRef(true);
   const cardRef = useRef<ScorecardResponse | null>(null);
   cardRef.current = card;
+  const pendingWriteRef = useRef<PendingScoringWrite | null>(null);
+  const savedClearRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (savedClearRef.current) clearTimeout(savedClearRef.current);
+    };
+  }, []);
 
   const dismissScoringBlocked = useCallback(() => {
     setScoringBlockedOpen(false);
@@ -1240,6 +1271,110 @@ export default function LiveScoringScreen(): React.ReactElement {
     }
   }
 
+  function markSaved(label: string): void {
+    if (savedClearRef.current) clearTimeout(savedClearRef.current);
+    setSaveStatus({ kind: 'saved', label });
+    savedClearRef.current = setTimeout(() => {
+      setSaveStatus((current) => (current.kind === 'saved' ? { kind: 'idle' } : current));
+    }, SCORING_SAVED_FLASH_MS);
+  }
+
+  function scheduleClipAfterDelivery(
+    body: Omit<RecordDeliveryRequest, 'expectedVersion'>,
+    updated: ScorecardResponse,
+  ): void {
+    if (!matchId) return;
+    const inningsId = updated.innings.at(-1)?.inningsId;
+    if (!inningsId) return;
+    if (
+      !scorecardHasBallByBall(updated) ||
+      !isAutoClipWorthy(body) ||
+      !canCaptureBoundaryClips()
+    ) {
+      return;
+    }
+    const deliveryId = findLatestAutoClipDeliveryId(updated);
+    if (!deliveryId) return;
+    scheduleBoundaryClipCapture({
+      matchId,
+      match,
+      card: updated,
+      inningsId,
+      deliveryId,
+      getExpectedVersion: () => cardRef.current?.version ?? updated.version,
+      onAttached: (attached) => {
+        const current = cardRef.current;
+        if (!current || attached.version >= current.version) {
+          syncFromCard(attached, { promptBowlers: false });
+        }
+      },
+    });
+  }
+
+  async function applyScoringWrite(write: PendingScoringWrite): Promise<ScorecardResponse | null> {
+    pendingWriteRef.current = write;
+    setSaveStatus({ kind: 'saving', label: write.label });
+    setWorking(true);
+    setError(null);
+    const snapshot = cardRef.current;
+    const inningsId = snapshot?.innings.at(-1)?.inningsId;
+    if (!matchId || !snapshot || !inningsId) {
+      setSaveStatus({ kind: 'idle' });
+      setWorking(false);
+      return null;
+    }
+    const opts = write.kind === 'delivery' ? write.opts : {};
+    try {
+      const updated =
+        write.kind === 'undo'
+          ? await undoLastDelivery(matchId, inningsId, { expectedVersion: snapshot.version })
+          : await recordDelivery(matchId, inningsId, {
+              ...write.body,
+              strikerId: write.strikerId,
+              nonStrikerId: write.nonStrikerId,
+              bowlerId: write.bowlerId,
+              expectedVersion: snapshot.version,
+            });
+      syncFromCard(updated, opts);
+      pendingWriteRef.current = null;
+      markSaved(write.label);
+      return updated;
+    } catch (err) {
+      if (err instanceof ApiRequestError && isScoringNotAllowedError(err)) {
+        pendingWriteRef.current = null;
+        setSaveStatus({ kind: 'idle' });
+        reportWriteError(err, 'Could not update the scorecard.');
+        return null;
+      }
+      if (err instanceof ApiRequestError && err.status === 409) {
+        syncFromCard(await getScorecard(matchId), opts);
+      }
+      const message = isRequestTimeoutError(err)
+        ? SCORING_WRITE_TIMEOUT_MESSAGE
+        : err instanceof ApiRequestError
+          ? scoringWriteErrorMessage(err)
+          : 'Could not update the scorecard.';
+      setSaveStatus({ kind: 'failed', label: write.label, message });
+      return null;
+    } finally {
+      setWorking(false);
+    }
+  }
+
+  async function retryFailedWrite(): Promise<void> {
+    const write = pendingWriteRef.current;
+    if (!write) return;
+    const updated = await applyScoringWrite(write);
+    if (updated && write.kind === 'delivery') {
+      scheduleClipAfterDelivery(write.body, updated);
+    }
+  }
+
+  function discardFailedWrite(): void {
+    pendingWriteRef.current = null;
+    setSaveStatus({ kind: 'idle' });
+  }
+
   async function record(
     body: Omit<RecordDeliveryRequest, 'expectedVersion'>,
     opts: { promptBowlers?: boolean } = {},
@@ -1292,43 +1427,18 @@ export default function LiveScoringScreen(): React.ReactElement {
       return null;
     }
 
-    const updated = await applyMutation(
-      () =>
-        recordDelivery(matchId, inningsId, {
-          ...body,
-          strikerId,
-          nonStrikerId,
-          bowlerId,
-          expectedVersion: card.version,
-        }),
-      isPenalty ? { promptBowlers: false, ...opts } : opts,
-    );
-
-    if (
-      updated &&
-      scorecardHasBallByBall(updated) &&
-      isAutoClipWorthy(body) &&
-      canCaptureBoundaryClips()
-    ) {
-      const deliveryId = findLatestAutoClipDeliveryId(updated);
-      if (deliveryId) {
-        scheduleBoundaryClipCapture({
-          matchId,
-          match,
-          card: updated,
-          inningsId,
-          deliveryId,
-          getExpectedVersion: () => cardRef.current?.version ?? updated.version,
-          onAttached: (attached) => {
-            const current = cardRef.current;
-            if (!current || attached.version >= current.version) {
-              syncFromCard(attached, { promptBowlers: false });
-            }
-          },
-        });
-      }
+    const updated = await applyScoringWrite({
+      kind: 'delivery',
+      label: deliverySaveLabel(body),
+      body,
+      strikerId,
+      nonStrikerId,
+      bowlerId,
+      opts: isPenalty ? { promptBowlers: false, ...opts } : opts,
+    });
+    if (updated) {
+      scheduleClipAfterDelivery(body, updated);
     }
-
     return updated;
   }
 
@@ -1556,11 +1666,16 @@ export default function LiveScoringScreen(): React.ReactElement {
   const bowlerCard = inn?.bowlers.find((b) => b.playerId === bowlerId);
   const nonStrikerCard = inn?.batters.find((b) => b.playerId === nonStrikerId);
   const canChangeNonStriker = canCorrectNonStriker(nonStrikerId, nonStrikerCard);
-  const keypadDisabled =
-    working ||
+  const keypadNotReady =
     endOverStep != null ||
     !openersReady ||
     (Boolean(inn?.closed) && !inningsTransitionPending);
+  const keypadBusy = working || saveStatus.kind === 'failed';
+  const pendingBallLabel =
+    (saveStatus.kind === 'saving' || saveStatus.kind === 'failed') && saveStatus.label !== 'Undo'
+      ? saveStatus.label
+      : null;
+  const pendingFailed = saveStatus.kind === 'failed' && pendingBallLabel != null;
 
   const inningsLabels = card?.display.innings.find(
     (row) => inn?.inningsId != null && row.inningsId === inn.inningsId,
@@ -1664,9 +1779,17 @@ export default function LiveScoringScreen(): React.ReactElement {
           bowlerCard={inn?.bowlers.find((b) => b.playerId === bowlerId)}
           battingXi={battingSquad}
           bowlingXi={bowlingSquad}
-          keypadDisabled={keypadDisabled || !inn}
-          keyboardEnabled={!keypadDisabled && !dialogOpen && Boolean(inn)}
+          keypadDisabled={keypadNotReady || !inn}
+          keypadBusy={keypadBusy}
+          keyboardEnabled={!keypadNotReady && !keypadBusy && !dialogOpen && Boolean(inn)}
           error={error && !isScoringNotAllowedMessage(error) ? error : null}
+          saveStatus={saveStatus}
+          onRetrySave={() => {
+            void retryFailedWrite();
+          }}
+          onDiscardSave={discardFailedWrite}
+          pendingLabel={pendingBallLabel}
+          pendingFailed={pendingFailed}
           prompt={cockpitPrompt}
           resultLine={completedResultLine}
           onRuns={(runs, isBoundary) => {
@@ -1690,18 +1813,13 @@ export default function LiveScoringScreen(): React.ReactElement {
           onOpenMore={() => setShowMore(true)}
           onPenalty={() => handleMoreSelect('PENALTY')}
           onUndo={() => {
-            const inningsId = inn?.inningsId;
-            if (!matchId || !card || !inningsId) return;
-            void applyMutation(() =>
-              undoLastDelivery(matchId, inningsId, {
-                expectedVersion: card.version,
-              }),
-            );
+            if (!matchId || !cardRef.current?.innings.at(-1)?.inningsId) return;
+            void applyScoringWrite({ kind: 'undo', label: 'Undo' });
           }}
           onSelectStriker={(userId) => selectBatterInline('striker', userId)}
           onSelectNonStriker={(userId) => selectBatterInline('nonStriker', userId)}
           onSelectBowler={(userId) => selectBowlerInline(userId)}
-          working={working}
+          working={keypadBusy}
           onSetShotPlacement={(target, shotX, shotY) => {
             const inningsId = inn?.inningsId;
             if (!matchId || !card || !inningsId || working) return;
@@ -1879,11 +1997,21 @@ export default function LiveScoringScreen(): React.ReactElement {
             </ScrollView>
 
             {scoringViewTab === 'live' ? (
-            <View className="flex-shrink-0 px-4 pb-1 pt-1">
+            <View className="flex-shrink-0 gap-1.5 px-4 pb-1 pt-1">
+              <ScoringSaveStatusBar
+                status={saveStatus}
+                onRetry={() => {
+                  void retryFailedWrite();
+                }}
+                onDiscard={discardFailedWrite}
+              />
               <LiveScoringKeypad
                 compact
-                disabled={keypadDisabled}
+                disabled={keypadNotReady}
+                busy={keypadBusy}
                 timeline={inn.timeline}
+                pendingLabel={pendingBallLabel}
+                pendingFailed={pendingFailed}
                 onRuns={(runs, isBoundary) =>
                   void record({ type: DeliveryType.Legal, runsBat: runs, isBoundary })
                 }
@@ -1894,13 +2022,8 @@ export default function LiveScoringScreen(): React.ReactElement {
                 onBye={() => setShowByes(true)}
                 onBonus={() => setShowBonus(true)}
                 onUndo={() => {
-                  const inningsId = inn.inningsId;
-                  if (!matchId || !card || !inningsId) return;
-                  void applyMutation(() =>
-                    undoLastDelivery(matchId, inningsId, {
-                      expectedVersion: card.version,
-                    }),
-                  );
+                  if (!matchId || !inn.inningsId) return;
+                  void applyScoringWrite({ kind: 'undo', label: 'Undo' });
                 }}
                 onMore={() => setShowMore(true)}
                 onCatchDrop={() => setShowCatchDrop(true)}

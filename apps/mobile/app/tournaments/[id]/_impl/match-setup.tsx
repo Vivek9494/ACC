@@ -1,5 +1,3 @@
-import { Ionicons } from '@expo/vector-icons';
-import { colors } from '@/theme/colors';
 import {
   BallType,
   HomeAway,
@@ -685,21 +683,12 @@ export default function MatchSetupScreen(): React.ReactElement {
             className="border-t border-outline-variant/20 bg-background px-4 pt-3"
           >
             <Button
-              disabled={submitting}
+              loading={submitting}
               onPress={() => void handleSubmit()}
-              className="h-14 w-full flex-row gap-2"
-            >
-              <Ionicons name="calendar-outline" size={20} color={colors.textInverse} />
-              <Text className="font-sans-semibold text-base text-on-primary">
-                {submitting
-                  ? isEditMode
-                    ? 'Saving…'
-                    : 'Scheduling…'
-                  : isEditMode
-                    ? 'Save Changes'
-                    : 'Schedule Match'}
-              </Text>
-            </Button>
+              size="lg"
+              className="w-full"
+              label={isEditMode ? 'Save Changes' : 'Schedule Match'}
+            />
           </SafeAreaView>
         }
       >

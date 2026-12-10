@@ -1,6 +1,7 @@
 import { MaterialIcons } from '@expo/vector-icons';
+import { Image } from 'expo-image';
 import { useEffect, useState } from 'react';
-import { Image, View } from 'react-native';
+import { View } from 'react-native';
 
 import { FIELD_ORANGE } from './fieldStyles';
 
@@ -58,9 +59,9 @@ export function TeamAvatar({
       >
         <Image
           source={{ uri: resolvedLogoUrl }}
-          className={dimension}
-          resizeMode="cover"
-          accessibilityIgnoresInvertColors
+          style={{ width: '100%', height: '100%' }}
+          contentFit="cover"
+          cachePolicy="memory-disk"
           onError={() => setImageFailed(true)}
         />
       </View>

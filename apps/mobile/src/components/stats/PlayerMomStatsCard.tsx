@@ -74,7 +74,7 @@ export function PlayerMomStatsCard({ summary, onPress }: PlayerMomStatsCardProps
           )}
         </View>
         <View className="items-center gap-1">
-          <Ionicons name="star" size={28} color={colors.primary} />
+          <Ionicons name="star" size={28} color={colors.gold} />
           {hasAwards ? (
             <Ionicons
               name="chevron-forward"

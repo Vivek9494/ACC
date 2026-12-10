@@ -1,4 +1,3 @@
-import { Ionicons } from '@expo/vector-icons';
 import {
   TournamentFeesTrackerLayout,
   buildFeeTrackerCenterOptions,
@@ -6,16 +5,18 @@ import {
   FEES_TRACKER_ALL_CENTERS,
   filterFeeTrackerGroupsByCenter,
   formatFeeAmountCents,
+  moveFeeTrackerEntryToPaid,
   type TournamentFeeEntry,
-  type TournamentFeeTeamGroup,
   type TournamentFeesTracker,
 } from '@acc/types';
 import { useRouter } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, Alert, ScrollView, View } from 'react-native';
+import { ActivityIndicator, Alert, SectionList, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ApiRequestError, getTournamentFeesTracker, markTournamentFeePaid } from '../../../lib/api';
+import { EmptyState } from '../../ui/EmptyState';
+import { ErrorState } from '../../ui/ErrorState';
 import { ScreenHeader } from '../../ui/ScreenHeader';
 import { Select } from '../../ui/Select';
 import { UnderlineTabBar } from '../../ui/UnderlineTabBar';
@@ -27,42 +28,6 @@ type FeesTab = 'paid' | 'remaining';
 
 export interface AccFeesTrackerScreenProps {
   tournamentId: string;
-}
-
-function FeeListSection({
-  group,
-  tab,
-  showSectionHeaders,
-  busyId,
-  onPay,
-}: {
-  group: TournamentFeeTeamGroup;
-  tab: FeesTab;
-  showSectionHeaders: boolean;
-  busyId: string | null;
-  onPay: (entry: TournamentFeeEntry) => void;
-}): React.ReactElement {
-  return (
-    <View className="gap-3">
-      {showSectionHeaders ? (
-        <Text className="font-sans-semibold text-xs uppercase tracking-wider text-primary">
-          {group.teamName}
-        </Text>
-      ) : null}
-      {group.entries.map((entry) =>
-        tab === 'paid' ? (
-          <FeePaidPlayerCard key={entry.id} entry={entry} />
-        ) : (
-          <FeeUnpaidPlayerCard
-            key={entry.id}
-            entry={entry}
-            busy={busyId === entry.id}
-            onPay={() => onPay(entry)}
-          />
-        ),
-      )}
-    </View>
-  );
 }
 
 export function AccFeesTrackerScreen({ tournamentId }: AccFeesTrackerScreenProps): React.ReactElement {
@@ -131,6 +96,17 @@ export function AccFeesTrackerScreen({ tournamentId }: AccFeesTrackerScreenProps
     [paidCount, unpaidCount],
   );
 
+  const groups = tab === 'paid' ? filteredPaidGroups : filteredUnpaidGroups;
+  const feeSections = useMemo(
+    () =>
+      groups.map((group) => ({
+        teamId: group.teamId,
+        teamName: group.teamName,
+        data: group.entries,
+      })),
+    [groups],
+  );
+
   function confirmPay(entry: TournamentFeeEntry): void {
     const playerName = `${entry.firstName} ${entry.lastName}`;
     Alert.alert(
@@ -143,9 +119,12 @@ export function AccFeesTrackerScreen({ tournamentId }: AccFeesTrackerScreenProps
           onPress: () => {
             setBusyId(entry.id);
             void markTournamentFeePaid(tournamentId, entry.id)
-              .then(() => {
+              .then((paid) => {
+                setTracker((current) =>
+                  current ? moveFeeTrackerEntryToPaid(current, paid) : current,
+                );
                 setTab('paid');
-                return load();
+                setError(null);
               })
               .catch((err: unknown) => {
                 setError(err instanceof ApiRequestError ? err.message : 'Could not record payment.');
@@ -157,13 +136,14 @@ export function AccFeesTrackerScreen({ tournamentId }: AccFeesTrackerScreenProps
     );
   }
 
-  const groups = tab === 'paid' ? filteredPaidGroups : filteredUnpaidGroups;
   const showSectionHeaders =
     (tracker?.layout === TournamentFeesTrackerLayout.GroupedByTeam ||
       tracker?.layout === TournamentFeesTrackerLayout.GroupedByCenter) &&
     selectedCenterId == null;
   const emptyLabel =
     tab === 'paid' ? 'No players have paid fees yet.' : 'All players have paid their fees.';
+  const isEmptyList =
+    groups.length === 0 || groups.every((group) => group.entries.length === 0);
 
   return (
     <SafeAreaView className="flex-1 bg-background" edges={['top']}>
@@ -183,30 +163,61 @@ export function AccFeesTrackerScreen({ tournamentId }: AccFeesTrackerScreenProps
         <UnderlineTabBar layout="spread" options={tabOptions} value={tab} onChange={setTab} />
       </View>
 
-      <ScrollView contentContainerClassName="gap-6 px-4 py-5 pb-28" showsVerticalScrollIndicator={false}>
-        {loading ? (
-          <View className="items-center py-16">
-            <ActivityIndicator color={FIELD_ORANGE} />
-          </View>
-        ) : error ? (
-          <View className="rounded-lg bg-primary-50 px-4 py-3">
-            <Text className="font-sans text-sm text-primary">{error}</Text>
-          </View>
-        ) : groups.length === 0 || groups.every((group) => group.entries.length === 0) ? (
-          <Text className="py-12 text-center font-sans text-sm text-on-surface-variant">{emptyLabel}</Text>
-        ) : (
-          groups.map((group) => (
-            <FeeListSection
-              key={group.teamId ?? (group.teamName || 'flat')}
-              group={group}
-              tab={tab}
-              showSectionHeaders={showSectionHeaders}
-              busyId={busyId}
-              onPay={confirmPay}
-            />
-          ))
-        )}
-      </ScrollView>
+      {loading ? (
+        <View className="items-center py-16">
+          <ActivityIndicator color={FIELD_ORANGE} />
+        </View>
+      ) : !tracker && error ? (
+        <View className="px-4 py-5">
+          <ErrorState message={error} onRetry={() => void load()} />
+        </View>
+      ) : tracker && isEmptyList ? (
+        <View className="px-4 py-5">
+          {error ? <ErrorState message={error} /> : null}
+          <EmptyState title={emptyLabel} />
+        </View>
+      ) : tracker ? (
+        <SectionList
+          className="flex-1"
+          contentContainerClassName="px-4 py-5 pb-28"
+          stickySectionHeadersEnabled={false}
+          sections={feeSections}
+          extraData={busyId}
+          keyExtractor={(item) => item.id}
+          renderSectionHeader={
+            showSectionHeaders
+              ? ({ section }) => (
+                  <Text
+                    className={`mb-3 font-sans-semibold text-xs uppercase tracking-wider text-primary ${
+                      section.teamId === feeSections[0]?.teamId &&
+                      section.teamName === feeSections[0]?.teamName
+                        ? ''
+                        : 'mt-6'
+                    }`}
+                  >
+                    {section.teamName}
+                  </Text>
+                )
+              : undefined
+          }
+          renderItem={({ item }) =>
+            tab === 'paid' ? (
+              <View className="mb-3">
+                <FeePaidPlayerCard entry={item} />
+              </View>
+            ) : (
+              <View className="mb-3">
+                <FeeUnpaidPlayerCard
+                  entry={item}
+                  busy={busyId === item.id}
+                  onPay={() => confirmPay(item)}
+                />
+              </View>
+            )
+          }
+          ListHeaderComponent={error ? <ErrorState message={error} /> : null}
+        />
+      ) : null}
     </SafeAreaView>
   );
 }

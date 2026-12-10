@@ -1,4 +1,3 @@
-import { colors } from '@/theme/colors';
 import {
   AuthErrorCode,
   CHANGE_PASSWORD_MESSAGES,
@@ -8,13 +7,14 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import { Link, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, Pressable, View } from 'react-native';
+import { ActivityIndicator, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { PasswordRequirements } from '../src/components/ui/PasswordRequirements';
 import { PasswordToggle } from '../src/components/ui/PasswordToggle';
 import { Button } from '../src/components/ui/Button';
 import { KeyboardAwareFormScrollView } from '../src/components/ui/KeyboardAwareFormScrollView';
+import { ScreenHeader } from '../src/components/ui/ScreenHeader';
 import { Text } from '../src/components/ui/Text';
 import { TextInput } from '../src/components/ui/TextInput';
 import { ApiRequestError, resetPassword } from '../src/lib/api';
@@ -103,17 +103,7 @@ export default function ResetPasswordScreen(): React.ReactElement {
 
   return (
     <SafeAreaView className="flex-1 bg-background" edges={['top', 'left', 'right']}>
-      <View className="flex-row items-center gap-3 border-b border-outline-variant/30 px-4 py-3">
-        <Pressable
-          onPress={() => router.back()}
-          className="h-10 w-10 items-center justify-center rounded-full active:bg-black/5"
-          accessibilityRole="button"
-          accessibilityLabel="Go back"
-        >
-          <Ionicons name="arrow-back" size={24} color={FIELD_ORANGE} />
-        </Pressable>
-        <Text className="font-sans-bold text-xl text-primary">Reset Password</Text>
-      </View>
+      <ScreenHeader title="Reset Password" accentTitle showProfileMenu={false} />
 
       <KeyboardAwareFormScrollView contentContainerClassName="flex-grow px-6 py-8">
         <View className="items-center">
@@ -171,12 +161,12 @@ export default function ResetPasswordScreen(): React.ReactElement {
 
           <Button
             onPress={() => void onSubmit()}
-            disabled={!canSubmit || submitting}
-            className="mt-2 h-14"
-            label={submitting ? undefined : 'Set New Password'}
-          >
-            {submitting ? <ActivityIndicator color={colors.textInverse} /> : null}
-          </Button>
+            disabled={!canSubmit}
+            loading={submitting}
+            size="lg"
+            label="Set New Password"
+            className="mt-2"
+          />
 
           <View className="items-center pt-4">
             <Text className="font-sans text-sm text-on-surface-variant">

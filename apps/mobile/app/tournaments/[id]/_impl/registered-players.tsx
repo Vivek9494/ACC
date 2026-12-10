@@ -15,7 +15,7 @@ import {
 } from '@acc/types';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
-import { ActivityIndicator, Alert, Pressable, View } from 'react-native';
+import { ActivityIndicator, Alert, FlatList, Pressable, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { LeatherRegisteredPlayerListCard } from '../../../../src/components/tournament/LeatherRegisteredPlayerListCard';
@@ -24,14 +24,14 @@ import { RegisteredPlayerRegistrationDetailsModal } from '../../../../src/compon
 import { SkillVideoPlayerModal } from '../../../../src/components/tournament/SkillVideoPlayerModal';
 import { Button } from '../../../../src/components/ui/Button';
 import { ScreenHeader } from '../../../../src/components/ui/ScreenHeader';
-import { KeyboardAwareFormScrollView } from '../../../../src/components/ui/KeyboardAwareFormScrollView';
+import { KeyboardAwareFormContainer } from '../../../../src/components/ui/KeyboardAwareFormScrollView';
 import {
   PillTabBar,
 } from '../../../../src/components/ui/PillTabBar';
 import { Select, type SelectOption } from '../../../../src/components/ui/Select';
 import { TextInput } from '../../../../src/components/ui/TextInput';
 import { Text } from '../../../../src/components/ui/Text';
-import { FIELD_ORANGE } from '../../../../src/components/ui/fieldStyles';
+import { FIELD_MUTED, FIELD_ORANGE } from '../../../../src/components/ui/fieldStyles';
 import { colors } from '../../../../src/theme/colors';
 import { useSkillVideoPlayback } from '../../../../src/hooks/useSkillVideoPlayback';
 import {
@@ -394,7 +394,7 @@ export default function VerifiedRegisteredPlayersScreen(): React.ReactElement {
               <MaterialIcons
                 name="filter-list"
                 size={24}
-                color={hasAppliedFilters || filtersOpen ? FIELD_ORANGE : '#5A4136'}
+                color={hasAppliedFilters || filtersOpen ? FIELD_ORANGE : FIELD_MUTED}
               />
             </Pressable>
             {canLateRegister ? (
@@ -404,7 +404,7 @@ export default function VerifiedRegisteredPlayersScreen(): React.ReactElement {
                 accessibilityLabel="Add player"
                 className="h-9 w-9 items-center justify-center rounded-full bg-primary active:opacity-90"
               >
-                <Ionicons name="add" size={22} color={colors.textInverse} />
+                <Ionicons name="add" size={22} color={colors.text} />
               </Pressable>
             ) : null}
           </View>
@@ -424,7 +424,8 @@ export default function VerifiedRegisteredPlayersScreen(): React.ReactElement {
       ) : null}
 
       {!loading && !error ? (
-        <KeyboardAwareFormScrollView className="flex-1" contentContainerClassName="gap-4 px-4" extraBottomPadding={40}>
+        <KeyboardAwareFormContainer>
+          <View className="gap-4 px-4 pb-2">
           {filtersOpen ? (
             <View className="gap-3 rounded-control border border-outline-variant bg-surface-container-lowest p-3">
               <TextInput
@@ -494,44 +495,58 @@ export default function VerifiedRegisteredPlayersScreen(): React.ReactElement {
               ) : null}
             </View>
           ) : null}
-          <View className="mt-2 gap-4">
-          {isLeather ? (
-            filteredLeather.length === 0 ? (
-              <Text className="py-16 text-center font-sans text-base text-on-surface-variant">
-                {emptyMessage}
-              </Text>
-            ) : (
-              filteredLeather.map((player) => (
-                <LeatherRegisteredPlayerListCard
-                  key={player.id}
-                  player={player}
-                  onPress={() => openRegistrationDetails(player)}
-                />
-              ))
-            )
-          ) : filteredTennis.length === 0 ? (
-            <Text className="py-16 text-center font-sans text-base text-on-surface-variant">
-              {emptyMessage}
-            </Text>
-          ) : (
-            filteredTennis.map((player) => (
-              <RegisteredPlayerListCard
-                key={player.id}
-                player={player}
-                onPress={() => openRegistrationDetails(player)}
-                favouritePending={pendingFavouriteUserId === player.userId}
-                onToggleFavourite={
-                  canFavourite && statusTab === 'confirmed'
-                    ? () => void toggleFavourite(player)
-                    : undefined
-                }
-                onViewProfile={() => openProfile(player)}
-                onViewVideo={() => skillVideo.openVideo(player)}
-              />
-            ))
-          )}
           </View>
-        </KeyboardAwareFormScrollView>
+          {isLeather ? (
+            <FlatList
+              className="flex-1"
+              contentContainerClassName="gap-4 px-4 pb-10"
+              keyboardShouldPersistTaps="handled"
+              keyboardDismissMode="on-drag"
+              data={filteredLeather}
+              keyExtractor={(item) => item.id}
+              renderItem={({ item }) => (
+                <LeatherRegisteredPlayerListCard
+                  player={item}
+                  onPress={() => openRegistrationDetails(item)}
+                />
+              )}
+              ListEmptyComponent={
+                <Text className="py-16 text-center font-sans text-base text-on-surface-variant">
+                  {emptyMessage}
+                </Text>
+              }
+            />
+          ) : (
+            <FlatList
+              className="flex-1"
+              contentContainerClassName="gap-4 px-4 pb-10"
+              keyboardShouldPersistTaps="handled"
+              keyboardDismissMode="on-drag"
+              data={filteredTennis}
+              extraData={pendingFavouriteUserId}
+              keyExtractor={(item) => item.id}
+              renderItem={({ item }) => (
+                <RegisteredPlayerListCard
+                  player={item}
+                  onPress={() => openRegistrationDetails(item)}
+                  favouritePending={pendingFavouriteUserId === item.userId}
+                  onToggleFavourite={
+                    canFavourite && statusTab === 'confirmed'
+                      ? () => void toggleFavourite(item)
+                      : undefined
+                  }
+                  onViewProfile={() => openProfile(item)}
+                  onViewVideo={() => skillVideo.openVideo(item)}
+                />
+              )}
+              ListEmptyComponent={
+                <Text className="py-16 text-center font-sans text-base text-on-surface-variant">
+                  {emptyMessage}
+                </Text>
+              }
+            />
+          )}
+        </KeyboardAwareFormContainer>
       ) : null}
 
       {!isLeather ? (

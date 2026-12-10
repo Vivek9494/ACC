@@ -1,4 +1,3 @@
-import { colors } from '@/theme/colors';
 import {
   AuthErrorCode,
   CHANGE_PASSWORD_MESSAGES,
@@ -8,7 +7,7 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { ActivityIndicator, View } from 'react-native';
+import { View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { PasswordRequirements } from '../src/components/ui/PasswordRequirements';
@@ -149,12 +148,12 @@ export default function ForcedPasswordChangeScreen(): React.ReactElement {
 
           <Button
             onPress={() => void onSubmit()}
-            disabled={!canSubmit || submitting}
-            className="mt-2 h-14"
-            label={submitting ? undefined : 'Set New Password'}
-          >
-            {submitting ? <ActivityIndicator color={colors.textInverse} /> : null}
-          </Button>
+            disabled={!canSubmit}
+            loading={submitting}
+            size="lg"
+            label="Set New Password"
+            className="mt-2"
+          />
         </View>
       </KeyboardAwareFormScrollView>
     </SafeAreaView>

@@ -1,4 +1,3 @@
-import { colors } from '@/theme/colors';
 import {
   formatCanadianMobileMasked,
   OTP_LENGTH,
@@ -7,12 +6,13 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, Pressable, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { OtpInput } from '../src/components/OtpInput';
 import { Button } from '../src/components/ui/Button';
 import { KeyboardAwareFormScrollView } from '../src/components/ui/KeyboardAwareFormScrollView';
+import { ScreenHeader } from '../src/components/ui/ScreenHeader';
 import { Text } from '../src/components/ui/Text';
 import { forgotPassword, verifyResetOtp } from '../src/lib/api';
 import { FIELD_ORANGE } from '@/components/ui/fieldStyles';
@@ -89,17 +89,7 @@ export default function EnterOtpScreen(): React.ReactElement {
 
   return (
     <SafeAreaView className="flex-1 bg-background" edges={['top', 'left', 'right']}>
-      <View className="flex-row items-center gap-3 px-4 py-3">
-        <Pressable
-          onPress={() => router.back()}
-          className="h-10 w-10 items-center justify-center rounded-full active:bg-black/5"
-          accessibilityRole="button"
-          accessibilityLabel="Go back"
-        >
-          <Ionicons name="arrow-back" size={24} color={FIELD_ORANGE} />
-        </Pressable>
-        <Text className="font-sans-bold text-xl text-on-surface">Verify OTP</Text>
-      </View>
+      <ScreenHeader title="Verify OTP" showProfileMenu={false} />
 
       <KeyboardAwareFormScrollView
         contentContainerClassName="flex-grow items-center px-6 pt-6"
@@ -128,12 +118,11 @@ export default function EnterOtpScreen(): React.ReactElement {
 
           <Button
             onPress={() => void onVerify()}
-            disabled={otp.length !== OTP_LENGTH || submitting}
-            className="h-14"
-            label={submitting ? undefined : 'Verify & Proceed'}
-          >
-            {submitting ? <ActivityIndicator color={colors.textInverse} /> : null}
-          </Button>
+            disabled={otp.length !== OTP_LENGTH}
+            loading={submitting}
+            size="lg"
+            label="Verify & Proceed"
+          />
 
           <View className="items-center gap-1 pt-2">
             <View className="flex-row flex-wrap justify-center gap-1">

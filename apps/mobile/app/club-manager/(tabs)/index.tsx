@@ -1,12 +1,18 @@
-import { type ClubManagerDashboard, type CaptainScorerAssignmentMatch } from '@acc/types';
+import {
+  type ClubManagerDashboard,
+  type CaptainScorerAssignmentMatch,
+  type ScorerStartableMatch,
+} from '@acc/types';
 import { useRouter } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { View } from 'react-native';
 
 import { buildCaptainFeaturedMatchSections } from '../../../src/components/dashboard/buildDashboardFeaturedMatchSections';
+import { buildPendingDutySections } from '../../../src/components/dashboard/buildPendingDutySections';
 import { buildTeamLeadPollSections } from '../../../src/components/dashboard/buildTeamLeadPollSections';
 import { buildTournamentMenuActions } from '../../../src/components/dashboard/buildTournamentMenuActions';
 import { DashboardScaffold } from '../../../src/components/dashboard/DashboardScaffold';
+import { MatchSetupDialog } from '../../../src/components/dashboard/MatchSetupDialog';
 import { YourPerformanceSection } from '../../../src/components/dashboard/YourPerformanceSection';
 import { AssignScorerDialog } from '../../../src/components/scoring/AssignScorerDialog';
 import { CircularAddButton } from '../../../src/components/ui/CircularAddButton';
@@ -26,6 +32,7 @@ export default function ClubManagerDashboardScreen(): React.ReactElement {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [assignmentMatch, setAssignmentMatch] = useState<CaptainScorerAssignmentMatch | null>(null);
+  const [setupMatch, setSetupMatch] = useState<ScorerStartableMatch | null>(null);
   const { broadcast } = useActiveBroadcast(!loading && !error);
 
   const load = useCallback(() => {
@@ -60,16 +67,17 @@ export default function ClubManagerDashboardScreen(): React.ReactElement {
     }
 
     return [
-      ...buildCaptainFeaturedMatchSections(
-        dashboard.liveMatches,
-        dashboard.upcomingMatches,
-        router,
-      ),
+      ...buildPendingDutySections(dashboard, router, (match) => setSetupMatch(match)),
       ...buildTeamLeadPollSections(
         dashboard.upcomingMatchCard,
         dashboard.participationPoll,
         (match) => setAssignmentMatch(match),
         load,
+      ),
+      ...buildCaptainFeaturedMatchSections(
+        dashboard.liveMatches,
+        dashboard.upcomingMatches,
+        router,
       ),
       dashboard.playerStats != null ? (
         <YourPerformanceSection key="performance" performance={dashboard.playerStats} />
@@ -122,6 +130,11 @@ export default function ClubManagerDashboardScreen(): React.ReactElement {
         assignedScorerUserId={assignmentMatch?.assignedScorer?.userId ?? null}
         onClose={() => setAssignmentMatch(null)}
         onAssigned={load}
+      />
+      <MatchSetupDialog
+        visible={setupMatch !== null}
+        match={setupMatch}
+        onClose={() => setSetupMatch(null)}
       />
     </>
   );

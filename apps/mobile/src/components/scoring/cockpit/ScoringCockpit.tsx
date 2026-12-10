@@ -17,6 +17,10 @@ import { useScoringKeyboardShortcuts } from '../../../hooks/useScoringKeyboardSh
 import { COCKPIT_MAX_WIDTH_PX } from '../../../lib/desktop-layout';
 import { freshestScorecard, useLiveScore } from '../../../lib/live-socket';
 import { Text } from '../../ui/Text';
+import {
+  ScoringSaveStatusBar,
+  type ScoringSaveStatus,
+} from '../ScoringSaveStatusBar';
 import { BallByBallPanel } from './BallByBallPanel';
 import { BroadcastObsPanel, hasAscObsBridge } from './BroadcastObsPanel';
 import { formatMatchFolderStamp } from './clip-storage-paths';
@@ -190,8 +194,14 @@ export interface ScoringCockpitProps {
   battingXi: SquadPlayerView[];
   bowlingXi: SquadPlayerView[];
   keypadDisabled: boolean;
+  keypadBusy?: boolean;
   keyboardEnabled: boolean;
   error: string | null;
+  saveStatus?: ScoringSaveStatus;
+  onRetrySave?: () => void;
+  onDiscardSave?: () => void;
+  pendingLabel?: string | null;
+  pendingFailed?: boolean;
   prompt: string | null;
   /** Match result when decided — under Toss + same value as top prompt on completion. */
   resultLine?: string | null;
@@ -237,8 +247,14 @@ export function ScoringCockpit({
   battingXi,
   bowlingXi: _bowlingXi,
   keypadDisabled,
+  keypadBusy = false,
   keyboardEnabled,
   error,
+  saveStatus = { kind: 'idle' },
+  onRetrySave,
+  onDiscardSave,
+  pendingLabel = null,
+  pendingFailed = false,
   prompt,
   resultLine = null,
   onRuns,
@@ -292,6 +308,15 @@ export function ScoringCockpit({
               <Text className="font-sans text-caption text-primary">{error}</Text>
             </View>
           ) : null}
+          {saveStatus.kind !== 'idle' ? (
+            <View className="mx-2 mt-1">
+              <ScoringSaveStatusBar
+                status={saveStatus}
+                onRetry={onRetrySave ?? (() => {})}
+                onDiscard={onDiscardSave ?? (() => {})}
+              />
+            </View>
+          ) : null}
           {prompt ? (
             <View className="mx-2 mt-1 rounded-control border border-primary bg-primary-container px-3 py-1.5">
               <Text className="font-sans-semibold text-caption text-on-primary-container">
@@ -321,11 +346,14 @@ export function ScoringCockpit({
                   onSelectBowler={onSelectBowler}
                   onUndo={onUndo}
                   working={working}
+                  pendingLabel={pendingLabel}
+                  pendingFailed={pendingFailed}
                   resultLine={resultLine}
                   onTossRecorded={onTossRecorded}
                 />
                 <ScoringInputPanel
                   disabled={keypadDisabled || !scoringReady}
+                  busy={keypadBusy}
                   onRuns={onRuns}
                   onWide={onWide}
                   onNoBall={onNoBall}

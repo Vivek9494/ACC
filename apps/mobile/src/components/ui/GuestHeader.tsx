@@ -9,15 +9,23 @@ export interface GuestHeaderProps {
   onProfilePress?: () => void;
 }
 
-/** Minimal guest dashboard header — generic profile icon only (spec §2). */
+/** Guest home header — same greeting row as signed-in dashboards, sign-in instead of ProfileMenu. */
 export function GuestHeader({ onProfilePress }: GuestHeaderProps): React.ReactElement {
   return (
-    <View className="flex-row items-center justify-end">
+    <View className="flex-row items-center justify-between">
+      <View className="min-w-0 flex-1 gap-1">
+        <Text variant="body" className="font-sans text-on-surface-variant">
+          Jay Swaminarayan,
+        </Text>
+        <Text variant="screenTitle" className="font-sans-bold text-primary">
+          Guest
+        </Text>
+      </View>
       <Pressable
         onPress={onProfilePress}
         accessibilityRole="button"
         accessibilityLabel="Sign in or create account"
-        className="h-10 w-10 items-center justify-center rounded-full bg-surface active:opacity-90"
+        className="h-10 w-10 shrink-0 items-center justify-center rounded-full bg-surface active:opacity-90"
         style={INPUT_SHADOW_STYLE}
       >
         <Ionicons name="person-circle-outline" size={28} color={colors.textMuted} />

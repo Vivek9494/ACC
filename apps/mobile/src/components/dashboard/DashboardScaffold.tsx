@@ -2,7 +2,6 @@ import type { ReactNode } from 'react';
 import { Fragment } from 'react';
 import {
   ActivityIndicator,
-  Pressable,
   RefreshControl,
   ScrollView,
   View,
@@ -11,7 +10,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { BottomTabBar, type BottomTabItem } from '../ui/BottomTabBar';
 import { DashboardHeader } from '../ui/DashboardHeader';
-import { Text } from '../ui/Text';
+import { ErrorState } from '../ui/ErrorState';
 import { FIELD_ORANGE } from '../ui/fieldStyles';
 
 export interface DashboardTabConfig {
@@ -58,21 +57,7 @@ function DashboardBodyContent({
   }
 
   if (error) {
-    return (
-      <View className="rounded-xl bg-primary-50 px-4 py-3">
-        <Text className="font-sans text-sm text-primary">{error}</Text>
-        {onRetry ? (
-          <Pressable
-            onPress={() => {
-              onRetry();
-            }}
-            className="mt-2"
-          >
-            <Text className="font-sans-semibold text-sm text-primary">Retry</Text>
-          </Pressable>
-        ) : null}
-      </View>
-    );
+    return <ErrorState message={error} onRetry={onRetry} />;
   }
 
   return (

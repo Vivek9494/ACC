@@ -1,6 +1,6 @@
 import type { ManOfMatchEligibilityView } from '@acc/types';
-import { View } from 'react-native';
 
+import { ActionCard } from '../dashboard/ActionCard';
 import { Button } from '../ui/Button';
 import { Text } from '../ui/Text';
 
@@ -41,26 +41,15 @@ export function ManOfMatchActionCard({
 
   if (momPending) {
     return (
-      <View
-        className={`gap-2 rounded-xl border p-4 ${
-          overdue
-            ? 'border-secondary-700 bg-secondary-100/30'
-            : 'border-primary bg-primary-container/40'
-        }`}
+      <ActionCard
+        title="Man of the Match — Required"
+        actionLabel="Select Man of the Match"
+        actionDisabled={working}
+        urgency={overdue ? 'urgent' : 'normal'}
+        onAction={onPress}
       >
-        <Text
-          className={`font-sans-bold text-lg ${
-            overdue ? 'text-secondary-900' : 'text-primary'
-          }`}
-        >
-          Man of the Match — Required
-        </Text>
         {momEligibility?.dueAt ? (
-          <Text
-            className={`font-sans text-sm ${
-              overdue ? 'text-secondary-900' : 'text-on-surface-variant'
-            }`}
-          >
+          <Text className={`font-sans text-sm ${overdue ? 'text-error' : 'text-on-surface-variant'}`}>
             {overdue
               ? `Overdue — required by end of match day (${momEligibility.dueAt.slice(0, 10)})`
               : `Required by end of match day (${momEligibility.dueAt.slice(0, 10)})`}
@@ -69,13 +58,7 @@ export function ManOfMatchActionCard({
         <Text className="font-sans text-sm text-on-surface-variant">
           Select the player of the match from {winningTeamName}.
         </Text>
-        <Button
-          label="Select Man of the Match"
-          disabled={working}
-          onPress={onPress}
-          className="h-11"
-        />
-      </View>
+      </ActionCard>
     );
   }
 

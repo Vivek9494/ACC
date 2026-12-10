@@ -70,7 +70,7 @@ function uniformTabLabelSize(screenWidth: number, labels: string[]): number {
 
 /**
  * Configurable bottom tab bar — active tab uses a solid primary-orange pill with
- * white icon and label (dashboard design).
+ * dark icon and label (AA on #EA7317).
  */
 export function BottomTabBar({
   tabs,

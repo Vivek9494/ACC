@@ -37,6 +37,7 @@ import { ScreenHeader } from '../ui/ScreenHeader';
 import { SegmentedControl } from '../ui/SegmentedControl';
 import { TeamAvatar } from '../ui/TeamAvatar';
 import { Text } from '../ui/Text';
+import { colors } from '../../theme/colors';
 import { FIELD_ORANGE, INPUT_SHADOW_STYLE } from '../ui/fieldStyles';
 import { KnockoutManualBracketFill } from './KnockoutManualBracketFill';
 import { MatchCardDisplayBadge } from './MatchCardDisplayBadge';
@@ -49,8 +50,6 @@ export interface KnockoutBracketManageScreenProps {
   tournamentId: string;
   tournamentName: string;
 }
-
-const SECONDARY_NAVY = '#294C74';
 
 type SeedingMode = 'automatic' | 'manual';
 
@@ -489,7 +488,7 @@ export function KnockoutBracketManageScreen({
               onPress={handleOpenChart}
               className="h-12 w-full flex-row items-center justify-center gap-2"
             >
-              <MaterialIcons name="account-tree" size={18} color={SECONDARY_NAVY} />
+              <MaterialIcons name="account-tree" size={18} color={colors.secondary} />
               <Text className="font-sans-semibold text-sm text-secondary">Knockout Chart</Text>
             </Button>
 

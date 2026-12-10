@@ -70,6 +70,62 @@ export function countFeeTrackerEntries(groups: readonly TournamentFeeTeamGroup[]
   return groups.reduce((sum, group) => sum + group.entries.length, 0);
 }
 
+function stripFeeTrackerEntry(
+  groups: readonly TournamentFeeTeamGroup[],
+  entryId: string,
+): TournamentFeeTeamGroup[] {
+  return groups
+    .map((group) => ({
+      ...group,
+      entries: group.entries.filter((entry) => entry.id !== entryId),
+    }))
+    .filter((group) => group.entries.length > 0);
+}
+
+function paidSectionForEntry(
+  layout: TournamentFeesTrackerLayout,
+  entry: TournamentFeeEntry,
+): { teamId: string | null; teamName: string } {
+  if (layout === TournamentFeesTrackerLayout.GroupedByCenter) {
+    return { teamId: entry.centerId, teamName: entry.centerName };
+  }
+  if (layout === TournamentFeesTrackerLayout.GroupedByTeam) {
+    return { teamId: entry.teamId, teamName: entry.teamName };
+  }
+  return { teamId: null, teamName: '' };
+}
+
+/** Moves a paid entry from unpaid → paid without a full tracker reload. */
+export function moveFeeTrackerEntryToPaid(
+  tracker: TournamentFeesTracker,
+  paidEntry: TournamentFeeEntry,
+): TournamentFeesTracker {
+  const unpaid = stripFeeTrackerEntry(tracker.unpaid, paidEntry.id);
+  let paid = stripFeeTrackerEntry(tracker.paid, paidEntry.id);
+  const section = paidSectionForEntry(tracker.layout, paidEntry);
+  const existingIndex = paid.findIndex(
+    (group) => group.teamId === section.teamId && group.teamName === section.teamName,
+  );
+
+  if (existingIndex >= 0) {
+    paid = paid.map((group, index) =>
+      index === existingIndex
+        ? { ...group, entries: [paidEntry, ...group.entries] }
+        : group,
+    );
+  } else {
+    paid = [...paid, { teamId: section.teamId, teamName: section.teamName, entries: [paidEntry] }];
+  }
+
+  return {
+    ...tracker,
+    unpaid,
+    paid,
+    paidCount: countFeeTrackerEntries(paid),
+    unpaidCount: countFeeTrackerEntries(unpaid),
+  };
+}
+
 /** Keeps only the section for one center (GroupedByCenter layout). Pass null for all centers. */
 export function filterFeeTrackerGroupsByCenter(
   groups: readonly TournamentFeeTeamGroup[],

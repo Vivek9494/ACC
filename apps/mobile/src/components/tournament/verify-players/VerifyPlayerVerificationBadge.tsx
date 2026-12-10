@@ -14,12 +14,12 @@ export function VerifyPlayerVerificationBadge({
   if (status === RegistrationStatus.Confirmed) {
     return (
       <View
-        className="flex-row items-center gap-1 self-start rounded-full bg-primary-100 px-2.5 py-1"
+        className="flex-row items-center gap-1 self-start rounded-full bg-teal-100 px-2.5 py-1"
         accessibilityRole="text"
         accessibilityLabel="Verified"
       >
-        <Ionicons name="checkmark-circle" size={14} color={colors.primary} />
-        <Text className="font-sans-semibold text-xs text-primary-700">Verified</Text>
+        <Ionicons name="checkmark-circle" size={14} color={colors.teal} />
+        <Text className="font-sans-semibold text-xs text-text">Verified</Text>
       </View>
     );
   }

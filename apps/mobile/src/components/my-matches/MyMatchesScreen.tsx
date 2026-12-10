@@ -11,13 +11,16 @@ import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
+  FlatList,
   RefreshControl,
-  ScrollView,
   View,
 } from 'react-native';
 
 import { ApiRequestError, getMyMatches } from '../../lib/api';
 import { subscribeMatchDataInvalidation } from '../../lib/match-data-invalidation';
+import { EmptyState } from '../ui/EmptyState';
+import { ErrorState } from '../ui/ErrorState';
+import { ScreenHeader } from '../ui/ScreenHeader';
 import { FIELD_ORANGE } from '../ui/fieldStyles';
 import { Select } from '../ui/Select';
 import { Text } from '../ui/Text';
@@ -139,28 +142,21 @@ export function MyMatchesScreen(): React.ReactElement {
 
   if (loading && !loaded) {
     return (
-      <View className="flex-1 items-center justify-center bg-background">
-        <ActivityIndicator color={FIELD_ORANGE} />
+      <View className="flex-1 bg-background">
+        <ScreenHeader showBack={false} title="My Matches" />
+        <View className="flex-1 items-center justify-center">
+          <ActivityIndicator color={FIELD_ORANGE} />
+        </View>
       </View>
     );
   }
 
   return (
-    <ScrollView
-      className="flex-1 bg-background"
-      contentContainerClassName="gap-4 px-4 pb-8 pt-4"
-      refreshControl={
-        <RefreshControl
-          refreshing={refreshing}
-          onRefresh={() => void load({ refresh: true })}
-          tintColor={FIELD_ORANGE}
-        />
-      }
-    >
-      <View className="flex-row items-center justify-between gap-3">
-        <Text className="min-w-0 shrink font-sans-bold text-2xl text-on-surface">My Matches</Text>
+    <View className="flex-1 bg-background">
+      <ScreenHeader showBack={false} title="My Matches" />
+      <View className="gap-4 px-4 pt-2">
         {showBallTypeTabs ? (
-          <View className="shrink-0">
+          <View className="items-end">
             <MyMatchesBallTypeTabs
               ballTypes={ballTypes}
               selected={activeBallType}
@@ -168,53 +164,56 @@ export function MyMatchesScreen(): React.ReactElement {
             />
           </View>
         ) : null}
+
+        {error ? (
+          <ErrorState message={error} onRetry={() => void load({ refresh: true })} />
+        ) : null}
+
+        {matches.length > 0 ? (
+          <Select
+            label="Filter by Tournament"
+            labelVariant="brand"
+            placeholder="All Tournaments"
+            value={tournamentFilter ?? 'all'}
+            options={tournamentOptions}
+            onChange={(value) => setTournamentFilter(value === 'all' ? null : value)}
+          />
+        ) : null}
       </View>
-
-      {error ? (
-        <View className="rounded-lg bg-primary-50 px-4 py-3">
-          <Text className="font-sans text-sm text-primary">{error}</Text>
-        </View>
-      ) : null}
-
-      {matches.length > 0 ? (
-        <Select
-          label="Filter by Tournament"
-          labelVariant="brand"
-          placeholder="All Tournaments"
-          value={tournamentFilter ?? 'all'}
-          options={tournamentOptions}
-          onChange={(value) => setTournamentFilter(value === 'all' ? null : value)}
-        />
-      ) : null}
-
-      {matches.length === 0 ? (
-        <View className="items-center rounded-control border border-outline-variant bg-surface-container-lowest px-6 py-12">
-          <Text className="font-sans-semibold text-base text-on-surface">No matches yet</Text>
-          <Text className="mt-2 text-center font-sans text-sm text-on-surface-variant">
-            Matches where you are named in the posted Playing 11 will appear here once the lineup
-            is locked.
-          </Text>
-        </View>
-      ) : visibleMatches.length === 0 ? (
-        <View className="items-center rounded-control border border-outline-variant bg-surface-container-lowest px-6 py-12">
-          <Text className="font-sans-semibold text-base text-on-surface">No matches in this filter</Text>
-          <Text className="mt-2 text-center font-sans text-sm text-on-surface-variant">
-            Try another tournament or ball type.
-          </Text>
-        </View>
-      ) : (
-        <View className="gap-4">
-          {visibleMatches.map((match) => (
-            <MyMatchCard
-              key={match.id}
-              match={match}
-              onPress={() => openMatch(match)}
-              onWatchLivePress={() => openMatchLive(match.id)}
-              onScorecardPress={() => openMatchScorecard(match.id)}
+      <FlatList
+        className="flex-1"
+        contentContainerClassName="gap-4 px-4 pb-8 pt-2"
+        data={visibleMatches}
+        keyExtractor={(item) => item.id}
+        renderItem={({ item }) => (
+          <MyMatchCard
+            match={item}
+            onPress={() => openMatch(item)}
+            onWatchLivePress={() => openMatchLive(item.id)}
+            onScorecardPress={() => openMatchScorecard(item.id)}
+          />
+        )}
+        ListEmptyComponent={
+          matches.length === 0 ? (
+            <EmptyState
+              title="No matches yet"
+              message="Matches where you are named in the posted Playing 11 will appear here once the lineup is locked."
             />
-          ))}
-        </View>
-      )}
-    </ScrollView>
+          ) : (
+            <EmptyState
+              title="No matches in this filter"
+              message="Try another tournament or ball type."
+            />
+          )
+        }
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={() => void load({ refresh: true })}
+            tintColor={FIELD_ORANGE}
+          />
+        }
+      />
+    </View>
   );
 }

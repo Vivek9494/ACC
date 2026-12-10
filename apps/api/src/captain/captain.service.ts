@@ -7,6 +7,8 @@ import {
   type CaptainScorerAssignmentMatch,
   type CaptainUpcomingMatchCardView,
   type ParticipationPollCardView,
+  type PendingScorecardConfirmationCardView,
+  type ScorerStartableMatch,
   MatchState,
   Permission,
   TournamentType,
@@ -73,6 +75,36 @@ export class CaptainService {
 
   async loadSquadParticipationPoll(userId: string): Promise<ParticipationPollCardView | null> {
     return this.participationPolls.loadDashboardPoll(userId);
+  }
+
+  /**
+   * Captain/scorer home duties for any user (Club Manager / Center Sevak homes
+   * that also hold a Cap/VC assignment or per-match scorer grant). Empty when
+   * the actor has neither.
+   */
+  async loadPendingCaptainDuties(actor: AuthUser): Promise<{
+    pendingManOfMatch: CaptainPendingManOfMatch | null;
+    pendingScorecardConfirmations: PendingScorecardConfirmationCardView[];
+    scorerMatch: ScorerStartableMatch | null;
+  }> {
+    const leadership = await this.prisma.roleAssignment.findMany({
+      where: {
+        userId: actor.id,
+        role: { in: [UserRole.Captain, UserRole.ViceCaptain] },
+      },
+      select: { teamId: true },
+    });
+    const teamIds = [
+      ...new Set(leadership.map((row) => row.teamId).filter((id): id is string => Boolean(id))),
+    ];
+
+    const [pendingManOfMatch, pendingScorecardConfirmations, scorerMatch] = await Promise.all([
+      this.loadPendingManOfMatch(actor.id, teamIds),
+      this.scorecardConfirmation.listPendingDashboardConfirmations(actor),
+      this.scorerDashboardMatch.loadStartableMatch(actor.id),
+    ]);
+
+    return { pendingManOfMatch, pendingScorecardConfirmations, scorerMatch };
   }
 
   async getDashboard(actor: AuthUser): Promise<CaptainDashboard> {

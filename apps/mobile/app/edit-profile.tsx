@@ -1,5 +1,4 @@
 import { Ionicons } from '@expo/vector-icons';
-import { colors } from '@/theme/colors';
 import {
   CANADIAN_POSTAL_CODE_DISPLAY_MAX_LENGTH,
   JERSEY_SIZE_OPTIONS,
@@ -563,17 +562,11 @@ export default function EditProfileScreen(): React.ReactElement {
 
         <Button
           onPress={() => void onUpdateProfile()}
-          disabled={submitting}
-          className="mt-8 h-14"
-        >
-          {submitting ? (
-            <ActivityIndicator color={colors.textInverse} />
-          ) : (
-            <Text className="font-sans-medium text-sm uppercase tracking-wider text-on-primary">
-              Update Profile
-            </Text>
-          )}
-        </Button>
+          loading={submitting}
+          size="lg"
+          label="Update Profile"
+          className="mt-8"
+        />
       </KeyboardAwareFormScrollView>
 
       <SuccessDialog

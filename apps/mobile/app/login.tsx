@@ -2,14 +2,12 @@ import { APP_ORG_NAME, APP_SHORT_NAME, AuthErrorCode } from '@acc/types';
 import { Link, useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import {
-  ActivityIndicator,
   Pressable,
   ScrollView,
   View,
   type ViewStyle,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { colors } from '@/theme/colors';
 
 import { Button } from '../src/components/ui/Button';
 import { Checkbox } from '../src/components/ui/Checkbox';
@@ -240,15 +238,13 @@ export default function LoginScreen(): React.ReactElement {
           </View>
         ) : null}
 
-        <Button onPress={() => void onSubmit()} disabled={submitting} className="mt-2 h-14">
-          {submitting ? (
-            <ActivityIndicator color={colors.textInverse} />
-          ) : (
-            <Text className="font-sans-medium text-sm uppercase tracking-wider text-on-primary">
-              Log in
-            </Text>
-          )}
-        </Button>
+        <Button
+          onPress={() => void onSubmit()}
+          loading={submitting}
+          size="lg"
+          label="Log in"
+          className="mt-2"
+        />
 
         {!isElectronShell ? (
           <Pressable

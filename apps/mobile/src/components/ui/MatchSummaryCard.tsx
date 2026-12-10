@@ -126,7 +126,7 @@ export function MatchSummaryCard({
         <Text
           variant="secondary"
           className={`font-sans-semibold ${
-            status === 'COMPLETED' ? 'text-[#FF6B00]' : 'text-tertiary'
+            status === 'COMPLETED' ? 'text-primary-700' : 'text-tertiary'
           }`}
         >
           {footerLine}

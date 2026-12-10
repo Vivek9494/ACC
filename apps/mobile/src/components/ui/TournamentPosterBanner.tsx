@@ -1,4 +1,5 @@
-import { Image, View } from 'react-native';
+import { Image } from 'expo-image';
+import { View } from 'react-native';
 
 import { resolveMediaDisplayUrl } from '../../lib/media-url';
 import { INPUT_SHADOW_STYLE } from './fieldStyles';
@@ -38,14 +39,13 @@ export function TournamentPosterBanner({
             {displayPosterUrl ? (
               <Image
                 source={{ uri: displayPosterUrl }}
-                className="h-full w-full"
                 style={{ width: '100%', height: '100%' }}
-                resizeMode="cover"
-                onError={(event) => {
+                contentFit="cover"
+                cachePolicy="memory-disk"
+                onError={() => {
                   if (__DEV__) {
                     console.warn('[TournamentPosterBanner] poster failed to load', {
                       uri: displayPosterUrl.slice(0, 160),
-                      error: event.nativeEvent.error,
                     });
                   }
                 }}

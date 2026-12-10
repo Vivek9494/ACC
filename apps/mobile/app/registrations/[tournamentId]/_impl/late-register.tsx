@@ -10,7 +10,7 @@ import { KeyboardAwareFormScrollView } from '../../../../src/components/ui/Keybo
 import { ScreenHeader } from '../../../../src/components/ui/ScreenHeader';
 import { TextInput } from '../../../../src/components/ui/TextInput';
 import { Text } from '../../../../src/components/ui/Text';
-import { FIELD_ORANGE, INPUT_SHADOW_STYLE } from '../../../../src/components/ui/fieldStyles';
+import { FIELD_MUTED, FIELD_ORANGE, INPUT_SHADOW_STYLE } from '../../../../src/components/ui/fieldStyles';
 import { ApiRequestError, listLateRegisterCandidates } from '../../../../src/lib/api';
 import { useAuth } from '../../../../src/lib/auth-context';
 import { tournamentSubpathHref } from '../../../../src/lib/tournament-detail-route';
@@ -101,7 +101,7 @@ export default function LateRegisterPickerScreen(): React.ReactElement {
             <MaterialIcons
               name="filter-list"
               size={24}
-              color={hasActiveSearch || searchOpen ? FIELD_ORANGE : '#5A4136'}
+              color={hasActiveSearch || searchOpen ? FIELD_ORANGE : FIELD_MUTED}
             />
           </Pressable>
         }

@@ -1,5 +1,3 @@
-import { Ionicons } from '@expo/vector-icons';
-import { colors } from '@/theme/colors';
 import {
   BallType,
   CitySelection,
@@ -79,14 +77,19 @@ import {
 import {
   DEFAULT_PLAYERS_PER_TEAM,
   DEFAULT_SUBSTITUTES_ALLOWED,
+  TOURNAMENT_WIZARD_STEP_LABELS,
   firstTournamentFormFieldError,
   mapApiErrorsToTournamentFields,
+  pickTournamentFormErrorsForStep,
   registerTournamentFieldLayout,
+  tournamentWizardStepForField,
   validateTournamentForm,
   validateUpdateTournamentFormValues,
   type TournamentFormFieldErrors,
   type TournamentFormFieldKey,
+  type TournamentWizardStep,
 } from '../../lib/tournament-form-validation';
+import { TournamentFormWizardStepper } from './TournamentFormWizardStepper';
 import {
   ensureUploadablePosterUri,
   posterFromPickedFile,
@@ -178,6 +181,7 @@ export function TournamentFormScreen({
 
   const [fieldErrors, setFieldErrors] = useState<TournamentFormFieldErrors>({});
   const [formError, setFormError] = useState<string | null>(null);
+  const [wizardStep, setWizardStep] = useState<TournamentWizardStep>(1);
   const [submitting, setSubmitting] = useState(false);
   const [showSuccessDialog, setShowSuccessDialog] = useState(false);
   const [savedTournamentId, setSavedTournamentId] = useState<string | null>(null);
@@ -190,6 +194,7 @@ export function TournamentFormScreen({
 
   const scrollRef = useRef<ScrollView>(null);
   const fieldOffsets = useRef<Partial<Record<TournamentFormFieldKey, number>>>({});
+  const pendingScrollFieldRef = useRef<TournamentFormFieldKey | null>(null);
 
   const layoutField = useCallback(
     (key: TournamentFormFieldKey) => (event: LayoutChangeEvent) => {
@@ -206,6 +211,16 @@ export function TournamentFormScreen({
       scrollRef.current?.scrollTo({ y: Math.max(0, y - 16), animated: true });
     }
   }, []);
+
+  useEffect(() => {
+    const key = pendingScrollFieldRef.current;
+    if (key) {
+      pendingScrollFieldRef.current = null;
+      const id = setTimeout(() => scrollToField(key), 50);
+      return () => clearTimeout(id);
+    }
+    scrollRef.current?.scrollTo({ y: 0, animated: false });
+  }, [wizardStep, scrollToField]);
 
   const yearOptions = useMemo(() => buildYearOptions(), []);
 
@@ -740,23 +755,9 @@ export function TournamentFormScreen({
     }
   }
 
-  async function onSubmit(): Promise<void> {
-    if (posterUploading) {
-      setFieldErrors((prev) => ({
-        ...prev,
-        poster: 'Poster upload in progress. Please wait.',
-      }));
-      scrollToField('poster');
-      return;
-    }
-
+  function collectErrors(): TournamentFormFieldErrors {
     const posterAttached = Boolean(poster?.uri || poster?.remoteUrl);
-
-    if (__DEV__) {
-      console.log('[AddTournament] poster on submit', posterSelectionDebug(poster));
-    }
-
-    const errors = isEditMode
+    return isEditMode
       ? validateUpdateTournamentFormValues({
           hasPoster: posterAttached,
           posterUri: poster?.uri ?? poster?.remoteUrl ?? null,
@@ -838,12 +839,86 @@ export function TournamentFormScreen({
           centerSevakCenterIds:
             user?.role === UserRole.CenterSevak ? (user.centerSevakCenterIds ?? []) : undefined,
         });
+  }
 
-    setFieldErrors(errors);
+  function revealStepError(errors: TournamentFormFieldErrors, step: TournamentWizardStep): void {
+    const stepErrors = pickTournamentFormErrorsForStep(errors, step);
+    const firstError = firstTournamentFormFieldError(stepErrors);
+    setFieldErrors(stepErrors);
+    setFormError(null);
+    if (!firstError) {
+      return;
+    }
+    if (wizardStep === step) {
+      scrollToField(firstError);
+      return;
+    }
+    pendingScrollFieldRef.current = firstError;
+    setWizardStep(step);
+  }
+
+  function onContinue(): void {
+    if (posterUploading && wizardStep === 1) {
+      setFieldErrors((prev) => ({
+        ...prev,
+        poster: 'Poster upload in progress. Please wait.',
+      }));
+      scrollToField('poster');
+      return;
+    }
+    const errors = collectErrors();
+    if (firstTournamentFormFieldError(pickTournamentFormErrorsForStep(errors, wizardStep))) {
+      revealStepError(errors, wizardStep);
+      return;
+    }
+    setFieldErrors({});
+    setWizardStep((current) => (current < 3 ? ((current + 1) as TournamentWizardStep) : current));
+  }
+
+  function onSelectStep(next: TournamentWizardStep): void {
+    if (next === wizardStep) {
+      return;
+    }
+    if (next < wizardStep) {
+      setFieldErrors({});
+      setWizardStep(next);
+      return;
+    }
+    const errors = collectErrors();
+    for (let candidate = wizardStep; candidate < next; candidate += 1) {
+      const step = candidate as TournamentWizardStep;
+      if (firstTournamentFormFieldError(pickTournamentFormErrorsForStep(errors, step))) {
+        revealStepError(errors, step);
+        return;
+      }
+    }
+    setFieldErrors({});
+    setWizardStep(next);
+  }
+
+  async function onSubmit(): Promise<void> {
+    if (posterUploading) {
+      const message = 'Poster upload in progress. Please wait.';
+      setFieldErrors({ poster: message });
+      if (wizardStep === 1) {
+        scrollToField('poster');
+      } else {
+        pendingScrollFieldRef.current = 'poster';
+        setWizardStep(1);
+      }
+      return;
+    }
+
+    const posterAttached = Boolean(poster?.uri || poster?.remoteUrl);
+
+    if (__DEV__) {
+      console.log('[AddTournament] poster on submit', posterSelectionDebug(poster));
+    }
+
+    const errors = collectErrors();
     const firstError = firstTournamentFormFieldError(errors);
     if (firstError) {
-      setFormError(null);
-      scrollToField(firstError);
+      revealStepError(errors, tournamentWizardStepForField(firstError));
       return;
     }
 
@@ -1041,7 +1116,7 @@ export function TournamentFormScreen({
           setFieldErrors((prev) => ({ ...prev, ...mapped }));
           const apiFirst = firstTournamentFormFieldError(mapped);
           if (apiFirst) {
-            scrollToField(apiFirst);
+            revealStepError(mapped, tournamentWizardStepForField(apiFirst));
           }
           return;
         }
@@ -1101,7 +1176,7 @@ export function TournamentFormScreen({
               ? 'You do not have permission to edit this tournament.'
               : 'You do not have permission to create tournaments.'}
           </Text>
-          <Button onPress={() => router.back()} label="Go back" className="h-12 px-8" />
+          <Button onPress={() => router.back()} label="Go back" className="px-8" />
         </View>
       </SafeAreaView>
     );
@@ -1112,11 +1187,7 @@ export function TournamentFormScreen({
       <View className="flex-1">
         <ScreenHeader
           title={isEditMode ? 'Edit Tournament' : 'Add Tournament'}
-          subtitle={
-            isEditMode
-              ? 'Update tournament details. Ball type and scope cannot be changed.'
-              : 'Fill in the details to create a new tournament event.'
-          }
+          subtitle={`Step ${wizardStep} of 3 · ${TOURNAMENT_WIZARD_STEP_LABELS[wizardStep]}`}
           onBack={() => router.back()}
         />
 
@@ -1125,8 +1196,45 @@ export function TournamentFormScreen({
           contentContainerClassName="px-4 pt-2"
           extraBottomPadding={32}
           showsVerticalScrollIndicator={false}
+          footer={
+            <SafeAreaView
+              edges={['bottom']}
+              className="border-t border-outline-variant/20 bg-background px-4 pt-3"
+            >
+              <FormErrorText className="mb-2">{formError}</FormErrorText>
+              <View className={`flex-row ${wizardStep > 1 ? 'gap-3' : ''}`}>
+                {wizardStep > 1 ? (
+                  <Button
+                    variant="outline"
+                    size="lg"
+                    className="flex-1"
+                    label="Back"
+                    onPress={() => onSelectStep((wizardStep - 1) as TournamentWizardStep)}
+                  />
+                ) : null}
+                <Button
+                  onPress={() =>
+                    wizardStep === 3 ? void onSubmit() : onContinue()
+                  }
+                  loading={wizardStep === 3 && submitting}
+                  size="lg"
+                  className={wizardStep > 1 ? 'flex-1' : 'w-full'}
+                  label={
+                    wizardStep === 3
+                      ? isEditMode
+                        ? 'Save Changes'
+                        : 'Add Tournament'
+                      : 'Continue'
+                  }
+                />
+              </View>
+            </SafeAreaView>
+          }
         >
           <View className="gap-5">
+            <TournamentFormWizardStepper step={wizardStep} onSelectStep={onSelectStep} />
+            {wizardStep === 1 ? (
+            <>
             <View onLayout={layoutField('poster')}>
               <TournamentPosterField
                 uri={poster?.uri ?? null}
@@ -1198,42 +1306,6 @@ export function TournamentFormScreen({
             />
             )}
             </View>
-
-            {ballType ? (
-            <View onLayout={layoutField('tournamentDates')}>
-            {isLeatherBall ? (
-              <TournamentLeatherDateRangeField
-                fromDate={leatherFromDate}
-                endDate={leatherEndDate}
-                minimumFromDate={leatherDateMinimum}
-                onFromDateChange={(value) => {
-                  setLeatherFromDate(value);
-                  clearFieldError('leatherFromDate');
-                  clearFieldError('leatherEndDate');
-                  clearFieldError('tournamentDates');
-                }}
-                onEndDateChange={(value) => {
-                  setLeatherEndDate(value);
-                  clearFieldError('leatherFromDate');
-                  clearFieldError('leatherEndDate');
-                  clearFieldError('tournamentDates');
-                }}
-                fromError={fieldErrors.leatherFromDate}
-                endError={fieldErrors.leatherEndDate}
-                spanError={fieldErrors.tournamentDates}
-              />
-            ) : (
-              <TournamentDatesField
-                values={tournamentDates}
-                onChange={(next) => {
-                  setTournamentDates(next);
-                  clearFieldError('tournamentDates');
-                }}
-                error={fieldErrors.tournamentDates}
-              />
-            )}
-            </View>
-            ) : null}
 
             <View onLayout={layoutField('province')}>
               <Select
@@ -1348,26 +1420,6 @@ export function TournamentFormScreen({
               )
             ) : null}
 
-            {isTennisBall ? (
-              <View onLayout={layoutField('tournamentLocation')}>
-                <TournamentLocationField
-                  address={locationAddress}
-                  latitude={latitude}
-                  longitude={longitude}
-                  onAddressChange={(value) => {
-                    setLocationAddress(value);
-                    clearFieldError('tournamentLocation');
-                  }}
-                  onCoordinatesChange={(lat, lng) => {
-                    setLatitude(lat);
-                    setLongitude(lng);
-                    clearFieldError('tournamentLocation');
-                  }}
-                  error={fieldErrors.tournamentLocation}
-                />
-              </View>
-            ) : null}
-
             <View className="flex-row gap-3">
               <View className="min-w-0 flex-1" onLayout={layoutField('numberOfTeams')}>
                 <Select
@@ -1432,6 +1484,66 @@ export function TournamentFormScreen({
                     ) : null}
                   </View>
                 )}
+              </View>
+            ) : null}
+            </>
+            ) : null}
+
+            {wizardStep === 2 ? (
+            <>
+            {ballType ? (
+            <View onLayout={layoutField('tournamentDates')}>
+            {isLeatherBall ? (
+              <TournamentLeatherDateRangeField
+                fromDate={leatherFromDate}
+                endDate={leatherEndDate}
+                minimumFromDate={leatherDateMinimum}
+                onFromDateChange={(value) => {
+                  setLeatherFromDate(value);
+                  clearFieldError('leatherFromDate');
+                  clearFieldError('leatherEndDate');
+                  clearFieldError('tournamentDates');
+                }}
+                onEndDateChange={(value) => {
+                  setLeatherEndDate(value);
+                  clearFieldError('leatherFromDate');
+                  clearFieldError('leatherEndDate');
+                  clearFieldError('tournamentDates');
+                }}
+                fromError={fieldErrors.leatherFromDate}
+                endError={fieldErrors.leatherEndDate}
+                spanError={fieldErrors.tournamentDates}
+              />
+            ) : (
+              <TournamentDatesField
+                values={tournamentDates}
+                onChange={(next) => {
+                  setTournamentDates(next);
+                  clearFieldError('tournamentDates');
+                }}
+                error={fieldErrors.tournamentDates}
+              />
+            )}
+            </View>
+            ) : null}
+
+            {isTennisBall ? (
+              <View onLayout={layoutField('tournamentLocation')}>
+                <TournamentLocationField
+                  address={locationAddress}
+                  latitude={latitude}
+                  longitude={longitude}
+                  onAddressChange={(value) => {
+                    setLocationAddress(value);
+                    clearFieldError('tournamentLocation');
+                  }}
+                  onCoordinatesChange={(lat, lng) => {
+                    setLatitude(lat);
+                    setLongitude(lng);
+                    clearFieldError('tournamentLocation');
+                  }}
+                  error={fieldErrors.tournamentLocation}
+                />
               </View>
             ) : null}
 
@@ -1520,46 +1632,6 @@ export function TournamentFormScreen({
                   </FormErrorText>
                 </View>
               </View>
-            ) : null}
-
-            {isLeatherBall ? (
-              <View className="flex-row gap-3">
-                <View className="min-w-0 flex-1">
-                  <TextInput
-                    label="Full-time Player Fees"
-                    value={feeFullTime}
-                    onChangeText={(text) => setFeeFullTime(sanitizeTournamentFeeInput(text))}
-                    keyboardType="decimal-pad"
-                    placeholder="0.00"
-                    leadingIcon={
-                      <Text className="font-sans-semibold text-base text-on-surface">$</Text>
-                    }
-                  />
-                </View>
-                <View className="min-w-0 flex-1">
-                  <TextInput
-                    label="Part-time Player Fees"
-                    value={feePartTime}
-                    onChangeText={(text) => setFeePartTime(sanitizeTournamentFeeInput(text))}
-                    keyboardType="decimal-pad"
-                    placeholder="0.00"
-                    leadingIcon={
-                      <Text className="font-sans-semibold text-base text-on-surface">$</Text>
-                    }
-                  />
-                </View>
-              </View>
-            ) : isTennisBall ? (
-              <TextInput
-                label="Tournament Fees"
-                value={feeFullTime}
-                onChangeText={(text) => setFeeFullTime(sanitizeTournamentFeeInput(text))}
-                keyboardType="decimal-pad"
-                placeholder="0.00"
-                leadingIcon={
-                  <Text className="font-sans-semibold text-base text-on-surface">$</Text>
-                }
-              />
             ) : null}
 
             {isTennisBall ? (
@@ -1703,21 +1775,53 @@ export function TournamentFormScreen({
                 ) : null}
               </>
             ) : null}
-
-            {formError ? (
-              <View className="rounded-lg bg-primary-50 px-4 py-3">
-                <Text className="font-sans text-sm text-primary">{formError}</Text>
-              </View>
+            </>
             ) : null}
 
-            <Button
-              onPress={() => void onSubmit()}
-              disabled={submitting}
-              className="mt-2 h-14 w-full"
-              label={submitting ? undefined : isEditMode ? 'Save Changes' : 'Add Tournament'}
-            >
-              {submitting ? <ActivityIndicator color={colors.textInverse} /> : null}
-            </Button>
+            {wizardStep === 3 ? (
+            <>
+            {isLeatherBall ? (
+              <View className="flex-row gap-3">
+                <View className="min-w-0 flex-1">
+                  <TextInput
+                    label="Full-time Player Fees"
+                    value={feeFullTime}
+                    onChangeText={(text) => setFeeFullTime(sanitizeTournamentFeeInput(text))}
+                    keyboardType="decimal-pad"
+                    placeholder="0.00"
+                    leadingIcon={
+                      <Text className="font-sans-semibold text-base text-on-surface">$</Text>
+                    }
+                  />
+                </View>
+                <View className="min-w-0 flex-1">
+                  <TextInput
+                    label="Part-time Player Fees"
+                    value={feePartTime}
+                    onChangeText={(text) => setFeePartTime(sanitizeTournamentFeeInput(text))}
+                    keyboardType="decimal-pad"
+                    placeholder="0.00"
+                    leadingIcon={
+                      <Text className="font-sans-semibold text-base text-on-surface">$</Text>
+                    }
+                  />
+                </View>
+              </View>
+            ) : isTennisBall ? (
+              <TextInput
+                label="Tournament Fees"
+                value={feeFullTime}
+                onChangeText={(text) => setFeeFullTime(sanitizeTournamentFeeInput(text))}
+                keyboardType="decimal-pad"
+                placeholder="0.00"
+                leadingIcon={
+                  <Text className="font-sans-semibold text-base text-on-surface">$</Text>
+                }
+              />
+            ) : null}
+            </>
+            ) : null}
+
           </View>
         </KeyboardAwareFormScrollView>
       </View>

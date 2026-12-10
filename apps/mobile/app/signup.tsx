@@ -1,5 +1,4 @@
 import { Ionicons } from '@expo/vector-icons';
-import { colors } from '@/theme/colors';
 import {
   CANADIAN_POSTAL_CODE_DISPLAY_MAX_LENGTH,
   SIGNUP_MOBILE_LENGTH,
@@ -16,10 +15,8 @@ import {
 import { Link, useRouter } from 'expo-router';
 import { useCallback, useMemo, useRef, useState } from 'react';
 import {
-  ActivityIndicator,
   Alert,
   type LayoutChangeEvent,
-  Pressable,
   ScrollView,
   View,
 } from 'react-native';
@@ -27,6 +24,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Button } from '../src/components/ui/Button';
 import { KeyboardAwareFormScrollView } from '../src/components/ui/KeyboardAwareFormScrollView';
+import { ScreenHeader } from '../src/components/ui/ScreenHeader';
 import { DateField } from '../src/components/ui/DateField';
 import { FIELD_ORANGE } from '../src/components/ui/fieldStyles';
 import { PasswordRequirements } from '../src/components/ui/PasswordRequirements';
@@ -256,17 +254,7 @@ export default function SignupScreen(): React.ReactElement {
 
   return (
     <SafeAreaView className="flex-1 bg-background" edges={['top']}>
-      <View className="flex-row items-center gap-3 px-4 py-3">
-        <Pressable
-          onPress={() => router.back()}
-          className="h-10 w-10 items-center justify-center rounded-full active:bg-black/5"
-          accessibilityRole="button"
-          accessibilityLabel="Go back"
-        >
-          <Ionicons name="arrow-back" size={24} color={FIELD_ORANGE} />
-        </Pressable>
-        <Text className="font-sans-bold text-xl text-text">Welcome</Text>
-      </View>
+      <ScreenHeader title="Welcome" showProfileMenu={false} />
 
       <KeyboardAwareFormScrollView
         ref={scrollRef}
@@ -548,15 +536,11 @@ export default function SignupScreen(): React.ReactElement {
 
           <Button
             onPress={() => void onSubmit()}
-            disabled={submitting}
-            className="mt-2 h-14"
-          >
-            {submitting ? (
-              <ActivityIndicator color={colors.textInverse} />
-            ) : (
-              <Text className="font-sans-semibold text-base text-on-primary">Create Account</Text>
-            )}
-          </Button>
+            loading={submitting}
+            size="lg"
+            label="Create Account"
+            className="mt-2"
+          />
 
           <View className="flex-row justify-center gap-1 pb-4 pt-2">
             <Text className="font-sans text-sm text-on-surface-variant">

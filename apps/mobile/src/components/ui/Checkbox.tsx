@@ -29,7 +29,7 @@ export function Checkbox({
         accessibilityRole="checkbox"
         accessibilityState={{ checked }}
       >
-        {checked ? <Ionicons name="checkmark" size={14} color={colors.textInverse} /> : null}
+        {checked ? <Ionicons name="checkmark" size={14} color={colors.text} /> : null}
       </Pressable>
       <View className="flex-1">{children}</View>
     </View>

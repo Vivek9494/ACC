@@ -41,11 +41,6 @@ export function buildPlayerDashboardSections(
         }
       />
     ) : null,
-    ...buildCaptainFeaturedMatchSections(
-      dashboard.liveMatches,
-      dashboard.upcomingMatches,
-      router,
-    ),
     dashboard.participationPoll?.isOpen ? (
       <ParticipationPollCard
         key="participation-poll"
@@ -53,6 +48,11 @@ export function buildPlayerDashboardSections(
         onPollUpdated={() => onParticipationPollUpdated?.()}
       />
     ) : null,
+    ...buildCaptainFeaturedMatchSections(
+      dashboard.liveMatches,
+      dashboard.upcomingMatches,
+      router,
+    ),
     <YourPerformanceSection key="performance" performance={dashboard.playerStats} />,
     dashboard.tournaments.length > 0 ? (
       <View key="tournaments" className="gap-3">

@@ -1,11 +1,13 @@
 import { Ionicons } from '@expo/vector-icons';
 import type { ComponentProps } from 'react';
-import { Modal, Pressable, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
-import { Button } from '../ui/Button';
-import { Text } from '../ui/Text';
-import { FIELD_ORANGE, INPUT_SHADOW_STYLE } from '../ui/fieldStyles';
 import { colors } from '@/theme/colors';
+
+import { BottomSheet } from '../ui/BottomSheet';
+import { Button } from '../ui/Button';
+import { FIELD_ORANGE } from '../ui/fieldStyles';
+import { Text } from '../ui/Text';
 
 type IoniconName = ComponentProps<typeof Ionicons>['name'];
 
@@ -59,38 +61,22 @@ export function MoreOptionsModal({
   onSelect,
 }: MoreOptionsModalProps): React.ReactElement {
   return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={onCancel}>
-      <Pressable className="flex-1 items-center justify-center bg-black/40 px-4" onPress={onCancel}>
-        <Pressable
-          className="w-full max-w-sm overflow-hidden rounded-control bg-surface"
-          style={INPUT_SHADOW_STYLE}
-          onPress={(event) => event.stopPropagation()}
-        >
-          <View className="flex-row items-center justify-between border-b border-outline-variant px-4 py-3">
-            <Text className="font-sans-bold text-lg text-on-surface">More Options</Text>
-            <Pressable
-              onPress={onCancel}
-              className="h-9 w-9 items-center justify-center rounded-full active:bg-black/5"
-              accessibilityRole="button"
-              accessibilityLabel="Close"
-            >
-              <Ionicons name="close" size={22} color={FIELD_ORANGE} />
-            </Pressable>
-          </View>
-
-          <View className="gap-2 p-4">
-            {ROWS.map((row) => (
-              <OptionRow
-                key={row.action}
-                label={row.label}
-                icon={row.icon}
-                onPress={() => onSelect(row.action)}
-              />
-            ))}
-            <Button label="Cancel" variant="outline" onPress={onCancel} className="mt-2 h-11" />
-          </View>
-        </Pressable>
-      </Pressable>
-    </Modal>
+    <BottomSheet
+      visible={visible}
+      title="More Options"
+      onClose={onCancel}
+      footer={<Button label="Cancel" variant="outline" onPress={onCancel} className="h-11" />}
+    >
+      <View className="gap-2">
+        {ROWS.map((row) => (
+          <OptionRow
+            key={row.action}
+            label={row.label}
+            icon={row.icon}
+            onPress={() => onSelect(row.action)}
+          />
+        ))}
+      </View>
+    </BottomSheet>
   );
 }

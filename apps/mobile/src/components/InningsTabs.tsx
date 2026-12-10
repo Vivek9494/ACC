@@ -39,7 +39,7 @@ export function InningsTabs({
             adjustsFontSizeToFit
             minimumFontScale={0.75}
             className={`${labelClass} ${
-              idx === selectedIndex ? 'text-on-primary' : 'text-on-surface'
+              idx === selectedIndex ? 'text-text' : 'text-on-surface'
             }`}
           >
             {tabLabels[idx] ?? `Innings ${idx + 1}`}

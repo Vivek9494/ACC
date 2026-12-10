@@ -13,17 +13,21 @@ import {
 import { MaterialIcons } from '@expo/vector-icons';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, View } from 'react-native';
+import { ActivityIndicator, Pressable, SectionList, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { buildTournamentMenuActions } from '../dashboard/buildTournamentMenuActions';
 import { Button } from '../ui/Button';
 import { CircularAddButton } from '../ui/CircularAddButton';
+import { EmptyState } from '../ui/EmptyState';
+import { ErrorState } from '../ui/ErrorState';
+import { KeyboardAwareFormContainer } from '../ui/KeyboardAwareFormScrollView';
+import { ScreenHeader } from '../ui/ScreenHeader';
 import { Select, type SelectOption } from '../ui/Select';
 import { Text } from '../ui/Text';
 import { TextInput } from '../ui/TextInput';
 import { TournamentDashboardCard } from '../ui/TournamentDashboardCard';
-import { FIELD_ORANGE } from '../ui/fieldStyles';
+import { FIELD_MUTED, FIELD_ORANGE } from '../ui/fieldStyles';
 import {
   ApiRequestError,
   getCenters,
@@ -129,6 +133,15 @@ export function TournamentsListScreen(): React.ReactElement {
   const isEmpty = visibleSections.length === 0;
   const hasSearchQuery = search.trim().length > 0;
   const hasAppliedFilters = filterHasValues(appliedFilters);
+  const browseSections = useMemo(
+    () =>
+      visibleSections.map((key) => ({
+        key,
+        title: TOURNAMENT_BROWSE_SECTION_LABELS[key],
+        data: sections[key],
+      })),
+    [sections, visibleSections],
+  );
 
   const provinceOptions = useMemo<SelectOption[]>(
     () => [
@@ -279,16 +292,20 @@ export function TournamentsListScreen(): React.ReactElement {
 
   return (
     <SafeAreaView className="flex-1 bg-background" edges={['top']}>
-      <View className="z-10 gap-3 bg-background px-4 pb-4 pt-4">
-        <View className="flex-row items-center justify-between">
-          <Text variant="screenTitle" className="font-sans-bold text-on-surface">Tournaments</Text>
-          {canCreateTournament(user) ? (
+      <ScreenHeader
+        showBack={false}
+        title="Tournaments"
+        titleTrailing={
+          canCreateTournament(user) ? (
             <CircularAddButton
               accessibilityLabel="Add tournament"
               onPress={() => router.push(tournamentNewHref(user))}
             />
-          ) : null}
-        </View>
+          ) : undefined
+        }
+      />
+      <KeyboardAwareFormContainer>
+      <View className="z-10 gap-3 bg-background px-4 pb-4">
         <TextInput
           placeholder="Search tournaments…"
           value={search}
@@ -309,7 +326,7 @@ export function TournamentsListScreen(): React.ReactElement {
               <MaterialIcons
                 name="filter-list"
                 size={22}
-                color={hasAppliedFilters || filtersOpen ? FIELD_ORANGE : '#5A4136'}
+                color={hasAppliedFilters || filtersOpen ? FIELD_ORANGE : FIELD_MUTED}
               />
             </Pressable>
           }
@@ -392,47 +409,58 @@ export function TournamentsListScreen(): React.ReactElement {
           </View>
         ) : null}
       </View>
-      <ScrollView
-        className="flex-1"
-        contentContainerClassName="gap-6 px-4 pb-8"
-        keyboardShouldPersistTaps="handled"
-      >
-        {loading ? (
-          <ActivityIndicator color={FIELD_ORANGE} className="py-12" />
-        ) : error ? (
-          <View className="rounded-xl bg-primary-50 px-4 py-3">
-            <Text className="font-sans text-sm text-primary">{error}</Text>
-          </View>
-        ) : isEmpty ? (
-          <Text className="font-sans text-sm text-on-surface-variant">{emptyMessage}</Text>
-        ) : (
-          visibleSections.map((sectionKey) => (
-            <View key={sectionKey} className="gap-3">
-              <Text className="font-sans-semibold text-sm uppercase tracking-wider text-on-surface-variant">
-                {TOURNAMENT_BROWSE_SECTION_LABELS[sectionKey]}
-              </Text>
-              {sections[sectionKey].map(({ tournament, permissions, cancelled }) => {
-                const menuActions = buildTournamentMenuActions(
-                  permissions,
-                  tournament.id,
-                  tournament.name,
-                  router,
-                  { onDeleted: load, user },
-                );
-                return (
-                  <TournamentDashboardCard
-                    key={tournament.id}
-                    tournament={tournament}
-                    cancelled={cancelled}
-                    onPress={() => user && router.push(tournamentDetailHref(user, tournament.id))}
-                    menuActions={menuActions.length > 0 ? menuActions : undefined}
-                  />
-                );
-              })}
-            </View>
-          ))
-        )}
-      </ScrollView>
+      {loading ? (
+        <View className="flex-1 items-center justify-center py-12">
+          <ActivityIndicator color={FIELD_ORANGE} />
+        </View>
+      ) : error ? (
+        <View className="px-4">
+          <ErrorState message={error} onRetry={() => void load()} />
+        </View>
+      ) : isEmpty ? (
+        <View className="px-4">
+          <EmptyState title={emptyMessage} />
+        </View>
+      ) : (
+        <SectionList
+          className="flex-1"
+          contentContainerClassName="px-4 pb-8"
+          keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="on-drag"
+          stickySectionHeadersEnabled={false}
+          sections={browseSections}
+          keyExtractor={(item) => item.tournament.id}
+          renderSectionHeader={({ section }) => (
+            <Text
+              className={`mb-3 font-sans-semibold text-sm uppercase tracking-wider text-on-surface-variant ${
+                section.key === browseSections[0]?.key ? '' : 'mt-6'
+              }`}
+            >
+              {section.title}
+            </Text>
+          )}
+          renderItem={({ item: { tournament, permissions, cancelled } }) => {
+            const menuActions = buildTournamentMenuActions(
+              permissions,
+              tournament.id,
+              tournament.name,
+              router,
+              { onDeleted: load, user },
+            );
+            return (
+              <View className="mb-3">
+                <TournamentDashboardCard
+                  tournament={tournament}
+                  cancelled={cancelled}
+                  onPress={() => user && router.push(tournamentDetailHref(user, tournament.id))}
+                  menuActions={menuActions.length > 0 ? menuActions : undefined}
+                />
+              </View>
+            );
+          }}
+        />
+      )}
+      </KeyboardAwareFormContainer>
     </SafeAreaView>
   );
 }

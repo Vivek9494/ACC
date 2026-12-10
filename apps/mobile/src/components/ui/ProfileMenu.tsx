@@ -2,8 +2,8 @@ import { Ionicons } from '@expo/vector-icons';
 import { UserRole } from '@acc/types';
 import { useRouter } from 'expo-router';
 import { useCallback, useEffect, useRef, useState, type ComponentProps } from 'react';
+import { Image } from 'expo-image';
 import {
-  Image,
   Modal,
   Pressable,
   View,
@@ -126,11 +126,15 @@ export function ProfileMenu(): React.ReactElement {
           className="active:opacity-90"
         >
           {showPhoto && avatarUri ? (
-            <Image
-              source={{ uri: avatarUri }}
-              className={`${HEADER_PROFILE_AVATAR_SIZE_CLASS} rounded-full`}
-              onError={() => setAvatarFailed(true)}
-            />
+            <View className={`${HEADER_PROFILE_AVATAR_SIZE_CLASS} overflow-hidden rounded-full`}>
+              <Image
+                source={{ uri: avatarUri }}
+                style={{ width: '100%', height: '100%' }}
+                contentFit="cover"
+                cachePolicy="memory-disk"
+                onError={() => setAvatarFailed(true)}
+              />
+            </View>
           ) : (
             <View
               className={`${HEADER_PROFILE_AVATAR_SIZE_CLASS} items-center justify-center rounded-full bg-surface-container-high`}

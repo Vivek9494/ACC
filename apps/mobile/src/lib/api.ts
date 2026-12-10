@@ -310,8 +310,16 @@ export function isSessionExpiredError(err: unknown): boolean {
   return err instanceof SessionExpiredError;
 }
 
+const REQUEST_TIMEOUT_MARKER = 'Request timed out after';
+
+export function isRequestTimeoutError(err: unknown): boolean {
+  return err instanceof Error && err.message.includes(REQUEST_TIMEOUT_MARKER);
+}
+
 export interface RequestOptions extends Omit<RequestInit, 'body'> {
   body?: unknown;
+  /** Abort the request after this many ms. Scoring writes only — not uploads. */
+  timeoutMs?: number;
 }
 
 interface InternalRequestOptions extends RequestOptions {
@@ -487,6 +495,7 @@ async function apiFetchInternal<T>(path: string, options: InternalRequestOptions
     skipAuthHeader,
     optionalAuth,
     _authRetried,
+    timeoutMs,
     ...rest
   } = options;
 
@@ -509,15 +518,53 @@ async function apiFetchInternal<T>(path: string, options: InternalRequestOptions
     }
   }
 
-  const response = await fetch(`${API_BASE_URL}${path}`, {
-    ...rest,
-    headers: finalHeaders,
-    body: body === undefined ? undefined : JSON.stringify(body),
-  }).catch((err: unknown) => {
-    throw new Error(
-      `Network request failed for ${path}: ${err instanceof Error ? err.message : String(err)}`,
-    );
-  });
+  let timedOut = false;
+  let timeoutId: ReturnType<typeof setTimeout> | undefined;
+  const userSignal = rest.signal;
+  let abortSignal = userSignal;
+  let onUserAbort: (() => void) | undefined;
+  if (timeoutMs != null && timeoutMs > 0) {
+    const controller = new AbortController();
+    onUserAbort = (): void => {
+      controller.abort();
+    };
+    if (userSignal) {
+      if (userSignal.aborted) {
+        controller.abort();
+      } else {
+        userSignal.addEventListener('abort', onUserAbort);
+      }
+    }
+    timeoutId = setTimeout(() => {
+      timedOut = true;
+      controller.abort();
+    }, timeoutMs);
+    abortSignal = controller.signal;
+  }
+
+  let response: Response;
+  try {
+    response = await fetch(`${API_BASE_URL}${path}`, {
+      ...rest,
+      signal: abortSignal,
+      headers: finalHeaders,
+      body: body === undefined ? undefined : JSON.stringify(body),
+    }).catch((err: unknown) => {
+      if (timedOut) {
+        throw new Error(`${REQUEST_TIMEOUT_MARKER} ${timeoutMs}ms for ${path}`);
+      }
+      throw new Error(
+        `Network request failed for ${path}: ${err instanceof Error ? err.message : String(err)}`,
+      );
+    });
+  } finally {
+    if (timeoutId !== undefined) {
+      clearTimeout(timeoutId);
+    }
+    if (userSignal && onUserAbort) {
+      userSignal.removeEventListener('abort', onUserAbort);
+    }
+  }
 
   const text = await response.text();
   let parsed: unknown = null;
@@ -2017,6 +2064,9 @@ export function startInnings(
   return apiFetch<ScorecardResponse>(`/matches/${matchId}/innings`, { method: 'POST', body });
 }
 
+/** Live scoring writes hang the keypad; uploads must not inherit this. */
+export const SCORING_WRITE_TIMEOUT_MS = 8_000;
+
 /** §12.1: append a scoring event to an innings. */
 export function recordDelivery(
   matchId: string,
@@ -2026,10 +2076,11 @@ export function recordDelivery(
   return apiFetch<ScorecardResponse>(`/matches/${matchId}/innings/${inningsId}/deliveries`, {
     method: 'POST',
     body,
+    // shortcut: timeout cannot tell if the server committed; retry may double-record. Upgrade: idempotency keys on deliveries.
+    timeoutMs: SCORING_WRITE_TIMEOUT_MS,
   });
 }
 
-/** Undo the most recently appended delivery (re-derive all state). */
 /** Cockpit "Start Over": wipe innings, deliveries and toss (destructive). */
 export function resetMatchScoring(
   matchId: string,
@@ -2041,6 +2092,7 @@ export function resetMatchScoring(
   });
 }
 
+/** Undo the most recently appended delivery (re-derive all state). */
 export function undoLastDelivery(
   matchId: string,
   inningsId: string,
@@ -2048,7 +2100,7 @@ export function undoLastDelivery(
 ): Promise<ScorecardResponse> {
   return apiFetch<ScorecardResponse>(
     `/matches/${matchId}/innings/${inningsId}/deliveries/undo`,
-    { method: 'POST', body },
+    { method: 'POST', body, timeoutMs: SCORING_WRITE_TIMEOUT_MS },
   );
 }
 

@@ -1,19 +1,17 @@
 import { AuthErrorCode, CHANGE_PASSWORD_MESSAGES, isPasswordPolicyCompliant } from '@acc/types';
-import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Pressable, View } from 'react-native';
+import { View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { colors } from '@/theme/colors';
 
 import { SuccessDialog } from '../src/components/ui/SuccessDialog';
 import { PasswordRequirements } from '../src/components/ui/PasswordRequirements';
 import { PasswordToggle } from '../src/components/ui/PasswordToggle';
 import { Button } from '../src/components/ui/Button';
 import { KeyboardAwareFormScrollView } from '../src/components/ui/KeyboardAwareFormScrollView';
+import { ScreenHeader } from '../src/components/ui/ScreenHeader';
 import { Text } from '../src/components/ui/Text';
 import { TextInput } from '../src/components/ui/TextInput';
-import { FIELD_ORANGE } from '../src/components/ui/fieldStyles';
 import { ApiRequestError, changePassword } from '../src/lib/api';
 import { useAuth } from '../src/lib/auth-context';
 
@@ -116,23 +114,11 @@ export default function ChangePasswordScreen(): React.ReactElement {
 
   return (
     <SafeAreaView className="flex-1 bg-background">
+      <ScreenHeader
+        title="Change Password"
+        subtitle="Your new password must be different from current password."
+      />
       <KeyboardAwareFormScrollView contentContainerClassName="flex-grow px-6 pb-12 pt-4">
-        <View className="mb-6 flex-row items-center gap-3">
-          <Pressable
-            onPress={() => router.back()}
-            accessibilityRole="button"
-            accessibilityLabel="Go back"
-            className="p-1 active:opacity-80"
-          >
-            <Ionicons name="arrow-back" size={24} color={FIELD_ORANGE} />
-          </Pressable>
-          <Text className="font-sans-bold text-xl text-on-surface">Change Password</Text>
-        </View>
-
-        <Text className="mb-8 font-sans text-base text-on-surface-variant">
-          Your new password must be different from current password.
-        </Text>
-
         <View className="gap-5">
           <TextInput
             label="Current Password"
@@ -191,20 +177,12 @@ export default function ChangePasswordScreen(): React.ReactElement {
 
           <Button
             onPress={() => void onSubmit()}
-            disabled={!canSubmit || submitting}
-            className="mt-2 h-14 flex-row gap-2"
-          >
-            {submitting ? (
-              <ActivityIndicator color={colors.textInverse} />
-            ) : (
-              <>
-                <Text className="font-sans-medium text-sm uppercase tracking-wider text-on-primary">
-                  Set New Password
-                </Text>
-                <Ionicons name="arrow-forward" size={20} color={colors.textInverse} />
-              </>
-            )}
-          </Button>
+            disabled={!canSubmit}
+            loading={submitting}
+            size="lg"
+            label="Set New Password"
+            className="mt-2"
+          />
         </View>
       </KeyboardAwareFormScrollView>
 

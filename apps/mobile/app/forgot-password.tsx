@@ -2,12 +2,12 @@ import { formatSignupMobileInput, OTP_LENGTH, SIGNUP_MOBILE_LENGTH } from '@acc/
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { ActivityIndicator, Pressable, View } from 'react-native';
+import { View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { colors } from '@/theme/colors';
 
 import { Button } from '../src/components/ui/Button';
 import { KeyboardAwareFormScrollView } from '../src/components/ui/KeyboardAwareFormScrollView';
+import { ScreenHeader } from '../src/components/ui/ScreenHeader';
 import { Text } from '../src/components/ui/Text';
 import { TextInput } from '../src/components/ui/TextInput';
 import { ApiRequestError, forgotPassword } from '../src/lib/api';
@@ -57,17 +57,7 @@ export default function ForgotPasswordScreen(): React.ReactElement {
 
   return (
     <SafeAreaView className="flex-1 bg-background" edges={['top', 'left', 'right']}>
-      <View className="flex-row items-center gap-3 px-4 py-3">
-        <Pressable
-          onPress={() => router.back()}
-          className="h-10 w-10 items-center justify-center rounded-full active:bg-black/5"
-          accessibilityRole="button"
-          accessibilityLabel="Go back"
-        >
-          <Ionicons name="arrow-back" size={24} color={FIELD_ORANGE} />
-        </Pressable>
-        <Text className="font-sans-bold text-xl text-on-surface">Forgot password</Text>
-      </View>
+      <ScreenHeader title="Forgot password" showProfileMenu={false} />
 
       <KeyboardAwareFormScrollView
         contentContainerClassName="px-4 pt-4"
@@ -105,12 +95,11 @@ export default function ForgotPasswordScreen(): React.ReactElement {
 
           <Button
             onPress={() => void onSubmit()}
-            disabled={submitting}
-            className="mt-2 h-14"
-            label={submitting ? undefined : 'Send code'}
-          >
-            {submitting ? <ActivityIndicator color={colors.textInverse} /> : null}
-          </Button>
+            loading={submitting}
+            size="lg"
+            label="Send code"
+            className="mt-2"
+          />
         </View>
       </KeyboardAwareFormScrollView>
     </SafeAreaView>

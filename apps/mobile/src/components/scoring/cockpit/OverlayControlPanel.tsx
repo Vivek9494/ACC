@@ -10,6 +10,7 @@ import { createElement, useEffect, useMemo, useState, type ChangeEvent } from 'r
 import { Pressable, ScrollView, View, type ViewStyle } from 'react-native';
 
 import { listTeams } from '../../../lib/api';
+import { colors } from '../../../theme/colors';
 import { TYPE } from '../../../theme/typography';
 import { Text } from '../../ui/Text';
 import { CockpitPanel } from './CockpitPanel';
@@ -74,7 +75,7 @@ const SELECT_STYLE: React.CSSProperties = {
   fontFamily: 'inherit',
   fontSize: TYPE.caption,
   fontWeight: 600,
-  color: '#5A4136',
+  color: colors.textMuted,
   lineHeight: '22px',
   overflow: 'hidden',
   textOverflow: 'ellipsis',

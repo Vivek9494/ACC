@@ -11,9 +11,10 @@ import {
 } from '@acc/types';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
-import { ActivityIndicator, Alert, Pressable, ScrollView, View } from 'react-native';
+import { ActivityIndicator, Alert, ScrollView, View } from 'react-native';
 import { ScreenHeader } from '../../../src/components/ui/ScreenHeader';
 import { Button } from '../../../src/components/ui/Button';
+import { ErrorState } from '../../../src/components/ui/ErrorState';
 import { Text } from '../../../src/components/ui/Text';
 import { FIELD_ORANGE } from '../../../src/components/ui/fieldStyles';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -212,10 +213,11 @@ export default function ScorecardResultScreen(): React.ReactElement {
   return (
     <SafeAreaView className="flex-1 bg-background" edges={['top']}>
       <ScreenHeader
-        title={
+        title="Scorecard"
+        subtitle={
           match
             ? `${match.homeTeamName ?? 'TBD'} vs ${match.awayTeamName ?? match.externalOpponentName ?? 'TBD'}`
-            : 'Scorecard'
+            : undefined
         }
         onBack={() => router.back()}
         titleTrailing={
@@ -229,11 +231,9 @@ export default function ScorecardResultScreen(): React.ReactElement {
           ) : null
         }
       />
-      <ScrollView contentContainerClassName="px-6 py-6 gap-4">
+      <ScrollView contentContainerClassName="gap-4 px-4 py-4">
         {error ? (
-          <View className="rounded-lg bg-primary-50 px-4 py-3">
-            <Text className="font-sans text-sm text-primary">{error}</Text>
-          </View>
+          <ErrorState message={error} onRetry={() => void load()} />
         ) : null}
 
         {/* §13.1: confirmation status / action */}

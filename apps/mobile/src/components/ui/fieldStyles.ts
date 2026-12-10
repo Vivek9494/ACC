@@ -6,6 +6,9 @@ import { TYPE } from '@/theme/typography';
 /** Mirrors tailwind `primary` — use for non-className APIs (ActivityIndicator, Ionicons). */
 export const FIELD_ORANGE = colors.primary;
 
+/** Mirrors tailwind `text-muted` — inactive icon glyphs. */
+export const FIELD_MUTED = colors.textMuted;
+
 export const INPUT_SHADOW_STYLE = {
   shadowColor: colors.shadow,
   shadowOpacity: 0.06,
@@ -95,17 +98,17 @@ export const STAT_LABEL_TYPE_CLASS =
 /** Stat labels + matching metadata rows (muted color). */
 export const STAT_LABEL_TEXT_CLASS = `${STAT_LABEL_TYPE_CLASS} text-on-surface-variant`;
 
-/** Validation / form error text — primary orange app-wide. */
-export const ERROR_TEXT_CLASS = 'font-sans text-sm text-primary';
+/** Validation / form error text — primary-700, AA on white. */
+export const ERROR_TEXT_CLASS = 'font-sans text-sm text-error';
 
 /** Inline helper below a field (includes spacing). */
-export const FIELD_ERROR_TEXT_CLASS = 'ml-1 mt-1 font-sans text-sm text-primary';
+export const FIELD_ERROR_TEXT_CLASS = 'ml-1 mt-1 font-sans text-sm text-error';
 
 /** Error-state field border. */
-export const ERROR_BORDER_CLASS = 'border-primary';
+export const ERROR_BORDER_CLASS = 'border-error';
 
 /** Optional alert surface for grouped form/API errors. */
-export const ERROR_ALERT_SURFACE_CLASS = 'rounded-xl border border-primary/30 bg-primary-50 p-3';
+export const ERROR_ALERT_SURFACE_CLASS = 'rounded-xl border border-error/30 bg-error-container p-3';
 
 /** Validation error border on shared inputs. */
 export function applyFieldErrorBorder(className: string): string {

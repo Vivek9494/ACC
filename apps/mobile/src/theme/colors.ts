@@ -1,27 +1,39 @@
+/**
+ * LUDBA brand hues — use via semantic tokens in UI:
+ * orange=primary CTA + live, blue=structure, sky=upcoming/info, teal=success, gold=highlight only.
+ */
 export const palette = {
-  orange: '#F17633',
-  navy: '#294C74',
-  taupe: '#C0B9AB',
-  cream: '#E7E1DB',
+  orange: '#EA7317',
+  blue: '#2364AA',
+  navy: '#2364AA',
+  sky: '#3DA5D9',
+  teal: '#73BFB8',
+  gold: '#FEC601',
 } as const;
 
 export const colors = {
-  primary: '#F17633',
-  primaryDark: '#D85F1F',
-  primaryLight: '#FCE0CE',
-  secondary: '#294C74',
-  secondaryDark: '#1C334E',
-  secondaryLight: '#C9D4E2',
-  secondaryDeep: '#0E1926',
-  background: '#F4EFEA',
+  primary: '#EA7317',
+  primaryDark: '#C76214',
+  primaryLight: '#FBE3D1',
+  /** Orange used as text / errors — brand orange fails AA on white. */
+  primaryText: '#B05611',
+  secondary: '#2364AA',
+  secondaryDark: '#1A4B80',
+  secondaryLight: '#D3E0EE',
+  secondaryDeep: '#0C233C',
+  sky: '#3DA5D9',
+  teal: '#73BFB8',
+  gold: '#FEC601',
+  background: '#F7F8FA',
   surface: '#FFFFFF',
-  surfaceMuted: '#E7E1DB',
-  border: '#D2CBBE',
-  text: '#15263A',
-  textMuted: '#8C8472',
-  textInverse: '#FBFAF8',
+  surfaceMuted: '#EEF1F4',
+  border: '#C5CDD5',
+  text: '#0F1C2A',
+  textMuted: '#5B6B7A',
+  textInverse: '#FFFFFF',
   shadow: '#000000',
-  placeholder: '#8C8472',
+  placeholder: '#5B6B7A',
+  error: '#B05611',
 } as const;
 
 /** React Navigation theme — import separately to avoid pulling navigation types everywhere. */

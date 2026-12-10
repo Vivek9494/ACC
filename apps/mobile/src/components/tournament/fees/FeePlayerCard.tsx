@@ -1,5 +1,6 @@
 import { formatFeeAmountCents, type TournamentFeeEntry } from '@acc/types';
-import { Image, View } from 'react-native';
+import { Image } from 'expo-image';
+import { View } from 'react-native';
 
 import { Button } from '../../ui/Button';
 import { INPUT_SHADOW_STYLE } from '../../ui/fieldStyles';
@@ -14,7 +15,14 @@ function PlayerAvatar({
 }): React.ReactElement {
   const initial = firstName.slice(0, 1).toUpperCase();
   return profilePhotoUrl ? (
-    <Image source={{ uri: profilePhotoUrl }} className="h-16 w-16 rounded-full border-2 border-surface-container" />
+    <View className="h-16 w-16 overflow-hidden rounded-full border-2 border-surface-container">
+      <Image
+        source={{ uri: profilePhotoUrl }}
+        style={{ width: '100%', height: '100%' }}
+        contentFit="cover"
+        cachePolicy="memory-disk"
+      />
+    </View>
   ) : (
     <View className="h-16 w-16 items-center justify-center rounded-full border-2 border-surface-container bg-surface-container-high">
       <Text className="font-sans-bold text-xl text-primary">{initial}</Text>
@@ -43,8 +51,8 @@ export function FeePaidPlayerCard({ entry }: FeePaidPlayerCardProps): React.Reac
           </Text>
         ) : null}
       </View>
-      <View className="rounded-full bg-secondary px-3 py-1">
-        <Text className="font-sans-semibold text-xs text-text-inverse">Paid</Text>
+      <View className="rounded-full bg-teal px-3 py-1">
+        <Text className="font-sans-semibold text-xs text-text">Paid</Text>
       </View>
     </View>
   );

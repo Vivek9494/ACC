@@ -2,8 +2,10 @@ import { Ionicons } from '@expo/vector-icons';
 import { useCallback, useEffect, useRef } from 'react';
 import { Modal, Pressable, View } from 'react-native';
 
+import { colors } from '@/theme/colors';
+
 import { Button } from './Button';
-import { FIELD_ORANGE, INPUT_SHADOW_STYLE } from './fieldStyles';
+import { INPUT_SHADOW_STYLE } from './fieldStyles';
 import { Text } from './Text';
 
 export interface SuccessDialogProps {
@@ -78,8 +80,8 @@ export function SuccessDialog({
           className="w-full max-w-sm items-center gap-4 rounded-control bg-surface px-6 py-8"
           style={INPUT_SHADOW_STYLE}
         >
-          <View className="h-14 w-14 items-center justify-center rounded-full bg-primary-container">
-            <Ionicons name="checkmark-circle" size={40} color={FIELD_ORANGE} />
+          <View className="h-14 w-14 items-center justify-center rounded-full bg-teal-100">
+            <Ionicons name="checkmark-circle" size={40} color={colors.teal} />
           </View>
           <Text variant="section" className="text-center font-sans-bold text-on-surface">
             {title}

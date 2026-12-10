@@ -9,8 +9,12 @@ import {
 } from '@acc/types';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
-import { ActivityIndicator, ScrollView, View } from 'react-native';
+import { ActivityIndicator, SectionList, View } from 'react-native';
 
+import { EmptyState } from '../ui/EmptyState';
+import { ErrorState } from '../ui/ErrorState';
+import { KeyboardAwareFormContainer } from '../ui/KeyboardAwareFormScrollView';
+import { ScreenHeader } from '../ui/ScreenHeader';
 import { Text } from '../ui/Text';
 import { TextInput } from '../ui/TextInput';
 import { TournamentDashboardCard } from '../ui/TournamentDashboardCard';
@@ -70,6 +74,15 @@ export function GuestTournamentsListScreen(): React.ReactElement {
   );
   const isEmpty = visibleSections.length === 0;
   const hasSearchQuery = search.trim().length > 0;
+  const browseSections = useMemo(
+    () =>
+      visibleSections.map((key) => ({
+        key,
+        title: TOURNAMENT_BROWSE_SECTION_LABELS[key],
+        data: sections[key],
+      })),
+    [sections, visibleSections],
+  );
 
   const load = useCallback(() => {
     let cancelled = false;
@@ -100,8 +113,9 @@ export function GuestTournamentsListScreen(): React.ReactElement {
 
   return (
     <>
-      <View className="z-10 gap-3 bg-background px-4 pb-4 pt-4">
-        <Text variant="screenTitle" className="font-sans-bold text-on-surface">Tournaments</Text>
+      <ScreenHeader showBack={false} title="Tournaments" />
+      <KeyboardAwareFormContainer>
+      <View className="z-10 gap-3 bg-background px-4 pb-4">
         <TextInput
           placeholder="Search tournaments…"
           value={search}
@@ -112,38 +126,49 @@ export function GuestTournamentsListScreen(): React.ReactElement {
           containerClassName="mb-0"
         />
       </View>
-      <ScrollView
-        className="flex-1"
-        contentContainerClassName="gap-6 px-4 pb-8"
-        keyboardShouldPersistTaps="handled"
-      >
-        {loading ? (
-          <ActivityIndicator color={FIELD_ORANGE} className="py-12" />
-        ) : error ? (
-          <View className="rounded-xl bg-primary-50 px-4 py-3">
-            <Text className="font-sans text-sm text-primary">{error}</Text>
-          </View>
-        ) : isEmpty ? (
-          <Text className="font-sans text-sm text-on-surface-variant">
-            {hasSearchQuery ? 'No tournaments match your search.' : 'No tournaments yet.'}
-          </Text>
-        ) : (
-          visibleSections.map((sectionKey) => (
-            <View key={sectionKey} className="gap-3">
-              <Text className="font-sans-semibold text-sm uppercase tracking-wider text-on-surface-variant">
-                {TOURNAMENT_BROWSE_SECTION_LABELS[sectionKey]}
-              </Text>
-              {sections[sectionKey].map(({ tournament }) => (
-                <TournamentDashboardCard
-                  key={tournament.id}
-                  tournament={tournament}
-                  onPress={() => router.push(`/tournaments/${tournament.id}`)}
-                />
-              ))}
+      {loading ? (
+        <View className="flex-1 items-center justify-center py-12">
+          <ActivityIndicator color={FIELD_ORANGE} />
+        </View>
+      ) : error ? (
+        <View className="px-4">
+          <ErrorState message={error} onRetry={() => void load()} />
+        </View>
+      ) : isEmpty ? (
+        <View className="px-4">
+          <EmptyState
+            title={hasSearchQuery ? 'No tournaments match your search.' : 'No tournaments yet.'}
+          />
+        </View>
+      ) : (
+        <SectionList
+          className="flex-1"
+          contentContainerClassName="px-4 pb-8"
+          keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="on-drag"
+          stickySectionHeadersEnabled={false}
+          sections={browseSections}
+          keyExtractor={(item) => item.tournament.id}
+          renderSectionHeader={({ section }) => (
+            <Text
+              className={`mb-3 font-sans-semibold text-sm uppercase tracking-wider text-on-surface-variant ${
+                section.key === browseSections[0]?.key ? '' : 'mt-6'
+              }`}
+            >
+              {section.title}
+            </Text>
+          )}
+          renderItem={({ item: { tournament } }) => (
+            <View className="mb-3">
+              <TournamentDashboardCard
+                tournament={tournament}
+                onPress={() => router.push(`/tournaments/${tournament.id}`)}
+              />
             </View>
-          ))
-        )}
-      </ScrollView>
+          )}
+        />
+      )}
+      </KeyboardAwareFormContainer>
     </>
   );
 }

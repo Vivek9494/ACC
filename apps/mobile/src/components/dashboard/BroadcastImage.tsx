@@ -1,5 +1,6 @@
+import { Image } from 'expo-image';
 import { useState } from 'react';
-import { Image, type ImageProps, View, type StyleProp, type ViewStyle } from 'react-native';
+import { View, type StyleProp, type ViewStyle } from 'react-native';
 
 import { resolveMediaDisplayUrl } from '../../lib/media-url';
 
@@ -7,7 +8,7 @@ export interface BroadcastImageProps {
   imageUrl: string;
   height: number;
   className?: string;
-  resizeMode?: ImageProps['resizeMode'];
+  resizeMode?: 'cover' | 'contain' | 'stretch';
   containerClassName?: string;
   containerStyle?: StyleProp<ViewStyle>;
   accessibilityLabel?: string;
@@ -40,13 +41,13 @@ export function BroadcastImage({
         source={{ uri: resolvedUri }}
         style={{ width: '100%', height }}
         className={className}
-        resizeMode={resizeMode}
+        contentFit={resizeMode === 'stretch' ? 'fill' : resizeMode}
+        cachePolicy="memory-disk"
         accessibilityLabel={accessibilityLabel}
-        onError={(event) => {
+        onError={() => {
           console.warn('[ACC] Broadcast image failed to load', {
             imageUrl,
             resolvedUri,
-            error: event.nativeEvent.error,
           });
           setFailed(true);
         }}

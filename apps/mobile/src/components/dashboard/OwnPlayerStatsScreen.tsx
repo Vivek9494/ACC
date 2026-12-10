@@ -10,6 +10,7 @@ import { PlayerCareerStatsContent } from '../tournament/player-profile/PlayerCar
 import { PlayerProfileHeader } from '../tournament/player-profile/PlayerProfileHeader';
 import { FIELD_ORANGE } from '../ui/fieldStyles';
 import { BallTypeSwitch } from '../ui/BallTypeSwitch';
+import { ScreenHeader } from '../ui/ScreenHeader';
 import { Text } from '../ui/Text';
 
 function emptyStatsMessage(ballType: typeof BallType.Leather | typeof BallType.Tennis): string {
@@ -53,9 +54,8 @@ export function OwnPlayerStatsScreen(): React.ReactElement {
 
   return (
     <SafeAreaView className="flex-1 bg-background" edges={['top']}>
+      <ScreenHeader showBack={false} title="Stats" />
       <ScrollView className="flex-1" contentContainerClassName="gap-4 px-4 pb-10 pt-2">
-        <Text className="font-sans-bold text-2xl text-on-surface">Stats</Text>
-
         {stats ? <PlayerProfileHeader profile={stats} /> : null}
 
         {showBallTypeSwitch ? (

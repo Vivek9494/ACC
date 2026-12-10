@@ -21,8 +21,8 @@ export const SCORECARD_STAT_WIDTHS: Record<ScorecardStatCol, number> = {
 /** Gap between the player-name column and the stats block (`pr-3`). */
 export const SCORECARD_NAME_COLUMN_GAP = 12;
 
-/** Screen `px-6` + SectionCard `p-4` horizontal padding on the scorecard screen. */
-export const SCORECARD_TABLE_HORIZONTAL_INSET = 80;
+/** Screen `px-4` + SectionCard `p-4` horizontal padding on the scorecard screen. */
+export const SCORECARD_TABLE_HORIZONTAL_INSET = 64;
 
 export function scorecardStatWidth(col: ScorecardStatCol): number {
   return SCORECARD_STAT_WIDTHS[col];

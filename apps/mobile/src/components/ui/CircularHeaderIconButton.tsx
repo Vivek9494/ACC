@@ -53,7 +53,7 @@ export function CircularHeaderIconButton({
       className={mergedClassName}
       {...props}
     >
-      <Ionicons name={icon} size={resolvedIconSize} color={colors.textInverse} />
+      <Ionicons name={icon} size={resolvedIconSize} color={colors.text} />
     </Pressable>
   );
 }

@@ -75,14 +75,11 @@ export function AdminProvincesListScreen({
       {variant === 'stack' ? (
         <ScreenHeader title="Provinces" onBack={() => router.back()} />
       ) : (
-        <View className="flex-row items-start justify-between gap-3 px-4 pt-4">
-          <View className="min-w-0 flex-1">
-            <Text className="font-sans-bold text-2xl text-text">Geography</Text>
-            <Text className="mt-1 font-sans text-sm text-text-muted">
-              Provinces, centers, and tournament types
-            </Text>
-          </View>
-        </View>
+        <ScreenHeader
+          showBack={false}
+          title="Geography"
+          subtitle="Provinces, centers, and tournament types"
+        />
       )}
 
       <ScrollView

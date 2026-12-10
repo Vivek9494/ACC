@@ -49,3 +49,6 @@ docker/data/
 
 # Local Netlify folder
 .netlify
+
+# Locally installed agent skills
+.cursor/skills/

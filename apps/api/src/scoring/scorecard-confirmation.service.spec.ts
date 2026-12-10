@@ -580,6 +580,30 @@ describe('ScorecardConfirmationService — dashboard pending list (§13.1)', () 
     const pending = await h.service.listPendingDashboardConfirmations(captain);
     expect(pending).toHaveLength(0);
   });
+
+  it('returns own-team pending cards for a Club Manager who also captains', async () => {
+    const clubManager: AuthUser = {
+      ...captain,
+      id: 'cm-1',
+      role: 'CLUB_MANAGER' as AuthUser['role'],
+    };
+    const h = makeHarness();
+    seedMatch(h.matches, {
+      homeTeam: { id: 'home', name: 'Lions' },
+      awayTeam: { id: 'away', name: 'Sharks' },
+      tournament: { name: 'ACC 2026', type: 'ACC' },
+    });
+    h.roleAssignments.push({
+      userId: clubManager.id,
+      role: 'CAPTAIN',
+      teamId: 'home',
+      tournamentId: 't1',
+    });
+
+    const pending = await h.service.listPendingDashboardConfirmations(clubManager);
+    expect(pending).toHaveLength(1);
+    expect(pending[0]?.confirmSide).toBe('HOME');
+  });
 });
 
 describe('ScorecardConfirmationService — auto-confirm (§13.1, §23)', () => {

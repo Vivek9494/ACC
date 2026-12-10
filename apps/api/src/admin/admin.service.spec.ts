@@ -66,8 +66,12 @@ describe('AdminService user management', () => {
       loadLiveMatches: jest.fn().mockResolvedValue([]),
       loadUpcomingMatches: jest.fn().mockResolvedValue([]),
     };
-    const scorerDashboardMatch = {
-      loadStartableMatch: jest.fn().mockResolvedValue(null),
+    const captain = {
+      loadPendingCaptainDuties: jest.fn().mockResolvedValue({
+        pendingManOfMatch: null,
+        pendingScorecardConfirmations: [],
+        scorerMatch: null,
+      }),
     };
     service = new AdminService(
       prisma as unknown as PrismaService,
@@ -76,7 +80,7 @@ describe('AdminService user management', () => {
       redis as never,
       mediaUrls as never,
       dashboardFeaturedMatches as unknown as DashboardFeaturedMatchesService,
-      scorerDashboardMatch as never,
+      captain as never,
     );
   });
 

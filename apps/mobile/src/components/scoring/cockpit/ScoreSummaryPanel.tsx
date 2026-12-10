@@ -55,6 +55,8 @@ export interface ScoreSummaryPanelProps {
   /** Live undo last delivery (same as keyboard Backspace). */
   onUndo: () => void;
   working?: boolean;
+  pendingLabel?: string | null;
+  pendingFailed?: boolean;
   /** Match result when decided — shown under Toss (same string as cockpit prompt). */
   resultLine?: string | null;
   /** Reload match + scorecard after cockpit Record Toss succeeds. */
@@ -299,8 +301,16 @@ function StatValues({
 }
 
 /** Current-over delivery chips — same colour mapping as mobile RecentBallsStrip. */
-function ThisOverBalls({ balls }: { balls: readonly string[] }): React.ReactElement {
-  if (balls.length === 0) {
+function ThisOverBalls({
+  balls,
+  pendingLabel,
+  pendingFailed,
+}: {
+  balls: readonly string[];
+  pendingLabel?: string | null;
+  pendingFailed?: boolean;
+}): React.ReactElement {
+  if (balls.length === 0 && !pendingLabel) {
     return (
       <Text className="min-w-0 flex-1 font-sans-medium text-[12px] text-on-surface-variant">—</Text>
     );
@@ -324,6 +334,21 @@ function ThisOverBalls({ balls }: { balls: readonly string[] }): React.ReactElem
           </View>
         );
       })}
+      {pendingLabel ? (
+        <View
+          className={`h-6 min-w-6 items-center justify-center rounded-full border border-dashed px-0.5 ${
+            pendingFailed ? 'border-error bg-error-container' : 'border-primary bg-primary-50'
+          }`}
+          accessibilityLabel={pendingFailed ? `Not saved ${pendingLabel}` : `Saving ${pendingLabel}`}
+        >
+          <Text
+            className={`font-sans-bold text-[10px] ${pendingFailed ? 'text-error' : 'text-primary'}`}
+            numberOfLines={1}
+          >
+            {pendingLabel}
+          </Text>
+        </View>
+      ) : null}
     </View>
   );
 }
@@ -390,6 +415,8 @@ export function ScoreSummaryPanel({
   onSelectBowler,
   onUndo,
   working,
+  pendingLabel = null,
+  pendingFailed = false,
   resultLine = null,
   onTossRecorded,
 }: ScoreSummaryPanelProps): React.ReactElement {
@@ -578,7 +605,11 @@ export function ScoreSummaryPanel({
 
           <View style={ROW_LABEL_GAP}>
             <RowLabel label="This Over" compact />
-            <ThisOverBalls balls={thisOverBalls} />
+            <ThisOverBalls
+              balls={thisOverBalls}
+              pendingLabel={pendingLabel}
+              pendingFailed={pendingFailed}
+            />
           </View>
         </View>
       </View>

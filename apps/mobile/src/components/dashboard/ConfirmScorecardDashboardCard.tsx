@@ -4,7 +4,7 @@ import {
 } from '@acc/types';
 import { View } from 'react-native';
 
-import { Button } from '../ui/Button';
+import { ActionCard } from './ActionCard';
 import { Text } from '../ui/Text';
 
 export interface ConfirmScorecardDashboardCardProps {
@@ -24,11 +24,12 @@ export function ConfirmScorecardDashboardCard({
   const matchTitle = `${item.homeTeamName} vs ${item.awayTeamName}`;
 
   return (
-    <View className="gap-2 rounded-xl border border-primary bg-primary-container/40 p-4">
-      <Text className="font-sans-medium text-xs uppercase tracking-wider text-on-surface-variant">
-        {item.tournamentName}
-      </Text>
-      <Text className="font-sans-bold text-lg text-primary">Confirm scorecard</Text>
+    <ActionCard
+      eyebrow={item.tournamentName}
+      title="Confirm scorecard"
+      actionLabel="Review & confirm"
+      onAction={onPress}
+    >
       <Text className="font-sans-semibold text-base text-on-surface">{matchTitle}</Text>
       <Text className="font-sans text-sm text-on-surface-variant">
         Confirm for your team within 5 hours. Both teams must confirm before the scorecard locks.
@@ -44,12 +45,6 @@ export function ConfirmScorecardDashboardCard({
           {teamProgressLine(item.awayTeamName, item.awayTeamConfirmed)}
         </Text>
       </View>
-      <Button
-        onPress={onPress}
-        variant="secondary"
-        className="h-12"
-        label="Review & confirm"
-      />
-    </View>
+    </ActionCard>
   );
 }

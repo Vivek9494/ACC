@@ -9,7 +9,7 @@ import { useGuestTabConfig } from '../../../src/lib/guest-tabs';
 
 export default function GuestDashboardScreen(): React.ReactElement {
   const router = useRouter();
-  const { dashboard, isLoading, error, retry } = useGuestDashboard();
+  const { dashboard, isLoading, refreshing, error, retry, refresh } = useGuestDashboard();
   const tabConfig = useGuestTabConfig('index');
 
   const sections = useMemo(
@@ -23,6 +23,8 @@ export default function GuestDashboardScreen(): React.ReactElement {
       isLoading={isLoading}
       error={error}
       onRetry={retry}
+      refreshing={refreshing}
+      onRefresh={refresh}
       sections={sections}
       tabConfig={tabConfig}
     />

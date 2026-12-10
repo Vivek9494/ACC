@@ -36,9 +36,13 @@ interface KeySpec {
 
 export interface LiveScoringKeypadProps {
   disabled: boolean;
+  /** Saving — ignore presses but keep full opacity so the keypad does not look dead. */
+  busy?: boolean;
   compact?: boolean;
   /** Innings delivery log — drives the recent-balls strip above the keypad. */
   timeline?: TimelineEntry[];
+  pendingLabel?: string | null;
+  pendingFailed?: boolean;
   onRuns: (runs: number, isBoundary: boolean) => void;
   onWicket: () => void;
   onWide: () => void;
@@ -54,10 +58,12 @@ export interface LiveScoringKeypadProps {
 function Key({
   spec,
   disabled,
+  busy,
   compact,
 }: {
   spec: KeySpec;
   disabled: boolean;
+  busy: boolean;
   compact: boolean;
 }): React.ReactElement {
   if (spec.spacer) {
@@ -69,12 +75,13 @@ function Key({
   const minHeight = compact ? 'min-h-[48px]' : 'min-h-[72px]';
   const padding = compact ? 'p-1.5' : 'p-3';
   const numberSize = compact ? 'text-xl' : 'text-2xl';
+  const notReady = disabled && !busy;
 
   return (
     <Pressable
-      disabled={disabled || !spec.onPress}
+      disabled={disabled || busy || !spec.onPress}
       onPress={spec.onPress}
-      className={`${minHeight} flex-1 items-center justify-center rounded-control ${padding} active:opacity-80 disabled:opacity-40 ${className}`}
+      className={`${minHeight} flex-1 items-center justify-center rounded-control ${padding} active:opacity-80 ${notReady ? 'disabled:opacity-40' : ''} ${className}`}
     >
       {spec.icon ? (
         <View className="items-center gap-0.5">
@@ -91,16 +98,18 @@ function Key({
 function KeyRow({
   keys,
   disabled,
+  busy,
   compact,
 }: {
   keys: KeySpec[];
   disabled: boolean;
+  busy: boolean;
   compact: boolean;
 }): React.ReactElement {
   return (
     <View className={compact ? 'flex-row gap-1.5' : 'flex-row gap-2'}>
       {keys.map((spec) => (
-        <Key key={spec.id} spec={spec} disabled={disabled} compact={compact} />
+        <Key key={spec.id} spec={spec} disabled={disabled} busy={busy} compact={compact} />
       ))}
     </View>
   );
@@ -109,8 +118,11 @@ function KeyRow({
 /** Live Scoring Assistant — 3-column grid with design-specific button colors. */
 export function LiveScoringKeypad({
   disabled,
+  busy = false,
   compact = false,
   timeline = [],
+  pendingLabel = null,
+  pendingFailed = false,
   onRuns,
   onWicket,
   onWide,
@@ -197,7 +209,12 @@ export function LiveScoringKeypad({
       className={`rounded-control border border-outline-variant bg-surface ${compact ? 'gap-2 p-2.5' : 'gap-3 p-4'}`}
       style={INPUT_SHADOW_STYLE}
     >
-      <RecentBallsStrip timeline={timeline} compact={compact} />
+      <RecentBallsStrip
+        timeline={timeline}
+        compact={compact}
+        pendingLabel={pendingLabel}
+        pendingFailed={pendingFailed}
+      />
 
       <View className={compact ? 'gap-1.5' : 'gap-2'}>
         {rows.map((keys) => (
@@ -205,6 +222,7 @@ export function LiveScoringKeypad({
             key={keys.map((spec) => spec.id).join('-')}
             keys={keys}
             disabled={disabled}
+            busy={busy}
             compact={compact}
           />
         ))}

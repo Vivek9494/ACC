@@ -16,21 +16,21 @@ const STATE_STYLES: Record<MatchState, string> = {
   RAIN_INTERRUPTED: 'bg-stone-200',
   CANCELLED: 'bg-stone-300',
   NO_RESULT: 'bg-stone-200',
-  COMPLETED: 'bg-secondary-100',
-  SCORECARD_LOCKED: 'bg-secondary-100',
+  COMPLETED: 'bg-teal',
+  SCORECARD_LOCKED: 'bg-teal-100',
 };
 
 const STATE_TEXT: Record<MatchState, string> = {
   SCHEDULED: 'text-stone-700',
   PLAYING_XI_LOCKED: 'text-secondary-700',
   TOSS_COMPLETED: 'text-secondary-700',
-  LIVE: 'text-text-inverse',
+  LIVE: 'text-text',
   DELAYED: 'text-stone-700',
   RAIN_INTERRUPTED: 'text-stone-700',
   CANCELLED: 'text-secondary-800',
   NO_RESULT: 'text-stone-700',
-  COMPLETED: 'text-secondary-700',
-  SCORECARD_LOCKED: 'text-secondary-700',
+  COMPLETED: 'text-text',
+  SCORECARD_LOCKED: 'text-text',
 };
 
 export function MatchStateBadge({ state }: { state: MatchState }): React.ReactElement {

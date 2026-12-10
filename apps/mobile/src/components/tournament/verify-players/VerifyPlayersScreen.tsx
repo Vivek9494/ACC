@@ -11,7 +11,7 @@ import {
 } from '@acc/types';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
-import { ActivityIndicator, Alert, Pressable, ScrollView, View } from 'react-native';
+import { ActivityIndicator, Alert, FlatList, Pressable, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import {
@@ -24,6 +24,8 @@ import {
 } from '../../../lib/api';
 import { useAuth } from '../../../lib/auth-context';
 import { tournamentSubpathHref } from '../../../lib/tournament-detail-route';
+import { EmptyState } from '../../ui/EmptyState';
+import { ErrorState } from '../../ui/ErrorState';
 import { PillTabBar } from '../../ui/PillTabBar';
 import { ScreenHeader } from '../../ui/ScreenHeader';
 import { SuccessDialog } from '../../ui/SuccessDialog';
@@ -117,14 +119,28 @@ export function VerifyPlayersScreen({ tournamentId }: VerifyPlayersScreenProps):
     return queue.registered.filter((row) => row.status === status);
   }, [queue, statusTab]);
 
+  function patchRegistrationStatus(updated: RegistrationDetail): void {
+    setQueue((current) =>
+      current
+        ? {
+            ...current,
+            registered: current.registered.map((row) =>
+              row.id === updated.id ? { ...row, status: updated.status } : row,
+            ),
+          }
+        : current,
+    );
+    setError(null);
+  }
+
   async function approve(id: string): Promise<void> {
     if (!tournamentId || queue?.canManage !== true) {
       return;
     }
     setBusyId(id);
     try {
-      await approveRegistration(tournamentId, id);
-      await load();
+      const updated = await approveRegistration(tournamentId, id);
+      patchRegistrationStatus(updated);
     } catch (err) {
       setError(err instanceof ApiRequestError ? err.message : 'Could not approve player.');
     } finally {
@@ -147,7 +163,7 @@ export function VerifyPlayersScreen({ tournamentId }: VerifyPlayersScreenProps):
           onPress: () => {
             setBusyId(row.id);
             void declineRegistration(tournamentId, row.id)
-              .then(() => load())
+              .then(patchRegistrationStatus)
               .catch((err: unknown) => {
                 setError(err instanceof ApiRequestError ? err.message : 'Could not decline player.');
               })
@@ -172,7 +188,7 @@ export function VerifyPlayersScreen({ tournamentId }: VerifyPlayersScreenProps):
           onPress: () => {
             setBusyId(row.id);
             void revertRegistrationToWaitlist(tournamentId, row.id)
-              .then(() => load())
+              .then(patchRegistrationStatus)
               .catch((err: unknown) => {
                 setError(
                   err instanceof ApiRequestError
@@ -223,7 +239,7 @@ export function VerifyPlayersScreen({ tournamentId }: VerifyPlayersScreenProps):
         accessibilityLabel="Late register a player"
         className="h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary active:opacity-90"
       >
-        <Ionicons name="add" size={22} color={colors.textInverse} />
+        <Ionicons name="add" size={22} color={colors.text} />
       </Pressable>
     ) : undefined;
 
@@ -252,7 +268,7 @@ export function VerifyPlayersScreen({ tournamentId }: VerifyPlayersScreenProps):
             not registered yet.
           </Text>
         ) : null}
-        {!loading && !error && queue ? (
+        {!loading && queue ? (
           <PillTabBar
             options={tabOptions}
             value={statusTab}
@@ -263,37 +279,37 @@ export function VerifyPlayersScreen({ tournamentId }: VerifyPlayersScreenProps):
         ) : null}
       </View>
 
-      <ScrollView contentContainerClassName="gap-3 px-4 pb-8 pt-3" showsVerticalScrollIndicator={false}>
-        {loading ? (
-          <View className="items-center py-16">
-            <ActivityIndicator color={FIELD_ORANGE} />
-          </View>
-        ) : error ? (
-          <View className="rounded-lg bg-primary-50 px-4 py-3">
-            <Text className="font-sans text-sm text-primary">{error}</Text>
-          </View>
-        ) : queue ? (
-          <>
-            {filteredRows.map((row) => (
-              <VerifyPlayerCard
-                key={row.id}
-                row={row}
-                canManage={queue.canManage}
-                busy={busyId === row.id}
-                onApprove={() => void approve(row.id)}
-                onDecline={() => void decline(row)}
-                onEdit={() => setEditingRow(row)}
-                onRevert={() => void revert(row)}
-              />
-            ))}
-
-            {filteredRows.length === 0 ? (
-              <Text className="py-8 text-center font-sans text-sm text-on-surface-variant">
-                {emptyMessage}
-              </Text>
-            ) : null}
-
-            {isViewOnly && queue.notRegistered.length > 0 ? (
+      {loading ? (
+        <View className="items-center py-16">
+          <ActivityIndicator color={FIELD_ORANGE} />
+        </View>
+      ) : !queue && error ? (
+        <View className="px-4">
+          <ErrorState message={error} onRetry={() => void load()} />
+        </View>
+      ) : queue ? (
+        <FlatList
+          className="flex-1"
+          contentContainerClassName="gap-3 px-4 pb-8 pt-3"
+          keyboardShouldPersistTaps="handled"
+          data={filteredRows}
+          extraData={busyId}
+          keyExtractor={(item) => item.id}
+          renderItem={({ item: row }) => (
+            <VerifyPlayerCard
+              row={row}
+              canManage={queue.canManage}
+              busy={busyId === row.id}
+              onApprove={() => void approve(row.id)}
+              onDecline={() => void decline(row)}
+              onEdit={() => setEditingRow(row)}
+              onRevert={() => void revert(row)}
+            />
+          )}
+          ListHeaderComponent={error ? <ErrorState message={error} /> : null}
+          ListEmptyComponent={<EmptyState title={emptyMessage} />}
+          ListFooterComponent={
+            isViewOnly && queue.notRegistered.length > 0 ? (
               <View className="mt-4 gap-3">
                 <Text className="font-sans-semibold text-xs uppercase tracking-wider text-primary">
                   Not registered ({queue.notRegistered.length})
@@ -302,10 +318,10 @@ export function VerifyPlayersScreen({ tournamentId }: VerifyPlayersScreenProps):
                   <VerifyNotRegisteredCard key={player.userId} player={player} />
                 ))}
               </View>
-            ) : null}
-          </>
-        ) : null}
-      </ScrollView>
+            ) : null
+          }
+        />
+      ) : null}
 
       <VerifyPlayerRatingSheet
         visible={editingRow !== null}

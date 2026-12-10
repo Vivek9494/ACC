@@ -1,10 +1,16 @@
-import { type CenterSevakDashboard, type AuthUser } from '@acc/types';
+import {
+  type CenterSevakDashboard,
+  type AuthUser,
+  type CaptainScorerAssignmentMatch,
+  type ScorerStartableMatch,
+} from '@acc/types';
 import type { Router } from 'expo-router';
 import type { ReactNode } from 'react';
 import { View } from 'react-native';
 
 import { buildCaptainFeaturedMatchSections } from './buildDashboardFeaturedMatchSections';
-import { ParticipationPollCard } from './ParticipationPollCard';
+import { buildPendingDutySections } from './buildPendingDutySections';
+import { buildTeamLeadPollSections } from './buildTeamLeadPollSections';
 import { YourPerformanceSection } from './YourPerformanceSection';
 import { CircularAddButton } from '../ui/CircularAddButton';
 import { Text } from '../ui/Text';
@@ -18,20 +24,22 @@ export function buildCenterSevakDashboardSections(
   user: AuthUser,
   onTournamentDeleted?: () => void,
   onParticipationPollUpdated?: () => void,
+  onOpenScorerAssignment?: (match: CaptainScorerAssignmentMatch) => void,
+  onOpenMatchSetup?: (match: ScorerStartableMatch) => void,
 ): ReactNode[] {
   return [
+    ...buildPendingDutySections(dashboard, router, onOpenMatchSetup),
+    ...buildTeamLeadPollSections(
+      dashboard.upcomingMatchCard,
+      dashboard.participationPoll,
+      onOpenScorerAssignment,
+      onParticipationPollUpdated,
+    ),
     ...buildCaptainFeaturedMatchSections(
       dashboard.liveMatches,
       dashboard.upcomingMatches,
       router,
     ),
-    dashboard.participationPoll?.isOpen ? (
-      <ParticipationPollCard
-        key="participation-poll"
-        poll={dashboard.participationPoll}
-        onPollUpdated={() => onParticipationPollUpdated?.()}
-      />
-    ) : null,
     <YourPerformanceSection key="performance" performance={dashboard.playerStats} />,
     dashboard.tournaments.length > 0 ? (
       <View key="tournaments" className="gap-3">

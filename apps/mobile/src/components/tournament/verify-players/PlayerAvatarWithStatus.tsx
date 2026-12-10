@@ -1,5 +1,6 @@
 import { RegistrationStatus, type RegistrationStatus as RegistrationStatusType } from '@acc/types';
-import { Image, View } from 'react-native';
+import { Image } from 'expo-image';
+import { View } from 'react-native';
 
 import { Text } from '../../ui/Text';
 
@@ -27,7 +28,14 @@ export function PlayerAvatarWithStatus({
   return (
     <View className={`relative ${dimension}`}>
       {profilePhotoUrl ? (
-        <Image source={{ uri: profilePhotoUrl }} className={`${dimension} rounded-full`} />
+        <View className={`${dimension} overflow-hidden rounded-full`}>
+          <Image
+            source={{ uri: profilePhotoUrl }}
+            style={{ width: '100%', height: '100%' }}
+            contentFit="cover"
+            cachePolicy="memory-disk"
+          />
+        </View>
       ) : (
         <View
           className={`${dimension} items-center justify-center rounded-full bg-surface-container-high`}

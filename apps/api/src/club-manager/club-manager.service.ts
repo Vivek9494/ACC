@@ -22,21 +22,36 @@ export class ClubManagerService {
   ) {}
 
   async getDashboard(actor: AuthUser): Promise<ClubManagerDashboard> {
-    const [tournaments, liveMatches, upcomingMatches, playerStats, teamLeadMatchCards, squadParticipationPoll] =
-      await Promise.all([
-        this.tournaments.listDashboardEntries(actor),
-        this.dashboardFeaturedMatches.loadLiveMatches(actor),
-        this.dashboardFeaturedMatches.loadUpcomingMatches(actor),
-        this.loadPlayerStats(actor.id),
-        this.captain.loadTeamLeadMatchCards(actor),
-        this.captain.loadSquadParticipationPoll(actor.id),
-      ]);
+    const [
+      tournaments,
+      liveMatchesRaw,
+      upcomingMatchesRaw,
+      playerStats,
+      teamLeadMatchCards,
+      squadParticipationPoll,
+      duties,
+    ] = await Promise.all([
+      this.tournaments.listDashboardEntries(actor),
+      this.dashboardFeaturedMatches.loadLiveMatches(actor),
+      this.dashboardFeaturedMatches.loadUpcomingMatches(actor),
+      this.loadPlayerStats(actor.id),
+      this.captain.loadTeamLeadMatchCards(actor),
+      this.captain.loadSquadParticipationPoll(actor.id),
+      this.captain.loadPendingCaptainDuties(actor),
+    ]);
+
+    const scorerMatch = duties.scorerMatch;
+    const excludeScorer = <T extends { matchId: string }>(matches: T[]) =>
+      scorerMatch ? matches.filter((match) => match.matchId !== scorerMatch.matchId) : matches;
 
     return {
-      liveMatches,
-      upcomingMatches,
+      liveMatches: excludeScorer(liveMatchesRaw),
+      upcomingMatches: excludeScorer(upcomingMatchesRaw),
       upcomingMatchCard: teamLeadMatchCards.upcomingMatchCard,
       participationPoll: teamLeadMatchCards.upcomingMatchCard ? null : squadParticipationPoll,
+      scorerMatch,
+      pendingManOfMatch: duties.pendingManOfMatch,
+      pendingScorecardConfirmations: duties.pendingScorecardConfirmations,
       playerStats,
       tournaments,
     };

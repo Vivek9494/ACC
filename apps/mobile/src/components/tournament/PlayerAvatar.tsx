@@ -1,5 +1,6 @@
+import { Image } from 'expo-image';
 import { useEffect, useState } from 'react';
-import { Image, View } from 'react-native';
+import { View } from 'react-native';
 
 import { resolveMediaDisplayUrl } from '../../lib/media-url';
 import { Text } from '../ui/Text';
@@ -53,9 +54,9 @@ export function PlayerAvatar({
       <View className={`${dimension} overflow-hidden ${radius} ${borderClass}`}>
         <Image
           source={{ uri: resolvedUrl }}
-          className={dimension}
-          resizeMode="cover"
-          accessibilityIgnoresInvertColors
+          style={{ width: '100%', height: '100%' }}
+          contentFit="cover"
+          cachePolicy="memory-disk"
           onError={() => {
             if (__DEV__ && resolvedUrl) {
               console.warn('[PlayerAvatar] Failed to load profile photo:', resolvedUrl);

@@ -32,7 +32,6 @@ import { useAuth } from '../../../../src/lib/auth-context';
 import { tournamentDetailHref } from '../../../../src/lib/tournament-detail-route';
 import { TOURNAMENT_DETAIL_TAB } from '../../../../src/lib/tournament-detail-tabs';
 import type { SelectOption } from '../../../../src/components/ui/Select';
-import { colors } from '@/theme/colors';
 
 function combineMatchStartIso(matchDate: string, matchTime: string): string {
   const dateMatch = /^(\d{4})-(\d{2})-(\d{2})$/.exec(matchDate);
@@ -458,13 +457,12 @@ export default function BackfillPastMatchScreen(): React.ReactElement {
           ) : null}
 
           <Button
-            disabled={submitting}
+            loading={submitting}
             onPress={() => void handleSubmit()}
-            className="mt-2 h-14 w-full"
-            label={submitting ? undefined : 'Create & select Playing XI'}
-          >
-            {submitting ? <ActivityIndicator color={colors.textInverse} /> : null}
-          </Button>
+            size="lg"
+            className="mt-2 w-full"
+            label="Create & select Playing XI"
+          />
         </View>
       </KeyboardAwareFormScrollView>
     </SafeAreaView>

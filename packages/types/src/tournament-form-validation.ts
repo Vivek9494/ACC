@@ -590,6 +590,71 @@ export function firstTournamentFieldError(
   return null;
 }
 
+export type TournamentWizardStep = 1 | 2 | 3;
+
+export const TOURNAMENT_WIZARD_STEP_LABELS: Record<TournamentWizardStep, string> = {
+  1: 'Basics',
+  2: 'Schedule',
+  3: 'Fees',
+};
+
+/** Create/edit mobile wizard — every validated field belongs to one step. */
+export const TOURNAMENT_WIZARD_STEP_BY_FIELD: Record<
+  TournamentFormFieldKey,
+  TournamentWizardStep
+> = {
+  poster: 1,
+  name: 1,
+  ballType: 1,
+  year: 1,
+  province: 1,
+  citySelection: 1,
+  centers: 1,
+  numberOfTeams: 1,
+  playersPerTeam: 1,
+  knockoutTeamCount: 1,
+  tournamentDates: 2,
+  leatherFromDate: 2,
+  leatherEndDate: 2,
+  tournamentLocation: 2,
+  registrationOpenDate: 2,
+  registrationOpenTime: 2,
+  registrationCloseDate: 2,
+  registrationCloseTime: 2,
+  auctionDate: 2,
+  auctionTime: 2,
+  videoUploadStartDate: 2,
+  videoUploadStartTime: 2,
+  videoUploadEndDate: 2,
+  videoUploadEndTime: 2,
+};
+
+export function tournamentWizardStepForField(
+  key: TournamentFormFieldKey,
+): TournamentWizardStep {
+  return TOURNAMENT_WIZARD_STEP_BY_FIELD[key];
+}
+
+export function pickTournamentFormErrorsForStep(
+  errors: TournamentFormFieldErrors,
+  step: TournamentWizardStep,
+): TournamentFormFieldErrors {
+  const picked: TournamentFormFieldErrors = {};
+  for (const key of TOURNAMENT_FIELD_ORDER) {
+    if (TOURNAMENT_WIZARD_STEP_BY_FIELD[key] === step && errors[key]) {
+      picked[key] = errors[key];
+    }
+  }
+  return picked;
+}
+
+export function tournamentWizardStepForErrors(
+  errors: TournamentFormFieldErrors,
+): TournamentWizardStep | null {
+  const first = firstTournamentFieldError(errors);
+  return first ? TOURNAMENT_WIZARD_STEP_BY_FIELD[first] : null;
+}
+
 export function allTournamentFormMessages(): string[] {
   const m = TOURNAMENT_FORM_MESSAGES;
   return [

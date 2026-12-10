@@ -55,19 +55,12 @@ export function ManOfMatchCard({
         className="pointer-events-none absolute -right-3 top-1/2 -translate-y-1/2"
         accessibilityElementsHidden
       >
-        <Ionicons name="star" size={112} color={colors.textMuted} style={{ opacity: 0.12 }} />
+        <Ionicons name="star" size={112} color={colors.gold} style={{ opacity: 0.22 }} />
       </View>
 
-      <View className="flex-row items-center gap-2">
-        <Text className="font-sans-semibold text-xs uppercase tracking-widest text-text-inverse/80">
-          Man of the Match
-        </Text>
-        <View className="rounded-md bg-primary px-2 py-0.5">
-          <Text className="font-sans-bold text-caption uppercase tracking-wider text-text-inverse">
-            MoM
-          </Text>
-        </View>
-      </View>
+      <Text className="font-sans-semibold text-xs uppercase tracking-widest text-text-inverse/80">
+        Man of the Match
+      </Text>
 
       <View className="mt-3 flex-row items-start gap-3">
         <PlayerAvatar

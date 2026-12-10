@@ -10,7 +10,7 @@
     "splash": {
       "image": "./assets/acc_logo_master.png",
       "resizeMode": "contain",
-      "backgroundColor": "#1A2044"
+      "backgroundColor": "#2364AA"
     },
     "ios": {
       "supportsTablet": true,
@@ -40,7 +40,7 @@
       "package": "com.atmiya.acc",
       "adaptiveIcon": {
         "foregroundImage": "./assets/acc_adaptive_foreground.png",
-        "backgroundColor": "#1A2044"
+        "backgroundColor": "#2364AA"
       },
       "usesCleartextTraffic": true,
       "config": {

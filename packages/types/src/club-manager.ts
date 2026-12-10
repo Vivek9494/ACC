@@ -1,8 +1,14 @@
-import type { CaptainFeaturedMatchSummary, CaptainUpcomingMatchCardView } from './captain';
+import type {
+  CaptainFeaturedMatchSummary,
+  CaptainPendingManOfMatch,
+  CaptainUpcomingMatchCardView,
+} from './captain';
 import type { HomeAway, MatchState } from './match';
 import type { TournamentDashboardEntry } from './center-sevak';
+import type { ScorerStartableMatch } from './player';
 import type { ParticipationPollCardView } from './poll';
 import { BallType, type BallType as BallTypeValue } from './rbac';
+import type { PendingScorecardConfirmationCardView } from './scorecard';
 import type { TournamentSummary } from './tournament';
 import {
   DEFAULT_VENUE_TIMEZONE,
@@ -191,6 +197,12 @@ export interface ClubManagerDashboard {
    * Standalone participation poll when no unified card is shown (e.g. vice-captain layout).
    */
   participationPoll: ParticipationPollCardView | null;
+  /** Active per-match scorer grant — same Start/Continue card as Player/Captain home. */
+  scorerMatch: ScorerStartableMatch | null;
+  /** Winning-captain MoM pick when this CM is also Captain/VC of that team. */
+  pendingManOfMatch: CaptainPendingManOfMatch | null;
+  /** Own-team scorecard confirmations when this CM is also Captain/VC. */
+  pendingScorecardConfirmations: PendingScorecardConfirmationCardView[];
   /** Null when the manager has no tournament registration (not a player); zeros allowed. */
   playerStats: DashboardPlayerPerformance | null;
   tournaments: TournamentDashboardEntry[];

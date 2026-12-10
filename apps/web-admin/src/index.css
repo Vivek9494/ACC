@@ -1,38 +1,41 @@
 @import 'tailwindcss';
 @import 'tw-animate-css';
 
-/* ACC brand: orange #FF6B00 (primary), navy #294C74, cream #E7E1DB, 8px radius, Montserrat. */
+/* ACC brand: orange #EA7317, blue #2364AA, 8px radius, Montserrat. Light only. */
 :root {
   --radius: 0.5rem;
 
-  --brand-orange: #ff6b00;
-  --brand-navy: #294c74;
-  --brand-cream: #e7e1db;
+  --brand-orange: #ea7317;
+  --brand-navy: #2364aa;
+  --brand-sky: #3da5d9;
+  --brand-teal: #73bfb8;
+  --brand-gold: #fec601;
+  --brand-cream: #f7f8fa;
 
-  --background: #f6f3f0;
-  --foreground: #1f2a37;
+  --background: #f7f8fa;
+  --foreground: #0f1c2a;
   --card: #ffffff;
-  --card-foreground: #1f2a37;
+  --card-foreground: #0f1c2a;
   --popover: #ffffff;
-  --popover-foreground: #1f2a37;
+  --popover-foreground: #0f1c2a;
   --primary: var(--brand-orange);
-  --primary-foreground: #ffffff;
+  --primary-foreground: #0f1c2a;
   --secondary: var(--brand-navy);
   --secondary-foreground: #ffffff;
-  --muted: #efeae5;
-  --muted-foreground: #6b6560;
-  --accent: #fff1e6;
-  --accent-foreground: #b44b00;
-  --destructive: #c62828;
-  --border: var(--brand-cream);
-  --input: #d9d1c9;
+  --muted: #eef1f4;
+  --muted-foreground: #5b6b7a;
+  --accent: #edf3f8;
+  --accent-foreground: #1a4b80;
+  --destructive: #b05611;
+  --border: #c5cdd5;
+  --input: #c5cdd5;
   --ring: var(--brand-orange);
 
   --sidebar: var(--brand-navy);
   --sidebar-foreground: #dbe5f0;
-  --sidebar-muted: #9fb3c9;
-  --sidebar-accent: #1f3d5e;
-  --sidebar-border: #34587f;
+  --sidebar-muted: #d8e4f0;
+  --sidebar-accent: #1a4b80;
+  --sidebar-border: #4f83bb;
 }
 
 @theme inline {
@@ -64,6 +67,9 @@
 
   --color-brand-orange: var(--brand-orange);
   --color-brand-navy: var(--brand-navy);
+  --color-brand-sky: var(--brand-sky);
+  --color-brand-teal: var(--brand-teal);
+  --color-brand-gold: var(--brand-gold);
   --color-brand-cream: var(--brand-cream);
 
   --color-sidebar: var(--sidebar);

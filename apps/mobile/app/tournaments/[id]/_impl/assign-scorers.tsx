@@ -16,7 +16,7 @@ import { ScreenHeader } from '../../../../src/components/ui/ScreenHeader';
 import { SuccessDialog } from '../../../../src/components/ui/SuccessDialog';
 import { Text } from '../../../../src/components/ui/Text';
 import { TextInput } from '../../../../src/components/ui/TextInput';
-import { FIELD_ORANGE } from '../../../../src/components/ui/fieldStyles';
+import { FIELD_MUTED, FIELD_ORANGE } from '../../../../src/components/ui/fieldStyles';
 import {
   ApiRequestError,
   getTournamentScorersSelection,
@@ -154,7 +154,7 @@ export default function AssignTournamentScorersScreen(): React.ReactElement {
             <MaterialIcons
               name="filter-list"
               size={24}
-              color={hasActiveSearch || searchOpen ? FIELD_ORANGE : '#5A4136'}
+              color={hasActiveSearch || searchOpen ? FIELD_ORANGE : FIELD_MUTED}
             />
           </Pressable>
         }

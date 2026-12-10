@@ -1,11 +1,9 @@
-import { Ionicons } from '@expo/vector-icons';
 import {
   isScorerMatchResumable,
   scorerStartMatchDisabledHint,
   type ScorerStartableMatch,
 } from '@acc/types';
 import { View } from 'react-native';
-import { colors } from '@/theme/colors';
 
 import { Button } from '../ui/Button';
 import { TeamAvatar } from '../ui/TeamAvatar';
@@ -79,15 +77,10 @@ export function ScorerStartMatchCard({
       <Button
         onPress={onStartPress}
         disabled={startDisabled}
-        accessibilityRole="button"
-        accessibilityLabel={buttonLabel}
-        className="h-14 w-full flex-row gap-2"
-      >
-        <Text className="font-sans-semibold text-base text-on-primary" pointerEvents="none">
-          {buttonLabel}
-        </Text>
-        <Ionicons name="arrow-forward" size={20} color={colors.textInverse} />
-      </Button>
+        size="lg"
+        label={buttonLabel}
+        className="w-full"
+      />
 
       {timeHint ? (
         <Text className="text-center font-sans text-sm text-on-surface-variant">{timeHint}</Text>

@@ -6,7 +6,6 @@ import {
   formatFallOfWicketDetail,
   formatFallOfWicketHeadline,
   formatDismissalShort,
-  formatInningsTotalScore,
   extrasBreakdownParts,
   originalFirstInningsRunsForChaseTotal,
   scorecardHasBallByBall,
@@ -35,6 +34,8 @@ import {
   SCORECARD_WICKET_EVENT_HEADLINE,
 } from './scoring/liveScoringScorecardTypography';
 import { RecentBallsStrip } from './scoring/RecentBallsStrip';
+import { Card } from './ui/Card';
+import { StatusPill } from './ui/StatusPill';
 import { TeamAvatar } from './ui/TeamAvatar';
 import { Text } from './ui/Text';
 import { INPUT_SHADOW_STYLE } from './ui/fieldStyles';
@@ -195,15 +196,6 @@ function SectionCard({
   );
 }
 
-function LiveBadge(): React.ReactElement {
-  return (
-    <View className="flex-row items-center gap-1.5 rounded-full bg-secondary-100 px-2.5 py-1">
-      <View className="h-2 w-2 rounded-full bg-secondary-900" />
-      <Text className="font-sans-semibold text-xs text-secondary-900">LIVE</Text>
-    </View>
-  );
-}
-
 function ScoreHeaderDivider(): React.ReactElement {
   return <View className="h-0.75 bg-separator" />;
 }
@@ -268,11 +260,7 @@ function ScoreHeader({
   const showCrease = showLiveContext && crease.length > 0;
 
   return (
-    <View
-      className="overflow-hidden rounded-control bg-surface border-l-4 border-l-primary"
-      style={INPUT_SHADOW_STYLE}
-    >
-      <View className="gap-3 p-4">
+    <Card accent className="gap-3 overflow-hidden rounded-control">
         {/* 1. Team row — logo + name | score + overs */}
         <View className="flex-row items-start justify-between gap-3">
           <View className="min-w-0 flex-1 flex-row items-center gap-3">
@@ -282,7 +270,7 @@ function ScoreHeader({
             </Text>
           </View>
           <View className="items-end gap-0.5">
-            {showLiveBadge ? <LiveBadge /> : null}
+            {showLiveBadge ? <StatusPill variant="live" label="Live" /> : null}
             <Text className="font-sans-bold text-4xl leading-none text-primary">
               {innings.runs}/{innings.wickets}
             </Text>
@@ -347,8 +335,7 @@ function ScoreHeader({
             <RecentBallsStrip timeline={innings.timeline} compact showLabel={false} />
           </>
         ) : null}
-      </View>
-    </View>
+    </Card>
   );
 }
 
@@ -454,6 +441,7 @@ function BattingTable({
   const extrasParts = extrasBreakdownParts(innings.extras);
   const extrasLabel =
     extrasParts.length > 0 ? `Extras (${extrasParts.join(', ')})` : 'Extras';
+  const chaseFirstInns = originalFirstInningsRunsForChaseTotal(card, innings);
 
   const figureClass = (highlight: boolean): string =>
     highlight ? INNINGS_SCORECARD_TABLE_TYPE.statActive : INNINGS_SCORECARD_TABLE_TYPE.stat;
@@ -514,14 +502,15 @@ function BattingTable({
           <Text className="font-sans-bold text-sm text-on-surface">TOTAL</Text>
           <BattingSummaryValues>
             <Text className="text-right font-sans-bold text-base text-on-surface">
-              {formatInningsTotalScore(
-                innings.runs,
-                innings.wickets,
-                originalFirstInningsRunsForChaseTotal(card, innings),
-              )}
+              {innings.runs}/{innings.wickets}
             </Text>
+            {chaseFirstInns != null ? (
+              <Text className="text-right font-sans text-sm text-on-surface-variant">
+                1st inns {chaseFirstInns}
+              </Text>
+            ) : null}
             <Text className="text-right font-sans text-sm text-on-surface-variant">
-              ({innings.oversText})
+              {innings.oversText} ov
             </Text>
           </BattingSummaryValues>
         </View>
@@ -542,8 +531,7 @@ function BowlingTable({
   }
 
   return (
-    <SectionCard>
-      <Text className="mb-2 font-sans-semibold text-sm text-on-surface-variant">Bowling</Text>
+    <SectionCard title="Bowling">
       <BowlerFiguresScrollTable
         density="innings"
         rows={innings.bowlers.map((bowler) => {

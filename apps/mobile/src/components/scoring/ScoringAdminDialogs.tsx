@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { Modal, Pressable, View } from 'react-native';
 
 import { Button } from '../ui/Button';
+import { Dialog } from '../ui/Dialog';
 import { KeyboardAwareFormScrollView } from '../ui/KeyboardAwareFormScrollView';
 import { Text } from '../ui/Text';
 import { TextInput } from '../ui/TextInput';
@@ -21,28 +22,21 @@ export function EndInningsConfirmDialog({
   onConfirm,
 }: EndInningsConfirmDialogProps): React.ReactElement {
   return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={onCancel}>
-      <Pressable className="flex-1 items-center justify-center bg-black/40 px-4" onPress={onCancel}>
-        <Pressable
-          className="w-full max-w-sm overflow-hidden rounded-control bg-surface"
-          style={INPUT_SHADOW_STYLE}
-          onPress={(event) => event.stopPropagation()}
-        >
-          <View className="border-b border-outline-variant px-4 py-3">
-            <Text className="font-sans-bold text-lg text-on-surface">End Inning?</Text>
-          </View>
-          <View className="gap-3 p-4">
-            <Text className="font-sans text-sm text-on-surface">
-              Are you sure you want to end this inning? This action cannot be undone.
-            </Text>
-            <View className="gap-2">
-              <Button label="End Inning" onPress={onConfirm} className="h-11" />
-              <Button label="Cancel" variant="outline" onPress={onCancel} className="h-11" />
-            </View>
-          </View>
-        </Pressable>
-      </Pressable>
-    </Modal>
+    <Dialog
+      visible={visible}
+      title="End Inning?"
+      onClose={onCancel}
+      footer={
+        <>
+          <Button label="End Inning" onPress={onConfirm} className="h-11" />
+          <Button label="Cancel" variant="outline" onPress={onCancel} className="h-11" />
+        </>
+      }
+    >
+      <Text className="font-sans text-sm text-on-surface">
+        Are you sure you want to end this inning? This action cannot be undone.
+      </Text>
+    </Dialog>
   );
 }
 
@@ -57,26 +51,17 @@ export function ChangeTargetBlockedDialog({
   onClose,
 }: ChangeTargetBlockedDialogProps): React.ReactElement {
   return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
-      <Pressable className="flex-1 items-center justify-center bg-black/40 px-4" onPress={onClose}>
-        <Pressable
-          className="w-full max-w-sm overflow-hidden rounded-control bg-surface"
-          style={INPUT_SHADOW_STYLE}
-          onPress={(event) => event.stopPropagation()}
-        >
-          <View className="border-b border-outline-variant px-4 py-3">
-            <Text className="font-sans-bold text-lg text-on-surface">Change Target</Text>
-          </View>
-          <View className="gap-3 p-4">
-            <Text className="font-sans text-sm text-on-surface">
-              Target can only be changed during the second innings. The first innings is still in
-              progress.
-            </Text>
-            <Button label="OK" onPress={onClose} className="h-11" />
-          </View>
-        </Pressable>
-      </Pressable>
-    </Modal>
+    <Dialog
+      visible={visible}
+      title="Change Target"
+      onClose={onClose}
+      footer={<Button label="OK" onPress={onClose} className="h-11" />}
+    >
+      <Text className="font-sans text-sm text-on-surface">
+        Target can only be changed during the second innings. The first innings is still in
+        progress.
+      </Text>
+    </Dialog>
   );
 }
 
@@ -103,23 +88,14 @@ export function ScoringNotAllowedDialog({
   }, [visible, onClose]);
 
   return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
-      <Pressable className="flex-1 items-center justify-center bg-black/40 px-4" onPress={onClose}>
-        <Pressable
-          className="w-full max-w-sm overflow-hidden rounded-control bg-surface"
-          style={INPUT_SHADOW_STYLE}
-          onPress={(event) => event.stopPropagation()}
-        >
-          <View className="border-b border-outline-variant px-4 py-3">
-            <Text className="font-sans-bold text-lg text-on-surface">Scoring unavailable</Text>
-          </View>
-          <View className="gap-3 p-4">
-            <Text className="font-sans text-sm text-on-surface">{message}</Text>
-            <Button label="Cancel" variant="outline" onPress={onClose} className="h-11" />
-          </View>
-        </Pressable>
-      </Pressable>
-    </Modal>
+    <Dialog
+      visible={visible}
+      title="Scoring unavailable"
+      onClose={onClose}
+      footer={<Button label="Cancel" variant="outline" onPress={onClose} className="h-11" />}
+    >
+      <Text className="font-sans text-sm text-on-surface">{message}</Text>
+    </Dialog>
   );
 }
 

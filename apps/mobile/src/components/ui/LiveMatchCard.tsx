@@ -32,7 +32,7 @@ function BatterLine({
         <Text variant="body" className="font-sans-semibold text-on-surface" numberOfLines={1}>
           {name}
         </Text>
-        {onStrike ? <View className="h-2 w-2 rounded-full bg-primary" /> : null}
+        {onStrike ? <View className="h-2 w-2 rounded-full bg-sky" /> : null}
       </View>
       <Text variant="secondary" className="font-sans text-on-surface-variant">
         {scoreText}
@@ -51,7 +51,7 @@ function BallPill({ ball }: { ball: GuestThisOverBall }): React.ReactElement {
     >
       <Text
         variant="caption"
-        className={`font-sans-medium ${filled ? 'text-on-primary' : 'text-on-surface-variant'}`}
+        className={`font-sans-medium ${filled ? 'text-text' : 'text-on-surface-variant'}`}
       >
         {ball.code}
       </Text>

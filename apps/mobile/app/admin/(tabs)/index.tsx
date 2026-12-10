@@ -1,4 +1,4 @@
-import type { AdminOverview } from '@acc/types';
+import type { AdminOverview, ScorerStartableMatch } from '@acc/types';
 import { useRouter } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { View } from 'react-native';
@@ -6,17 +6,14 @@ import { View } from 'react-native';
 import { AdminPasswordResetOtpAnalyticsCard } from '../../../src/components/admin/AdminPasswordResetOtpAnalyticsCard';
 import { AdminUsersByGeographyAccordion } from '../../../src/components/admin/AdminUsersByGeographyAccordion';
 import { buildCaptainFeaturedMatchSections } from '../../../src/components/dashboard/buildDashboardFeaturedMatchSections';
+import { buildPendingDutySections } from '../../../src/components/dashboard/buildPendingDutySections';
 import { DashboardScaffold } from '../../../src/components/dashboard/DashboardScaffold';
-import { ScorerStartMatchCard } from '../../../src/components/dashboard/ScorerStartMatchCard';
+import { MatchSetupDialog } from '../../../src/components/dashboard/MatchSetupDialog';
 import { Card } from '../../../src/components/ui/Card';
 import { Text } from '../../../src/components/ui/Text';
 import { getAdminOverview } from '../../../src/lib/api';
 import { prependBroadcastSection } from '../../../src/lib/dashboard-broadcast';
 import { dashboardFetchError, logFetchError } from '../../../src/lib/fetch-error';
-import {
-  handleScorerDashboardPress,
-  scorerDashboardButtonLabel,
-} from '../../../src/lib/scorer-dashboard';
 import { useActiveBroadcast } from '../../../src/hooks/useActiveBroadcast';
 
 /** Two caption lines (12/16) so 1- and 2-line labels share the same number baseline. */
@@ -48,6 +45,7 @@ export default function AdminDashboardScreen(): React.ReactElement {
   const [overview, setOverview] = useState<AdminOverview | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [setupMatch, setSetupMatch] = useState<ScorerStartableMatch | null>(null);
   const { broadcast } = useActiveBroadcast(!loading && !error);
 
   const load = useCallback(() => {
@@ -82,16 +80,7 @@ export default function AdminDashboardScreen(): React.ReactElement {
     }
 
     return [
-      overview.scorerMatch ? (
-        <ScorerStartMatchCard
-          key="scorer-match"
-          match={overview.scorerMatch}
-          buttonLabel={scorerDashboardButtonLabel(overview.scorerMatch)}
-          onStartPress={() =>
-            handleScorerDashboardPress(overview.scorerMatch!, router)
-          }
-        />
-      ) : null,
+      ...buildPendingDutySections(overview, router, (match) => setSetupMatch(match)),
       ...buildCaptainFeaturedMatchSections(
         overview.liveMatches,
         overview.upcomingMatches,
@@ -121,12 +110,19 @@ export default function AdminDashboardScreen(): React.ReactElement {
   );
 
   return (
-    <DashboardScaffold
-      headerFallbackName="Admin"
-      isLoading={loading}
-      error={error}
-      onRetry={load}
-      sections={sectionsWithBroadcast}
-    />
+    <>
+      <DashboardScaffold
+        headerFallbackName="Admin"
+        isLoading={loading}
+        error={error}
+        onRetry={load}
+        sections={sectionsWithBroadcast}
+      />
+      <MatchSetupDialog
+        visible={setupMatch !== null}
+        match={setupMatch}
+        onClose={() => setSetupMatch(null)}
+      />
+    </>
   );
 }
