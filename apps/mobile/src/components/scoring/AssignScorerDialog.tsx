@@ -113,7 +113,7 @@ export function AssignScorerDialog({
 
   return (
     <Modal visible={visible} animationType="slide" transparent onRequestClose={onClose}>
-      <Pressable className="flex-1 justify-end bg-black/40" onPress={onClose}>
+      <Pressable className="flex-1 justify-end bg-scrim" onPress={onClose}>
         <Pressable className="gap-4 rounded-t-2xl bg-background px-6 pb-10 pt-6" onPress={() => undefined}>
           <Text className="font-sans-bold text-xl text-on-surface">
             {hasAssignedScorer ? 'Switch Scorer' : 'Assign Scorer'}

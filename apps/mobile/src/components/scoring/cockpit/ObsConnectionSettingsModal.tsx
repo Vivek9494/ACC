@@ -76,7 +76,7 @@ export function ObsConnectionSettingsModal({
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
       <Pressable
-        className="flex-1 items-center justify-center bg-black/40 px-4"
+        className="flex-1 items-center justify-center bg-scrim px-4"
         onPress={onClose}
         accessibilityRole="button"
         accessibilityLabel="Close settings"

@@ -710,7 +710,7 @@ export function PollPlayingXiConfirmScreen({
 
       {penaltyWorking ? (
         <Modal transparent animationType="fade" visible>
-          <View className="flex-1 items-center justify-center bg-black/30">
+          <View className="flex-1 items-center justify-center bg-scrim">
             <ActivityIndicator color={FIELD_ORANGE} />
           </View>
         </Modal>

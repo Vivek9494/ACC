@@ -26,7 +26,7 @@ export function CockpitLogoutHeaderButton(): React.ReactElement {
   return (
     <Pressable
       onPress={onPress}
-      className="h-9 w-9 shrink-0 items-center justify-center rounded-full active:bg-black/5 web:hover:bg-black/5"
+      className="h-9 w-9 shrink-0 items-center justify-center rounded-full active:bg-press web:hover:bg-press"
       accessibilityRole="button"
       accessibilityLabel="Log out"
     >

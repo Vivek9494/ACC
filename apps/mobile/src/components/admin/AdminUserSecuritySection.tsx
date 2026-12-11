@@ -81,7 +81,7 @@ export function AdminUserSecuritySection({
               hitSlop={8}
               accessibilityRole="button"
               accessibilityLabel={copied ? 'Copied temporary password' : 'Copy temporary password'}
-              className="h-10 w-10 items-center justify-center rounded-full active:bg-black/5"
+              className="h-10 w-10 items-center justify-center rounded-full active:bg-press"
             >
               <Ionicons
                 name={copied ? 'checkmark-circle' : 'copy-outline'}

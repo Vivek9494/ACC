@@ -292,7 +292,7 @@ export function TeamLeadershipSection({
         animationType="slide"
         onRequestClose={() => setPickerRole(null)}
       >
-        <Pressable className="flex-1 justify-end bg-black/40" onPress={() => setPickerRole(null)}>
+        <Pressable className="flex-1 justify-end bg-scrim" onPress={() => setPickerRole(null)}>
           <Pressable
             className="max-h-[70%] overflow-hidden rounded-t-2xl bg-background px-4 pb-8 pt-4"
             onPress={(event) => event.stopPropagation()}

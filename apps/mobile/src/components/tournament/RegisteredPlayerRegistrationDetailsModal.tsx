@@ -42,7 +42,7 @@ export function RegisteredPlayerRegistrationDetailsModal({
 
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
-      <Pressable className="flex-1 items-center justify-center bg-black/40 px-6" onPress={onClose}>
+      <Pressable className="flex-1 items-center justify-center bg-scrim px-6" onPress={onClose}>
         <Pressable
           className="w-full max-w-sm gap-4 rounded-control bg-surface p-5"
           style={INPUT_SHADOW_STYLE}
@@ -54,7 +54,7 @@ export function RegisteredPlayerRegistrationDetailsModal({
             </Text>
             <Pressable
               onPress={onClose}
-              className="h-9 w-9 items-center justify-center rounded-full active:bg-black/5"
+              className="h-9 w-9 items-center justify-center rounded-full active:bg-press"
               accessibilityRole="button"
               accessibilityLabel="Close registration details"
             >

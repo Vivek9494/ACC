@@ -67,7 +67,7 @@ export function CatchDropFielderPicker({
 
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onCancel}>
-      <Pressable className="flex-1 items-center justify-center bg-black/40 px-4" onPress={onCancel}>
+      <Pressable className="flex-1 items-center justify-center bg-scrim px-4" onPress={onCancel}>
         <Pressable
           className="max-h-[85%] w-full max-w-sm overflow-hidden rounded-control bg-surface"
           style={INPUT_SHADOW_STYLE}

@@ -26,7 +26,7 @@ export function CockpitSettingsHeaderButton({
   return (
     <Pressable
       onPress={onPress}
-      className="h-9 w-9 shrink-0 items-center justify-center rounded-full active:bg-black/5 web:hover:bg-black/5"
+      className="h-9 w-9 shrink-0 items-center justify-center rounded-full active:bg-press web:hover:bg-press"
       accessibilityRole="button"
       accessibilityLabel="Settings"
     >
@@ -106,7 +106,7 @@ export function CockpitSettingsModal({
 
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
-      <Pressable className="flex-1 items-center justify-center bg-black/40 px-4" onPress={onClose}>
+      <Pressable className="flex-1 items-center justify-center bg-scrim px-4" onPress={onClose}>
         <Pressable
           className="w-full max-w-sm overflow-hidden rounded-control bg-surface"
           style={INPUT_SHADOW_STYLE}
@@ -116,7 +116,7 @@ export function CockpitSettingsModal({
             <Text className="font-sans-bold text-lg text-on-surface">Settings</Text>
             <Pressable
               onPress={onClose}
-              className="h-9 w-9 items-center justify-center rounded-full active:bg-black/5 web:hover:bg-black/5"
+              className="h-9 w-9 items-center justify-center rounded-full active:bg-press web:hover:bg-press"
               accessibilityRole="button"
               accessibilityLabel="Close settings"
             >

@@ -300,7 +300,7 @@ function PenaltyInfoModal({
 }): React.ReactElement {
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
-      <Pressable className="flex-1 items-center justify-center bg-black/40 px-4" onPress={onClose}>
+      <Pressable className="flex-1 items-center justify-center bg-scrim px-4" onPress={onClose}>
         <Pressable
           className="w-full max-w-sm gap-4 rounded-control bg-surface-container-lowest p-4"
           onPress={(event) => event.stopPropagation()}

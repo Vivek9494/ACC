@@ -92,7 +92,12 @@ function RootNavigator(): React.ReactElement {
   return (
     <>
       <GlobalAttendanceMonitor />
-      <Stack screenOptions={{ headerShown: false }}>
+      <Stack
+        screenOptions={{
+          headerShown: false,
+          contentStyle: { backgroundColor: colors.background },
+        }}
+      >
       <Stack.Screen name="index" />
       <Stack.Screen name="login" />
       <Stack.Screen name="signup" />
@@ -170,7 +175,7 @@ export default function RootLayout(): React.ReactElement | null {
   }
 
   return (
-    <SafeAreaProvider>
+    <SafeAreaProvider style={{ flex: 1, backgroundColor: colors.background }}>
       <ThemeProvider value={buildNavTheme()}>
         <StatusBar style="dark" backgroundColor={colors.background} />
         <AuthProvider>

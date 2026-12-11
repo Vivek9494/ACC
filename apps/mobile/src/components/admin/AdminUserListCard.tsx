@@ -107,7 +107,7 @@ export function AdminUserListCard({
                 accessibilityRole="button"
                 accessibilityLabel={`Unlock ${user.firstName} ${user.lastName}`}
                 hitSlop={8}
-                className="h-10 w-10 items-center justify-center rounded-full active:bg-black/5"
+                className="h-10 w-10 items-center justify-center rounded-full active:bg-press"
               >
                 <Ionicons name="lock-closed" size={22} color={colors.primary} />
               </Pressable>

@@ -83,7 +83,7 @@ export function MankadDetailsDialog({
 
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
-      <Pressable className="flex-1 items-center justify-center bg-black/40 px-4" onPress={onClose}>
+      <Pressable className="flex-1 items-center justify-center bg-scrim px-4" onPress={onClose}>
         <Pressable
           className="max-h-[85%] w-full max-w-sm overflow-hidden rounded-control bg-surface"
           style={INPUT_SHADOW_STYLE}
@@ -93,7 +93,7 @@ export function MankadDetailsDialog({
             <Text className="font-sans-bold text-lg text-on-surface">SELECT THE OUT BATSMAN</Text>
             <Pressable
               onPress={onClose}
-              className="h-9 w-9 items-center justify-center rounded-full active:bg-black/5"
+              className="h-9 w-9 items-center justify-center rounded-full active:bg-press"
               accessibilityRole="button"
               accessibilityLabel="Close"
             >

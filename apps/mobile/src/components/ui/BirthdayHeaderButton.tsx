@@ -68,7 +68,7 @@ export function BirthdayHeaderButton({
           ? `Birthdays, ${todayCount} today`
           : 'Birthdays'
       }
-      className={`${sizeClass} relative shrink-0 items-center justify-center rounded-full active:bg-black/5`}
+      className={`${sizeClass} relative shrink-0 items-center justify-center rounded-full active:bg-press`}
     >
       <MaterialCommunityIcons
         name="cake-variant"

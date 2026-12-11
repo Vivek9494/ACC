@@ -96,7 +96,7 @@ export function SelectBowlerScreen({
               setSearchOpen((open) => !open);
               if (searchOpen) setSearchQuery('');
             }}
-            className="h-10 w-10 items-center justify-center rounded-full active:bg-black/5"
+            className="h-10 w-10 items-center justify-center rounded-full active:bg-press"
             accessibilityRole="button"
             accessibilityLabel="Search bowlers"
           >

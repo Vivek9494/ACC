@@ -14,8 +14,8 @@ const VARIANT_PRESSABLE: Record<ButtonVariant, string> = {
   /** @deprecated Use `primary` — kept for call-site compat. */
   amber: 'bg-primary active:bg-primary-600',
   tertiary: 'bg-secondary active:bg-secondary-700',
-  outline: 'border border-secondary bg-transparent active:bg-secondary-50',
-  destructive: 'border border-secondary-700 bg-transparent active:bg-secondary-50',
+  outline: 'border border-secondary bg-surface active:bg-press',
+  destructive: 'border border-secondary-700 bg-surface active:bg-press',
 };
 
 const VARIANT_TEXT: Record<ButtonVariant, string> = {

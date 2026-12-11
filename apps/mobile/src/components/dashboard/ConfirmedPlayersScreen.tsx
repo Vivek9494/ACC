@@ -133,7 +133,7 @@ function SwitchPlayerPickerModal({
 
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
-      <Pressable className="flex-1 justify-end bg-black/40" onPress={onClose}>
+      <Pressable className="flex-1 justify-end bg-scrim" onPress={onClose}>
         <Pressable
           className="max-h-[85%] rounded-t-2xl bg-surface-container-lowest px-4 pb-6 pt-4"
           onPress={(event) => event.stopPropagation()}
@@ -265,7 +265,7 @@ function PenaltyCancelConfirmModal({
 }): React.ReactElement {
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onCancel}>
-      <Pressable className="flex-1 justify-center bg-black/40 px-6" onPress={onCancel}>
+      <Pressable className="flex-1 justify-center bg-scrim px-6" onPress={onCancel}>
         <Pressable
           className="rounded-xl bg-surface p-5"
           onPress={(event) => event.stopPropagation()}

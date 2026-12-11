@@ -127,7 +127,7 @@ export function NoBallDialog({
 
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={close}>
-      <Pressable className="flex-1 items-center justify-center bg-black/40 px-4" onPress={close}>
+      <Pressable className="flex-1 items-center justify-center bg-scrim px-4" onPress={close}>
         <Pressable
           className="w-full max-w-sm overflow-hidden rounded-control bg-surface"
           style={INPUT_SHADOW_STYLE}
@@ -137,7 +137,7 @@ export function NoBallDialog({
             {showBack ? (
               <Pressable
                 onPress={() => setStep('main')}
-                className="h-9 w-9 items-center justify-center rounded-full active:bg-black/5"
+                className="h-9 w-9 items-center justify-center rounded-full active:bg-press"
                 accessibilityRole="button"
                 accessibilityLabel="Back"
               >
@@ -147,7 +147,7 @@ export function NoBallDialog({
             <Text className="min-w-0 flex-1 font-sans-bold text-lg text-on-surface">NO BALL</Text>
             <Pressable
               onPress={close}
-              className="h-9 w-9 items-center justify-center rounded-full active:bg-black/5"
+              className="h-9 w-9 items-center justify-center rounded-full active:bg-press"
               accessibilityRole="button"
               accessibilityLabel="Close"
             >

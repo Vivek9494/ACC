@@ -44,7 +44,7 @@ function OptionRow({
   return (
     <Pressable
       onPress={onPress}
-      className="flex-row items-center gap-3 rounded-control border border-outline-variant px-3 py-3 active:bg-black/5"
+      className="flex-row items-center gap-3 rounded-control border border-outline-variant px-3 py-3 active:bg-press"
       accessibilityRole="button"
     >
       <Ionicons name={icon} size={22} color={FIELD_ORANGE} />

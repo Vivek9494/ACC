@@ -202,7 +202,7 @@ export function MultiSelect({
         presentationStyle="overFullScreen"
         onRequestClose={() => setOpen(false)}
       >
-        <Pressable className="flex-1 justify-end bg-black/40" onPress={() => setOpen(false)}>
+        <Pressable className="flex-1 justify-end bg-scrim" onPress={() => setOpen(false)}>
           <Pressable className="max-h-[70%] rounded-t-xl bg-surface px-4 pb-8 pt-4" onPress={() => {}}>
             <View className="mb-3 h-1 w-10 self-center rounded-full bg-stone-200" />
             <View className="mb-3 flex-row items-center justify-between">

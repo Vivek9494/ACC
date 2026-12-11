@@ -10,7 +10,7 @@
     "splash": {
       "image": "./assets/acc_logo_master.png",
       "resizeMode": "contain",
-      "backgroundColor": "#2364AA"
+      "backgroundColor": "#EBECF0"
     },
     "ios": {
       "supportsTablet": true,

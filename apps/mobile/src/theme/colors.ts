@@ -24,7 +24,7 @@ export const colors = {
   sky: '#3DA5D9',
   teal: '#73BFB8',
   gold: '#FEC601',
-  background: '#F7F8FA',
+  background: '#EBECF0',
   surface: '#FFFFFF',
   surfaceMuted: '#EEF1F4',
   border: '#C5CDD5',

@@ -81,7 +81,11 @@ module.exports = {
         },
 
         // ---- Semantic aliases — USE THESE IN COMPONENTS ----
-        background: '#F7F8FA',
+        background: '#EBECF0',
+        /** Modal dim over the page. #111111 at 28%. */
+        scrim: 'rgba(17, 17, 17, 0.28)',
+        /** Pressed fill on white. Lighter than the page. */
+        press: '#F3F3F6',
         surface: '#FFFFFF',
         'surface-muted': '#EEF1F4',
         border: '#C5CDD5',

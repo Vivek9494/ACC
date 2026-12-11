@@ -93,7 +93,7 @@ export function AddGroupTeamsModal({
 
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={handleClose}>
-      <Pressable className="flex-1 justify-end bg-black/40" onPress={handleClose}>
+      <Pressable className="flex-1 justify-end bg-scrim" onPress={handleClose}>
         <Pressable
           className="max-h-[85%] flex-col overflow-hidden rounded-t-2xl bg-background"
           style={INPUT_SHADOW_STYLE}

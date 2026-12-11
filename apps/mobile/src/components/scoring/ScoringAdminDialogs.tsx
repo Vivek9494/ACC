@@ -125,7 +125,7 @@ export function ChangeTargetDialog({
 
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onCancel}>
-      <Pressable className="flex-1 items-center justify-center bg-black/40 px-4" onPress={onCancel}>
+      <Pressable className="flex-1 items-center justify-center bg-scrim px-4" onPress={onCancel}>
         <Pressable
           className="w-full max-w-sm overflow-hidden rounded-control bg-surface"
           style={INPUT_SHADOW_STYLE}
@@ -134,7 +134,7 @@ export function ChangeTargetDialog({
           <View className="flex-row items-center gap-2 border-b border-outline-variant px-4 py-3">
             <Pressable
               onPress={onCancel}
-              className="h-9 w-9 items-center justify-center rounded-full active:bg-black/5"
+              className="h-9 w-9 items-center justify-center rounded-full active:bg-press"
               accessibilityRole="button"
               accessibilityLabel="Back to More Options"
             >
@@ -208,7 +208,7 @@ export function ChangeOversDialog({
 
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onBack}>
-      <Pressable className="flex-1 items-center justify-center bg-black/40 px-4" onPress={onBack}>
+      <Pressable className="flex-1 items-center justify-center bg-scrim px-4" onPress={onBack}>
         <Pressable
           className="w-full max-w-sm overflow-hidden rounded-control bg-surface"
           style={INPUT_SHADOW_STYLE}
@@ -217,7 +217,7 @@ export function ChangeOversDialog({
           <View className="flex-row items-center gap-2 border-b border-outline-variant px-4 py-3">
             <Pressable
               onPress={onBack}
-              className="h-9 w-9 items-center justify-center rounded-full active:bg-black/5"
+              className="h-9 w-9 items-center justify-center rounded-full active:bg-press"
               accessibilityRole="button"
               accessibilityLabel="Back to More Options"
             >

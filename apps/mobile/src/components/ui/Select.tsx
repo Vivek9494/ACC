@@ -277,7 +277,7 @@ export function Select({
           presentationStyle="overFullScreen"
           onRequestClose={closePicker}
         >
-          <Pressable className="flex-1 justify-end bg-black/40" onPress={closePicker}>
+          <Pressable className="flex-1 justify-end bg-scrim" onPress={closePicker}>
             <View
               className="max-h-[70%] rounded-t-xl bg-surface px-4 pb-8 pt-4"
               onStartShouldSetResponder={() => true}

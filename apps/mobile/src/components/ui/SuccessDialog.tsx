@@ -70,7 +70,7 @@ export function SuccessDialog({
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={dismiss}>
       <Pressable
-        className="flex-1 items-center justify-center bg-black/40 px-6"
+        className="flex-1 items-center justify-center bg-scrim px-6"
         onPress={dismiss}
         accessibilityRole="button"
         accessibilityLabel={continueLabel}

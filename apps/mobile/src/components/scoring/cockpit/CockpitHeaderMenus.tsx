@@ -21,7 +21,7 @@ interface AnchorRect {
 }
 
 const TRIGGER_CLASS =
-  'h-9 flex-row items-center gap-1 rounded-control px-3 active:bg-black/5 web:hover:bg-black/5';
+  'h-9 flex-row items-center gap-1 rounded-control px-3 active:bg-press web:hover:bg-press';
 const TRIGGER_TEXT_CLASS = 'font-sans-semibold text-sm text-secondary';
 
 function HeaderMenu({ label, items }: { label: string; items: MenuItem[] }): React.ReactElement {

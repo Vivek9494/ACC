@@ -64,7 +64,7 @@ export function EditPunchTimeDialog({
 
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
-      <Pressable className="flex-1 justify-end bg-black/40" onPress={onClose}>
+      <Pressable className="flex-1 justify-end bg-scrim" onPress={onClose}>
         <Pressable className="gap-4 rounded-t-2xl bg-background p-6" onPress={() => undefined}>
           <Text className="font-sans-bold text-lg text-on-surface">{title}</Text>
 

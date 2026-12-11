@@ -31,7 +31,7 @@ export interface ScreenHeaderProps {
 }
 
 const iconButtonClass = (compact: boolean): string =>
-  `${compact ? 'h-9 w-9' : 'h-10 w-10'} items-center justify-center rounded-full active:bg-black/5`;
+  `${compact ? 'h-9 w-9' : 'h-10 w-10'} items-center justify-center rounded-full active:bg-press`;
 
 /** Standard stack header: orange back arrow + optional title + profile menu. */
 export function ScreenHeader({

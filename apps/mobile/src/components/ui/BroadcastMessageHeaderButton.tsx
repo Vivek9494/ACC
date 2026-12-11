@@ -39,7 +39,7 @@ export function BroadcastMessageHeaderButton({
       onPress={() => router.push(href)}
       accessibilityRole="button"
       accessibilityLabel="Broadcast message"
-      className={`${sizeClass} shrink-0 items-center justify-center rounded-full active:bg-black/5`}
+      className={`${sizeClass} shrink-0 items-center justify-center rounded-full active:bg-press`}
     >
       <Ionicons name="megaphone-outline" size={compact ? 22 : 24} color={FIELD_ORANGE} />
     </Pressable>

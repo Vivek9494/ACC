@@ -30,7 +30,7 @@ export function Dialog({
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
       <Pressable
-        className="flex-1 items-center justify-center bg-black/40 px-4"
+        className="flex-1 items-center justify-center bg-scrim px-4"
         onPress={dismissOnBackdrop ? onClose : undefined}
         accessibilityRole={dismissOnBackdrop ? 'button' : undefined}
         accessibilityLabel={dismissOnBackdrop ? 'Dismiss' : undefined}

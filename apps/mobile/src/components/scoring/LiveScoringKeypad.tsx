@@ -4,12 +4,10 @@ import { Pressable, View } from 'react-native';
 import { colors } from '@/theme/colors';
 
 import { Text } from '../ui/Text';
-import { INPUT_SHADOW_STYLE } from '../ui/fieldStyles';
 import { RecentBallsStrip } from './RecentBallsStrip';
 import {
   SCORING_KEYPAD_FOUR_BG,
   SCORING_KEYPAD_FOUR_TEXT,
-  SCORING_KEYPAD_GREY_BG,
   SCORING_KEYPAD_GREY_TEXT,
   SCORING_KEYPAD_SIX_BG,
   SCORING_KEYPAD_SIX_TEXT,
@@ -20,7 +18,7 @@ import type { TimelineEntry } from '@acc/types';
 
 type IoniconName = ComponentProps<typeof Ionicons>['name'];
 
-const GREY_BG = SCORING_KEYPAD_GREY_BG;
+const GREY_BG = 'bg-surface';
 const GREY_TEXT = SCORING_KEYPAD_GREY_TEXT;
 
 interface KeySpec {
@@ -206,8 +204,7 @@ export function LiveScoringKeypad({
 
   return (
     <View
-      className={`rounded-control border border-outline-variant bg-surface ${compact ? 'gap-2 p-2.5' : 'gap-3 p-4'}`}
-      style={INPUT_SHADOW_STYLE}
+      className={compact ? 'gap-2' : 'gap-3'}
     >
       <RecentBallsStrip
         timeline={timeline}
