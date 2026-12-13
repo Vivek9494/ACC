@@ -238,6 +238,13 @@ export interface AuthUser {
   mobileNumber: string;
   email: string;
   centerId: string;
+  /**
+   * Derived from the user's center on each auth load (not a JWT claim).
+   * Null only if the center/province relation is missing (should not happen in prod).
+   */
+  provinceId: string | null;
+  /** Display name for {@link provinceId}; null when provinceId is null. */
+  provinceName: string | null;
   jerseyNumber: number;
   profilePhotoUrl: string | null;
   role: UserRole;

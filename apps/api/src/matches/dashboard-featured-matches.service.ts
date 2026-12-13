@@ -9,6 +9,7 @@ import {
   formatUtcIsoDate,
   HomeAway,
   InningsType,
+  isProvinceExempt,
   MatchState,
   type MatchSummaryTeamView,
   replaceGenericHomeAwayInResultNote,
@@ -18,7 +19,7 @@ import {
   TossDecision,
 } from '@acc/types';
 import { Injectable } from '@nestjs/common';
-import type { Match } from '@prisma/client';
+import type { Match, Prisma } from '@prisma/client';
 
 import { PrismaService } from '../prisma/prisma.service';
 import { ScorecardReader } from '../scoring/scorecard-reader';
@@ -27,6 +28,7 @@ import {
   guestVisibleTournamentRelationWhere,
 } from '../tournaments/tournament-query';
 import { LeatherTournamentVisibilityService } from '../tournaments/leather-tournament-visibility.service';
+import { TournamentParticipationService } from '../tournaments/tournament-participation.service';
 import {
   dashboardRecentMatchDateCutoff,
   excludeUnplayedMatchesInCompletedTournaments,
@@ -90,6 +92,7 @@ export class DashboardFeaturedMatchesService {
     private readonly prisma: PrismaService,
     private readonly scorecardReader: ScorecardReader,
     private readonly leatherVisibility: LeatherTournamentVisibilityService,
+    private readonly participation: TournamentParticipationService,
   ) {}
 
   /**
@@ -98,14 +101,17 @@ export class DashboardFeaturedMatchesService {
    */
   async loadLiveMatches(
     viewer: AuthUser | null = null,
+    options: { guestProvinceId?: string | null } = {},
   ): Promise<CaptainFeaturedMatchSummary[]> {
+    const tournamentScope = await this.viewerTournamentRelationWhere(
+      viewer,
+      options.guestProvinceId,
+    );
     const rows = await this.prisma.match.findMany({
       where: withDashboardMatchVisibility({
         suppressLiveSideEffects: false,
         state: { in: LIVE_STATES },
-        ...(viewer
-          ? activeTournamentRelationWhere
-          : guestVisibleTournamentRelationWhere),
+        ...tournamentScope,
       }),
       include: FEATURED_MATCH_INCLUDE,
     });
@@ -122,13 +128,16 @@ export class DashboardFeaturedMatchesService {
   async loadUpcomingMatches(
     viewer: AuthUser | null = null,
     now: Date = new Date(),
+    options: { guestProvinceId?: string | null } = {},
   ): Promise<CaptainFeaturedMatchSummary[]> {
+    const tournamentScope = await this.viewerTournamentRelationWhere(
+      viewer,
+      options.guestProvinceId,
+    );
     const rows = await this.prisma.match.findMany({
       where: withDashboardMatchVisibility({
         state: { in: UPCOMING_STATES },
-        ...(viewer
-          ? activeTournamentRelationWhere
-          : guestVisibleTournamentRelationWhere),
+        ...tournamentScope,
       }),
       include: FEATURED_MATCH_INCLUDE,
     });
@@ -141,16 +150,40 @@ export class DashboardFeaturedMatchesService {
     return Promise.all(sorted.map((row) => this.buildFeaturedMatch(row)));
   }
 
+  /** Guest → tennis only; ADMIN → all active; non-admin → province + participation. */
+  private async viewerTournamentRelationWhere(
+    viewer: AuthUser | null,
+    guestProvinceId?: string | null,
+  ): Promise<Prisma.MatchWhereInput> {
+    if (!viewer) {
+      return guestVisibleTournamentRelationWhere(guestProvinceId);
+    }
+    if (isProvinceExempt(viewer)) {
+      return activeTournamentRelationWhere;
+    }
+    const provinceWhere = await this.participation.visibleTournamentWhere(
+      viewer.id,
+      viewer.provinceId,
+    );
+    return {
+      tournament: {
+        isDeleted: false,
+        AND: [provinceWhere],
+      },
+    };
+  }
+
   /** Most recently completed Tennis fixture (guest home recent card; Leather excluded). */
   async loadGuestMostRecentCompletedMatch(
     now: Date = new Date(),
+    guestProvinceId?: string | null,
   ): Promise<CaptainFeaturedMatchSummary | null> {
     const cutoff = dashboardRecentMatchDateCutoff(now);
     const rows = await this.prisma.match.findMany({
       where: withDashboardMatchVisibility({
         state: { in: COMPLETED_STATES },
         matchDate: { gte: new Date(`${cutoff}T00:00:00.000Z`) },
-        ...guestVisibleTournamentRelationWhere,
+        ...guestVisibleTournamentRelationWhere(guestProvinceId),
       }),
       include: FEATURED_MATCH_INCLUDE,
     });

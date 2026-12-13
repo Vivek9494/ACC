@@ -130,8 +130,8 @@ export function AdminUserSecuritySection({
         label={regenerating ? 'Generating…' : regenerateLabel}
         onPress={onRegenerateTempPassword}
         disabled={regenerating}
-        variant="outline"
-        className="h-12"
+        variant="tertiary"
+        className=""
       />
     </Card>
   );

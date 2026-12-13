@@ -38,16 +38,23 @@ import {
   canManageLeatherInvites,
   canCenterSevakOrganizeTournament,
   canOrganizeTournament as evaluateCanOrganizeTournament,
+  canViewTournament,
   effectiveMatchSchedulingFormat,
   isManualSchedulingOnly,
   isMatchSchedulingFormatLocked,
+  isProvinceExempt,
   MATCH_SCHEDULING_FORMAT_MESSAGES,
+  LIVE_MATCH_STATES,
+  MatchState,
   MatchSchedulingFormat as MatchSchedulingFormatValue,
+  deferredMaxOversPerBowler,
+  resolveCreateProvinceId,
   supportsKnockoutStage,
 } from '@acc/types';
 import { decimalToNumberOrNull, numberToDecimalOrNull } from '../common/decimal.util';
 import {
   BadRequestException,
+  ConflictException,
   ForbiddenException,
   Injectable,
   Logger,
@@ -100,6 +107,7 @@ import {
 import { resolveTournamentTimezone } from './tournament-timezone.utils';
 import { LeatherTournamentVisibilityService } from './leather-tournament-visibility.service';
 import { TennisTournamentVisibilityService } from './tennis-tournament-visibility.service';
+import { TournamentParticipationService } from './tournament-participation.service';
 import { TournamentScorersService } from './tournament-scorers.service';
 import {
   buildTournamentScopeDisplay,
@@ -182,6 +190,7 @@ export class TournamentsService {
     private readonly playerSkillVideos: PlayerSkillVideosService,
     private readonly leatherVisibility: LeatherTournamentVisibilityService,
     private readonly tennisVisibility: TennisTournamentVisibilityService,
+    private readonly participation: TournamentParticipationService,
     private readonly tournamentScorers: TournamentScorersService,
     private readonly knockoutBracket: KnockoutBracketService,
     private readonly statsInvalidation: StatsInvalidationService,
@@ -205,7 +214,28 @@ export class TournamentsService {
 
     assertCreateTournamentFormValid(dto);
     assertKnockoutTeamCountOnCreate(type, dto.numberOfTeams, dto.knockoutTeamCount);
-    await this.assertActiveProvince(dto.provinceId);
+
+    let provinceId: string;
+    try {
+      // Prefer AuthUser.provinceId; fall back to center → province for older tokens/clients.
+      let actorProvinceId = actor.provinceId ?? null;
+      if (!isProvinceExempt(actor) && !actorProvinceId) {
+        actorProvinceId = await this.provinceIdForCenter(actor.centerId);
+      }
+      provinceId = resolveCreateProvinceId(
+        { id: actor.id, role: actor.role, provinceId: actorProvinceId },
+        dto.provinceId,
+      );
+    } catch (err) {
+      const message = err instanceof Error ? err.message : 'Invalid province';
+      throw new BadRequestException({
+        message,
+        error: 'INVALID_PROVINCE',
+        fields: { province: message },
+      });
+    }
+    await this.assertActiveProvince(provinceId);
+    const dtoWithProvince: CreateTournamentDto = { ...dto, provinceId };
 
     if (dto.ballType === BallType.Leather) {
       this.validateLeatherTournamentSpan(dto.dates, { timezone: dto.timezone });
@@ -213,11 +243,11 @@ export class TournamentsService {
       this.validateTournamentDates(dto.dates);
     }
     const { startAt, endAt, normalizedDates } = this.deriveTournamentSchedule(dto.dates);
-    const dtoWithWindow = { ...dto, startAt, endAt };
+    const dtoWithWindow = { ...dtoWithProvince, startAt, endAt };
 
     this.validateDates(dtoWithWindow);
-    this.validateCenterParticipation(dto, type);
-    await this.assertCenterSevakMultiCenterIncludesOwn(actor, dto);
+    this.validateCenterParticipation(dtoWithProvince, type);
+    await this.assertCenterSevakMultiCenterIncludesOwn(actor, dtoWithProvince);
 
     const playersPerTeam = dto.playersPerTeam ?? null;
     const fees = this.resolveTournamentFees(dto.ballType, dto.feeFullTime, dto.feePartTime);
@@ -257,7 +287,7 @@ export class TournamentsService {
           auctionAt: dto.auctionAt ? new Date(dto.auctionAt) : null,
           feeFullTime: fees.feeFullTime,
           feePartTime: fees.feePartTime,
-          provinceId: dto.provinceId,
+          provinceId,
           createdByUserId: actor.id,
           ...(supportsKnockoutStage(type) && dto.knockoutTeamCount != null
             ? { knockoutTeamCount: dto.knockoutTeamCount }
@@ -272,7 +302,7 @@ export class TournamentsService {
         })),
       });
 
-      await this.linkCenters(tx, tournament.id, type, dto, actor);
+      await this.linkCenters(tx, tournament.id, type, dtoWithProvince, actor);
 
       if (dto.cloneFromTournamentId) {
         await this.cloneTeams(
@@ -339,13 +369,27 @@ export class TournamentsService {
     }
   }
 
-  /** Lists tournaments newest-first for the dashboard list. */
-  async list(viewer: AuthUser | null = null): Promise<TournamentSummary[]> {
+  /**
+   * Lists tournaments newest-first for the dashboard list.
+   * Guests may pass `guestProvinceId` as an optional display filter (not an access check).
+   */
+  async list(
+    viewer: AuthUser | null = null,
+    options: { guestProvinceId?: string | null } = {},
+  ): Promise<TournamentSummary[]> {
+    const provinceScope = await this.provinceListWhere(viewer);
     const centerScope = this.tennisVisibility.centerTournamentListWhere(viewer);
+    const whereParts: Prisma.TournamentWhereInput[] = [activeTournamentWhere];
+    if (provinceScope) {
+      whereParts.push(provinceScope);
+    } else if (!viewer && options.guestProvinceId) {
+      whereParts.push({ provinceId: options.guestProvinceId });
+    }
+    if (centerScope) {
+      whereParts.push(centerScope);
+    }
     const rows = await this.prisma.tournament.findMany({
-      where: centerScope
-        ? { AND: [activeTournamentWhere, centerScope] }
-        : activeTournamentWhere,
+      where: whereParts.length === 1 ? whereParts[0] : { AND: whereParts },
       include: { _count: { select: activeTeamCountSelect } },
       orderBy: [{ year: 'desc' }, { createdAt: 'desc' }],
     });
@@ -389,6 +433,10 @@ export class TournamentsService {
     if (!row) {
       throw new NotFoundException({ message: 'Tournament not found', error: 'NOT_FOUND' });
     }
+    await this.assertProvinceCanViewOrNotFound(viewer, {
+      id: row.id,
+      provinceId: row.provinceId,
+    });
     await this.tennisVisibility.assertCanViewCenterLevelTournament(viewer, {
       id: row.id,
       type: row.type,
@@ -735,6 +783,55 @@ export class TournamentsService {
     await this.assertCenterSevakTournamentAccess(actor, existing);
 
     const existingDates = existing.scheduledDates.map((entry) => formatUtcIsoDate(entry.date));
+    const nextBallType = (dto.ballType ?? existing.ballType) as BallType;
+    const setupFieldsProvided =
+      dto.ballType !== undefined ||
+      dto.citySelection !== undefined ||
+      dto.tournamentTypeDefinitionId !== undefined ||
+      dto.centerIds !== undefined;
+
+    let nextType = existing.type as TournamentType;
+    if (setupFieldsProvided) {
+      if (nextBallType === BallType.Leather) {
+        nextType = TournamentType.ACC;
+      } else if (dto.citySelection !== undefined) {
+        nextType = this.typeResolver.resolve({
+          ballType: nextBallType,
+          citySelection: dto.citySelection,
+        });
+      } else if (dto.ballType !== undefined && dto.ballType === BallType.Tennis) {
+        throw new BadRequestException({
+          message: TOURNAMENT_FORM_MESSAGES.citySelection.required,
+          error: 'CITY_SELECTION_REQUIRED',
+          fields: { citySelection: TOURNAMENT_FORM_MESSAGES.citySelection.required },
+        });
+      }
+    }
+
+    const ballOrTypeChanging =
+      nextBallType !== existing.ballType || nextType !== existing.type;
+    // Clients should only send scope/center fields when the organizer changed them.
+    const scopePayloadPresent =
+      dto.citySelection !== undefined ||
+      dto.tournamentTypeDefinitionId !== undefined ||
+      dto.centerIds !== undefined;
+    const relinkCenters =
+      nextBallType === BallType.Tennis && (ballOrTypeChanging || scopePayloadPresent);
+
+    if (ballOrTypeChanging || (scopePayloadPresent && nextBallType === BallType.Tennis)) {
+      await this.assertNoStartedMatchesForSetupChange(id);
+    }
+
+    if (ballOrTypeChanging && nextType !== existing.type) {
+      const allowed = await this.permissions.check(CREATE_PERMISSION[nextType], actor, {});
+      if (!allowed) {
+        throw new ForbiddenException({
+          message: `You do not have permission to use ${nextType} tournament setup`,
+          error: 'FORBIDDEN',
+        });
+      }
+    }
+
     const merged = {
       startAt: existing.startAt.toISOString(),
       endAt: existing.endAt.toISOString(),
@@ -770,7 +867,7 @@ export class TournamentsService {
       });
     }
 
-    if (existing.ballType === BallType.Tennis) {
+    if (nextBallType === BallType.Tennis) {
       assertTennisTournamentLocationValid(
         dto.locationAddress !== undefined ? dto.locationAddress : existing.locationAddress,
         dto.latitude !== undefined ? dto.latitude : existing.latitude,
@@ -780,7 +877,7 @@ export class TournamentsService {
 
     let normalizedDates: string[] | undefined;
     if (dto.dates !== undefined) {
-      if (existing.ballType === BallType.Leather) {
+      if (nextBallType === BallType.Leather) {
         this.validateLeatherTournamentSpan(dto.dates, {
           timezone: existing.timezone,
           existingSpanDates: existingDates,
@@ -833,6 +930,23 @@ export class TournamentsService {
 
     const data: Prisma.TournamentUpdateInput = {};
     if (dto.name !== undefined) data.name = dto.name;
+    if (dto.year !== undefined) data.year = dto.year;
+    if (ballOrTypeChanging) {
+      data.ballType = nextBallType;
+      data.type = nextType;
+      data.maxOversPerBowler = deferredMaxOversPerBowler(nextBallType);
+      if (nextBallType === BallType.Leather) {
+        data.locationAddress = null;
+        data.latitude = null;
+        data.longitude = null;
+        data.impactPlayerEnabled = false;
+        data.videoRequired = false;
+        data.videoUploadStartAt = null;
+        data.videoUploadEndDate = null;
+        data.auctionAt = null;
+        data.knockoutTeamCount = null;
+      }
+    }
     if (dto.posterUrl !== undefined) {
       const nextPosterKey =
         dto.posterUrl === null ? null : this.normalizePosterUrlForStorage(dto.posterUrl);
@@ -901,26 +1015,40 @@ export class TournamentsService {
     if (dto.auctionAt !== undefined) {
       data.auctionAt = dto.auctionAt ? new Date(dto.auctionAt) : null;
     }
-    if (dto.feeFullTime !== undefined || dto.feePartTime !== undefined) {
+    if (dto.feeFullTime !== undefined || dto.feePartTime !== undefined || ballOrTypeChanging) {
       const fees = this.resolveTournamentFees(
-        existing.ballType as BallType,
+        nextBallType,
         dto.feeFullTime !== undefined ? dto.feeFullTime : decimalToNumberOrNull(existing.feeFullTime),
-        dto.feePartTime !== undefined ? dto.feePartTime : decimalToNumberOrNull(existing.feePartTime),
+        dto.feePartTime !== undefined
+          ? dto.feePartTime
+          : nextBallType === BallType.Leather
+            ? decimalToNumberOrNull(existing.feePartTime)
+            : null,
       );
       data.feeFullTime = fees.feeFullTime;
       data.feePartTime = fees.feePartTime;
     }
     if (dto.provinceId !== undefined) {
-      await this.assertActiveProvince(dto.provinceId);
-      data.province = { connect: { id: dto.provinceId } };
+      if (!isProvinceExempt(actor)) {
+        if (dto.provinceId !== existing.provinceId) {
+          throw new ForbiddenException({
+            message: "Province can't be changed",
+            error: 'FORBIDDEN',
+          });
+        }
+      } else if (dto.provinceId !== existing.provinceId) {
+        await this.assertActiveProvince(dto.provinceId);
+        await this.assertLinkedCentersMatchProvince(id, dto.provinceId);
+        data.province = { connect: { id: dto.provinceId } };
+      }
     }
 
-    if (dto.knockoutTeamCount !== undefined) {
+    if (dto.knockoutTeamCount !== undefined && supportsKnockoutStage(nextType)) {
       const nextNumberOfTeams =
         dto.numberOfTeams !== undefined ? dto.numberOfTeams : existing.numberOfTeams;
       const hasKnockoutBracket = await this.knockoutBracket.hasKnockoutBracket(id);
       await assertKnockoutTeamCountOnUpdate(
-        existing.type as TournamentType,
+        nextType,
         existing._count.groups,
         nextNumberOfTeams,
         existing.knockoutTeamCount,
@@ -928,7 +1056,12 @@ export class TournamentsService {
         hasKnockoutBracket,
       );
       data.knockoutTeamCount = dto.knockoutTeamCount;
+    } else if (ballOrTypeChanging && !supportsKnockoutStage(nextType)) {
+      data.knockoutTeamCount = null;
     }
+
+    const provinceIdForRelink =
+      dto.provinceId !== undefined ? dto.provinceId : existing.provinceId;
 
     await this.prisma.$transaction(async (tx) => {
       const updated = await tx.tournament.update({ where: { id }, data });
@@ -941,6 +1074,27 @@ export class TournamentsService {
             date: new Date(`${date}T00:00:00.000Z`),
           })),
         });
+      }
+
+      if (nextBallType === BallType.Leather && (ballOrTypeChanging || relinkCenters)) {
+        await tx.tournamentCenter.deleteMany({ where: { tournamentId: id } });
+      } else if (relinkCenters) {
+        if (!provinceIdForRelink) {
+          throw new BadRequestException({
+            message: 'provinceId is required for tennis-ball tournaments',
+            error: 'PROVINCE_REQUIRED',
+          });
+        }
+        await tx.tournamentCenter.deleteMany({ where: { tournamentId: id } });
+        const linkDto = {
+          ...dto,
+          ballType: nextBallType,
+          citySelection: dto.citySelection,
+          provinceId: provinceIdForRelink,
+          centerIds: dto.centerIds,
+          tournamentTypeDefinitionId: dto.tournamentTypeDefinitionId,
+        } as CreateTournamentDto;
+        await this.linkCenters(tx, id, nextType, linkDto, actor);
       }
 
       const beforeSnapshot = {
@@ -1017,11 +1171,33 @@ export class TournamentsService {
    * Browse tab — Tennis APL/CENTER visible to all (actions gated separately);
    * Leather by the same access rule as detail.
    * Admin / Club Manager see all leather. Includes soft-deleted rows as cancelled.
+   * Non-admins are province-scoped (own province + participated tournaments).
    */
-  async listBrowseEntries(actor: AuthUser): Promise<TournamentBrowseEntry[]> {
+  async listBrowseEntries(
+    actor: AuthUser,
+    filters: {
+      provinceId?: string | null;
+      centerId?: string | null;
+      year?: number | null;
+      ballType?: BallType | null;
+    } = {},
+  ): Promise<TournamentBrowseEntry[]> {
+    const provinceScope = await this.provinceListWhere(actor);
     const centerScope = this.tennisVisibility.centerTournamentListWhere(actor);
+    const filterWhere = this.browseFilterWhere(actor, filters);
+    const whereParts: Prisma.TournamentWhereInput[] = [];
+    if (provinceScope) {
+      whereParts.push(provinceScope);
+    }
+    if (centerScope) {
+      whereParts.push(centerScope);
+    }
+    if (filterWhere) {
+      whereParts.push(filterWhere);
+    }
+
     const rows = await this.prisma.tournament.findMany({
-      ...(centerScope ? { where: centerScope } : {}),
+      ...(whereParts.length > 0 ? { where: { AND: whereParts } } : {}),
       include: { _count: { select: activeTeamCountSelect } },
       orderBy: [{ year: 'desc' }, { createdAt: 'desc' }],
     });
@@ -1220,14 +1396,26 @@ export class TournamentsService {
 
   async canOrganizeTournament(
     actor: AuthUser,
-    tournament: { id: string; type: TournamentType | string; createdByUserId: string },
+    tournament: {
+      id: string;
+      type: TournamentType | string;
+      createdByUserId: string;
+      provinceId?: string | null;
+    },
   ): Promise<boolean> {
-    const participatingCenterIds = (
-      await this.prisma.tournamentCenter.findMany({
-        where: { tournamentId: tournament.id },
-        select: { centerId: true },
-      })
-    ).map((link) => link.centerId);
+    const [participatingCenterIds, provinceId] = await Promise.all([
+      this.prisma.tournamentCenter
+        .findMany({
+          where: { tournamentId: tournament.id },
+          select: { centerId: true },
+        })
+        .then((links) => links.map((link) => link.centerId)),
+      tournament.provinceId !== undefined
+        ? Promise.resolve(tournament.provinceId)
+        : this.prisma.tournament
+            .findUnique({ where: { id: tournament.id }, select: { provinceId: true } })
+            .then((row) => row?.provinceId ?? null),
+    ]);
 
     const sevakCenterIds =
       actor.role === UserRole.CenterSevak
@@ -1239,11 +1427,13 @@ export class TournamentsService {
         userId: actor.id,
         role: actor.role,
         sevakCenterIds,
+        provinceId: actor.provinceId,
       },
       {
         type: tournament.type as TournamentType,
         createdByUserId: tournament.createdByUserId,
         participatingCenterIds,
+        provinceId,
       },
     );
   }
@@ -1660,6 +1850,14 @@ export class TournamentsService {
     }
   }
 
+  private async provinceIdForCenter(centerId: string): Promise<string | null> {
+    const center = await this.prisma.center.findUnique({
+      where: { id: centerId },
+      select: { provinceId: true },
+    });
+    return center?.provinceId ?? null;
+  }
+
   private async assertActiveProvince(provinceId: string): Promise<void> {
     const province = await this.prisma.province.findUnique({
       where: { id: provinceId },
@@ -1672,6 +1870,112 @@ export class TournamentsService {
         fields: { province: TOURNAMENT_FORM_MESSAGES.province.required },
       });
     }
+  }
+
+  /** Blocks ball/type/scope changes once any match is live or completed. */
+  private async assertNoStartedMatchesForSetupChange(tournamentId: string): Promise<void> {
+    const startedCount = await this.prisma.match.count({
+      where: {
+        tournamentId,
+        state: {
+          in: [
+            ...LIVE_MATCH_STATES,
+            MatchState.Completed,
+            MatchState.ScorecardLocked,
+            MatchState.NoResult,
+          ],
+        },
+      },
+    });
+    if (startedCount > 0) {
+      throw new ConflictException({
+        message: TOURNAMENT_FORM_MESSAGES.setupLocked.matchesStarted,
+        error: 'TOURNAMENT_SETUP_LOCKED',
+      });
+    }
+  }
+
+  /** When ADMIN changes province, every linked center must already be in the new province. */
+  private async assertLinkedCentersMatchProvince(
+    tournamentId: string,
+    provinceId: string,
+  ): Promise<void> {
+    const links = await this.prisma.tournamentCenter.findMany({
+      where: { tournamentId },
+      select: {
+        centerId: true,
+        center: { select: { provinceId: true, isActive: true } },
+      },
+    });
+    const invalid = links.filter(
+      (link) => !link.center.isActive || link.center.provinceId !== provinceId,
+    );
+    if (invalid.length > 0) {
+      throw new BadRequestException({
+        message: 'One or more centers are invalid, inactive, or not in the selected province',
+        error: 'INVALID_CENTER',
+      });
+    }
+  }
+
+  /**
+   * Province read scope for authenticated non-admins.
+   * Guests and ADMIN → null (no extra filter).
+   */
+  private async provinceListWhere(
+    viewer: AuthUser | null | undefined,
+  ): Promise<Prisma.TournamentWhereInput | null> {
+    if (!viewer || isProvinceExempt(viewer)) {
+      return null;
+    }
+    return this.participation.visibleTournamentWhere(viewer.id, viewer.provinceId);
+  }
+
+  /** 404 (not 403) when an authenticated non-admin cannot view the tournament province. */
+  async assertProvinceCanViewOrNotFound(
+    viewer: AuthUser | null | undefined,
+    tournament: { id: string; provinceId: string | null },
+  ): Promise<void> {
+    return this.participation.assertCanViewOrNotFound(viewer, tournament);
+  }
+
+  private browseFilterWhere(
+    actor: AuthUser,
+    filters: {
+      provinceId?: string | null;
+      centerId?: string | null;
+      year?: number | null;
+      ballType?: BallType | null;
+    },
+  ): Prisma.TournamentWhereInput | null {
+    const parts: Prisma.TournamentWhereInput[] = [];
+    // Non-admins cannot filter by another province — their list is already scoped.
+    if (filters.provinceId && isProvinceExempt(actor)) {
+      parts.push({ provinceId: filters.provinceId });
+    }
+    if (filters.centerId) {
+      // Non-admins may only filter centers in their own province (enforced via linked centers).
+      parts.push({
+        centerLinks: {
+          some: {
+            centerId: filters.centerId,
+            ...(actor.provinceId && !isProvinceExempt(actor)
+              ? { center: { provinceId: actor.provinceId } }
+              : {}),
+          },
+        },
+      });
+    }
+    if (filters.year != null) {
+      parts.push({ year: filters.year });
+    }
+    if (filters.ballType) {
+      parts.push({ ballType: filters.ballType });
+    }
+    if (parts.length === 0) {
+      return null;
+    }
+    return parts.length === 1 ? (parts[0] as Prisma.TournamentWhereInput) : { AND: parts };
   }
 
   private async linkCenters(

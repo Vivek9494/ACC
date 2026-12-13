@@ -57,6 +57,8 @@ const actor: AuthUser = {
   mobileNumber: '+15555551000',
   email: 'cap@acc.local',
   centerId: 'center-A',
+  provinceId: null,
+  provinceName: null,
   jerseyNumber: 7,
   profilePhotoUrl: null,
   role: 'PLAYER' as AuthUser['role'],
@@ -200,6 +202,11 @@ function buildService(): {
       filterTournamentIdsVisibleToViewer: jest
         .fn()
         .mockImplementation(async (_v: unknown, ids: string[]) => new Set(ids)),
+    } as never,
+    {
+      assertCanViewOrNotFound: jest.fn().mockResolvedValue(undefined),
+      isParticipant: jest.fn().mockResolvedValue(false),
+      visibleTournamentWhere: jest.fn().mockResolvedValue({ provinceId: 'prov-1' }),
     } as never,
     live as never,
     scorecardReader as never,

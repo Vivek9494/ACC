@@ -86,11 +86,11 @@ export function SkillVideoPlayerModal({
           </View>
           <Pressable
             onPress={onClose}
-            className="h-10 w-10 items-center justify-center rounded-full active:bg-press"
+            className="h-11 w-11 items-center justify-center rounded-full bg-[#F1F2F5] active:bg-press"
             accessibilityRole="button"
             accessibilityLabel="Close video player"
           >
-            <Ionicons name="close" size={24} color={FIELD_ORANGE} />
+            <Ionicons name="close" size={20} color="#111111" />
           </Pressable>
         </View>
 

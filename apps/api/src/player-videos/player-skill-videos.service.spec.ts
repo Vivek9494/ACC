@@ -23,6 +23,8 @@ const player: AuthUser = {
   mobileNumber: '+15555550001',
   email: 'arjun@acc.local',
   centerId: 'center-A',
+  provinceId: null,
+  provinceName: null,
   jerseyNumber: 7,
   profilePhotoUrl: null,
   role: UserRole.Player,

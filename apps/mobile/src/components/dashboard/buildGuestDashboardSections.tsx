@@ -49,7 +49,12 @@ function guestTournamentSection(
           accessibilityLabel="See all tournaments"
           hitSlop={8}
         >
-          <Text className="font-sans-semibold text-sm text-primary">See all</Text>
+          <Text
+            className="font-sans text-[15px] text-[#A3A4AA]"
+            style={{ fontFamily: 'Montserrat_400Regular', fontSize: 15 }}
+          >
+            See all
+          </Text>
         </Pressable>
       </View>
       <TournamentDashboardCard

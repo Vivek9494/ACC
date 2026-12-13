@@ -183,7 +183,7 @@ export default function AddTeamScreen(): React.ReactElement {
             label={submitting ? 'Adding…' : 'Add Team'}
             onPress={() => void handleSubmit()}
             disabled={submitting || logoUploading}
-            className="h-14 w-full"
+            className="w-full"
           />
         </View>
       </KeyboardAwareFormScrollView>

@@ -26,6 +26,7 @@
           "remote-notification"
         ],
         "NSPhotoLibraryUsageDescription": "Allow ASC to access your photos so you can upload a profile picture, tournament posters, and videos.",
+        "NSLocationWhenInUseUsageDescription": "Used once to show cricket tournaments in your province. Your location is not stored.",
         "NSLocalNetworkUsageDescription": "ASC connects to the development API on your local network.",
         "NSAppTransportSecurity": {
           "NSAllowsLocalNetworking": true
@@ -40,7 +41,7 @@
       "package": "com.atmiya.acc",
       "adaptiveIcon": {
         "foregroundImage": "./assets/acc_adaptive_foreground.png",
-        "backgroundColor": "#2364AA"
+        "backgroundColor": "#01406D"
       },
       "usesCleartextTraffic": true,
       "config": {
@@ -78,7 +79,7 @@
       [
         "expo-location",
         {
-          "locationWhenInUsePermission": "ASC uses your location to confirm you arrived at the ground for a match.",
+          "locationWhenInUsePermission": "Used once to show cricket tournaments in your province. Your location is not stored.",
           "locationAlwaysAndWhenInUsePermission": "ASC uses your location in the background to mark match attendance via a geofence around the ground.",
           "isIosBackgroundLocationEnabled": true,
           "isAndroidBackgroundLocationEnabled": true,

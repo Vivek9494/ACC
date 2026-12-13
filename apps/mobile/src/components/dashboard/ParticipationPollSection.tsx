@@ -34,16 +34,10 @@ function ChoiceOption({
       disabled={disabled}
       accessibilityRole="button"
       accessibilityState={{ selected, disabled }}
-      className={`flex-1 rounded-control border px-3 py-3 ${
-        selected
-          ? 'border-primary bg-primary-container'
-          : 'border-outline-variant bg-surface'
-      } ${disabled ? 'opacity-70' : 'active:opacity-90'}`}
+      className={`flex-1 rounded-control border px-3 py-3 ${ selected ? 'border-primary bg-primary-container' : 'border-outline-variant bg-surface' } ${disabled ? 'opacity-70' : 'active:opacity-90'}`}
     >
       <Text
-        className={`text-center font-sans-semibold text-sm ${
-          selected ? 'text-primary' : 'text-on-surface'
-        }`}
+        className={`text-center font-sans-semibold text-sm ${ selected ? 'text-primary' : 'text-on-surface' }`}
       >
         {label}
       </Text>
@@ -152,7 +146,7 @@ export function ParticipationPollSection({
           label={working ? 'Saving…' : 'Confirm'}
           disabled={!confirmEnabled || working}
           onPress={() => void handleConfirm()}
-          className="h-12 w-full"
+          className="w-full"
         />
       ) : null}
 
@@ -164,7 +158,7 @@ export function ParticipationPollSection({
             setEditing(true);
             setSelected(poll.userVote);
           }}
-          className="h-12 w-full"
+          className="w-full"
         />
       ) : null}
 

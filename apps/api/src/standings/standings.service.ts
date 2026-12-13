@@ -26,6 +26,7 @@ import {
 import { activeTeamWhere } from '../teams/team-query';
 import { assertTournamentActive } from '../tournaments/tournament-query';
 import { TennisTournamentVisibilityService } from '../tournaments/tennis-tournament-visibility.service';
+import { TournamentParticipationService } from '../tournaments/tournament-participation.service';
 import { computeStandings } from './standings.compute';
 import { wasInningsAllOut } from './standings.nrr';
 
@@ -43,6 +44,7 @@ export class StandingsService {
     private readonly scorecards: ScorecardReader,
     private readonly mediaUrls: MediaUrlResolver,
     private readonly tennisVisibility: TennisTournamentVisibilityService,
+    private readonly participation: TournamentParticipationService,
     private readonly aggregatesCache: TournamentAggregatesCacheService,
   ) {}
 
@@ -54,6 +56,7 @@ export class StandingsService {
       where: { id: tournamentId },
     });
     assertTournamentActive(tournamentMeta);
+    await this.participation.assertCanViewOrNotFound(viewer, tournamentMeta);
     await this.tennisVisibility.assertCanViewCenterLevelTournament(viewer, tournamentMeta, {
       allowUnauthenticated: true,
     });

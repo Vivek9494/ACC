@@ -127,7 +127,7 @@ export function SelectBowlerScreen({
           <View className="rounded-control bg-primary-50 px-4 py-3">
             <Text className="font-sans text-sm text-primary">{error}</Text>
           </View>
-          <Button label="Retry" onPress={() => void load()} className="mt-4 h-11" />
+          <Button label="Retry" onPress={() => void load()} className="mt-4" />
         </View>
       ) : data ? (
         <>

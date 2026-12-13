@@ -62,7 +62,6 @@ function PlayerSummaryRow({
       <PlayerAvatar
         firstName={player.firstName}
         profilePhotoUrl={player.profilePhotoUrl}
-        size="sm"
         shape="square"
       />
       <View className="min-w-0 flex-1">
@@ -92,7 +91,6 @@ function OutReferenceRow({ player }: { player: PollTallyPlayerRow }): React.Reac
       <PlayerAvatar
         firstName={player.firstName}
         profilePhotoUrl={player.profilePhotoUrl}
-        size="sm"
         shape="square"
       />
       <View className="min-w-0 flex-1">
@@ -117,11 +115,7 @@ function SquadSelectionIndicator({
 }): React.ReactElement {
   return (
     <View
-      className={`h-6 w-6 items-center justify-center rounded-full border ${
-        selected
-          ? 'border-primary bg-primary'
-          : 'border-outline-variant bg-surface-container-lowest'
-      }`}
+      className={`h-6 w-6 items-center justify-center rounded-full border ${ selected ? 'border-primary bg-primary' : 'border-outline-variant bg-surface-container-lowest' }`}
     >
       {selected ? (
         <Text className="font-sans-medium text-caption text-on-primary">
@@ -155,7 +149,6 @@ function InSelectionRow({
       <PlayerAvatar
         firstName={player.firstName}
         profilePhotoUrl={player.profilePhotoUrl}
-        size="sm"
         shape="square"
       />
       <View className="min-w-0 flex-1 gap-0.5">
@@ -251,7 +244,6 @@ function SuspensionSelectionCard({
       <PlayerAvatar
         firstName={player.firstName}
         profilePhotoUrl={player.profilePhotoUrl}
-        size="sm"
         shape="square"
       />
       <View className="min-w-0 flex-1">
@@ -313,9 +305,9 @@ function PenaltyInfoModal({
               onPress={onClose}
               accessibilityRole="button"
               accessibilityLabel="Close penalty information"
-              className="h-9 w-9 items-center justify-center"
+              className="w-11 items-center justify-center rounded-full bg-[#F1F2F5]"
             >
-              <MaterialIcons name="close" size={22} color={colors.textMuted} />
+              <MaterialIcons name="close" size={20} color="#111111" />
             </Pressable>
           </View>
           <Text className="font-sans text-sm text-on-surface-variant">
@@ -326,7 +318,7 @@ function PenaltyInfoModal({
             Designate players to serve their penalty at this match. They are separate from the
             Playing 11 and substitutes.
           </Text>
-          <Button label="Close" variant="outline" onPress={onClose} className="h-11" />
+          <Button label="Close" variant="tertiary" onPress={onClose} className="" />
         </Pressable>
       </Pressable>
     </Modal>
@@ -372,7 +364,7 @@ function RecoverySection({
                   <Button
                     key={server.userId}
                     label={`${server.firstName} ${server.lastName}`}
-                    variant="outline"
+                    variant="tertiary"
                     disabled={working}
                     className="h-10 w-full"
                     onPress={() =>
@@ -395,7 +387,7 @@ function RecoverySection({
                   <Button
                     key={candidate.userId}
                     label={`${candidate.firstName} ${candidate.lastName}`}
-                    variant="outline"
+                    variant="tertiary"
                     disabled={working}
                     className="h-10 w-full"
                     onPress={() =>
@@ -773,16 +765,10 @@ export function PlayingXiSelectionScreen({
                         onPress={() => setSquadBucket(bucket.key)}
                         accessibilityRole="tab"
                         accessibilityState={{ selected: active }}
-                        className={`flex-1 rounded-control border px-3 py-2 active:opacity-80 ${
-                          active
-                            ? 'border-primary bg-primary-container'
-                            : 'border-outline-variant bg-surface'
-                        }`}
+                        className={`flex-1 rounded-control border px-3 py-2 active:opacity-80 ${ active ? 'border-primary bg-primary-container' : 'border-outline-variant bg-surface' }`}
                       >
                         <Text
-                          className={`text-center font-sans-semibold text-sm ${
-                            active ? 'text-primary' : 'text-on-surface'
-                          }`}
+                          className={`text-center font-sans-semibold text-sm ${ active ? 'text-primary' : 'text-on-surface' }`}
                         >
                           {bucket.label}
                         </Text>
@@ -846,7 +832,7 @@ export function PlayingXiSelectionScreen({
                 label={working ? 'Saving…' : selection.hasSavedSquad ? 'Save changes' : 'Confirm'}
                 disabled={working}
                 onPress={() => void handleConfirm()}
-                className="h-12 w-full"
+                className="w-full"
               />
             </View>
           ) : (

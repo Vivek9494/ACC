@@ -104,7 +104,7 @@ describe('tournament details', () => {
     ]);
     const rows = rowsOf(sections);
     expect(rows['Tournament Dates']).toEqual(['Tue, Oct 20, 2026', 'Wed, Oct 21, 2026']);
-    expect(rows['Tournament Type']).toBe('APL');
+    expect(rows['Tournament Type']).toBe('Championship League');
     expect(rows['Knockout Teams']).toBe('Not set');
     expect(rows['Registration Open']).toBe('Oct 1, 2026, 9:30 a.m.');
     expect(rows['Tournament Fees']).toBe('$25.00');

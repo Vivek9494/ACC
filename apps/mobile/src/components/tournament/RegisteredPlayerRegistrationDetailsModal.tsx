@@ -54,11 +54,11 @@ export function RegisteredPlayerRegistrationDetailsModal({
             </Text>
             <Pressable
               onPress={onClose}
-              className="h-9 w-9 items-center justify-center rounded-full active:bg-press"
+              className="h-11 w-11 items-center justify-center rounded-full bg-[#F1F2F5] active:bg-press"
               accessibilityRole="button"
               accessibilityLabel="Close registration details"
             >
-              <Ionicons name="close" size={22} color={FIELD_ORANGE} />
+              <Ionicons name="close" size={20} color="#111111" />
             </Pressable>
           </View>
 

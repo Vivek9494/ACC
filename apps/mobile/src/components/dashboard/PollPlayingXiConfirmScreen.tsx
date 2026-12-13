@@ -117,7 +117,6 @@ function SelectablePlayerRow({
       <PlayerAvatar
         firstName={player.firstName}
         profilePhotoUrl={player.profilePhotoUrl}
-        size="sm"
         shape="square"
       />
       <View className="min-w-0 flex-1">
@@ -132,9 +131,7 @@ function SelectablePlayerRow({
       </View>
       {selectable ? (
         <View
-          className={`h-6 w-6 items-center justify-center rounded-full border ${
-            selected ? 'border-primary bg-primary' : 'border-outline-variant bg-surface-container-lowest'
-          }`}
+          className={`h-6 w-6 items-center justify-center rounded-full border ${ selected ? 'border-primary bg-primary' : 'border-outline-variant bg-surface-container-lowest' }`}
         >
           {selected ? <Text className="font-sans-medium text-caption text-on-primary">11</Text> : null}
         </View>
@@ -194,7 +191,6 @@ function PenaltyPlayerRow({
       <PlayerAvatar
         firstName={player.firstName}
         profilePhotoUrl={player.profilePhotoUrl}
-        size="sm"
         shape="square"
       />
       <View className="min-w-0 flex-1">
@@ -246,7 +242,6 @@ function LateArrivalPlayerRow({
       <PlayerAvatar
         firstName={player.firstName}
         profilePhotoUrl={player.profilePhotoUrl}
-        size="sm"
         shape="square"
       />
       <View className="min-w-0 flex-1">
@@ -696,7 +691,7 @@ export function PollPlayingXiConfirmScreen({
               disabled={saving || selectedIds.length !== PLAYING_XI_SIZE}
               onPress={() => void submit()}
               variant="secondary"
-              className="h-12"
+              className=""
               textClassName="text-base"
               label={
                 saving

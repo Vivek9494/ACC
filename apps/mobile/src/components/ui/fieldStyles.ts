@@ -11,7 +11,7 @@ export const FIELD_MUTED = colors.textMuted;
 
 export const INPUT_SHADOW_STYLE = {
   shadowColor: colors.shadow,
-  shadowOpacity: 0.06,
+  shadowOpacity: 0.08,
   shadowRadius: 10,
   shadowOffset: { width: 0, height: 3 },
   elevation: 2,
@@ -31,7 +31,7 @@ export const HEADER_PROFILE_AVATAR_ICON_SIZE = 18;
 export const INPUT_TEXT_STYLE = { fontSize: TYPE.input } as const;
 
 export const DEFAULT_INPUT_CLASS =
-  'bg-surface rounded-control border border-border px-5 py-4 text-text font-sans';
+  'h-[52px] bg-surface rounded-control border border-border px-5 py-4 text-text font-sans';
 
 /**
  * Shared min height for picker-style controls (DateField / TimeField) so side-by-side
@@ -108,7 +108,7 @@ export const FIELD_ERROR_TEXT_CLASS = 'ml-1 mt-1 font-sans text-sm text-error';
 export const ERROR_BORDER_CLASS = 'border-error';
 
 /** Optional alert surface for grouped form/API errors. */
-export const ERROR_ALERT_SURFACE_CLASS = 'rounded-xl border border-error/30 bg-error-container p-3';
+export const ERROR_ALERT_SURFACE_CLASS = 'rounded-control border border-error/30 bg-error-container p-3';
 
 /** Validation error border on shared inputs. */
 export function applyFieldErrorBorder(className: string): string {

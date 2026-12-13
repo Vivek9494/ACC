@@ -111,7 +111,7 @@ export function AdminProvincesListScreen({
               {tournamentTypes.map((type) => (
                 <Pressable
                   key={type.id}
-                  className="gap-1 rounded-xl border border-outline-variant bg-surface-container-lowest p-4"
+                  className="gap-1 rounded-control border border-outline-variant bg-surface-container-lowest p-4"
                   onPress={() => router.push(`/admin/tournament-types/${type.id}`)}
                 >
                   <Text className="font-sans-bold text-lg text-on-surface">{type.name}</Text>
@@ -136,7 +136,7 @@ export function AdminProvincesListScreen({
               {provinces.map((province) => (
                 <View
                   key={province.id}
-                  className="gap-1 rounded-xl border border-outline-variant bg-surface-container-lowest p-4"
+                  className="gap-1 rounded-control border border-outline-variant bg-surface-container-lowest p-4"
                 >
                   <View className="flex-row items-center gap-2">
                     <Pressable

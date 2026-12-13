@@ -145,12 +145,12 @@ export function EditExternalPlayerNameDialog({
           </ScrollView>
 
           <View className="flex-row gap-3 border-t border-outline-variant bg-surface-container-low p-4">
-            <Button variant="outline" label="Cancel" onPress={handleCancel} className="h-11 flex-1" />
+            <Button variant="tertiary" label="Cancel" onPress={handleCancel} className="flex-1" />
             <Button
               label="Save"
               onPress={() => void handleSave()}
               disabled={saving}
-              className="h-11 flex-1"
+              className="flex-1"
             />
           </View>
         </Pressable>

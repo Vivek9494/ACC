@@ -11,36 +11,49 @@ export interface StatusPillProps {
 }
 
 /**
- * Palette roles: orange = live CTA, sky = upcoming/info, teal = completed/success,
- * blue = structured ongoing. Gold stays off pills (highlight-only).
- * Dark text on orange/teal — white-on-orange fails AA.
+ * LIVE = solid orange; COMPLETED = solid teal; CANCELLED = solid muted navy;
+ * UPCOMING = navy-tint.
  */
-const VARIANT_BG: Record<StatusPillVariant, string> = {
-  ongoing: 'bg-secondary-100',
-  upcoming: 'bg-sky-100',
-  completed: 'bg-teal',
-  live: 'bg-primary',
-  cancelled: 'bg-surface-container-high',
-};
-
-const VARIANT_TEXT: Record<StatusPillVariant, string> = {
-  ongoing: 'text-secondary-700',
-  upcoming: 'text-secondary-800',
-  completed: 'text-text',
-  live: 'text-text',
-  cancelled: 'text-on-surface-variant',
-};
-
 export function StatusPill({ variant, label, className }: StatusPillProps): React.ReactElement {
   if (variant === 'live') {
     return (
       <View
-        className={`flex-row items-center gap-1 rounded-full px-3 py-1 ${VARIANT_BG.live} ${className ?? ''}`.trim()}
+        className={`h-8 flex-row items-center gap-1 rounded-full bg-[#FF7A0F] px-3 ${className ?? ''}`.trim()}
       >
-        <View className="h-2 w-2 rounded-full bg-text" />
+        <View className="h-2 w-2 rounded-full bg-white" />
         <Text
           variant="caption"
-          className={`font-sans-semibold uppercase tracking-wide ${VARIANT_TEXT.live}`}
+          className="font-sans-semibold text-[12px] tracking-wide text-white"
+        >
+          {label}
+        </Text>
+      </View>
+    );
+  }
+
+  if (variant === 'completed') {
+    return (
+      <View
+        className={`h-8 items-center justify-center rounded-full bg-[#01B4BA] px-3 ${className ?? ''}`.trim()}
+      >
+        <Text
+          variant="caption"
+          className="font-sans-semibold text-[12px] tracking-wide text-white"
+        >
+          {label}
+        </Text>
+      </View>
+    );
+  }
+
+  if (variant === 'cancelled') {
+    return (
+      <View
+        className={`h-8 items-center justify-center rounded-full bg-[#8FA6B8] px-3 ${className ?? ''}`.trim()}
+      >
+        <Text
+          variant="caption"
+          className="font-sans-semibold text-[12px] tracking-wide text-white"
         >
           {label}
         </Text>
@@ -49,10 +62,12 @@ export function StatusPill({ variant, label, className }: StatusPillProps): Reac
   }
 
   return (
-    <View className={`rounded-full px-3 py-1 ${VARIANT_BG[variant]} ${className ?? ''}`.trim()}>
+    <View
+      className={`h-8 items-center justify-center rounded-full bg-[#E2EBF2] px-3 ${className ?? ''}`.trim()}
+    >
       <Text
         variant="caption"
-        className={`font-sans-semibold uppercase tracking-wide ${VARIANT_TEXT[variant]}`}
+        className="font-sans-medium text-[12px] tracking-wide text-[#01406D]"
       >
         {label}
       </Text>

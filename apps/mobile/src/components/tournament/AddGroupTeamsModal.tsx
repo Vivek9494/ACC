@@ -23,19 +23,15 @@ function TeamPickRow({
   return (
     <Pressable
       onPress={onToggle}
-      className={`flex-row items-center gap-3 rounded-control border bg-surface p-4 active:opacity-90 ${
-        checked ? 'border-primary bg-primary/5' : 'border-outline-variant'
-      }`}
+      className={`flex-row items-center gap-3 rounded-control border bg-surface p-4 active:opacity-90 ${ checked ? 'border-primary bg-primary/5' : 'border-outline-variant' }`}
       accessibilityRole="checkbox"
       accessibilityState={{ checked }}
       accessibilityLabel={team.name}
     >
-      <TeamAvatar name={team.name} logoUrl={team.logoUrl} size="md" />
+      <TeamAvatar name={team.name} logoUrl={team.logoUrl} />
       <Text className="min-w-0 flex-1 font-sans-medium text-base text-on-surface">{team.name}</Text>
       <View
-        className={`h-6 w-6 items-center justify-center rounded-md border ${
-          checked ? 'border-primary bg-primary' : 'border-stone-300 bg-surface'
-        }`}
+        className={`h-6 w-6 items-center justify-center rounded-control border ${ checked ? 'border-primary bg-primary' : 'border-stone-300 bg-surface' }`}
       >
         {checked ? <Ionicons name="checkmark" size={16} color={colors.textInverse} /> : null}
       </View>
@@ -95,7 +91,7 @@ export function AddGroupTeamsModal({
     <Modal visible={visible} transparent animationType="slide" onRequestClose={handleClose}>
       <Pressable className="flex-1 justify-end bg-scrim" onPress={handleClose}>
         <Pressable
-          className="max-h-[85%] flex-col overflow-hidden rounded-t-2xl bg-background"
+          className="max-h-[85%] flex-col overflow-hidden rounded-t-control bg-background"
           style={INPUT_SHADOW_STYLE}
           onPress={(event) => event.stopPropagation()}
         >
@@ -142,12 +138,12 @@ export function AddGroupTeamsModal({
             style={{ paddingBottom: Math.max(insets.bottom, 12) }}
           >
             <View className="flex-row gap-3">
-              <Button label="Cancel" variant="outline" onPress={handleClose} className="h-12 flex-1" />
+              <Button label="Cancel" variant="tertiary" onPress={handleClose} className="flex-1" />
               <Button
                 label="Add Selected"
                 onPress={handleConfirm}
                 disabled={pickedIds.length === 0}
-                className="h-12 flex-1"
+                className="flex-1"
               />
             </View>
           </View>

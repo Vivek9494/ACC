@@ -16,6 +16,8 @@ const captainActor: AuthUser = {
   mobileNumber: '+15555551000',
   email: 'cap@acc.local',
   centerId: 'center-A',
+  provinceId: null,
+  provinceName: null,
   jerseyNumber: 7,
   profilePhotoUrl: null,
   role: UserRole.Captain,

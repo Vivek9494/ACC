@@ -82,7 +82,7 @@ export default function NewCenterScreen(): React.ReactElement {
           {error ? <Text className="font-sans text-sm text-primary">{error}</Text> : null}
           <Button
             label={submitting ? 'Saving…' : 'Save Center'}
-            className="h-14"
+            className=""
             disabled={submitting || !canSubmit}
             onPress={() => void onSubmit()}
           />

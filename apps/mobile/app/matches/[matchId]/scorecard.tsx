@@ -224,7 +224,7 @@ export default function ScorecardResultScreen(): React.ReactElement {
           matchId && !isGuest ? (
             <Button
               label="Details"
-              variant="outline"
+              variant="tertiary"
               className="h-9 px-3"
               onPress={() => router.push(`/matches/${matchId}`)}
             />
@@ -238,7 +238,7 @@ export default function ScorecardResultScreen(): React.ReactElement {
 
         {/* §13.1: confirmation status / action */}
         {showConfirmCard ? (
-          <View className="gap-2 rounded-xl border border-primary bg-primary-container/40 p-4">
+          <View className="gap-2 rounded-control border border-primary bg-primary-container/40 p-4">
             <Text className="font-sans-bold text-lg text-primary">Confirm scorecard</Text>
             <Text className="font-sans text-sm text-on-surface-variant">
               {confirmEligibility?.confirmSide === ScorecardConfirmSide.Admin
@@ -262,7 +262,7 @@ export default function ScorecardResultScreen(): React.ReactElement {
               disabled={working}
               onPress={doConfirm}
               variant="secondary"
-              className="h-12"
+              className=""
               label={
                 confirmEligibility?.confirmSide === ScorecardConfirmSide.Admin
                   ? 'Finalize scorecard'
@@ -279,7 +279,7 @@ export default function ScorecardResultScreen(): React.ReactElement {
         ) : null}
 
         {card && card.innings.length === 0 ? (
-          <View className="rounded-xl border border-outline-variant bg-surface-container-lowest p-4">
+          <View className="rounded-control border border-outline-variant bg-surface-container-lowest p-4">
             <Text className="font-sans text-sm text-on-surface-variant">
               No scoring was recorded for this match.
             </Text>

@@ -187,7 +187,7 @@ export default function PlayingXiScreen(): React.ReactElement {
               <Button
                 key={b.key}
                 onPress={() => setBucket(b.key)}
-                variant={active ? 'primary' : 'outline'}
+                variant={active ? 'primary' : 'tertiary'}
                 className={`px-4 py-2 ${active ? 'border-primary' : 'bg-surface-container-lowest'}`}
                 textClassName={`font-sans text-sm ${active ? 'text-on-primary' : 'text-on-surface'}`}
                 label={`${b.label} ${b.count}/${b.max}`}
@@ -199,7 +199,7 @@ export default function PlayingXiScreen(): React.ReactElement {
 
       <ScrollView contentContainerClassName="px-6 py-4 gap-3">
         {error ? (
-          <View className="rounded-lg bg-primary-50 px-4 py-3">
+          <View className="rounded-control bg-primary-50 px-4 py-3">
             <Text className="font-sans text-sm text-primary">{error}</Text>
           </View>
         ) : null}
@@ -221,7 +221,6 @@ export default function PlayingXiScreen(): React.ReactElement {
                 <PlayerAvatar
                   firstName={c.firstName}
                   profilePhotoUrl={null}
-                  size="sm"
                   shape="square"
                 />
                 <View className="min-w-0 flex-1 gap-0.5">
@@ -256,11 +255,7 @@ export default function PlayingXiScreen(): React.ReactElement {
                 ) : null}
 
                 <View
-                  className={`h-6 w-6 items-center justify-center rounded-full border ${
-                    role
-                      ? 'border-primary bg-primary'
-                      : 'border-outline-variant bg-surface-container-lowest'
-                  }`}
+                  className={`h-6 w-6 items-center justify-center rounded-full border ${ role ? 'border-primary bg-primary' : 'border-outline-variant bg-surface-container-lowest' }`}
                 >
                   {role ? (
                     <Text className="font-sans-medium text-caption text-on-primary">
@@ -279,7 +274,7 @@ export default function PlayingXiScreen(): React.ReactElement {
           disabled={saving || xi.length !== PLAYING_XI_SIZE}
           onPress={() => void submit()}
           variant="secondary"
-          className="h-12"
+          className=""
           textClassName="text-base"
           label={saving ? 'Confirming…' : `Confirm Playing 11 (${xi.length}/${PLAYING_XI_SIZE})`}
         />

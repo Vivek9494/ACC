@@ -90,7 +90,7 @@ export function TournamentGroupsTab({
         <Button
           label="Add More Groups"
           onPress={openCreateGroup}
-          className="mt-1 h-12 w-full"
+          className="mt-1 w-full"
         />
       ) : null}
     </View>

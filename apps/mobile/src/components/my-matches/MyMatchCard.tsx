@@ -105,9 +105,7 @@ export function MyMatchCard({
     <Pressable
       accessibilityRole="button"
       onPress={cardPress}
-      className={`gap-3 rounded-control border border-outline-variant bg-surface p-4 active:opacity-90 ${
-        isLive ? 'border-primary/30' : isCancelled ? 'border-error/20' : ''
-      }`}
+      className={`gap-3 rounded-control border border-outline-variant bg-surface p-4 active:opacity-90 ${ isLive ? 'border-primary/30' : isCancelled ? 'border-error/20' : '' }`}
       style={INPUT_SHADOW_STYLE}
     >
       <View className="flex-row items-start justify-between gap-3">
@@ -134,9 +132,7 @@ export function MyMatchCard({
 
         {showFooterLine ? (
           <Text
-            className={`font-sans-semibold text-sm ${
-              isCompleted ? 'text-primary' : 'text-on-surface-variant'
-            }`}
+            className={`font-sans-semibold text-sm ${ isCompleted ? 'text-primary' : 'text-on-surface-variant' }`}
           >
             {match.footerLine}
           </Text>
@@ -146,8 +142,8 @@ export function MyMatchCard({
       {isLive ? (
         <Button
           label="Watch Live"
-          variant="amber"
-          className="h-12 w-full"
+          variant="primary"
+          className="w-full"
           onPress={onWatchLivePress}
         />
       ) : null}
@@ -156,14 +152,14 @@ export function MyMatchCard({
         <View className="flex-row gap-2">
           <Button
             label="Scorecard"
-            variant="outline"
-            className="h-12 min-w-0 flex-1"
+            variant="tertiary"
+            className="min-w-0 flex-1"
             onPress={onScorecardPress}
           />
           <Button
             label="Details"
-            variant="outline"
-            className="h-12 min-w-0 flex-1"
+            variant="tertiary"
+            className="min-w-0 flex-1"
             onPress={onPress}
           />
         </View>

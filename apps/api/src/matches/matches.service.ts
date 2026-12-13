@@ -104,6 +104,7 @@ import { assertTournamentActive } from '../tournaments/tournament-query';
 import { TournamentScorersService } from '../tournaments/tournament-scorers.service';
 import { TennisMatchScoringAuthService } from '../tournaments/tennis-match-scoring-auth.service';
 import { TennisTournamentVisibilityService } from '../tournaments/tennis-tournament-visibility.service';
+import { TournamentParticipationService } from '../tournaments/tournament-participation.service';
 import { SuspensionService } from '../suspension/suspension.service';
 import { StatsInvalidationService } from '../stats/stats-invalidation.service';
 import { assertCanCreateMatchFixture } from './create-match-auth.util';
@@ -150,7 +151,18 @@ type MatchRow = Prisma.MatchGetPayload<{
     homeTeam: { select: { name: true } };
     awayTeam: { select: { name: true } };
     group: { select: { name: true } };
-    tournament: { select: { name: true; impactPlayerEnabled: true; type: true; ballType: true; timezone: true; oversPerInnings: true; createdByUserId: true } };
+    tournament: {
+      select: {
+        name: true;
+        impactPlayerEnabled: true;
+        type: true;
+        ballType: true;
+        timezone: true;
+        oversPerInnings: true;
+        createdByUserId: true;
+        provinceId: true;
+      };
+    };
     squads: {
       include: {
         team: { select: { name: true } };
@@ -172,7 +184,18 @@ const MATCH_INCLUDE = {
   homeTeam: { select: { name: true } },
   awayTeam: { select: { name: true } },
   group: { select: { name: true } },
-  tournament: { select: { name: true, impactPlayerEnabled: true, type: true, ballType: true, timezone: true, oversPerInnings: true, createdByUserId: true } },
+  tournament: {
+    select: {
+      name: true,
+      impactPlayerEnabled: true,
+      type: true,
+      ballType: true,
+      timezone: true,
+      oversPerInnings: true,
+      createdByUserId: true,
+      provinceId: true,
+    },
+  },
   squads: {
     include: {
       team: { select: { name: true } },
@@ -262,6 +285,7 @@ export class MatchesService {
     private readonly tournamentScorers: TournamentScorersService,
     private readonly tennisMatchScoringAuth: TennisMatchScoringAuthService,
     private readonly tennisVisibility: TennisTournamentVisibilityService,
+    private readonly participation: TournamentParticipationService,
     private readonly live: LiveService,
     private readonly scorecardReader: ScorecardReader,
     private readonly suspensions: SuspensionService,
@@ -939,9 +963,10 @@ export class MatchesService {
   ): Promise<MatchListItem[]> {
     const tournament = await this.prisma.tournament.findUnique({
       where: { id: tournamentId },
-      select: { id: true, type: true, isDeleted: true },
+      select: { id: true, type: true, isDeleted: true, provinceId: true },
     });
     assertTournamentActive(tournament);
+    await this.participation.assertCanViewOrNotFound(viewer, tournament);
     await this.tennisVisibility.assertCanViewCenterLevelTournament(viewer, tournament, {
       allowUnauthenticated: true,
     });
@@ -1182,6 +1207,10 @@ export class MatchesService {
     if (!row || row.isDeleted) {
       throw new NotFoundException({ message: 'Match not found', error: 'NOT_FOUND' });
     }
+    await this.participation.assertCanViewOrNotFound(viewer, {
+      id: row.tournamentId,
+      provinceId: row.tournament.provinceId,
+    });
     await this.tennisVisibility.assertCanViewCenterLevelTournament(
       viewer,
       { id: row.tournamentId, type: row.tournament.type },

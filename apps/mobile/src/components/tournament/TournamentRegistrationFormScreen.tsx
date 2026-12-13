@@ -487,7 +487,7 @@ export function TournamentRegistrationFormScreen({
               label={isLateOnBehalf ? 'Register & confirm player' : 'Registration'}
               onPress={() => void onSubmit()}
               disabled={submitting}
-              className="h-14 w-full"
+              className="w-full"
             />
           </View>
         ) : null}

@@ -4,11 +4,13 @@ import {
   CitySelection,
   DEFAULT_VENUE_TIMEZONE,
   KNOCKOUT_TEAM_COUNT_MESSAGES,
+  TOURNAMENT_TYPE_LABELS,
   UserRole,
   canConfigureKnockoutTeamCount,
   canConfigureKnockoutTeamCountOnCreate,
   firstTournamentFieldError,
   formatTodayDateOnlyInZone,
+  isProvinceExempt,
   supportsKnockoutStage,
   supportsKnockoutStageOnCreate,
   sanitizeTournamentFeeInput,
@@ -209,6 +211,7 @@ function TournamentForm({
 }): React.ReactElement {
   const navigate = useNavigate();
   const { user } = useAuth();
+  const isAdmin = isProvinceExempt(user);
   const isEdit = context !== null;
   const provinces = useProvinces();
   const centers = useCenters();
@@ -221,6 +224,9 @@ function TournamentForm({
   const [posterKey, setPosterKey] = useState<string | null>(null);
   const [posterPreview, setPosterPreview] = useState<string | null>(existingPosterUrl);
   const [posterUploading, setPosterUploading] = useState(false);
+  const [readOnlyProvinceName, setReadOnlyProvinceName] = useState<string | null>(
+    () => user?.provinceName ?? null,
+  );
   const blobUrl = useRef<string | null>(null);
 
   const createTournament = useCreateTournament();
@@ -229,10 +235,14 @@ function TournamentForm({
 
   const isTennis = values.ballType === BallType.Tennis;
   const isLeather = values.ballType === BallType.Leather;
-  const catalog = useTournamentTypeCatalog(values.provinceId, !isEdit && isTennis);
+  const effectiveProvinceId = isAdmin ? values.provinceId : (user?.provinceId ?? values.provinceId);
+  const catalog = useTournamentTypeCatalog(effectiveProvinceId, !isEdit && isTennis);
   const provinceCenters = useMemo(
-    () => (values.provinceId ? centersInProvince(centers.data ?? [], values.provinceId) : []),
-    [centers.data, values.provinceId],
+    () =>
+      effectiveProvinceId
+        ? centersInProvince(centers.data ?? [], effectiveProvinceId)
+        : [],
+    [centers.data, effectiveProvinceId],
   );
 
   useEffect(
@@ -242,12 +252,29 @@ function TournamentForm({
     [],
   );
 
-  // Default the province to the organizer's own (mobile defaults it from the profile).
+  // Default province: admin may pick any; non-admin is locked to their profile province.
   useEffect(() => {
-    if (isEdit || values.provinceId || !user || !centers.data) return;
+    if (isEdit || !user) return;
+    if (!isAdmin) {
+      if (user.provinceId) {
+        setValues((v) => (v.provinceId === user.provinceId ? v : { ...v, provinceId: user.provinceId }));
+        setReadOnlyProvinceName(user.provinceName);
+      }
+      return;
+    }
+    if (values.provinceId || !centers.data) return;
     const own = centers.data.find((center) => center.id === user.centerId);
     if (own) setValues((v) => (v.provinceId ? v : { ...v, provinceId: own.provinceId }));
-  }, [isEdit, values.provinceId, user, centers.data]);
+  }, [isEdit, isAdmin, values.provinceId, user, centers.data]);
+
+  useEffect(() => {
+    if (!isEdit || !initialValues?.provinceId || !provinces.data) return;
+    const name =
+      provinces.data.find((p) => p.id === initialValues.provinceId)?.name ??
+      user?.provinceName ??
+      null;
+    setReadOnlyProvinceName(name);
+  }, [isEdit, initialValues?.provinceId, provinces.data, user?.provinceName]);
 
   const update = (
     patch: Partial<TournamentFormValues>,
@@ -307,7 +334,9 @@ function TournamentForm({
       return;
     }
     const hasPoster = posterKey !== null || (isEdit && posterPreview !== null);
-    const found = validateTournamentForm(values, hasPoster, context);
+    const found = validateTournamentForm(values, hasPoster, context, {
+      requireTournamentProvinceId: isAdmin,
+    });
     setErrors(found);
     const first = firstTournamentFieldError(found);
     if (first) {
@@ -320,9 +349,15 @@ function TournamentForm({
       const saved =
         context && tournamentId
           ? await updateTournament.mutateAsync(
-              toUpdateTournamentRequest(values, context, posterKey),
+              toUpdateTournamentRequest(values, context, posterKey, {
+                includeProvinceId: isAdmin,
+              }),
             )
-          : await createTournament.mutateAsync(toCreateTournamentRequest(values, posterKey ?? ''));
+          : await createTournament.mutateAsync(
+              toCreateTournamentRequest(values, posterKey ?? '', {
+                includeProvinceId: isAdmin,
+              }),
+            );
       toast.success(context ? `${saved.name} updated` : `${saved.name} created`);
       navigate(`/tournaments/${encodeURIComponent(saved.id)}${context ? '/details' : ''}`);
     } catch (err) {
@@ -336,8 +371,14 @@ function TournamentForm({
 
   const provinceOptions = (provinces.data ?? []).map((p) => ({ value: p.id, label: p.name }));
   const scopeOptions = [
-    ...(catalog.data ?? []).map((entry) => ({ value: entry.id, label: entry.name })),
-    { value: CitySelection.Multi, label: 'Multi-centers' },
+    ...(catalog.data ?? []).map((entry) => ({
+      value: entry.id,
+      label:
+        entry.code === 'APL' || entry.name.trim().toUpperCase() === 'APL'
+          ? TOURNAMENT_TYPE_LABELS.APL
+          : entry.name,
+    })),
+    { value: CitySelection.Multi, label: 'Inter-Center' },
   ];
   const showKnockout = isEdit
     ? supportsKnockoutStage(context.tournamentType)
@@ -497,30 +538,41 @@ function TournamentForm({
             </FieldShell>
           )}
 
-          <FieldShell
-            id="tournament-province"
-            field="province"
-            label="Province"
-            error={errors.province}
-          >
-            <ChoiceSelect
+          {isAdmin ? (
+            <FieldShell
               id="tournament-province"
-              value={values.provinceId}
-              onChange={(provinceId) => {
-                setValues((v) => withProvince(v, provinceId));
-                setErrors((e) => ({
-                  ...e,
-                  province: undefined,
-                  citySelection: undefined,
-                  centers: undefined,
-                }));
-              }}
-              options={provinceOptions}
-              placeholder={provinces.isLoading ? 'Loading provinces…' : 'Select province'}
-              disabled={provinces.isLoading}
-              invalid={Boolean(errors.province)}
-            />
-          </FieldShell>
+              field="province"
+              label="Province"
+              error={errors.province}
+            >
+              <ChoiceSelect
+                id="tournament-province"
+                value={values.provinceId}
+                onChange={(provinceId) => {
+                  setValues((v) => withProvince(v, provinceId));
+                  setErrors((e) => ({
+                    ...e,
+                    province: undefined,
+                    citySelection: undefined,
+                    centers: undefined,
+                  }));
+                }}
+                options={provinceOptions}
+                placeholder={provinces.isLoading ? 'Loading provinces…' : 'Select province'}
+                disabled={provinces.isLoading}
+                invalid={Boolean(errors.province)}
+              />
+            </FieldShell>
+          ) : (
+            <p className="text-sm text-[#4F7393]">
+              {`Province: ${
+                readOnlyProvinceName ??
+                user?.provinceName ??
+                provinces.data?.find((p) => p.id === values.provinceId)?.name ??
+                '—'
+              }`}
+            </p>
+          )}
 
           {isTennis ? (
             isEdit ? (
@@ -546,8 +598,8 @@ function TournamentForm({
                   label="Tournament Type"
                   error={errors.citySelection}
                   hint={
-                    values.provinceId && catalog.isSuccess && catalog.data.length === 0
-                      ? 'No tournament types for this province yet — pick Multi-centers or add a type under Geography.'
+                    effectiveProvinceId && catalog.isSuccess && catalog.data.length === 0
+                      ? 'No tournament types for this province yet — pick Inter-Center or add a type under Geography.'
                       : undefined
                   }
                 >
@@ -560,13 +612,13 @@ function TournamentForm({
                     }}
                     options={scopeOptions}
                     placeholder={
-                      !values.provinceId
+                      !effectiveProvinceId
                         ? 'Select a province first'
                         : catalog.isLoading
                           ? 'Loading…'
                           : 'Select scope'
                     }
-                    disabled={!values.provinceId || catalog.isLoading}
+                    disabled={!effectiveProvinceId || catalog.isLoading}
                     invalid={Boolean(errors.citySelection)}
                   />
                 </FieldShell>

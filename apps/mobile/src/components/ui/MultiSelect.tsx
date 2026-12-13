@@ -203,7 +203,7 @@ export function MultiSelect({
         onRequestClose={() => setOpen(false)}
       >
         <Pressable className="flex-1 justify-end bg-scrim" onPress={() => setOpen(false)}>
-          <Pressable className="max-h-[70%] rounded-t-xl bg-surface px-4 pb-8 pt-4" onPress={() => {}}>
+          <Pressable className="max-h-[70%] rounded-t-control bg-surface px-4 pb-8 pt-4" onPress={() => {}}>
             <View className="mb-3 h-1 w-10 self-center rounded-full bg-stone-200" />
             <View className="mb-3 flex-row items-center justify-between">
               {label ? (
@@ -234,7 +234,7 @@ export function MultiSelect({
                       onPress={() => toggleDraft(item.value)}
                     >
                       <View
-                        className={`h-5 w-5 items-center justify-center rounded-md border ${
+                        className={`h-5 w-5 items-center justify-center rounded-control border ${
                           checked ? 'border-primary bg-primary' : 'border-stone-300 bg-surface'
                         }`}
                       >

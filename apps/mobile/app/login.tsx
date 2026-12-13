@@ -2,7 +2,6 @@ import { APP_ORG_NAME, APP_SHORT_NAME, AuthErrorCode } from '@acc/types';
 import { Link, useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import {
-  Pressable,
   ScrollView,
   View,
   type ViewStyle,
@@ -24,6 +23,7 @@ import {
   validateLoginMobile,
   validateLoginPassword,
 } from '../src/lib/login-messages';
+import { radius } from '../src/theme/radius';
 import {
   loadRememberMePreferences,
   saveRememberedMobile,
@@ -66,7 +66,7 @@ const ELECTRON_CARD_STYLE: ElectronWebViewStyle = {
   paddingTop: 32,
   paddingHorizontal: 28,
   paddingBottom: 28,
-  borderRadius: 16,
+  borderRadius: radius,
   backgroundColor: '#ffffff',
   borderWidth: 1,
   borderColor: '#e0d5cb',
@@ -233,7 +233,7 @@ export default function LoginScreen(): React.ReactElement {
         ) : null}
 
         {formError ? (
-          <View className="rounded-lg bg-primary-50 px-4 py-3">
+          <View className="rounded-control bg-primary-50 px-4 py-3">
             <Text className="font-sans text-sm text-primary">{formError}</Text>
           </View>
         ) : null}
@@ -241,20 +241,17 @@ export default function LoginScreen(): React.ReactElement {
         <Button
           onPress={() => void onSubmit()}
           loading={submitting}
-          size="lg"
           label="Log in"
           className="mt-2"
         />
 
         {!isElectronShell ? (
-          <Pressable
+          <Button
+            variant="secondary"
+            label="Continue as Guest"
             onPress={() => router.replace('/guest')}
-            accessibilityRole="button"
             accessibilityLabel="Continue as Guest"
-            className="items-center py-3 active:opacity-80"
-          >
-            <Text className="font-sans-semibold text-sm text-primary">Continue as Guest</Text>
-          </Pressable>
+          />
         ) : null}
       </View>
 

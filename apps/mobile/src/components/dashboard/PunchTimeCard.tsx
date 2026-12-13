@@ -52,7 +52,7 @@ export function PunchTimeCard({ card }: PunchTimeCardProps): React.ReactElement 
             `/matches/${card.matchId}/punch-time?teamId=${encodeURIComponent(card.teamId)}`,
           )
         }
-        className="h-12 w-full"
+        className="w-full"
       />
     </Card>
   );

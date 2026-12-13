@@ -1,10 +1,8 @@
 import { UserRole } from '@acc/types';
-import { Ionicons } from '@expo/vector-icons';
 import { useRouter, type Href } from 'expo-router';
-import { Pressable } from 'react-native';
+import { Platform, Pressable, Text as RNText } from 'react-native';
 
 import { useAuth } from '../../lib/auth-context';
-import { FIELD_ORANGE } from './fieldStyles';
 
 function broadcastManagementHref(role: UserRole): Href | null {
   if (role === UserRole.Admin) {
@@ -15,6 +13,12 @@ function broadcastManagementHref(role: UserRole): Href | null {
   }
   return null;
 }
+
+const EMOJI_FONT = Platform.select({
+  ios: 'Apple Color Emoji',
+  android: 'Noto Color Emoji',
+  default: undefined,
+});
 
 export interface BroadcastMessageHeaderButtonProps {
   compact?: boolean;
@@ -38,10 +42,22 @@ export function BroadcastMessageHeaderButton({
     <Pressable
       onPress={() => router.push(href)}
       accessibilityRole="button"
-      accessibilityLabel="Broadcast message"
+      accessibilityLabel="Announcements"
+      hitSlop={{ top: 2, bottom: 2, left: 2, right: 2 }}
       className={`${sizeClass} shrink-0 items-center justify-center rounded-full active:bg-press`}
     >
-      <Ionicons name="megaphone-outline" size={compact ? 22 : 24} color={FIELD_ORANGE} />
+      <RNText
+        allowFontScaling={false}
+        style={{
+          fontSize: compact ? 22 : 24,
+          lineHeight: compact ? 26 : 28,
+          fontFamily: EMOJI_FONT,
+          textAlign: 'center',
+          ...(Platform.OS === 'android' ? { includeFontPadding: false } : null),
+        }}
+      >
+        🔔
+      </RNText>
     </Pressable>
   );
 }

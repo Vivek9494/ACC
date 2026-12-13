@@ -118,7 +118,7 @@ export function MatchManOfMatchBlock({
 
   if (loading || !isManOfMatchApplicable(match, card)) {
     return loadError ? (
-      <View className="rounded-lg bg-primary-50 px-4 py-3">
+      <View className="rounded-control bg-primary-50 px-4 py-3">
         <Text className="font-sans text-sm text-primary">{loadError}</Text>
       </View>
     ) : null;

@@ -96,7 +96,7 @@ export default function TossScreen(): React.ReactElement {
       <ScreenHeader title="Match Setup" onBack={() => router.back()} />
       <ScrollView contentContainerClassName="px-6 py-6 gap-6">
         {error ? (
-          <View className="rounded-lg bg-primary-50 px-4 py-3">
+          <View className="rounded-control bg-primary-50 px-4 py-3">
             <Text className="font-sans text-sm text-primary">{error}</Text>
           </View>
         ) : null}
@@ -113,7 +113,7 @@ export default function TossScreen(): React.ReactElement {
                 <Button
                   key={s.side}
                   onPress={() => setWinner(s.side)}
-                  variant={active ? 'primary' : 'outline'}
+                  variant={active ? 'primary' : 'tertiary'}
                   className={`flex-1 gap-2 p-4 ${active ? 'border-primary' : 'bg-surface-container-lowest'}`}
                 >
                   <View className="h-10 w-10 items-center justify-center rounded-full bg-surface-container-high">
@@ -122,9 +122,7 @@ export default function TossScreen(): React.ReactElement {
                     </Text>
                   </View>
                   <Text
-                    className={`text-center font-sans-semibold text-sm ${
-                      active ? 'text-on-primary' : 'text-on-surface'
-                    }`}
+                    className={`text-center font-sans-semibold text-sm ${ active ? 'text-on-primary' : 'text-on-surface' }`}
                   >
                     {s.name}
                   </Text>
@@ -146,7 +144,7 @@ export default function TossScreen(): React.ReactElement {
                 <Button
                   key={d}
                   onPress={() => setDecision(d)}
-                  variant={active ? 'primary' : 'outline'}
+                  variant={active ? 'primary' : 'tertiary'}
                   className={`flex-1 py-4 ${active ? 'border-primary' : 'bg-surface-container-lowest'}`}
                   textClassName={`text-base ${active ? 'text-on-primary' : 'text-on-surface'}`}
                   label={d === 'BAT' ? 'Bat' : 'Bowl'}
@@ -160,7 +158,7 @@ export default function TossScreen(): React.ReactElement {
           disabled={saving || !winner || !decision}
           onPress={() => void start()}
           variant="secondary"
-          className="h-12"
+          className=""
           textClassName="text-base"
           label={saving ? 'Starting…' : 'Start Scoring'}
         />

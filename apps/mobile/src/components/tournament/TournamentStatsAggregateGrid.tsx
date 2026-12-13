@@ -39,7 +39,7 @@ function AggregateStatCard({
   iconLibrary?: 'ionicons' | 'material-community';
 }): React.ReactElement {
   return (
-    <View className="rounded-xl border border-outline-variant/30 bg-surface-container-lowest p-4">
+    <View className="rounded-control border border-outline-variant/30 bg-surface-container-lowest p-4">
       {iconLibrary === 'material-community' ? (
         <MaterialCommunityIcons name={icon as MaterialIconName} size={22} color={FIELD_ORANGE} />
       ) : (

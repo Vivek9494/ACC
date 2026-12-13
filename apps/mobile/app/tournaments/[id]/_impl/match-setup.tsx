@@ -685,7 +685,6 @@ export default function MatchSetupScreen(): React.ReactElement {
             <Button
               loading={submitting}
               onPress={() => void handleSubmit()}
-              size="lg"
               className="w-full"
               label={isEditMode ? 'Save Changes' : 'Schedule Match'}
             />

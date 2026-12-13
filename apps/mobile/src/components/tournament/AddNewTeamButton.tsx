@@ -18,7 +18,7 @@ export function AddNewTeamButton({
         label="Add New Team"
         variant="primary"
         onPress={onPress}
-        className="h-12 w-full"
+        className="w-full"
       />
     </View>
   );

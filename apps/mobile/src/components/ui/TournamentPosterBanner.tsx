@@ -1,5 +1,6 @@
 import { Image } from 'expo-image';
-import { View } from 'react-native';
+import type { ReactNode } from 'react';
+import { Platform, StyleSheet, View } from 'react-native';
 
 import { resolveMediaDisplayUrl } from '../../lib/media-url';
 import { INPUT_SHADOW_STYLE } from './fieldStyles';
@@ -9,16 +10,26 @@ export interface TournamentPosterBannerProps {
   posterUrl: string | null;
   name: string;
   className?: string;
+  /** Optional overlay (e.g. status pill) — top-right, same as list cards. */
+  badge?: ReactNode;
 }
+
+/** Same 16:9 framing as {@link TournamentDashboardCard} banners. */
+const BANNER_ASPECT = 16 / 9;
+
+const BADGE_SCRIM =
+  'linear-gradient(to bottom, rgba(1, 64, 109, 0.25), rgba(1, 64, 109, 0))';
 
 /**
  * Full-bleed tournament poster banner. Shadow on the outer shell; inner clip rounds
- * corners at 8px (`rounded-control`) without clipping the shadow.
+ * corners (`rounded-control`) without clipping the shadow.
+ * Aspect ratio matches tournament list cards (16:9).
  */
 export function TournamentPosterBanner({
   posterUrl,
   name,
   className,
+  badge,
 }: TournamentPosterBannerProps): React.ReactElement {
   const displayPosterUrl = resolveMediaDisplayUrl(posterUrl);
 
@@ -35,7 +46,10 @@ export function TournamentPosterBanner({
     <View className={className}>
       <View className="rounded-control bg-surface" style={INPUT_SHADOW_STYLE}>
         <View className="overflow-hidden rounded-control">
-          <View className="relative h-44 w-full bg-surface-container-high">
+          <View
+            className="relative w-full bg-surface-container-high"
+            style={{ aspectRatio: BANNER_ASPECT }}
+          >
             {displayPosterUrl ? (
               <Image
                 source={{ uri: displayPosterUrl }}
@@ -57,9 +71,38 @@ export function TournamentPosterBanner({
                 </Text>
               </View>
             )}
+            {badge ? (
+              <>
+                <View
+                  pointerEvents="none"
+                  style={[
+                    styles.badgeScrim,
+                    Platform.OS === 'web'
+                      ? ({ backgroundImage: BADGE_SCRIM } as const)
+                      : { experimental_backgroundImage: BADGE_SCRIM },
+                  ]}
+                />
+                <View style={styles.badge}>{badge}</View>
+              </>
+            ) : null}
           </View>
         </View>
       </View>
     </View>
   );
 }
+
+const styles = StyleSheet.create({
+  badgeScrim: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    height: '30%',
+  },
+  badge: {
+    position: 'absolute',
+    top: 12,
+    right: 12,
+  },
+});

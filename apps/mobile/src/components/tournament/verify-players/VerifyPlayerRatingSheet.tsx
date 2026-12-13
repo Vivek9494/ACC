@@ -141,14 +141,14 @@ export function VerifyPlayerRatingSheet({
               label={submitting ? 'Submitting…' : 'Submit'}
               onPress={() => void submit()}
               disabled={submitting}
-              className="h-12 w-full"
+              className="w-full"
             />
             <Button
-              variant="outline"
+              variant="tertiary"
               label="Cancel"
               onPress={onClose}
               disabled={submitting}
-              className="h-12 w-full border-primary"
+              className="w-full border-primary"
               textClassName="text-primary"
             />
           </View>

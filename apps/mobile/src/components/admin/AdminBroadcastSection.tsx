@@ -143,7 +143,7 @@ export function AdminBroadcastSection({ onPosted }: AdminBroadcastSectionProps):
           </Pressable>
           {image ? (
             <Button
-              variant="outline"
+              variant="tertiary"
               className="h-10"
               label="Clear image"
               disabled={submitting}
@@ -161,8 +161,8 @@ export function AdminBroadcastSection({ onPosted }: AdminBroadcastSectionProps):
       {success ? <Text className="font-sans text-sm text-secondary">{success}</Text> : null}
 
       <Button
-        variant="amber"
-        className="h-14"
+        variant="primary"
+        className=""
         label={submitting ? 'Posting…' : 'Post broadcast'}
         disabled={submitting || removing}
         onPress={() => void onPost()}
@@ -170,8 +170,8 @@ export function AdminBroadcastSection({ onPosted }: AdminBroadcastSectionProps):
 
       {activeBroadcast ? (
         <Button
-          variant="outline"
-          className="h-11"
+          variant="tertiary"
+          className=""
           label={removing ? 'Removing…' : 'Remove active broadcast'}
           disabled={removing || submitting}
           onPress={() => void onRemove()}

@@ -37,7 +37,7 @@ export interface FeePaidPlayerCardProps {
 export function FeePaidPlayerCard({ entry }: FeePaidPlayerCardProps): React.ReactElement {
   return (
     <View
-      className="flex-row items-center gap-4 rounded-xl border border-outline-variant bg-surface p-4"
+      className="flex-row items-center gap-4 rounded-control border border-outline-variant bg-surface p-4"
       style={INPUT_SHADOW_STYLE}
     >
       <PlayerAvatar firstName={entry.firstName} profilePhotoUrl={entry.profilePhotoUrl} />
@@ -71,7 +71,7 @@ export function FeeUnpaidPlayerCard({
 }: FeeUnpaidPlayerCardProps): React.ReactElement {
   return (
     <View
-      className="flex-row items-center gap-4 rounded-xl border border-outline-variant bg-surface p-4"
+      className="flex-row items-center gap-4 rounded-control border border-outline-variant bg-surface p-4"
       style={INPUT_SHADOW_STYLE}
     >
       <PlayerAvatar firstName={entry.firstName} profilePhotoUrl={entry.profilePhotoUrl} />
@@ -91,9 +91,9 @@ export function FeeUnpaidPlayerCard({
       <Button
         label={busy ? 'Saving…' : 'Pay'}
         disabled={busy}
+        loading={busy}
         onPress={onPay}
-        className="h-10 bg-secondary-container px-4"
-        textClassName="font-sans-semibold text-sm text-on-secondary-container"
+        variant="secondary"
       />
     </View>
   );

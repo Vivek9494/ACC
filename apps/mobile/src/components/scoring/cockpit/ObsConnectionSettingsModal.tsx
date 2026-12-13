@@ -103,13 +103,13 @@ export function ObsConnectionSettingsModal({
                   variant="secondary"
                   onPress={onClose}
                   disabled={saving}
-                  className="h-11 min-w-[96px] px-5"
+                  className="min-w-[96px] px-5"
                 />
                 <Button
                   label={saving ? 'Saving…' : 'Save'}
                   onPress={() => void onSave()}
                   disabled={saving}
-                  className="h-11 min-w-[96px] px-5"
+                  className="min-w-[96px] px-5"
                 />
               </View>
             }

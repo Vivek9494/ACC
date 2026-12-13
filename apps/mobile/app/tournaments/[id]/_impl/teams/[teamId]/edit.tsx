@@ -224,7 +224,7 @@ export default function EditTeamScreen(): React.ReactElement {
       <SafeAreaView className="flex-1 bg-background px-6">
         <View className="flex-1 items-center justify-center gap-4">
           <Text className="text-center font-sans text-base text-on-surface-variant">{loadError}</Text>
-          <Button onPress={() => router.back()} label="Go back" className="h-12 px-8" />
+          <Button onPress={() => router.back()} label="Go back" className="px-8" />
         </View>
       </SafeAreaView>
     );
@@ -272,7 +272,7 @@ export default function EditTeamScreen(): React.ReactElement {
             label={submitting ? 'Saving…' : 'Save Changes'}
             onPress={() => void handleSubmit()}
             disabled={submitting || logoUploading}
-            className="h-14 w-full"
+            className="w-full"
           />
         </View>
       </KeyboardAwareFormScrollView>

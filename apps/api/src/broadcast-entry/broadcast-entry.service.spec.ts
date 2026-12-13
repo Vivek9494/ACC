@@ -139,6 +139,8 @@ function user(role: UserRole, id = `u-${role}`): AuthUser {
     mobileNumber: '+15555550100',
     email: 'test@acc.local',
     centerId: 'center-1',
+    provinceId: 'prov-1',
+    provinceName: 'Ontario',
     jerseyNumber: 7,
     profilePhotoUrl: null,
     role,

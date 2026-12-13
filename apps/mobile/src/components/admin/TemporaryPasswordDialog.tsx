@@ -48,7 +48,7 @@ export function TemporaryPasswordDialog({
           />
           <Button
             onPress={dismiss}
-            variant="outline"
+            variant="tertiary"
             textClassName="font-sans-semibold text-sm"
             label="Done"
           />
@@ -56,7 +56,7 @@ export function TemporaryPasswordDialog({
       }
     >
       <View className="items-center gap-3">
-        <View className="h-14 w-14 items-center justify-center rounded-full bg-primary-container">
+        <View className="w-14 items-center justify-center rounded-full bg-primary-container">
           <Ionicons name="key-outline" size={36} color={FIELD_ORANGE} />
         </View>
         <Text className="text-center font-sans-bold text-xl text-on-surface">
@@ -64,7 +64,7 @@ export function TemporaryPasswordDialog({
         </Text>
       </View>
 
-      <View className="rounded-lg bg-background px-4 py-3">
+      <View className="rounded-control bg-background px-4 py-3">
         <Text
           className="text-center font-sans-semibold text-lg tracking-wide text-on-surface"
           selectable

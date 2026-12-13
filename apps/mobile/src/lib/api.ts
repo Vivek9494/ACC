@@ -1081,8 +1081,12 @@ export function unverifyLateAttendancePunch(
   );
 }
 
-export function getGuestDashboard(): Promise<GuestDashboard> {
-  return apiFetchPublic<GuestDashboard>('/guest/dashboard');
+export function getGuestDashboard(provinceId?: string | null): Promise<GuestDashboard> {
+  const qs =
+    provinceId && provinceId.trim()
+      ? `?provinceId=${encodeURIComponent(provinceId.trim())}`
+      : '';
+  return apiFetchPublic<GuestDashboard>(`/guest/dashboard${qs}`);
 }
 
 export function signup(body: SignupRequest): Promise<AuthResponse> {
@@ -1229,16 +1233,45 @@ export function listTournaments(): Promise<TournamentSummary[]> {
   return apiFetch<TournamentSummary[]>('/tournaments');
 }
 
-export function listPublicTournaments(): Promise<TournamentSummary[]> {
-  return apiFetchPublic<TournamentSummary[]>('/tournaments');
+export function listPublicTournaments(
+  provinceId?: string | null,
+): Promise<TournamentSummary[]> {
+  const qs =
+    provinceId && provinceId.trim()
+      ? `?provinceId=${encodeURIComponent(provinceId.trim())}`
+      : '';
+  return apiFetchPublic<TournamentSummary[]>(`/tournaments${qs}`);
 }
 
 export function listTournamentDashboardEntries(): Promise<TournamentDashboardEntry[]> {
   return apiFetch<TournamentDashboardEntry[]>('/tournaments/dashboard-entries');
 }
 
-export function listTournamentBrowseEntries(): Promise<TournamentBrowseEntry[]> {
-  return apiFetch<TournamentBrowseEntry[]>('/tournaments/browse');
+export type TournamentBrowseQuery = {
+  provinceId?: string | null;
+  centerId?: string | null;
+  year?: number | null;
+  ballType?: string | null;
+};
+
+export function listTournamentBrowseEntries(
+  filters?: TournamentBrowseQuery,
+): Promise<TournamentBrowseEntry[]> {
+  const params = new URLSearchParams();
+  if (filters?.provinceId) {
+    params.set('provinceId', filters.provinceId);
+  }
+  if (filters?.centerId) {
+    params.set('centerId', filters.centerId);
+  }
+  if (filters?.year != null) {
+    params.set('year', String(filters.year));
+  }
+  if (filters?.ballType) {
+    params.set('ballType', filters.ballType);
+  }
+  const qs = params.toString();
+  return apiFetch<TournamentBrowseEntry[]>(`/tournaments/browse${qs ? `?${qs}` : ''}`);
 }
 
 export function getTournament(id: string): Promise<TournamentDetail> {

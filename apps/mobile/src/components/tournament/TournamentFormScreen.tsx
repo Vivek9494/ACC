@@ -1,38 +1,39 @@
 import {
+  APL_TOURNAMENT_TYPE_CODE,
   BallType,
   CitySelection,
-  DEFAULT_TOURNAMENT_FORMAT,
   KNOCKOUT_TEAM_COUNT_MESSAGES,
   TOURNAMENT_FIELD_LIMITS,
+  TOURNAMENT_TYPE_LABELS,
   TournamentType,
+  buildCreateTournamentRequest,
   buildKnockoutTeamCountOptions,
   buildKnockoutTeamCountOptionsForCreate,
+  buildUpdateTournamentRequest,
   canConfigureKnockoutTeamCount,
   canConfigureKnockoutTeamCountOnCreate,
   isMediaStorageKey,
-  parseOptionalTournamentFee,
   resolveTournamentFormDates,
   supportsKnockoutStage,
   supportsKnockoutStageOnCreate,
   sanitizeTournamentFeeInput,
   startOfTodayForDatePicker,
-  type CreateTournamentRequest,
-  deferredMaxOversPerBowler,
   type TournamentDetail,
   type TournamentTypeDefinitionCatalogEntry,
-  type UpdateTournamentRequest,
   UserRole,
+  isProvinceExempt,
 } from '@acc/types';
 import { useFocusEffect, useRouter, type Href } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
+  Alert,
   Pressable,
   ScrollView,
   View,
   type LayoutChangeEvent,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BallTypeIcon } from '../ui/BallTypeIcon';
 import { Button } from '../ui/Button';
@@ -66,17 +67,16 @@ import { isLocalImageUri, type PickedImageFile } from '../../lib/imagePicker';
 import { useAuth } from '../../lib/auth-context';
 import { tournamentDetailHref } from '../../lib/tournament-detail-route';
 import { resolveVenueDisplayTimezone } from '../../lib/venue-time';
-import { canCreateTournament } from '../../lib/can-create-tournament';
-import { useSignupGeography } from '../../lib/signup-geography';
 import {
-  combineLocalDateAndTimeToIso,
-} from '../../lib/tournament-datetime';
+  canCreateTournamentRole,
+  NO_PROVINCE_CREATE_MESSAGE,
+} from '../../lib/can-create-tournament';
+import { useSignupGeography } from '../../lib/signup-geography';
 import {
   hydrateTournamentFormFromEditData,
 } from '../../lib/tournament-form-hydration';
 import {
-  DEFAULT_PLAYERS_PER_TEAM,
-  DEFAULT_SUBSTITUTES_ALLOWED,
+  TOURNAMENT_FORM_MESSAGES,
   TOURNAMENT_WIZARD_STEP_LABELS,
   firstTournamentFormFieldError,
   mapApiErrorsToTournamentFields,
@@ -118,7 +118,9 @@ export function TournamentFormScreen({
 }: TournamentFormScreenProps): React.ReactElement {
   const isEditMode = mode === 'edit';
   const router = useRouter();
+  const insets = useSafeAreaInsets();
   const { user, status } = useAuth();
+  const isAdmin = isProvinceExempt(user);
 
   const [profileLoading, setProfileLoading] = useState(!isEditMode);
   const [editLoading, setEditLoading] = useState(isEditMode);
@@ -126,10 +128,9 @@ export function TournamentFormScreen({
   const [tournamentProvinceId, setTournamentProvinceId] = useState<string | null>(null);
   const [selectedCenterIds, setSelectedCenterIds] = useState<string[]>([]);
   const [accessDenied, setAccessDenied] = useState(false);
+  const [accessDeniedNoProvince, setAccessDeniedNoProvince] = useState(false);
   const [minTeamCount, setMinTeamCount] = useState(0);
   const [datesWithMatches, setDatesWithMatches] = useState<string[]>([]);
-  const [scopeLabel, setScopeLabel] = useState('');
-  const [centerLabels, setCenterLabels] = useState<string[]>([]);
 
   const [poster, setPoster] = useState<TournamentPosterSelection | null>(null);
   const [posterUploading, setPosterUploading] = useState(false);
@@ -157,6 +158,7 @@ export function TournamentFormScreen({
   const [editTournamentType, setEditTournamentType] = useState<TournamentType | null>(null);
   const [editGroupCount, setEditGroupCount] = useState(0);
   const [hasKnockoutBracket, setHasKnockoutBracket] = useState(false);
+  const [hasTeamsOrMatches, setHasTeamsOrMatches] = useState(false);
   const [playersPerTeam, setPlayersPerTeam] = useState('');
 
   const [hasRegistrationWindow, setHasRegistrationWindow] = useState(false);
@@ -191,6 +193,21 @@ export function TournamentFormScreen({
   const editFormHydratedForTournamentIdRef = useRef<string | null>(null);
   const initialLeatherFromDateRef = useRef('');
   const initialLeatherEndDateRef = useRef('');
+  /** Snapshot at hydrate — setup fields are only sent on update when these change. */
+  const initialSetupRef = useRef<{
+    ballType: BallType | null;
+    citySelection: CitySelection | null;
+    tournamentTypeDefinitionId: string | null;
+    selectedCenterIds: string[];
+    year: string | null;
+  }>({
+    ballType: null,
+    citySelection: null,
+    tournamentTypeDefinitionId: null,
+    selectedCenterIds: [],
+    year: null,
+  });
+  const knockoutHydrateLoggedRef = useRef(false);
 
   const scrollRef = useRef<ScrollView>(null);
   const fieldOffsets = useRef<Partial<Record<TournamentFormFieldKey, number>>>({});
@@ -222,7 +239,15 @@ export function TournamentFormScreen({
     scrollRef.current?.scrollTo({ y: 0, animated: false });
   }, [wizardStep, scrollToField]);
 
-  const yearOptions = useMemo(() => buildYearOptions(), []);
+  const yearOptions = useMemo(() => {
+    const base = buildYearOptions();
+    if (year && !base.some((option) => option.value === year)) {
+      return [...base, { value: year, label: year }].sort(
+        (a, b) => Number(a.value) - Number(b.value),
+      );
+    }
+    return base;
+  }, [year]);
 
   const numberOfTeamsOptions = useMemo((): SelectOption[] => {
     const options: SelectOption[] = [];
@@ -256,11 +281,16 @@ export function TournamentFormScreen({
   );
 
   const scopeOptions = useMemo((): SelectOption[] => {
-    const typeOptions = tournamentTypeCatalog.map((type) => ({
-      value: type.id,
-      label: type.name,
-    }));
-    return [...typeOptions, { value: CitySelection.Multi, label: 'Multi-centers' }];
+    const typeOptions = tournamentTypeCatalog.map((type) => {
+      const isApl =
+        type.code === APL_TOURNAMENT_TYPE_CODE ||
+        type.name.trim().toUpperCase() === APL_TOURNAMENT_TYPE_CODE;
+      return {
+        value: type.id,
+        label: isApl ? TOURNAMENT_TYPE_LABELS.APL : type.name,
+      };
+    });
+    return [...typeOptions, { value: CitySelection.Multi, label: 'Inter-Center' }];
   }, [tournamentTypeCatalog]);
 
   const scopeSelectValue =
@@ -286,30 +316,56 @@ export function TournamentFormScreen({
     });
   }
   const isMultiCenters = isTennisBall && citySelection === CitySelection.Multi;
+  const resolvedTournamentType = useMemo((): TournamentType | null => {
+    if (ballType === BallType.Leather) {
+      return TournamentType.ACC;
+    }
+    if (ballType === BallType.Tennis) {
+      if (citySelection === CitySelection.Apl) {
+        return TournamentType.APL;
+      }
+      if (
+        citySelection === CitySelection.Multi ||
+        citySelection === CitySelection.Single
+      ) {
+        return TournamentType.Center;
+      }
+    }
+    return isEditMode ? editTournamentType : null;
+  }, [ballType, citySelection, editTournamentType, isEditMode]);
   const showKnockoutTeamCountField = isEditMode
-    ? editTournamentType != null && supportsKnockoutStage(editTournamentType)
+    ? resolvedTournamentType != null && supportsKnockoutStage(resolvedTournamentType)
     : supportsKnockoutStageOnCreate(ballType);
   const configuredTotalTeams = numberOfTeams ? Number(numberOfTeams) : 0;
   const knockoutPrerequisitesMet = isEditMode
-    ? canConfigureKnockoutTeamCount(editGroupCount, configuredTotalTeams)
+    ? editGroupCount > 0
+      ? canConfigureKnockoutTeamCount(editGroupCount, configuredTotalTeams)
+      : canConfigureKnockoutTeamCountOnCreate(configuredTotalTeams)
     : canConfigureKnockoutTeamCountOnCreate(configuredTotalTeams);
-  const knockoutTeamCountOptions = useMemo(
-    () =>
-      isEditMode
+  const knockoutTeamCountOptions = useMemo(() => {
+    const base =
+      isEditMode && editGroupCount > 0
         ? buildKnockoutTeamCountOptions(editGroupCount, configuredTotalTeams)
-        : buildKnockoutTeamCountOptionsForCreate(configuredTotalTeams),
-    [configuredTotalTeams, editGroupCount, isEditMode],
-  );
+        : buildKnockoutTeamCountOptionsForCreate(configuredTotalTeams);
+    if (
+      knockoutTeamCount &&
+      !base.some((option) => option.value === knockoutTeamCount)
+    ) {
+      return [{ value: knockoutTeamCount, label: knockoutTeamCount }, ...base];
+    }
+    return base;
+  }, [configuredTotalTeams, editGroupCount, isEditMode, knockoutTeamCount]);
   const knockoutFieldLocked = isEditMode && hasKnockoutBracket;
   const knockoutFieldDisabled = !knockoutPrerequisitesMet || knockoutFieldLocked;
   const knockoutDisabledHint = !knockoutPrerequisitesMet
-    ? isEditMode
+    ? isEditMode && editGroupCount > 0
       ? KNOCKOUT_TEAM_COUNT_MESSAGES.prerequisites
       : KNOCKOUT_TEAM_COUNT_MESSAGES.prerequisitesCreate
     : null;
 
-  const { provinces, centers, provinceField, centerField } =
-    useSignupGeography(isMultiCenters ? tournamentProvinceId : null);
+  /** Admin picks province; everyone else uses auth user's center province (never from profile form state). */
+  const actorProvinceId = isAdmin ? tournamentProvinceId : (user?.provinceId ?? null);
+  const { provinces, centers, provinceField, centerField } = useSignupGeography(actorProvinceId);
 
   const provinceOptions = useMemo(
     () => (provinces ?? []).map((p) => ({ value: p.id, label: p.name })),
@@ -329,23 +385,33 @@ export function TournamentFormScreen({
 
   const centersSelectError =
     fieldErrors.centers ??
-    (tournamentProvinceId &&
+    (actorProvinceId &&
     (centerField.errorType === 'network' || centerField.errorType === 'empty')
       ? centerField.errorMessage
       : null);
 
   const loadProfile = useCallback(async () => {
+    // Non-admins: province comes from useAuth() only — do not pre-fill from getProfile.
+    if (!isAdmin) {
+      setProfileLoading(false);
+      return;
+    }
     setProfileLoading(true);
     try {
       const profile = await getProfile();
       setDefaultProvinceId(profile.provinceId);
       setTournamentProvinceId((current) => current ?? profile.provinceId);
     } catch {
-      setFormError('Could not load your profile. Pull to retry from dashboard.');
+      if (user?.provinceId) {
+        setDefaultProvinceId(user.provinceId);
+        setTournamentProvinceId((current) => current ?? user.provinceId);
+      } else {
+        setFormError('Could not load your profile. Pull to retry from dashboard.');
+      }
     } finally {
       setProfileLoading(false);
     }
-  }, []);
+  }, [isAdmin, user?.provinceId]);
 
   useEffect(() => {
     if (!isMultiCenters || centers.length === 0) {
@@ -355,14 +421,14 @@ export function TournamentFormScreen({
   }, [centers, isMultiCenters]);
 
   useEffect(() => {
-    if (isEditMode || !isTennisBall || !tournamentProvinceId) {
+    if (!isTennisBall || !actorProvinceId) {
       setTournamentTypeCatalog([]);
       setTournamentTypesLoading(false);
       return;
     }
     let cancelled = false;
     setTournamentTypesLoading(true);
-    listTournamentTypeCatalog(tournamentProvinceId, BallType.Tennis)
+    listTournamentTypeCatalog(actorProvinceId, BallType.Tennis)
       .then((rows) => {
         if (!cancelled) {
           setTournamentTypeCatalog(rows);
@@ -381,20 +447,122 @@ export function TournamentFormScreen({
     return () => {
       cancelled = true;
     };
-  }, [isEditMode, isTennisBall, tournamentProvinceId]);
+  }, [actorProvinceId, isTennisBall]);
+
+  // Prefill APL catalog id after edit hydrate + catalog load.
+  useEffect(() => {
+    if (!isEditMode || !isTennisBall || citySelection !== CitySelection.Apl) {
+      return;
+    }
+    if (tournamentTypeDefinitionId || tournamentTypeCatalog.length === 0) {
+      return;
+    }
+    const byCenters = tournamentTypeCatalog.find((type) => {
+      if (selectedCenterIds.length === 0 || type.centerIds.length !== selectedCenterIds.length) {
+        return false;
+      }
+      const wanted = new Set(selectedCenterIds);
+      return type.centerIds.every((id) => wanted.has(id));
+    });
+    const byAplCode =
+      tournamentTypeCatalog.find(
+        (type) =>
+          type.code === APL_TOURNAMENT_TYPE_CODE ||
+          type.name.trim().toUpperCase() === APL_TOURNAMENT_TYPE_CODE,
+      ) ?? null;
+    const match = byCenters ?? byAplCode;
+    if (match) {
+      setTournamentTypeDefinitionId(match.id);
+      initialSetupRef.current = {
+        ...initialSetupRef.current,
+        tournamentTypeDefinitionId: match.id,
+      };
+    }
+  }, [
+    citySelection,
+    isEditMode,
+    isTennisBall,
+    selectedCenterIds,
+    tournamentTypeCatalog,
+    tournamentTypeDefinitionId,
+  ]);
 
   useEffect(() => {
+    if (tournamentTypesLoading || tournamentTypeCatalog.length === 0) {
+      return;
+    }
     if (
       tournamentTypeDefinitionId &&
       !tournamentTypeCatalog.some((type) => type.id === tournamentTypeDefinitionId)
     ) {
       setTournamentTypeDefinitionId(null);
-      if (citySelection === CitySelection.Apl) {
+      if (!isEditMode && citySelection === CitySelection.Apl) {
         setCitySelection(null);
         setSelectedCenterIds([]);
       }
     }
-  }, [tournamentTypeCatalog, tournamentTypeDefinitionId, citySelection]);
+  }, [
+    citySelection,
+    isEditMode,
+    tournamentTypeCatalog,
+    tournamentTypeDefinitionId,
+    tournamentTypesLoading,
+  ]);
+
+  // Invalid saved knockout → unselected + inline error (not silent clear).
+  useEffect(() => {
+    if (!isEditMode || !showKnockoutTeamCountField || knockoutFieldLocked) {
+      return;
+    }
+    if (!knockoutTeamCount || !knockoutPrerequisitesMet) {
+      return;
+    }
+    const validOptions =
+      editGroupCount > 0
+        ? buildKnockoutTeamCountOptions(editGroupCount, configuredTotalTeams)
+        : buildKnockoutTeamCountOptionsForCreate(configuredTotalTeams);
+    if (validOptions.length === 0) {
+      return;
+    }
+    if (!validOptions.some((option) => option.value === knockoutTeamCount)) {
+      setKnockoutTeamCount(null);
+      setFieldErrors((prev) => ({
+        ...prev,
+        knockoutTeamCount: KNOCKOUT_TEAM_COUNT_MESSAGES.required,
+      }));
+    }
+  }, [
+    configuredTotalTeams,
+    editGroupCount,
+    isEditMode,
+    knockoutFieldLocked,
+    knockoutPrerequisitesMet,
+    knockoutTeamCount,
+    showKnockoutTeamCountField,
+  ]);
+
+  useEffect(() => {
+    if (!__DEV__ || !isEditMode || knockoutHydrateLoggedRef.current) {
+      return;
+    }
+    if (editLoading || knockoutTeamCount == null) {
+      return;
+    }
+    knockoutHydrateLoggedRef.current = true;
+    console.log('[EditTournament] knockout after hydrate/options', {
+      knockoutTeamCount,
+      options: knockoutTeamCountOptions.map((o) => o.value),
+      editGroupCount,
+      configuredTotalTeams,
+    });
+  }, [
+    configuredTotalTeams,
+    editGroupCount,
+    editLoading,
+    isEditMode,
+    knockoutTeamCount,
+    knockoutTeamCountOptions,
+  ]);
 
   const loadEditForm = useCallback(async (options?: { silent?: boolean }) => {
     if (!tournamentId) {
@@ -408,12 +576,24 @@ export function TournamentFormScreen({
     }
     try {
       const data = await getTournamentEditForm(tournamentId);
+      if (__DEV__) {
+        console.log('[EditTournament] knockout from GET', {
+          knockoutTeamCount: data.knockoutTeamCount,
+        });
+      }
       const hydrated = hydrateTournamentFormFromEditData(data);
+      if (__DEV__) {
+        console.log('[EditTournament] knockout after map', {
+          knockoutTeamCount: hydrated.knockoutTeamCount,
+        });
+      }
       // Server-driven constraints — refresh even when skipping full re-hydration.
       setMinTeamCount(hydrated.minTeamCount);
       setDatesWithMatches(hydrated.datesWithMatches);
+      setHasTeamsOrMatches(hydrated.hasTeamsOrMatches);
       if (editFormHydratedForTournamentIdRef.current !== tournamentId) {
         editFormHydratedForTournamentIdRef.current = tournamentId;
+        knockoutHydrateLoggedRef.current = false;
         setPoster(hydrated.poster);
         setName(hydrated.name);
         setYear(hydrated.year);
@@ -427,6 +607,7 @@ export function TournamentFormScreen({
         setLongitude(hydrated.longitude);
         setBallType(hydrated.ballType);
         setCitySelection(hydrated.citySelection);
+        setSelectedCenterIds(hydrated.centerIds);
         setNumberOfTeams(hydrated.numberOfTeams);
         setPlayersPerTeam(hydrated.playersPerTeam);
         setHasRegistrationWindow(hydrated.hasRegistrationWindow);
@@ -445,13 +626,18 @@ export function TournamentFormScreen({
         setVideoUploadEndTime(hydrated.videoUploadEndTime);
         setFeeFullTime(hydrated.feeFullTime);
         setFeePartTime(hydrated.feePartTime);
-        setScopeLabel(hydrated.scopeLabel);
         setTournamentProvinceId(hydrated.provinceId);
-        setCenterLabels(hydrated.centerLabels);
         setEditTournamentType(hydrated.tournamentType);
         setEditGroupCount(hydrated.groupCount);
         setKnockoutTeamCount(hydrated.knockoutTeamCount);
         setHasKnockoutBracket(hydrated.hasKnockoutBracket);
+        initialSetupRef.current = {
+          ballType: hydrated.ballType,
+          citySelection: hydrated.citySelection,
+          tournamentTypeDefinitionId: null,
+          selectedCenterIds: hydrated.centerIds,
+          year: hydrated.year,
+        };
       }
       setTournamentTimezone(data.timezone);
     } catch (err) {
@@ -494,11 +680,15 @@ export function TournamentFormScreen({
       void loadEditForm();
       return;
     }
-    if (!canCreateTournament(user)) {
+    // Role gate only — never auto-alert for missing province on mount (tap + handles that).
+    if (!canCreateTournamentRole(user)) {
       setAccessDenied(true);
+      setAccessDeniedNoProvince(false);
       setProfileLoading(false);
       return;
     }
+    setAccessDenied(false);
+    setAccessDeniedNoProvince(false);
     void loadProfile();
   }, [isEditMode, loadEditForm, loadProfile, status, user]);
 
@@ -583,6 +773,8 @@ export function TournamentFormScreen({
 
   function onScopeChange(value: string): void {
     clearFieldError('citySelection');
+    setKnockoutTeamCount(null);
+    clearFieldError('knockoutTeamCount');
     if (value === CitySelection.Multi) {
       setCitySelection(CitySelection.Multi);
       setTournamentTypeDefinitionId(null);
@@ -609,6 +801,8 @@ export function TournamentFormScreen({
   function onBallTypeChange(value: BallType): void {
     setBallType(value);
     clearFieldError('ballType');
+    setKnockoutTeamCount(null);
+    clearFieldError('knockoutTeamCount');
     setTournamentDates([]);
     setLeatherFromDate('');
     setLeatherEndDate('');
@@ -648,54 +842,57 @@ export function TournamentFormScreen({
     }
   }
 
-  function feesForSubmit(): { feeFullTime: number | null; feePartTime: number | null } {
-    const full = parseOptionalTournamentFee(feeFullTime);
-    if (isLeatherBall) {
-      return {
-        feeFullTime: full,
-        feePartTime: parseOptionalTournamentFee(feePartTime),
-      };
-    }
+  function formValuesForApiPayload() {
     return {
-      feeFullTime: full,
-      feePartTime: null,
+      name,
+      year,
+      ballType,
+      tournamentDates,
+      leatherFromDate,
+      leatherEndDate,
+      provinceId: isAdmin ? tournamentProvinceId : (user?.provinceId ?? null),
+      citySelection,
+      tournamentTypeDefinitionId,
+      centerIds: selectedCenterIds,
+      locationAddress,
+      latitude,
+      longitude,
+      numberOfTeams,
+      playersPerTeam,
+      knockoutTeamCount,
+      hasRegistrationWindow,
+      registrationOpenDate,
+      registrationOpenTime,
+      registrationCloseDate,
+      registrationCloseTime,
+      feeFullTime,
+      feePartTime,
+      hasAuctionDate,
+      auctionDate,
+      auctionTime,
+      impactPlayerEnabled,
+      videoRequired,
+      videoUploadStartDate,
+      videoUploadStartTime,
+      videoUploadEndDate,
+      videoUploadEndTime,
     };
   }
 
-  function tennisOptionsForSubmit(): {
-    impactPlayerEnabled: boolean;
-    videoRequired: boolean;
-    videoUploadStartAt: string | null;
-    videoUploadEndDate: string | null;
-    auctionAt: string | null;
-  } {
-    if (!isTennisBall) {
-      return {
-        impactPlayerEnabled: false,
-        videoRequired: false,
-        videoUploadStartAt: null,
-        videoUploadEndDate: null,
-        auctionAt: null,
-      };
+  function firstApiValidationMessage(err: ApiRequestError): string | null {
+    const fields = err.error.fields;
+    if (fields) {
+      for (const message of Object.values(fields)) {
+        if (message?.trim()) {
+          return message;
+        }
+      }
     }
-    const videoUploadStartAt =
-      videoRequired && videoUploadStartDate && videoUploadStartTime
-        ? combineLocalDateAndTimeToIso(videoUploadStartDate, videoUploadStartTime)
-        : null;
-    const videoUploadEndAt =
-      videoRequired && videoUploadEndDate && videoUploadEndTime
-        ? combineLocalDateAndTimeToIso(videoUploadEndDate, videoUploadEndTime)
-        : null;
-    return {
-      impactPlayerEnabled,
-      videoRequired,
-      videoUploadStartAt,
-      videoUploadEndDate: videoUploadEndAt,
-      auctionAt:
-        hasAuctionDate && auctionDate && auctionTime
-          ? combineLocalDateAndTimeToIso(auctionDate, auctionTime)
-          : null,
-    };
+    const raw = err.message?.trim();
+    if (raw && raw !== 'Validation failed') {
+      return raw;
+    }
+    return null;
   }
 
   function clearRegistrationFieldErrors(): void {
@@ -757,101 +954,92 @@ export function TournamentFormScreen({
 
   function collectErrors(): TournamentFormFieldErrors {
     const posterAttached = Boolean(poster?.uri || poster?.remoteUrl);
+    const shared = {
+      hasPoster: posterAttached,
+      posterUri: poster?.uri ?? poster?.remoteUrl ?? null,
+      posterPickError: posterAttached ? null : posterError,
+      defaultProvinceId,
+      name,
+      year,
+      tournamentDates,
+      leatherFromDate,
+      leatherEndDate,
+      ballType,
+      citySelection,
+      // Non-admins: omit province from client validation — server assigns from center.
+      tournamentProvinceId: isAdmin ? tournamentProvinceId : null,
+      actorRole: user?.role ?? null,
+      selectedCenterIds,
+      numberOfTeams,
+      playersPerTeam,
+      hasRegistrationWindow,
+      registrationOpenDate,
+      registrationOpenTime,
+      registrationCloseDate,
+      registrationCloseTime,
+      hasAuctionDate: isTennisBall && hasAuctionDate,
+      auctionDate: isTennisBall ? auctionDate : '',
+      auctionTime: isTennisBall ? auctionTime : '',
+      videoRequired: isTennisBall && videoRequired,
+      videoUploadStartDate: isTennisBall ? videoUploadStartDate : '',
+      videoUploadStartTime: isTennisBall ? videoUploadStartTime : '',
+      videoUploadEndDate: isTennisBall ? videoUploadEndDate : '',
+      videoUploadEndTime: isTennisBall ? videoUploadEndTime : '',
+      venueTimezone,
+      locationAddress,
+      latitude,
+      longitude,
+    } as const;
+
     return isEditMode
       ? validateUpdateTournamentFormValues({
-          hasPoster: posterAttached,
-          posterUri: poster?.uri ?? poster?.remoteUrl ?? null,
-          posterPickError: posterAttached ? null : posterError,
-          defaultProvinceId,
-          name,
-          year,
-          tournamentDates,
-          leatherFromDate,
-          leatherEndDate,
-          ballType,
-          citySelection,
-          tournamentProvinceId,
-          selectedCenterIds,
-          numberOfTeams,
-          playersPerTeam,
-          hasRegistrationWindow,
-          registrationOpenDate,
-          registrationOpenTime,
-          registrationCloseDate,
-          registrationCloseTime,
-          hasAuctionDate: isTennisBall && hasAuctionDate,
-          auctionDate: isTennisBall ? auctionDate : '',
-          auctionTime: isTennisBall ? auctionTime : '',
-          videoRequired: isTennisBall && videoRequired,
-          videoUploadStartDate: isTennisBall ? videoUploadStartDate : '',
-          videoUploadStartTime: isTennisBall ? videoUploadStartTime : '',
-          videoUploadEndDate: isTennisBall ? videoUploadEndDate : '',
-          videoUploadEndTime: isTennisBall ? videoUploadEndTime : '',
-          venueTimezone,
-          locationAddress,
-          latitude,
-          longitude,
+          ...shared,
           initialLeatherFromDate: initialLeatherFromDateRef.current,
           initialLeatherEndDate: initialLeatherEndDateRef.current,
           minTeamCount,
           datesWithMatches,
-          tournamentType: editTournamentType ?? TournamentType.ACC,
-          groupCount: editGroupCount,
+          tournamentType: resolvedTournamentType ?? editTournamentType ?? TournamentType.ACC,
+          groupCount: editGroupCount > 0 ? editGroupCount : 1,
           knockoutTeamCount,
           hasKnockoutBracket,
         })
       : validateTournamentForm({
-          hasPoster: posterAttached,
-          posterUri: poster?.uri ?? poster?.remoteUrl ?? null,
-          posterPickError: posterAttached ? null : posterError,
-          defaultProvinceId,
-          name,
-          year,
-          tournamentDates,
-          leatherFromDate,
-          leatherEndDate,
-          ballType,
-          citySelection,
-          tournamentProvinceId,
-          selectedCenterIds,
-          numberOfTeams,
-          playersPerTeam,
-          hasRegistrationWindow,
-          registrationOpenDate,
-          registrationOpenTime,
-          registrationCloseDate,
-          registrationCloseTime,
-          hasAuctionDate: isTennisBall && hasAuctionDate,
-          auctionDate: isTennisBall ? auctionDate : '',
-          auctionTime: isTennisBall ? auctionTime : '',
-          videoRequired: isTennisBall && videoRequired,
-          videoUploadStartDate: isTennisBall ? videoUploadStartDate : '',
-          videoUploadStartTime: isTennisBall ? videoUploadStartTime : '',
-          videoUploadEndDate: isTennisBall ? videoUploadEndDate : '',
-          videoUploadEndTime: isTennisBall ? videoUploadEndTime : '',
+          ...shared,
           knockoutTeamCount: supportsKnockoutStageOnCreate(ballType)
             ? knockoutTeamCount
             : null,
-          venueTimezone,
-          locationAddress,
-          latitude,
-          longitude,
           centerSevakCenterIds:
             user?.role === UserRole.CenterSevak ? (user.centerSevakCenterIds ?? []) : undefined,
         });
   }
 
-  function revealStepError(errors: TournamentFormFieldErrors, step: TournamentWizardStep): void {
+  function revealStepError(
+    errors: TournamentFormFieldErrors,
+    step: TournamentWizardStep,
+    options?: { announceJump?: boolean },
+  ): void {
     const stepErrors = pickTournamentFormErrorsForStep(errors, step);
     const firstError = firstTournamentFormFieldError(stepErrors);
     setFieldErrors(stepErrors);
     setFormError(null);
     if (!firstError) {
+      if (__DEV__) {
+        console.warn('[TournamentForm] revealStepError with no visible field on step', {
+          step,
+          errors,
+        });
+      }
       return;
     }
     if (wizardStep === step) {
       scrollToField(firstError);
       return;
+    }
+    if (options?.announceJump !== false) {
+      Alert.alert(
+        'Please fix the highlighted field',
+        `Please fix the highlighted field in Step ${step}.`,
+      );
     }
     pendingScrollFieldRef.current = firstError;
     setWizardStep(step);
@@ -896,24 +1084,53 @@ export function TournamentFormScreen({
     setWizardStep(next);
   }
 
-  async function onSubmit(): Promise<void> {
+  function jumpToPosterError(message: string): void {
+    setFieldErrors({ poster: message });
+    if (wizardStep !== 1) {
+      Alert.alert('Please fix the highlighted field', 'Please fix the highlighted field in Step 1.');
+      pendingScrollFieldRef.current = 'poster';
+      setWizardStep(1);
+      return;
+    }
+    scrollToField('poster');
+  }
+
+  function sameCenterIds(a: string[], b: string[]): boolean {
+    if (a.length !== b.length) {
+      return false;
+    }
+    const wanted = new Set(a);
+    return b.every((id) => wanted.has(id));
+  }
+
+  function setupFieldsChanged(): boolean {
+    const initial = initialSetupRef.current;
+    if (ballType !== initial.ballType) {
+      return true;
+    }
+    if (citySelection !== initial.citySelection) {
+      return true;
+    }
+    if (tournamentTypeDefinitionId !== initial.tournamentTypeDefinitionId) {
+      return true;
+    }
+    if (!sameCenterIds(selectedCenterIds, initial.selectedCenterIds)) {
+      return true;
+    }
+    return false;
+  }
+
+  async function onSubmit(options?: { confirmedSetupChange?: boolean }): Promise<void> {
+    if (submitting) {
+      return;
+    }
+
     if (posterUploading) {
-      const message = 'Poster upload in progress. Please wait.';
-      setFieldErrors({ poster: message });
-      if (wizardStep === 1) {
-        scrollToField('poster');
-      } else {
-        pendingScrollFieldRef.current = 'poster';
-        setWizardStep(1);
-      }
+      jumpToPosterError('Poster upload in progress. Please wait.');
       return;
     }
 
     const posterAttached = Boolean(poster?.uri || poster?.remoteUrl);
-
-    if (__DEV__) {
-      console.log('[AddTournament] poster on submit', posterSelectionDebug(poster));
-    }
 
     const errors = collectErrors();
     const firstError = firstTournamentFormFieldError(errors);
@@ -922,10 +1139,45 @@ export function TournamentFormScreen({
       return;
     }
 
-    if (!ballType || !year || !numberOfTeams || !posterAttached || !poster || !tournamentProvinceId) {
+    if (!ballType || !year || !numberOfTeams || !posterAttached || !poster) {
+      setFormError('Please complete all required fields.');
+      return;
+    }
+    if (isAdmin && !tournamentProvinceId) {
+      revealStepError(
+        { province: TOURNAMENT_FORM_MESSAGES.province.required },
+        1,
+      );
       return;
     }
     if (ballType === BallType.Tennis && !citySelection) {
+      revealStepError(
+        { citySelection: TOURNAMENT_FORM_MESSAGES.citySelection.required },
+        1,
+      );
+      return;
+    }
+
+    if (
+      isEditMode &&
+      hasTeamsOrMatches &&
+      setupFieldsChanged() &&
+      !options?.confirmedSetupChange
+    ) {
+      Alert.alert(
+        'Change tournament setup?',
+        'This tournament already has teams or matches. Changing the ball type or tournament type may affect existing teams, schedules and points. Continue?',
+        [
+          { text: 'Cancel', style: 'cancel' },
+          {
+            text: 'Change anyway',
+            style: 'destructive',
+            onPress: () => {
+              void onSubmit({ confirmedSetupChange: true });
+            },
+          },
+        ],
+      );
       return;
     }
 
@@ -948,13 +1200,17 @@ export function TournamentFormScreen({
           const uploadedKey = await uploadPosterSelection(attachedPoster);
           if (!uploadedKey) {
             applyPosterUploadError(new Error('Poster upload returned no URL'));
-            scrollToField('poster');
+            jumpToPosterError('Could not upload the poster. Please try again.');
             return;
           }
           posterStorageKey = uploadedKey;
         } catch (err) {
           applyPosterUploadError(err);
-          scrollToField('poster');
+          jumpToPosterError(
+            err instanceof ApiRequestError
+              ? err.message
+              : 'Could not upload the poster. Please try again.',
+          );
           return;
         } finally {
           setPosterUploading(false);
@@ -963,79 +1219,46 @@ export function TournamentFormScreen({
 
       if (!isEditMode && !posterStorageKey) {
         applyPosterUploadError(new Error('Poster upload returned no URL'));
-        scrollToField('poster');
+        jumpToPosterError('Could not upload the poster. Please try again.');
         return;
       }
 
       if (!isEditMode && posterStorageKey && !isMediaStorageKey(posterStorageKey)) {
         applyPosterUploadError(new Error('Poster upload returned an invalid storage key'));
-        scrollToField('poster');
+        jumpToPosterError('Could not upload the poster. Please try again.');
         return;
       }
 
-      if (__DEV__) {
-        console.log('[AddTournament] poster upload complete', {
-          posterUrl: posterStorageKey ?? '(unchanged)',
-          ...posterSelectionDebug(attachedPoster),
-        });
-      }
-
-      const registrationOpenAt =
-        hasRegistrationWindow && registrationOpenDate && registrationOpenTime
-          ? combineLocalDateAndTimeToIso(registrationOpenDate, registrationOpenTime)
-          : null;
-      const registrationCloseAt =
-        hasRegistrationWindow && registrationCloseDate && registrationCloseTime
-          ? combineLocalDateAndTimeToIso(registrationCloseDate, registrationCloseTime)
-          : null;
-
-      const tennisOptions = tennisOptionsForSubmit();
-      const fees = feesForSubmit();
+      const formValues = formValuesForApiPayload();
 
       if (isEditMode) {
         if (!tournamentId) {
+          setFormError('Missing tournament id.');
           return;
         }
 
-        const updatePayload: UpdateTournamentRequest = {
-          name: name.trim(),
-          ...(posterStorageKey !== undefined ? { posterUrl: posterStorageKey } : {}),
-          numberOfTeams: Number(numberOfTeams),
-          playersPerTeam: playersPerTeam.trim() ? Number(playersPerTeam) : undefined,
-          substitutesAllowed: DEFAULT_SUBSTITUTES_ALLOWED,
-          ...(isTennisBall
-            ? {
-                locationAddress: locationAddress.trim() || null,
-                latitude,
-                longitude,
-              }
-            : {}),
-          dates: datesForSubmit(),
-          format: DEFAULT_TOURNAMENT_FORMAT,
-          impactPlayerEnabled: tennisOptions.impactPlayerEnabled,
-          videoRequired: tennisOptions.videoRequired,
-          videoUploadStartAt: tennisOptions.videoUploadStartAt,
-          videoUploadEndDate: tennisOptions.videoUploadEndDate,
-          registrationOpenAt,
-          registrationCloseAt,
-          auctionAt: tennisOptions.auctionAt,
-          feeFullTime: fees.feeFullTime,
-          feePartTime: fees.feePartTime,
-          provinceId: tournamentProvinceId ?? undefined,
-          ...(editTournamentType != null &&
-          supportsKnockoutStage(editTournamentType) &&
-          !knockoutFieldLocked
-            ? {
-                knockoutTeamCount: knockoutTeamCount
-                  ? Number(knockoutTeamCount)
-                  : null,
-              }
-            : {}),
-        };
+        const updatePayload = buildUpdateTournamentRequest(
+          formValues,
+          {
+            tournamentType:
+              resolvedTournamentType ?? editTournamentType ?? TournamentType.ACC,
+            hasKnockoutBracket,
+            setupChanged: setupFieldsChanged(),
+            includeProvinceId: isAdmin,
+          },
+          posterStorageKey ?? null,
+        );
 
         const updated = await updateTournament(tournamentId, updatePayload);
         initialLeatherFromDateRef.current = leatherFromDate;
         initialLeatherEndDateRef.current = leatherEndDate;
+        initialSetupRef.current = {
+          ballType,
+          citySelection,
+          tournamentTypeDefinitionId,
+          selectedCenterIds: [...selectedCenterIds],
+          year,
+        };
         savedTournamentIdRef.current = updated.id;
         setSavedTournamentId(updated.id);
         successNavigatedRef.current = false;
@@ -1043,54 +1266,9 @@ export function TournamentFormScreen({
         return;
       }
 
-      const payload: CreateTournamentRequest = {
-        name: name.trim(),
-        year: Number(year),
-        posterUrl: posterStorageKey!,
-        maxOversPerBowler: deferredMaxOversPerBowler(ballType),
-        numberOfTeams: Number(numberOfTeams),
-        playersPerTeam: playersPerTeam.trim() ? Number(playersPerTeam) : undefined,
-        substitutesAllowed: DEFAULT_SUBSTITUTES_ALLOWED,
-        ...(isTennisBall
-          ? {
-              locationAddress: locationAddress.trim() || null,
-              latitude,
-              longitude,
-            }
-          : {
-              locationAddress: null,
-              latitude: null,
-              longitude: null,
-            }),
-        dates: datesForSubmit(),
-        ballType,
-        format: DEFAULT_TOURNAMENT_FORMAT,
-        impactPlayerEnabled: tennisOptions.impactPlayerEnabled,
-        videoRequired: tennisOptions.videoRequired,
-        videoUploadStartAt: tennisOptions.videoUploadStartAt,
-        videoUploadEndDate: tennisOptions.videoUploadEndDate,
-        registrationOpenAt,
-        registrationCloseAt,
-        auctionAt: tennisOptions.auctionAt,
-        feeFullTime: fees.feeFullTime,
-        feePartTime: fees.feePartTime,
-        provinceId: tournamentProvinceId as string,
-        ...(ballType === BallType.Tennis && citySelection
-          ? {
-              citySelection,
-              ...(citySelection === CitySelection.Multi
-                ? { centerIds: selectedCenterIds }
-                : tournamentTypeDefinitionId
-                  ? { tournamentTypeDefinitionId }
-                  : {}),
-            }
-          : {}),
-        ...(supportsKnockoutStageOnCreate(ballType)
-          ? {
-              knockoutTeamCount: knockoutTeamCount ? Number(knockoutTeamCount) : null,
-            }
-          : {}),
-      };
+      const payload = buildCreateTournamentRequest(formValues, posterStorageKey!, {
+        includeProvinceId: true,
+      });
 
       const created: TournamentDetail = await createTournament(payload);
       if (!created.id) {
@@ -1098,36 +1276,32 @@ export function TournamentFormScreen({
         return;
       }
 
-      if (__DEV__) {
-        console.log('[AddTournament] created tournament', {
-          id: created.id,
-          name: created.name,
-        });
-      }
-
       savedTournamentIdRef.current = created.id;
       setSavedTournamentId(created.id);
       successNavigatedRef.current = false;
       setShowSuccessDialog(true);
     } catch (err) {
-      if (err instanceof ApiRequestError) {
-        const mapped = mapApiErrorsToTournamentFields(err);
-        if (Object.keys(mapped).length > 0) {
-          setFieldErrors((prev) => ({ ...prev, ...mapped }));
-          const apiFirst = firstTournamentFormFieldError(mapped);
-          if (apiFirst) {
-            revealStepError(mapped, tournamentWizardStepForField(apiFirst));
-          }
-          return;
+      // Keep wizard on the final step; never reset form data on API failure.
+      const mapped =
+        err instanceof ApiRequestError ? mapApiErrorsToTournamentFields(err) : {};
+      if (Object.keys(mapped).length > 0) {
+        setFieldErrors((prev) => ({ ...prev, ...mapped }));
+        const apiFirst = firstTournamentFormFieldError(mapped);
+        if (apiFirst) {
+          revealStepError(mapped, tournamentWizardStepForField(apiFirst));
         }
       }
-      setFormError(
+      const message =
         err instanceof ApiRequestError
-          ? err.message
+          ? (firstApiValidationMessage(err) ??
+            (isEditMode
+              ? 'Could not update the tournament.'
+              : 'Could not create the tournament.'))
           : isEditMode
             ? 'Could not update the tournament.'
-            : 'Could not create the tournament.',
-      );
+            : 'Could not create the tournament.';
+      setFormError(message);
+      Alert.alert(isEditMode ? 'Could not save tournament' : 'Could not create tournament', message);
     } finally {
       setSubmitting(false);
     }
@@ -1174,13 +1348,17 @@ export function TournamentFormScreen({
           <Text className="text-center font-sans text-base text-on-surface-variant">
             {isEditMode
               ? 'You do not have permission to edit this tournament.'
-              : 'You do not have permission to create tournaments.'}
+              : accessDeniedNoProvince
+                ? NO_PROVINCE_CREATE_MESSAGE
+                : 'You do not have permission to create tournaments.'}
           </Text>
           <Button onPress={() => router.back()} label="Go back" className="px-8" />
         </View>
       </SafeAreaView>
     );
   }
+
+  const footerPaddingBottom = insets.bottom + 12;
 
   return (
     <SafeAreaView className="flex-1 bg-background" edges={['top']}>
@@ -1193,43 +1371,9 @@ export function TournamentFormScreen({
 
         <KeyboardAwareFormScrollView
           ref={scrollRef}
-          contentContainerClassName="px-4 pt-2"
+          contentContainerClassName="px-5 pt-2"
           extraBottomPadding={32}
           showsVerticalScrollIndicator={false}
-          footer={
-            <SafeAreaView
-              edges={['bottom']}
-              className="border-t border-outline-variant/20 bg-background px-4 pt-3"
-            >
-              <FormErrorText className="mb-2">{formError}</FormErrorText>
-              <View className={`flex-row ${wizardStep > 1 ? 'gap-3' : ''}`}>
-                {wizardStep > 1 ? (
-                  <Button
-                    variant="outline"
-                    size="lg"
-                    className="flex-1"
-                    label="Back"
-                    onPress={() => onSelectStep((wizardStep - 1) as TournamentWizardStep)}
-                  />
-                ) : null}
-                <Button
-                  onPress={() =>
-                    wizardStep === 3 ? void onSubmit() : onContinue()
-                  }
-                  loading={wizardStep === 3 && submitting}
-                  size="lg"
-                  className={wizardStep > 1 ? 'flex-1' : 'w-full'}
-                  label={
-                    wizardStep === 3
-                      ? isEditMode
-                        ? 'Save Changes'
-                        : 'Add Tournament'
-                      : 'Continue'
-                  }
-                />
-              </View>
-            </SafeAreaView>
-          }
         >
           <View className="gap-5">
             <TournamentFormWizardStepper step={wizardStep} onSelectStep={onSelectStep} />
@@ -1262,107 +1406,48 @@ export function TournamentFormScreen({
             />
             </View>
 
-            <View onLayout={layoutField('ballType')}>
-            {isEditMode ? (
-              <View className="gap-1">
-                <Text className={labelClassName('brand')}>Ball Type</Text>
-                <View className="rounded-control border border-outline-variant bg-surface-container-low px-4 py-3">
-                  <Text className="font-sans text-base text-on-surface-variant">
-                    {ballType === BallType.Tennis ? 'Tennis Ball' : 'Leather Ball'}
-                  </Text>
-                </View>
-              </View>
-            ) : (
-            <RadioGroup
-              label="Ball Type"
-              options={ballTypeOptions}
-              value={ballType}
-              onChange={onBallTypeChange}
-              error={fieldErrors.ballType}
-              indicatorOnly
-              horizontal
-            />
-            )}
-            </View>
-
             <View onLayout={layoutField('year')}>
-            {isEditMode ? (
-              <View className="gap-1">
-                <Text className={labelClassName('brand')}>Tournament Year</Text>
-                <View className="rounded-control border border-outline-variant bg-surface-container-low px-4 py-3">
-                  <Text className="font-sans text-base text-on-surface-variant">{year}</Text>
-                </View>
-              </View>
-            ) : (
-            <Select
-              label="Tournament Year"
-              value={year}
-              options={yearOptions}
-              onChange={(value) => {
-                setYear(value);
-                clearFieldError('year');
-              }}
-              error={fieldErrors.year}
-            />
-            )}
-            </View>
-
-            <View onLayout={layoutField('province')}>
               <Select
-                label="Province"
-                placeholder="Select province"
-                value={tournamentProvinceId}
-                options={provinceOptions}
-                onChange={onTournamentProvinceChange}
-                loading={provinceField.loading}
-                error={provinceSelectError}
-                emptyMessage="No provinces available."
-                onRetry={provinceField.retry}
+                label="Tournament Year"
+                value={year}
+                options={yearOptions}
+                onChange={(value) => {
+                  setYear(value);
+                  clearFieldError('year');
+                }}
+                error={fieldErrors.year}
               />
             </View>
 
-            {isEditMode && ballType === BallType.Tennis ? (
-              citySelection === CitySelection.Multi ? (
-                <View className="flex-row gap-3">
-                  <View className="min-w-0 flex-1">
-                    <View className="gap-1">
-                      <Text className={labelClassName('brand')}>Tournament Type</Text>
-                      <View className="rounded-control border border-outline-variant bg-surface-container-low px-4 py-3">
-                        <Text className="font-sans text-base text-on-surface-variant">
-                          {scopeLabel}
-                        </Text>
-                      </View>
-                    </View>
-                  </View>
-                  <View className="min-w-0 flex-1">
-                    <View className="gap-1">
-                      <Text className={labelClassName('brand')}>Centers</Text>
-                      <View className="rounded-control border border-outline-variant bg-surface-container-low px-4 py-3">
-                        <Text
-                          className="font-sans text-base text-on-surface-variant"
-                          numberOfLines={1}
-                        >
-                          {centerLabels.length === 0
-                            ? '—'
-                            : centerLabels.length === 1
-                              ? centerLabels[0]
-                              : `${centerLabels.length} centers selected`}
-                        </Text>
-                      </View>
-                    </View>
-                  </View>
-                </View>
-              ) : (
-                <View className="gap-1">
-                  <Text className={labelClassName('brand')}>Tournament Type</Text>
-                  <View className="rounded-control border border-outline-variant bg-surface-container-low px-4 py-3">
-                    <Text className="font-sans text-base text-on-surface-variant">{scopeLabel}</Text>
-                  </View>
-                </View>
-              )
+            <View onLayout={layoutField('ballType')}>
+              <RadioGroup
+                label="Ball Type"
+                options={ballTypeOptions}
+                value={ballType}
+                onChange={onBallTypeChange}
+                error={fieldErrors.ballType}
+                indicatorOnly
+                horizontal
+              />
+            </View>
+
+            {isAdmin ? (
+              <View onLayout={layoutField('province')}>
+                <Select
+                  label="Province"
+                  placeholder="Select province"
+                  value={tournamentProvinceId}
+                  options={provinceOptions}
+                  onChange={onTournamentProvinceChange}
+                  loading={provinceField.loading}
+                  error={provinceSelectError}
+                  emptyMessage="No provinces available."
+                  onRetry={provinceField.retry}
+                />
+              </View>
             ) : null}
 
-            {!isEditMode && isTennisBall ? (
+            {isTennisBall ? (
               isMultiCenters ? (
                 <View className="gap-2">
                   <View className="flex-row gap-3">
@@ -1387,8 +1472,8 @@ export function TournamentFormScreen({
                           setSelectedCenterIds(next);
                           clearFieldError('centers');
                         }}
-                        disabled={!tournamentProvinceId}
-                        loading={Boolean(tournamentProvinceId) && centerField.loading}
+                        disabled={!actorProvinceId}
+                        loading={Boolean(actorProvinceId) && centerField.loading}
                         error={centersSelectError}
                         emptyMessage="No centers available in this province."
                         onRetry={centerField.retry}
@@ -1824,6 +1909,30 @@ export function TournamentFormScreen({
 
           </View>
         </KeyboardAwareFormScrollView>
+
+        <View
+          className="border-t border-outline-variant/20 bg-background"
+          style={{
+            paddingHorizontal: 20,
+            paddingTop: 16,
+            paddingBottom: footerPaddingBottom,
+          }}
+        >
+          <FormErrorText className="mb-2">{formError}</FormErrorText>
+          <Button
+            variant="primary"
+            fullWidth
+            onPress={() => (wizardStep === 3 ? void onSubmit() : onContinue())}
+            loading={wizardStep === 3 && submitting}
+            label={
+              wizardStep === 3
+                ? isEditMode
+                  ? 'Save Changes'
+                  : 'Add Tournament'
+                : 'Continue'
+            }
+          />
+        </View>
       </View>
 
       <SuccessDialog

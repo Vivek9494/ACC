@@ -46,6 +46,21 @@ describe('tournament organizer helpers', () => {
       ).toBe(true);
     });
 
+    it('denies non-admin when actor province differs from tournament province', () => {
+      expect(
+        canOrganizeTournament(
+          { userId: 'cm', role: UserRole.ClubManager, provinceId: 'prov-on' },
+          { ...apl, provinceId: 'prov-qc' },
+        ),
+      ).toBe(false);
+      expect(
+        canOrganizeTournament(
+          { userId: 'cm', role: UserRole.ClubManager, provinceId: 'prov-on' },
+          { ...apl, provinceId: 'prov-on' },
+        ),
+      ).toBe(true);
+    });
+
     it('APL: Club Manager yes, Sevak no', () => {
       expect(
         canOrganizeTournament({ userId: 'cm', role: UserRole.ClubManager }, apl),

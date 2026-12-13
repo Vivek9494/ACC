@@ -179,7 +179,6 @@ export default function ChangePasswordScreen(): React.ReactElement {
             onPress={() => void onSubmit()}
             disabled={!canSubmit}
             loading={submitting}
-            size="lg"
             label="Set New Password"
             className="mt-2"
           />

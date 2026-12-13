@@ -13,7 +13,7 @@ import type { Request } from 'express';
 import { PrismaService } from '../prisma/prisma.service';
 import { ALLOW_MUST_CHANGE_PASSWORD_KEY } from './allow-must-change-password.decorator';
 import { IS_PUBLIC_KEY } from './public.decorator';
-import { toAuthUser } from './auth.service';
+import { loadAuthUser } from './auth.service';
 import type { AccessTokenPayload } from './auth.constants';
 
 /** Request augmented with the authenticated user once the guard passes. */
@@ -92,7 +92,8 @@ export class JwtAuthGuard implements CanActivate {
       });
     }
 
-    request.user = toAuthUser(user);
+    // Load province + role assignments from DB each request (not JWT claims).
+    request.user = await loadAuthUser(this.prisma, user);
     return true;
   }
 

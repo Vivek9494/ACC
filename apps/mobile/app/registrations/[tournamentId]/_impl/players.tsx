@@ -101,13 +101,13 @@ export default function RegisteredPlayersScreen(): React.ReactElement {
         ) : (
           <>
             {error ? (
-              <View className="rounded-lg bg-primary-50 px-4 py-3">
+              <View className="rounded-control bg-primary-50 px-4 py-3">
                 <Text className="font-sans text-sm text-primary">{error}</Text>
               </View>
             ) : null}
 
             {isApl && summary ? (
-              <View className="gap-3 rounded-xl border border-outline-variant bg-surface-container-lowest p-4">
+              <View className="gap-3 rounded-control border border-outline-variant bg-surface-container-lowest p-4">
                 <Text className="font-sans-bold text-lg text-primary">Availability</Text>
                 <AvailabilityBar summary={summary} />
               </View>
@@ -123,7 +123,7 @@ export default function RegisteredPlayersScreen(): React.ReactElement {
                   <Button
                     key={s.key}
                     onPress={() => setSort(s.key)}
-                    variant={active ? 'primary' : 'outline'}
+                    variant={active ? 'primary' : 'tertiary'}
                     className={`px-3 py-1.5 ${active ? 'border-primary' : 'bg-surface-container-lowest'}`}
                     textClassName={`font-sans text-caption ${active ? 'text-on-primary' : 'text-on-surface'}`}
                     label={s.label}
@@ -140,7 +140,7 @@ export default function RegisteredPlayersScreen(): React.ReactElement {
               rows.map((r) => (
                 <View
                   key={r.id}
-                  className="gap-3 rounded-xl border border-outline-variant bg-surface-container-lowest p-4"
+                  className="gap-3 rounded-control border border-outline-variant bg-surface-container-lowest p-4"
                 >
                   <View className="flex-row items-start justify-between gap-3">
                     <View className="flex-1">

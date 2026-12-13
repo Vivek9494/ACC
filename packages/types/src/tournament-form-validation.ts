@@ -4,6 +4,7 @@ import {
   validateKnockoutTeamCount,
   validateKnockoutTeamCountOnCreate,
 } from './knockout-team-count';
+import { UserRole } from './auth';
 import { BallType, CitySelection, TournamentType } from './rbac';
 import {
   compareIsoDateOnly,
@@ -68,6 +69,16 @@ export interface CreateTournamentFormInput {
   ballType: BallType | null;
   citySelection: CitySelection | null;
   tournamentProvinceId: string | null;
+  /**
+   * Actor role from auth. Province is required only when this is ADMIN.
+   * Missing/undefined role is treated as non-admin (never defaults to admin rules).
+   */
+  actorRole?: UserRole | null;
+  /**
+   * @deprecated Prefer {@link actorRole}. When actorRole is omitted, province is
+   * required only if this is explicitly true.
+   */
+  requireTournamentProvinceId?: boolean;
   selectedCenterIds: string[];
   numberOfTeams: string | null;
   playersPerTeam: string;
@@ -318,7 +329,11 @@ export function validateCreateTournamentForm(
     errors.citySelection = TOURNAMENT_FORM_MESSAGES.citySelection.required;
   }
 
-  if (!values.tournamentProvinceId) {
+  const requireProvince =
+    values.actorRole != null
+      ? values.actorRole === UserRole.Admin
+      : values.requireTournamentProvinceId === true;
+  if (requireProvince && !values.tournamentProvinceId) {
     errors.province = TOURNAMENT_FORM_MESSAGES.province.required;
   }
 
@@ -491,11 +506,6 @@ export function validateUpdateTournamentForm(
 ): TournamentFormFieldErrors {
   const errors = validateCreateTournamentForm(values);
 
-  delete errors.year;
-  delete errors.ballType;
-  delete errors.citySelection;
-  delete errors.centers;
-
   if (values.ballType === BallType.Tennis && values.videoRequired) {
     appendVideoUploadWindowErrors(errors, values);
   } else {
@@ -565,9 +575,11 @@ export function validateUpdateTournamentForm(
       } else {
         const parsed = Number(values.knockoutTeamCount);
         const totalTeams = values.numberOfTeams ? Number(values.numberOfTeams) : 0;
+        // Groups may not exist yet after create — use create-floor (1) until groups exist.
+        const groupCountForValidation = values.groupCount > 0 ? values.groupCount : 1;
         const knockoutError = validateKnockoutTeamCount(
           Number.isInteger(parsed) ? parsed : null,
-          { groupCount: values.groupCount, totalTeams },
+          { groupCount: groupCountForValidation, totalTeams },
         );
         if (knockoutError) {
           errors.knockoutTeamCount = knockoutError;

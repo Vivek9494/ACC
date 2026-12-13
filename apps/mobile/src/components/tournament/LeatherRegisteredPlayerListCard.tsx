@@ -35,7 +35,7 @@ export function LeatherRegisteredPlayerListCard({
     <Pressable
       onPress={onPress}
       disabled={!onPress}
-      className="overflow-hidden rounded-xl border border-outline-variant/30 bg-surface-container-lowest p-4 active:opacity-90"
+      className="overflow-hidden rounded-control border border-outline-variant/30 bg-surface-container-lowest p-4 active:opacity-90"
     >
       <View className="flex-row items-start gap-4">
         <PlayerAvatar

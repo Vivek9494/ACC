@@ -5,6 +5,7 @@ import {
   type CreateTournamentRequest,
   TournamentFormat,
 } from '@acc/types';
+import { Type } from 'class-transformer';
 import {
   ArrayNotEmpty,
   IsArray,
@@ -18,6 +19,7 @@ import {
   IsOptional,
   IsString,
   IsUrl,
+  IsUUID,
   Matches,
   Max,
   MaxLength,
@@ -45,6 +47,7 @@ export class CreateTournamentDto implements CreateTournamentRequest {
   @MaxLength(120)
   name!: string;
 
+  @Type(() => Number)
   @IsInt()
   @Min(2000)
   @Max(2100)
@@ -54,22 +57,26 @@ export class CreateTournamentDto implements CreateTournamentRequest {
   @IsNotEmpty({ message: M.poster.required })
   posterUrl!: string;
 
+  @Type(() => Number)
   @IsInt()
   @Min(1)
   @Max(50)
   maxOversPerBowler!: number;
 
+  @Type(() => Number)
   @IsInt()
   @Min(2, { message: M.numberOfTeams.range })
   @Max(30, { message: M.numberOfTeams.range })
   numberOfTeams!: number;
 
   @IsOptional()
+  @Type(() => Number)
   @IsInt()
   @Min(1)
   @Max(30, { message: M.playersPerTeam.max })
   playersPerTeam?: number;
 
+  @Type(() => Number)
   @IsInt()
   @Min(0)
   @Max(11)
@@ -125,9 +132,10 @@ export class CreateTournamentDto implements CreateTournamentRequest {
   @MinLength(1)
   tournamentTypeDefinitionId?: string;
 
-  @IsString()
-  @MinLength(1, { message: M.province.required })
-  provinceId!: string;
+  /** Required for ADMIN (enforced in service); ignored for other roles. */
+  @IsOptional()
+  @IsUUID('4', { message: M.province.required })
+  provinceId?: string;
 
   @ValidateIf(
     (dto: CreateTournamentDto) =>
@@ -192,6 +200,8 @@ export class CreateTournamentDto implements CreateTournamentRequest {
   copyRoleAssignments?: boolean;
 
   @IsOptional()
+  @ValidateIf((_, value: unknown) => value != null)
+  @Type(() => Number)
   @IsInt()
   @Min(2)
   @Max(64)

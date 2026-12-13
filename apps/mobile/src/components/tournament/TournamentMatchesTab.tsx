@@ -198,9 +198,9 @@ export function TournamentMatchesTab({
         {showKnockoutChartEntry ? (
           <Button
             label="Knockout Chart"
-            variant="outline"
+            variant="tertiary"
             onPress={handleKnockoutChartPress}
-            className="h-12 w-full"
+            className="w-full"
           />
         ) : null}
 
@@ -209,25 +209,25 @@ export function TournamentMatchesTab({
             label={knockoutManageButtonLabel}
             variant="secondary"
             onPress={handleKnockoutBracketPress}
-            className="h-12 w-full"
+            className="w-full"
           />
         ) : null}
 
         {canSchedule ? (
           <Button
             label="Schedule Matches"
-            variant="amber"
+            variant="secondary"
             onPress={handleSchedulePress}
-            className="h-12 w-full"
+            className="mb-3 w-full"
           />
         ) : null}
 
         {canBackfillPastMatch ? (
           <Button
             label="Backfill past match"
-            variant="outline"
+            variant="tertiary"
             onPress={handleBackfillPress}
-            className="h-12 w-full"
+            className="w-full"
           />
         ) : null}
       </View>

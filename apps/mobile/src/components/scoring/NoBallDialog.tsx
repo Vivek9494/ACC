@@ -57,11 +57,7 @@ function OptionButton({
   return (
     <Pressable
       onPress={onPress}
-      className={`min-h-12 flex-1 items-center justify-center rounded-control active:opacity-80 ${
-        highlighted
-          ? 'border-2 border-primary bg-primary-container'
-          : SCORING_KEYPAD_GREY_BG
-      }`}
+      className={`min- flex-1 items-center justify-center rounded-control active:opacity-80 ${ highlighted ? 'border-2 border-primary bg-primary-container' : SCORING_KEYPAD_GREY_BG }`}
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
     >
@@ -82,7 +78,7 @@ function BranchButton({
   return (
     <Pressable
       onPress={onPress}
-      className={`min-h-11 flex-1 items-center justify-center rounded-control px-2 active:opacity-80 ${
+      className={`min- flex-1 items-center justify-center rounded-control px-2 active:opacity-80 ${
         selected ? 'border-2 border-primary bg-primary-container' : `${SCORING_KEYPAD_GREY_BG} border border-transparent`
       }`}
       accessibilityRole="button"
@@ -147,11 +143,11 @@ export function NoBallDialog({
             <Text className="min-w-0 flex-1 font-sans-bold text-lg text-on-surface">NO BALL</Text>
             <Pressable
               onPress={close}
-              className="h-9 w-9 items-center justify-center rounded-full active:bg-press"
+              className="w-11 items-center justify-center rounded-full bg-[#F1F2F5] active:bg-press"
               accessibilityRole="button"
               accessibilityLabel="Close"
             >
-              <Ionicons name="close" size={22} color={FIELD_ORANGE} />
+              <Ionicons name="close" size={20} color="#111111" />
             </Pressable>
           </View>
 
@@ -194,7 +190,7 @@ export function NoBallDialog({
                     <Pressable
                       key={runs}
                       onPress={() => pickLegBye(runs)}
-                      className={`min-h-12 min-w-[30%] flex-1 items-center justify-center rounded-control ${SCORING_KEYPAD_GREY_BG} active:opacity-80`}
+                      className={`min- min-w-[30%] flex-1 items-center justify-center rounded-control ${SCORING_KEYPAD_GREY_BG} active:opacity-80`}
                       accessibilityRole="button"
                       accessibilityLabel={formatLegByeLabel(runs)}
                     >
@@ -222,7 +218,7 @@ export function NoBallDialog({
                     <Pressable
                       key={runs}
                       onPress={() => pickBye(runs)}
-                      className={`min-h-12 min-w-[30%] flex-1 items-center justify-center rounded-control ${SCORING_KEYPAD_GREY_BG} active:opacity-80`}
+                      className={`min- min-w-[30%] flex-1 items-center justify-center rounded-control ${SCORING_KEYPAD_GREY_BG} active:opacity-80`}
                       accessibilityRole="button"
                       accessibilityLabel={formatByeLabel(runs)}
                     >
@@ -235,7 +231,7 @@ export function NoBallDialog({
               </>
             ) : null}
 
-            <Button label="Cancel" variant="outline" onPress={close} className="mt-2 h-11" />
+            <Button label="Cancel" variant="tertiary" onPress={close} className="mt-2" />
           </View>
         </Pressable>
       </Pressable>

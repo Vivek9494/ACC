@@ -3,6 +3,7 @@ import {
   type AddTeamPlayersResponse,
   type AssignTeamRolesRequest,
   type AssignTeamRolesResponse,
+  type AuthUser,
   type CreateGroupRequest,
   type CreateMatchRequest,
   type CreateTeamRequest,
@@ -32,17 +33,33 @@ import {
 } from '@acc/types';
 import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
 
+import { useAuth } from '@/auth/auth-context';
 import { apiFetch, apiSend } from '@/lib/api-client';
 import { uploadJpegImage } from '@/lib/image-upload';
 
+type ViewerScope = Pick<AuthUser, 'role' | 'provinceId'> | null | undefined;
+
+function viewerScopeParts(user: ViewerScope): readonly [string | null, string | null] {
+  return [user?.role ?? null, user?.provinceId ?? null] as const;
+}
+
 export const tournamentDetailKeys = {
-  detail: (tournamentId: string) => ['tournament', tournamentId] as const,
-  teams: (tournamentId: string) => ['tournament', tournamentId, 'teams'] as const,
-  groups: (tournamentId: string) => ['tournament', tournamentId, 'groups'] as const,
-  team: (tournamentId: string, teamId: string) => ['tournament', tournamentId, 'teams', teamId] as const,
-  matches: (tournamentId: string) => ['tournament', tournamentId, 'matches'] as const,
-  scorecard: (matchId: string) => ['match', matchId, 'scorecard'] as const,
-  registrations: (tournamentId: string) => ['tournament', tournamentId, 'registrations'] as const,
+  /** Prefix for invalidateQueries — matches every scoped detail key for the tournament. */
+  root: (tournamentId: string) => ['tournament', tournamentId] as const,
+  detail: (tournamentId: string, user?: ViewerScope) =>
+    ['tournament', tournamentId, ...viewerScopeParts(user)] as const,
+  teams: (tournamentId: string, user?: ViewerScope) =>
+    ['tournament', tournamentId, 'teams', ...viewerScopeParts(user)] as const,
+  groups: (tournamentId: string, user?: ViewerScope) =>
+    ['tournament', tournamentId, 'groups', ...viewerScopeParts(user)] as const,
+  team: (tournamentId: string, teamId: string, user?: ViewerScope) =>
+    ['tournament', tournamentId, 'teams', teamId, ...viewerScopeParts(user)] as const,
+  matches: (tournamentId: string, user?: ViewerScope) =>
+    ['tournament', tournamentId, 'matches', ...viewerScopeParts(user)] as const,
+  scorecard: (matchId: string, user?: ViewerScope) =>
+    ['match', matchId, 'scorecard', ...viewerScopeParts(user)] as const,
+  registrations: (tournamentId: string, user?: ViewerScope) =>
+    ['tournament', tournamentId, 'registrations', ...viewerScopeParts(user)] as const,
 };
 
 const tournamentPath = (tournamentId: string, resource = ''): string =>
@@ -50,25 +67,28 @@ const tournamentPath = (tournamentId: string, resource = ''): string =>
 
 /** GET /tournaments/:id — header facts (type, ball, dates, teams). */
 export function useTournamentDetail(tournamentId: string) {
+  const { user } = useAuth();
   return useQuery({
-    queryKey: tournamentDetailKeys.detail(tournamentId),
+    queryKey: tournamentDetailKeys.detail(tournamentId, user),
     queryFn: ({ signal }) => apiFetch<TournamentDetail>(tournamentPath(tournamentId), { signal }),
   });
 }
 
 /** GET /tournaments/:id/teams — team names + signed logos (no rosters). */
 export function useTournamentTeams(tournamentId: string) {
+  const { user } = useAuth();
   return useQuery({
-    queryKey: tournamentDetailKeys.teams(tournamentId),
+    queryKey: tournamentDetailKeys.teams(tournamentId, user),
     queryFn: ({ signal }) => apiFetch<TeamSummary[]>(tournamentPath(tournamentId, 'teams'), { signal }),
   });
 }
 
 /** GET /tournaments/:id/teams/:teamId for every team, in parallel — rosters with signed photos. */
 export function useTeamRosters(tournamentId: string, teams: readonly TeamSummary[]) {
+  const { user } = useAuth();
   return useQueries({
     queries: teams.map((team) => ({
-      queryKey: tournamentDetailKeys.team(tournamentId, team.id),
+      queryKey: tournamentDetailKeys.team(tournamentId, team.id, user),
       queryFn: ({ signal }: { signal: AbortSignal }) =>
         apiFetch<TeamDetailView>(tournamentPath(tournamentId, `teams/${encodeURIComponent(team.id)}`), { signal }),
     })),
@@ -81,7 +101,7 @@ export function useTeamRosters(tournamentId: string, teams: readonly TeamSummary
  */
 export function useTeamMutations(tournamentId: string) {
   const queryClient = useQueryClient();
-  const onSuccess = () => queryClient.invalidateQueries({ queryKey: tournamentDetailKeys.detail(tournamentId) });
+  const onSuccess = () => queryClient.invalidateQueries({ queryKey: tournamentDetailKeys.root(tournamentId) });
   const teamPath = (teamId: string) => tournamentPath(tournamentId, `teams/${encodeURIComponent(teamId)}`);
 
   return {
@@ -104,8 +124,9 @@ export function useTeamMutations(tournamentId: string) {
 
 /** GET …/add-player-candidates — confirmed registrants not on any team in the tournament. */
 export function useAddPlayerCandidates(tournamentId: string, teamId: string | null) {
+  const { user } = useAuth();
   return useQuery({
-    queryKey: [...tournamentDetailKeys.team(tournamentId, teamId ?? ''), 'candidates'],
+    queryKey: [...tournamentDetailKeys.team(tournamentId, teamId ?? '', user), 'candidates'],
     queryFn: ({ signal }) =>
       apiFetch<TeamAddPlayersPickerView>(
         tournamentPath(tournamentId, `teams/${encodeURIComponent(teamId ?? '')}/add-player-candidates`),
@@ -125,7 +146,8 @@ export function useAddPlayerCandidates(tournamentId: string, teamId: string | nu
  */
 export function useRosterMutations(tournamentId: string) {
   const queryClient = useQueryClient();
-  const onSuccess = () => queryClient.invalidateQueries({ queryKey: tournamentDetailKeys.teams(tournamentId) });
+  const onSuccess = () =>
+    queryClient.invalidateQueries({ queryKey: [...tournamentDetailKeys.root(tournamentId), 'teams'] });
   const teamPath = (teamId: string, resource: string) =>
     tournamentPath(tournamentId, `teams/${encodeURIComponent(teamId)}/${resource}`);
 
@@ -160,8 +182,9 @@ export function uploadTeamLogo(file: File): Promise<UploadTeamLogoResponse> {
 
 /** GET /tournaments/:id/matches — fixtures in schedule order with score lines + results. */
 export function useTournamentMatches(tournamentId: string) {
+  const { user } = useAuth();
   return useQuery({
-    queryKey: tournamentDetailKeys.matches(tournamentId),
+    queryKey: tournamentDetailKeys.matches(tournamentId, user),
     queryFn: ({ signal }) => apiFetch<MatchListItem[]>(tournamentPath(tournamentId, 'matches'), { signal }),
   });
 }
@@ -178,8 +201,9 @@ export function useMatchDetail(matchId: string | null) {
 
 /** GET …/matches/round-robin-setup — next match number, standings, pairings already scheduled. */
 export function useRoundRobinSetup(tournamentId: string, enabled: boolean) {
+  const { user } = useAuth();
   return useQuery({
-    queryKey: [...tournamentDetailKeys.matches(tournamentId), 'round-robin-setup'],
+    queryKey: [...tournamentDetailKeys.matches(tournamentId, user), 'round-robin-setup'],
     queryFn: ({ signal }) =>
       apiFetch<RoundRobinMatchSetupContext>(tournamentPath(tournamentId, 'matches/round-robin-setup'), { signal }),
     enabled,
@@ -189,8 +213,9 @@ export function useRoundRobinSetup(tournamentId: string, enabled: boolean) {
 
 /** GET /tournaments/:id/groups — groups with their teams and per-group lock. */
 export function useTournamentGroups(tournamentId: string, enabled: boolean) {
+  const { user } = useAuth();
   return useQuery({
-    queryKey: tournamentDetailKeys.groups(tournamentId),
+    queryKey: tournamentDetailKeys.groups(tournamentId, user),
     queryFn: ({ signal }) => apiFetch<GroupSummary[]>(tournamentPath(tournamentId, 'groups'), { signal }),
     enabled,
   });
@@ -203,7 +228,7 @@ export function useTournamentGroups(tournamentId: string, enabled: boolean) {
  */
 export function useGroupMutations(tournamentId: string) {
   const queryClient = useQueryClient();
-  const onSuccess = () => queryClient.invalidateQueries({ queryKey: tournamentDetailKeys.detail(tournamentId) });
+  const onSuccess = () => queryClient.invalidateQueries({ queryKey: tournamentDetailKeys.root(tournamentId) });
   const groupPath = (groupId: string) => tournamentPath(tournamentId, `groups/${encodeURIComponent(groupId)}`);
 
   return {
@@ -229,11 +254,14 @@ export function useGroupMutations(tournamentId: string) {
  * EDIT_MATCH / DELETE_MATCH (upcoming fixtures only) and the fixture rules.
  */
 export function useMatchMutations(tournamentId: string) {
+  const { user } = useAuth();
   const queryClient = useQueryClient();
   const onSuccess = async () => {
     await Promise.all([
-      queryClient.invalidateQueries({ queryKey: tournamentDetailKeys.matches(tournamentId) }),
-      queryClient.invalidateQueries({ queryKey: tournamentDetailKeys.detail(tournamentId), exact: true }),
+      queryClient.invalidateQueries({
+        queryKey: [...tournamentDetailKeys.root(tournamentId), 'matches'],
+      }),
+      queryClient.invalidateQueries({ queryKey: tournamentDetailKeys.root(tournamentId) }),
     ]);
   };
   const matchPath = (matchId: string) => `/matches/${encodeURIComponent(matchId)}`;
@@ -245,7 +273,8 @@ export function useMatchMutations(tournamentId: string) {
           method: 'POST',
           body: { schedulingFormat } satisfies SelectMatchSchedulingFormatRequest,
         }),
-      onSuccess: (updated) => queryClient.setQueryData(tournamentDetailKeys.detail(tournamentId), updated),
+      onSuccess: (updated) =>
+        queryClient.setQueryData(tournamentDetailKeys.detail(tournamentId, user), updated),
     }),
     create: useMutation({
       mutationFn: (body: CreateMatchRequest) =>
@@ -272,8 +301,9 @@ export function useMatchMutations(tournamentId: string) {
  * server's verification phase and `canManage` (window + who-can-verify). Admin.
  */
 export function useVerificationQueue(tournamentId: string, enabled: boolean) {
+  const { user } = useAuth();
   return useQuery({
-    queryKey: [...tournamentDetailKeys.registrations(tournamentId), 'queue'],
+    queryKey: [...tournamentDetailKeys.registrations(tournamentId, user), 'queue'],
     queryFn: ({ signal }) =>
       apiFetch<RegistrationVerificationQueue>(tournamentPath(tournamentId, 'registrations/verification-queue'), {
         signal,
@@ -284,8 +314,9 @@ export function useVerificationQueue(tournamentId: string, enabled: boolean) {
 
 /** GET /tournaments/:id/registrations/verified — read-only waitlist / confirmed / declined lists. */
 export function useRegisteredPlayers(tournamentId: string, enabled: boolean) {
+  const { user } = useAuth();
   return useQuery({
-    queryKey: [...tournamentDetailKeys.registrations(tournamentId), 'verified'],
+    queryKey: [...tournamentDetailKeys.registrations(tournamentId, user), 'verified'],
     queryFn: ({ signal }) =>
       apiFetch<VerifiedRegisteredPlayersView>(tournamentPath(tournamentId, 'registrations/verified'), { signal }),
     enabled,
@@ -296,7 +327,9 @@ export function useRegisteredPlayers(tournamentId: string, enabled: boolean) {
 export function useRegistrationActions(tournamentId: string) {
   const queryClient = useQueryClient();
   const onSuccess = () =>
-    queryClient.invalidateQueries({ queryKey: tournamentDetailKeys.registrations(tournamentId) });
+    queryClient.invalidateQueries({
+      queryKey: [...tournamentDetailKeys.root(tournamentId), 'registrations'],
+    });
   const registrationPath = (registrationId: string, action: string) =>
     tournamentPath(tournamentId, `registrations/${encodeURIComponent(registrationId)}/${action}`);
   const review = (action: 'approve' | 'decline' | 'revert-waitlist') => (registrationId: string) =>
@@ -322,8 +355,9 @@ export function useRegistrationActions(tournamentId: string) {
 
 /** GET …/registrations/late-candidates — active Players from participating centers with no registration yet. */
 export function useLateRegisterCandidates(tournamentId: string, enabled: boolean) {
+  const { user } = useAuth();
   return useQuery({
-    queryKey: [...tournamentDetailKeys.registrations(tournamentId), 'late-candidates'],
+    queryKey: [...tournamentDetailKeys.registrations(tournamentId, user), 'late-candidates'],
     queryFn: ({ signal }) =>
       apiFetch<LateRegisterCandidatesView>(tournamentPath(tournamentId, 'registrations/late-candidates'), {
         signal,
@@ -338,8 +372,9 @@ export function useLateRegisterCandidates(tournamentId: string, enabled: boolean
 
 /** GET …/registrations/form-fields — the tournament's custom registration questions (often none). */
 export function useRegistrationFormFields(tournamentId: string, enabled: boolean) {
+  const { user } = useAuth();
   return useQuery({
-    queryKey: [...tournamentDetailKeys.registrations(tournamentId), 'form-fields'],
+    queryKey: [...tournamentDetailKeys.registrations(tournamentId, user), 'form-fields'],
     queryFn: ({ signal }) =>
       apiFetch<RegistrationFieldDefinition[]>(tournamentPath(tournamentId, 'registrations/form-fields'), {
         signal,
@@ -350,8 +385,9 @@ export function useRegistrationFormFields(tournamentId: string, enabled: boolean
 
 /** GET /matches/:matchId/scorecard — innings batting / bowling / extras / totals. */
 export function useMatchScorecard(matchId: string) {
+  const { user } = useAuth();
   return useQuery({
-    queryKey: tournamentDetailKeys.scorecard(matchId),
+    queryKey: tournamentDetailKeys.scorecard(matchId, user),
     queryFn: ({ signal }) =>
       apiFetch<ScorecardResponse>(`/matches/${encodeURIComponent(matchId)}/scorecard`, { signal }),
   });

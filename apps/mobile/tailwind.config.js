@@ -1,5 +1,5 @@
 /**
- * ACC brand palette — orange #EA7317, blue #2364AA, sky, teal, gold.
+ * ACC brand palette — orange #FF7A0F, teal #01B4BA, navy #01406D, background #EBECF0.
  * Components should use semantic aliases (background, surface, text, border, primary, secondary).
  *
  * @type {import('tailwindcss').Config}
@@ -12,151 +12,149 @@ module.exports = {
   theme: {
     extend: {
       colors: {
-        // ---- Brand: Orange #EA7317 — primary / action ----
+        // ---- Brand: Orange #FF7A0F — primary / action ----
         primary: {
-          50: '#FDF4EC',
-          100: '#FBE3D1',
-          200: '#F7C7A2',
-          300: '#F2AB74',
-          400: '#EE8F45',
-          500: '#EA7317',
-          600: '#C76214',
-          700: '#B05611',
-          800: '#813F0D',
-          900: '#522808',
-          DEFAULT: '#EA7317',
+          50: '#FFEEDF',
+          100: '#FFEEDF',
+          200: '#FFD2AE',
+          300: '#FFB87A',
+          400: '#FF9A45',
+          500: '#FF7A0F',
+          600: '#E8650A',
+          700: '#C85A00',
+          800: '#A34A00',
+          900: '#7A3800',
+          DEFAULT: '#FF7A0F',
         },
-        // ---- Brand: Blue #2364AA — structure / headers ----
+        // ---- Brand: Teal #01B4BA — secondary / success ----
         secondary: {
-          50: '#EDF3F8',
-          100: '#D3E0EE',
-          200: '#A7C1DD',
-          300: '#7BA2CC',
-          400: '#4F83BB',
-          500: '#2364AA',
-          600: '#1E5591',
-          700: '#1A4B80',
-          800: '#13375E',
-          900: '#0C233C',
-          DEFAULT: '#2364AA',
+          50: '#DFF6F6',
+          100: '#DFF6F6',
+          200: '#A8E3E5',
+          300: '#6DD4D8',
+          400: '#2CCACF',
+          500: '#01B4BA',
+          600: '#009CA2',
+          700: '#00858A',
+          800: '#006E72',
+          900: '#01406D',
+          DEFAULT: '#01B4BA',
         },
         sky: {
-          50: '#EFF8FC',
-          100: '#D8EDF7',
-          500: '#3DA5D9',
-          DEFAULT: '#3DA5D9',
+          50: '#DFF6F6',
+          100: '#DFF6F6',
+          500: '#2CCACF',
+          DEFAULT: '#2CCACF',
         },
         teal: {
-          50: '#F4FAF9',
-          100: '#E3F2F1',
-          500: '#73BFB8',
-          DEFAULT: '#73BFB8',
+          50: '#DFF6F6',
+          100: '#DFF6F6',
+          500: '#01B4BA',
+          DEFAULT: '#01B4BA',
         },
         gold: {
-          50: '#FFFAEB',
-          100: '#FFF4CC',
-          500: '#FEC601',
-          DEFAULT: '#FEC601',
+          50: '#FFEEDF',
+          100: '#FFEEDF',
+          500: '#FF9A45',
+          DEFAULT: '#FF9A45',
         },
-        // ---- Cool neutrals ----
+        // ---- Navy scale ----
         stone: {
-          50: '#F7F8FA',
-          100: '#EEF1F4',
-          200: '#E2E7EC',
-          300: '#C5CDD5',
-          400: '#A8B3BE',
-          500: '#8A97A5',
-          600: '#5B6B7A',
-          700: '#3D4C59',
-          800: '#1A2F45',
-          900: '#0F1C2A',
-          DEFAULT: '#C5CDD5',
+          50: '#EBECF0',
+          100: '#E2EBF2',
+          200: '#DCEBEE',
+          300: '#DCEBEE',
+          400: '#8FA6B8',
+          500: '#4F7393',
+          600: '#4F7393',
+          700: '#01406D',
+          800: '#01406D',
+          900: '#01406D',
+          DEFAULT: '#DCEBEE',
         },
         sand: {
-          50: '#FBFCFA',
-          100: '#F7F8FA',
-          200: '#EEF1F4',
-          300: '#E2E7EC',
-          DEFAULT: '#EEF1F4',
+          50: '#EBECF0',
+          100: '#EBECF0',
+          200: '#E2EBF2',
+          300: '#DCEBEE',
+          DEFAULT: '#E2EBF2',
         },
 
         // ---- Semantic aliases — USE THESE IN COMPONENTS ----
         background: '#EBECF0',
-        /** Modal dim over the page. #111111 at 28%. */
-        scrim: 'rgba(17, 17, 17, 0.28)',
-        /** Pressed fill on white. Lighter than the page. */
-        press: '#F3F3F6',
+        /** Modal dim — navy at 35%. */
+        scrim: 'rgba(1, 64, 109, 0.35)',
+        /** Pressed fill on white. */
+        press: '#E2EBF2',
         surface: '#FFFFFF',
-        'surface-muted': '#EEF1F4',
-        border: '#C5CDD5',
+        'surface-muted': '#E2EBF2',
+        border: '#DCEBEE',
         text: {
-          DEFAULT: '#0F1C2A',
-          muted: '#5B6B7A',
+          DEFAULT: '#01406D',
+          muted: '#4F7393',
           inverse: '#FFFFFF',
         },
-        'text-muted': '#5B6B7A',
+        'text-muted': '#4F7393',
         'text-inverse': '#FFFFFF',
 
-        // ---- Legacy M3 names mapped to brand (migrate away over time) ----
+        // ---- Legacy M3 names mapped to brand ----
         'on-surface': {
-          DEFAULT: '#0F1C2A',
-          variant: '#5B6B7A',
+          DEFAULT: '#01406D',
+          variant: '#4F7393',
         },
-        'on-background': '#0F1C2A',
+        'on-background': '#01406D',
         'on-primary': {
-          DEFAULT: '#0F1C2A',
-          container: '#B05611',
+          DEFAULT: '#FFFFFF',
+          container: '#C85A00',
         },
         'on-secondary': {
           DEFAULT: '#FFFFFF',
-          container: '#1A4B80',
+          container: '#00858A',
         },
         'on-tertiary': {
           DEFAULT: '#FFFFFF',
-          container: '#1A4B80',
+          container: '#01406D',
         },
         'on-error': {
           DEFAULT: '#FFFFFF',
-          container: '#0F1C2A',
+          container: '#01406D',
         },
         outline: {
-          DEFAULT: '#A8B3BE',
-          variant: '#C5CDD5',
+          DEFAULT: '#8FA6B8',
+          variant: '#DCEBEE',
         },
-        /** Validation — darker orange, AA on white. */
         error: {
-          DEFAULT: '#B05611',
-          container: '#FDF4EC',
+          DEFAULT: '#E5484D',
+          container: '#FFEEDF',
         },
-        /** Mapped to blue scale. */
         tertiary: {
-          DEFAULT: '#2364AA',
-          container: '#7BA2CC',
+          DEFAULT: '#01406D',
+          container: '#E2EBF2',
         },
-        'inverse-surface': '#0F1C2A',
+        'inverse-surface': '#01406D',
         'inverse-on-surface': '#FFFFFF',
-        'inverse-primary': '#F2AB74',
-        separator: '#C5CDD5',
+        'inverse-primary': '#FF9A45',
+        separator: '#DCEBEE',
         'surface-container': {
           lowest: '#FFFFFF',
-          low: '#EEF1F4',
-          DEFAULT: '#EEF1F4',
-          high: '#E2E7EC',
-          highest: '#C5CDD5',
+          low: '#EBECF0',
+          DEFAULT: '#E2EBF2',
+          high: '#E2EBF2',
+          highest: '#DCEBEE',
         },
         'surface-container-lowest': '#FFFFFF',
-        'surface-container-low': '#EEF1F4',
-        'surface-container-high': '#E2E7EC',
-        'surface-container-highest': '#C5CDD5',
+        'surface-container-low': '#EBECF0',
+        'surface-container-high': '#E2EBF2',
+        'surface-container-highest': '#DCEBEE',
         'surface-bright': '#FFFFFF',
-        'surface-dim': '#EEF1F4',
-        'surface-variant': '#E2E7EC',
-        'primary-container': '#FBE3D1',
-        'primary-fixed': '#FBE3D1',
-        'secondary-container': '#D3E0EE',
-        'secondary-fixed': '#EDF3F8',
-        'tertiary-container': '#7BA2CC',
-        'tertiary-fixed': '#EDF3F8',
+        'surface-dim': '#E2EBF2',
+        'surface-variant': '#E2EBF2',
+        'primary-container': '#FFEEDF',
+        'primary-fixed': '#FFEEDF',
+        'secondary-container': '#DFF6F6',
+        'secondary-fixed': '#DFF6F6',
+        'tertiary-container': '#E2EBF2',
+        'tertiary-fixed': '#E2EBF2',
       },
       fontFamily: {
         sans: ['Montserrat_400Regular'],
@@ -164,12 +162,6 @@ module.exports = {
         'sans-semibold': ['Montserrat_600SemiBold'],
         'sans-bold': ['Montserrat_700Bold'],
       },
-      /**
-       * Product type scale (see src/theme/typography.ts).
-       * Keep xs/sm/base/lg aligned with caption/secondary/body/cardTitle.
-       * Named tokens: caption, body, button, card-title, section, screen.
-       * Do not add fontSize key `secondary` — clashes with color `text-secondary`.
-       */
       fontSize: {
         xs: ['12px', { lineHeight: '16px' }],
         sm: ['14px', { lineHeight: '20px' }],
@@ -180,19 +172,23 @@ module.exports = {
         caption: ['12px', { lineHeight: '16px' }],
         body: ['15px', { lineHeight: '22px' }],
         button: ['15px', { lineHeight: '22px' }],
-        /** Form field values only — never use for body/button (iOS zoom). */
         input: ['16px', { lineHeight: '24px' }],
         'card-title': ['16px', { lineHeight: '24px' }],
         section: ['18px', { lineHeight: '24px' }],
         screen: ['20px', { lineHeight: '28px' }],
       },
+      // Keep in sync with apps/mobile/src/theme/radius.ts (`radius = 15`).
+      // `full` is reserved for circles / status pills / tab pills (exceptions).
       borderRadius: {
-        sm: '0.25rem',
-        DEFAULT: '0.5rem',
-        md: '0.75rem',
-        lg: '1rem',
-        xl: '0.75rem',
-        control: '8px',
+        none: '0px',
+        sm: '15px',
+        DEFAULT: '15px',
+        md: '15px',
+        lg: '15px',
+        xl: '15px',
+        '2xl': '15px',
+        '3xl': '15px',
+        control: '15px',
         full: '9999px',
       },
       height: {

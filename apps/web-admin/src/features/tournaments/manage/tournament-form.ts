@@ -2,17 +2,14 @@ import {
   APP_SHORT_NAME,
   BallType,
   CitySelection,
-  DEFAULT_SUBSTITUTES_ALLOWED,
-  DEFAULT_TOURNAMENT_FORMAT,
   DEFAULT_VENUE_TIMEZONE,
   TOURNAMENT_FIELD_LIMITS,
   TournamentType,
+  buildCreateTournamentRequest,
   buildKnockoutTeamCountOptions,
   buildKnockoutTeamCountOptionsForCreate,
-  combineLocalDateAndTimeToIso,
-  deferredMaxOversPerBowler,
+  buildUpdateTournamentRequest,
   mapApiFieldsToTournamentForm,
-  parseOptionalTournamentFee,
   resolveTournamentFormDates,
   supportsKnockoutStage,
   supportsKnockoutStageOnCreate,
@@ -238,9 +235,9 @@ export function scopeLabelFor(
     return `Leather Ball (${APP_SHORT_NAME})`;
   switch (data.scopeDisplay.citySelection) {
     case CitySelection.Apl:
-      return 'APL';
+      return 'Championship League';
     case CitySelection.Multi:
-      return 'Multi-centers';
+      return 'Inter-Center';
     case CitySelection.Single:
       return 'Single center';
     default:
@@ -363,10 +360,13 @@ export function validateTournamentForm(
   values: TournamentFormValues,
   hasPoster: boolean,
   context: TournamentEditContext | null,
+  options?: { requireTournamentProvinceId?: boolean },
 ): TournamentFormFieldErrors {
+  const requireTournamentProvinceId = options?.requireTournamentProvinceId === true;
   if (!context) {
     return validateCreateTournamentForm({
       ...toFormInput(values, hasPoster, DEFAULT_VENUE_TIMEZONE),
+      requireTournamentProvinceId,
       knockoutTeamCount: supportsKnockoutStageOnCreate(values.ballType)
         ? values.knockoutTeamCount
         : null,
@@ -374,6 +374,7 @@ export function validateTournamentForm(
   }
   return validateUpdateTournamentForm({
     ...toFormInput(values, hasPoster, context.venueTimezone),
+    requireTournamentProvinceId,
     initialLeatherFromDate: context.initialLeatherFromDate,
     initialLeatherEndDate: context.initialLeatherEndDate,
     minTeamCount: context.minTeamCount,
@@ -392,106 +393,30 @@ export function serverFieldErrors(
   return mapApiFieldsToTournamentForm({ ...fields });
 }
 
-function localDateTimeIso(enabled: boolean, date: string, time: string): string | null {
-  return enabled && date && time ? combineLocalDateAndTimeToIso(date, time) : null;
-}
-
-/** Fields shared by create and update, resolved exactly as the mobile submit does. */
-function sharedPayload(values: TournamentFormValues) {
-  const tennis = values.ballType === BallType.Tennis;
-  const leather = values.ballType === BallType.Leather;
-  return {
-    name: values.name.trim(),
-    numberOfTeams: Number(values.numberOfTeams),
-    playersPerTeam: values.playersPerTeam.trim() ? Number(values.playersPerTeam) : undefined,
-    substitutesAllowed: DEFAULT_SUBSTITUTES_ALLOWED,
-    dates: resolveTournamentFormDates(values),
-    format: DEFAULT_TOURNAMENT_FORMAT,
-    impactPlayerEnabled: tennis && values.impactPlayerEnabled,
-    videoRequired: tennis && values.videoRequired,
-    videoUploadStartAt: localDateTimeIso(
-      tennis && values.videoRequired,
-      values.videoUploadStartDate,
-      values.videoUploadStartTime,
-    ),
-    videoUploadEndDate: localDateTimeIso(
-      tennis && values.videoRequired,
-      values.videoUploadEndDate,
-      values.videoUploadEndTime,
-    ),
-    registrationOpenAt: localDateTimeIso(
-      values.hasRegistrationWindow,
-      values.registrationOpenDate,
-      values.registrationOpenTime,
-    ),
-    registrationCloseAt: localDateTimeIso(
-      values.hasRegistrationWindow,
-      values.registrationCloseDate,
-      values.registrationCloseTime,
-    ),
-    auctionAt: localDateTimeIso(
-      tennis && values.hasAuctionDate,
-      values.auctionDate,
-      values.auctionTime,
-    ),
-    feeFullTime: parseOptionalTournamentFee(values.feeFullTime),
-    feePartTime: leather ? parseOptionalTournamentFee(values.feePartTime) : null,
-  };
-}
-
 /** Call only after {@link validateTournamentForm} passes (ball type, year, province are set). */
 export function toCreateTournamentRequest(
   values: TournamentFormValues,
   posterStorageKey: string,
+  options?: { includeProvinceId?: boolean },
 ): CreateTournamentRequest {
-  const ballType = values.ballType ?? BallType.Tennis;
-  const tennis = ballType === BallType.Tennis;
-  return {
-    ...sharedPayload(values),
-    year: Number(values.year),
-    posterUrl: posterStorageKey,
-    maxOversPerBowler: deferredMaxOversPerBowler(ballType),
-    ballType,
-    provinceId: values.provinceId ?? '',
-    locationAddress: tennis ? values.locationAddress.trim() || null : null,
-    latitude: tennis ? values.latitude : null,
-    longitude: tennis ? values.longitude : null,
-    ...(tennis && values.citySelection
-      ? {
-          citySelection: values.citySelection,
-          ...(values.citySelection === CitySelection.Multi
-            ? { centerIds: values.centerIds }
-            : values.tournamentTypeDefinitionId
-              ? { tournamentTypeDefinitionId: values.tournamentTypeDefinitionId }
-              : {}),
-        }
-      : {}),
-    ...(supportsKnockoutStageOnCreate(ballType)
-      ? { knockoutTeamCount: values.knockoutTeamCount ? Number(values.knockoutTeamCount) : null }
-      : {}),
-  };
+  return buildCreateTournamentRequest(values, posterStorageKey, options);
 }
 
-/** Ball type, year, scope and centers are never sent on edit — the server keeps them locked. */
+/** Shared update payload — delegates to {@link buildUpdateTournamentRequest}. */
 export function toUpdateTournamentRequest(
   values: TournamentFormValues,
   context: TournamentEditContext,
   newPosterStorageKey: string | null,
+  options?: { includeProvinceId?: boolean; setupChanged?: boolean },
 ): UpdateTournamentRequest {
-  const tennis = values.ballType === BallType.Tennis;
-  return {
-    ...sharedPayload(values),
-    ...(newPosterStorageKey ? { posterUrl: newPosterStorageKey } : {}),
-    ...(tennis
-      ? {
-          locationAddress: values.locationAddress.trim() || null,
-          latitude: values.latitude,
-          longitude: values.longitude,
-        }
-      : {}),
-    provinceId: values.provinceId ?? undefined,
-    ...(supportsKnockoutStage(context.tournamentType) && !context.hasKnockoutBracket
-      ? { knockoutTeamCount: values.knockoutTeamCount ? Number(values.knockoutTeamCount) : null }
-      : {}),
-  };
+  return buildUpdateTournamentRequest(
+    values,
+    {
+      tournamentType: context.tournamentType,
+      hasKnockoutBracket: context.hasKnockoutBracket,
+      setupChanged: options?.setupChanged === true,
+      includeProvinceId: options?.includeProvinceId,
+    },
+    newPosterStorageKey,
+  );
 }

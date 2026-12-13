@@ -114,7 +114,7 @@ export function AssignScorerDialog({
   return (
     <Modal visible={visible} animationType="slide" transparent onRequestClose={onClose}>
       <Pressable className="flex-1 justify-end bg-scrim" onPress={onClose}>
-        <Pressable className="gap-4 rounded-t-2xl bg-background px-6 pb-10 pt-6" onPress={() => undefined}>
+        <Pressable className="gap-4 rounded-t-control bg-background px-6 pb-10 pt-6" onPress={() => undefined}>
           <Text className="font-sans-bold text-xl text-on-surface">
             {hasAssignedScorer ? 'Switch Scorer' : 'Assign Scorer'}
           </Text>
@@ -145,12 +145,12 @@ export function AssignScorerDialog({
           ) : null}
 
           <View className="flex-row gap-3">
-            <Button label="Cancel" variant="outline" onPress={onClose} className="h-12 flex-1" />
+            <Button label="Cancel" variant="tertiary" onPress={onClose} className="flex-1" />
             <Button
               label={submitLabel}
               disabled={working || !selectedUserId}
               onPress={() => void handleSubmit()}
-              className="h-12 flex-1"
+              className="flex-1"
             />
           </View>
         </Pressable>

@@ -56,12 +56,11 @@ export function TeamPlayerCard({
     player.isCaptain || player.isViceCaptain || player.isManager;
 
   return (
-    <View className="overflow-hidden rounded-xl border border-outline-variant bg-surface-container-lowest p-3">
+    <View className="overflow-hidden rounded-control border border-outline-variant bg-surface-container-lowest p-3">
       <View className="flex-row items-center gap-2">
         <PlayerAvatar
           firstName={player.firstName}
           profilePhotoUrl={player.profilePhotoUrl}
-          size="md"
           shape="circle"
         />
         <View className="min-w-0 flex-1 justify-center gap-0.5 pr-1">
@@ -86,7 +85,7 @@ export function TeamPlayerCard({
 
         {showViewProfile ? (
           <Button
-            variant="amber"
+            variant="primary"
             label="View Profile"
             onPress={onViewProfile}
             className="h-8 shrink-0 px-2"

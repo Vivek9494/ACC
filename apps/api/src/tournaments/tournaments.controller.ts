@@ -1,5 +1,6 @@
 import {
   type AuthUser,
+  BallType,
   type CloneSuggestion,
   Permission,
   type TournamentBrowseEntry,
@@ -80,9 +81,15 @@ export class TournamentsController {
 
   @Get()
   @Public()
-  async list(@Req() req: Request): Promise<TournamentSummary[]> {
+  async list(
+    @Req() req: Request,
+    @Query('provinceId') provinceId?: string,
+  ): Promise<TournamentSummary[]> {
     const viewer = await this.auth.resolveOptionalUser(req);
-    return this.tournaments.list(viewer);
+    // Guest display filter only — authenticated lists use profile province scoping.
+    const guestProvinceId =
+      !viewer && provinceId?.trim() ? provinceId.trim() : null;
+    return this.tournaments.list(viewer, { guestProvinceId });
   }
 
   /** Clone suggestion by name (§6.2). Declared before the :tournamentId route. */
@@ -97,10 +104,25 @@ export class TournamentsController {
     return this.tournaments.listDashboardEntries(user);
   }
 
-  /** Authenticated browse tab — tennis center scope + leather access filter. */
+  /** Authenticated browse tab — province scope + optional server-side filters. */
   @Get('browse')
-  listBrowseEntries(@CurrentUser() user: AuthUser): Promise<TournamentBrowseEntry[]> {
-    return this.tournaments.listBrowseEntries(user);
+  listBrowseEntries(
+    @CurrentUser() user: AuthUser,
+    @Query('provinceId') provinceId?: string,
+    @Query('centerId') centerId?: string,
+    @Query('year') yearRaw?: string,
+    @Query('ballType') ballType?: string,
+  ): Promise<TournamentBrowseEntry[]> {
+    const year =
+      yearRaw != null && yearRaw.trim() !== '' ? Number.parseInt(yearRaw, 10) : null;
+    const resolvedBallType =
+      ballType === BallType.Leather || ballType === BallType.Tennis ? ballType : null;
+    return this.tournaments.listBrowseEntries(user, {
+      provinceId: provinceId?.trim() || null,
+      centerId: centerId?.trim() || null,
+      year: year != null && !Number.isNaN(year) ? year : null,
+      ballType: resolvedBallType,
+    });
   }
 
   @Get(':tournamentId/edit-form')

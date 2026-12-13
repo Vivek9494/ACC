@@ -182,7 +182,7 @@ export default function AssignTournamentScorersScreen(): React.ReactElement {
                 label={submitting ? 'Saving…' : 'Save Scorers'}
                 disabled={selectionDisabled || selectedCount !== TOURNAMENT_SCORER_COUNT}
                 onPress={() => void handleSubmit()}
-                className="h-14 w-full"
+                className="w-full"
               />
             </View>
           }

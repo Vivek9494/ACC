@@ -52,7 +52,7 @@ export function ScorerStartMatchCard({
 
       <View className="my-6 flex-row items-center">
         <View className="min-w-0 flex-1 items-center gap-2 px-2">
-          <TeamAvatar name={match.teamA.name} logoUrl={match.teamA.logoUrl} size="md" />
+          <TeamAvatar name={match.teamA.name} logoUrl={match.teamA.logoUrl} />
           <Text
             variant="cardTitle"
             className="w-full text-center font-sans-semibold text-on-surface"
@@ -63,7 +63,7 @@ export function ScorerStartMatchCard({
         </View>
         <Text className="shrink-0 px-2 font-sans-bold text-base text-primary">VS</Text>
         <View className="min-w-0 flex-1 items-center gap-2 px-2">
-          <TeamAvatar name={match.teamB.name} logoUrl={match.teamB.logoUrl} size="md" />
+          <TeamAvatar name={match.teamB.name} logoUrl={match.teamB.logoUrl} />
           <Text
             variant="cardTitle"
             className="w-full text-center font-sans-semibold text-on-surface"
@@ -77,7 +77,6 @@ export function ScorerStartMatchCard({
       <Button
         onPress={onStartPress}
         disabled={startDisabled}
-        size="lg"
         label={buttonLabel}
         className="w-full"
       />

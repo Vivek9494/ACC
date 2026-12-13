@@ -46,9 +46,3 @@ export function TournamentDetailActionButtonGrid({
     </View>
   );
 }
-
-/** Shared sizing for buttons inside the two-column grid (labels may wrap to two lines). */
-export const DETAIL_ACTION_GRID_BUTTON_CLASS = 'min-h-14 h-auto w-full py-3 px-2';
-
-/** Smaller centered label for narrow half-width cells. */
-export const DETAIL_ACTION_GRID_LABEL_CLASS = 'text-xs leading-4 text-center';

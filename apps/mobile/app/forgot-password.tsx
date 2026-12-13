@@ -88,7 +88,7 @@ export default function ForgotPasswordScreen(): React.ReactElement {
           </Text>
 
           {error ? (
-            <View className="rounded-lg bg-primary-50 px-4 py-3">
+            <View className="rounded-control bg-primary-50 px-4 py-3">
               <Text className="font-sans text-sm text-primary">{error}</Text>
             </View>
           ) : null}
@@ -96,7 +96,6 @@ export default function ForgotPasswordScreen(): React.ReactElement {
           <Button
             onPress={() => void onSubmit()}
             loading={submitting}
-            size="lg"
             label="Send code"
             className="mt-2"
           />

@@ -9,14 +9,17 @@ import {
 import { useFonts } from 'expo-font';
 import { Stack, useRouter, useSegments } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
+import { BottomSheetModalProvider } from '@gorhom/bottom-sheet';
 import { ThemeProvider } from '@react-navigation/native';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { buildNavTheme, colors } from '@/theme/colors';
 
 import { AuthProvider, useAuth } from '../src/lib/auth-context';
+import { GuestProvinceProvider } from '../src/lib/guest-province-context';
 import { GlobalAttendanceMonitor } from '../src/components/attendance/GlobalAttendanceMonitor';
 import { hasAscObsBridge } from '../src/lib/asc-broadcast-bridge';
 import { homeRouteForUser } from '../src/lib/home-route';
@@ -175,13 +178,19 @@ export default function RootLayout(): React.ReactElement | null {
   }
 
   return (
-    <SafeAreaProvider style={{ flex: 1, backgroundColor: colors.background }}>
-      <ThemeProvider value={buildNavTheme()}>
-        <StatusBar style="dark" backgroundColor={colors.background} />
-        <AuthProvider>
-          <RootNavigator />
-        </AuthProvider>
-      </ThemeProvider>
-    </SafeAreaProvider>
+    <GestureHandlerRootView style={{ flex: 1 }}>
+      <SafeAreaProvider style={{ flex: 1, backgroundColor: colors.background }}>
+        <BottomSheetModalProvider>
+          <ThemeProvider value={buildNavTheme()}>
+            <StatusBar style="dark" backgroundColor={colors.background} />
+            <AuthProvider>
+              <GuestProvinceProvider>
+                <RootNavigator />
+              </GuestProvinceProvider>
+            </AuthProvider>
+          </ThemeProvider>
+        </BottomSheetModalProvider>
+      </SafeAreaProvider>
+    </GestureHandlerRootView>
   );
 }

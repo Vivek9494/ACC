@@ -119,16 +119,12 @@ export function CaughtFielderPicker({
                           <Pressable
                             key={row.userId}
                             onPress={() => setSelectedId(row.userId)}
-                            className={`border-b border-outline-variant px-3 py-2.5 ${
-                              active ? 'bg-primary-50' : 'active:bg-surface-container-low'
-                            }`}
+                            className={`border-b border-outline-variant px-3 py-2.5 ${ active ? 'bg-primary-50' : 'active:bg-surface-container-low' }`}
                             accessibilityRole="button"
                             accessibilityState={{ selected: active }}
                           >
                             <Text
-                              className={`font-sans-semibold text-[13px] ${
-                                active ? 'text-primary' : 'text-on-surface'
-                              }`}
+                              className={`font-sans-semibold text-[13px] ${ active ? 'text-primary' : 'text-on-surface' }`}
                               numberOfLines={1}
                             >
                               {playerLabel(row)}
@@ -149,19 +145,19 @@ export function CaughtFielderPicker({
 
               {showAddFielderByName ? (
                 <Button
-                  variant="outline"
+                  variant="tertiary"
                   label="Add Fielder by Name"
                   onPress={() => setShowAddExternal(true)}
-                  className="h-11"
+                  className=""
                 />
               ) : null}
 
               <View className="flex-row gap-2">
                 <Button
                   label="Cancel"
-                  variant="outline"
+                  variant="tertiary"
                   onPress={onBack}
-                  className="h-11 flex-1"
+                  className="flex-1"
                 />
                 <Button
                   label="OK"
@@ -169,7 +165,7 @@ export function CaughtFielderPicker({
                     if (selectedId) onConfirm(selectedId);
                   }}
                   disabled={!selectedId}
-                  className="h-11 flex-1"
+                  className="flex-1"
                 />
               </View>
             </View>

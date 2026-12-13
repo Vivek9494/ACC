@@ -57,7 +57,7 @@ export function PlayerProfileHeader({
   const showCenterRow = Boolean(profile.centerName) || centerRowTrailing != null;
 
   return (
-    <View className="mb-4 overflow-hidden rounded-xl border border-outline-variant/30 bg-surface-container-lowest">
+    <View className="mb-4 overflow-hidden rounded-control border border-outline-variant/30 bg-surface-container-lowest">
       <View className="h-40 bg-primary">
         <View className="absolute inset-0 bg-secondary/30" />
       </View>

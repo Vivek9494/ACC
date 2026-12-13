@@ -41,7 +41,7 @@ export function BottomSheet({
         accessibilityLabel={dismissOnBackdrop ? 'Dismiss' : undefined}
       >
         <Pressable
-          className="rounded-t-xl bg-surface"
+          className="rounded-t-control bg-surface"
           onPress={(event) => event.stopPropagation()}
         >
           <SafeAreaView edges={['bottom']}>

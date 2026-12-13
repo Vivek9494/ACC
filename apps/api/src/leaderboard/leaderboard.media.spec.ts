@@ -42,6 +42,9 @@ function buildService(cached: { leaderboard?: TournamentLeaderboard; stats?: Tou
     {} as ScorecardReader,
     new MediaUrlResolver(storage as S3StorageService),
     visibility,
+    {
+      assertCanViewOrNotFound: jest.fn().mockResolvedValue(undefined),
+    } as never,
     cache,
   );
   return { service, presign, getTournamentStats };

@@ -34,7 +34,7 @@ export function GroupSetupRequiredDialog({
             <Button label="Create Group" onPress={onCreateGroup} className="w-full" />
           ) : null}
           <Button
-            variant="outline"
+            variant="tertiary"
             label="Cancel"
             onPress={onCancel}
             className="w-full border-primary"
@@ -44,7 +44,7 @@ export function GroupSetupRequiredDialog({
       }
     >
       <View className="items-center gap-3">
-        <View className="h-12 w-12 items-center justify-center rounded-full bg-primary-container/20">
+        <View className="w-12 items-center justify-center rounded-full bg-primary-container/20">
           <Ionicons name="people-outline" size={28} color={FIELD_ORANGE} />
         </View>
         <Text className="text-center font-sans-bold text-lg text-on-surface">Setup Required</Text>

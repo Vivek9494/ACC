@@ -1622,7 +1622,7 @@ export default function LiveScoringScreen(): React.ReactElement {
           <View className="rounded-control border border-outline-variant bg-surface-container-lowest p-4">
             <Text className="font-sans text-sm text-on-surface">{sessionBlocked}</Text>
           </View>
-          <Button className="h-12" label="Go Back" onPress={goToRoleHome} />
+          <Button className="" label="Go Back" onPress={goToRoleHome} />
         </View>
       </SafeAreaView>
     );
@@ -1640,7 +1640,7 @@ export default function LiveScoringScreen(): React.ReactElement {
             </Text>
           </View>
           <Button
-            className="h-12"
+            className=""
             label="Open scorecard entry"
             onPress={() =>
               router.replace(
@@ -1651,7 +1651,7 @@ export default function LiveScoringScreen(): React.ReactElement {
             }
           />
           <Button
-            className="h-12"
+            className=""
             variant="secondary"
             label="View scorecard"
             onPress={() => router.replace(`/matches/${matchId}/scorecard`)}
@@ -1745,7 +1745,6 @@ export default function LiveScoringScreen(): React.ReactElement {
   const scoringViewToggle =
     inn != null ? (
       <SegmentedControl
-        size="sm"
         options={SCORING_VIEW_TAB_OPTIONS}
         value={scoringViewTab}
         onChange={setScoringViewTab}
@@ -1852,13 +1851,13 @@ export default function LiveScoringScreen(): React.ReactElement {
             </View>
             {canCompleteScoringSetup ? (
               <Button
-                className="h-12"
+                className=""
                 disabled={working}
                 label={working ? 'Opening innings…' : 'Complete match setup'}
                 onPress={() => void completeScoringSetup()}
               />
             ) : (
-              <Button className="h-12" label="Go Back" onPress={goToRoleHome} />
+              <Button className="" label="Go Back" onPress={goToRoleHome} />
             )}
           </View>
         ) : (

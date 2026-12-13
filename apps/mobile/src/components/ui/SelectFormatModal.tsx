@@ -67,11 +67,11 @@ export function SelectFormatModal({
           ) : null}
 
           <Button
-            variant="outline"
+            variant="tertiary"
             label="Cancel"
             onPress={onCancel}
             disabled={selecting}
-            className="h-12 w-full border-primary"
+            className="w-full border-primary"
             textClassName="text-primary"
           />
         </Pressable>

@@ -451,7 +451,7 @@ export default function BackfillPastMatchScreen(): React.ReactElement {
           />
 
           {submitError ? (
-            <View className="rounded-lg bg-primary-50 px-4 py-3">
+            <View className="rounded-control bg-primary-50 px-4 py-3">
               <Text className="font-sans text-sm text-primary">{submitError}</Text>
             </View>
           ) : null}
@@ -459,7 +459,6 @@ export default function BackfillPastMatchScreen(): React.ReactElement {
           <Button
             loading={submitting}
             onPress={() => void handleSubmit()}
-            size="lg"
             className="mt-2 w-full"
             label="Create & select Playing XI"
           />

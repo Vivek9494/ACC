@@ -78,7 +78,12 @@ function executionContextWithAuth(header: string | undefined): ExecutionContext 
 describe('AuthService', () => {
   let service: AuthService;
   let prisma: {
-    user: { findUnique: jest.Mock; create: jest.Mock; update: jest.Mock };
+    user: {
+      findUnique: jest.Mock;
+      findUniqueOrThrow: jest.Mock;
+      create: jest.Mock;
+      update: jest.Mock;
+    };
     center: { findUnique: jest.Mock };
     roleAssignment: { findMany: jest.Mock };
   };
@@ -86,8 +91,20 @@ describe('AuthService', () => {
 
   beforeEach(async () => {
     prisma = {
-      user: { findUnique: jest.fn(), create: jest.fn(), update: jest.fn() },
-      center: { findUnique: jest.fn() },
+      user: {
+        findUnique: jest.fn(),
+        findUniqueOrThrow: jest.fn(),
+        create: jest.fn(),
+        update: jest.fn(),
+      },
+      center: {
+        findUnique: jest.fn().mockResolvedValue({
+          id: 'center-1',
+          isActive: true,
+          provinceId: 'prov-1',
+          province: { id: 'prov-1', name: 'Ontario' },
+        }),
+      },
       roleAssignment: { findMany: jest.fn().mockResolvedValue([]) },
     };
     redis = {
@@ -281,16 +298,47 @@ describe('AuthService', () => {
     });
     expect(redis.del).toHaveBeenCalledWith('refresh:user-1');
   });
+
+  it('getMe includes provinceId and provinceName from the user center', async () => {
+    prisma.user.findUniqueOrThrow.mockResolvedValue(
+      makeUser({ id: 'user-1', centerId: 'center-1' }),
+    );
+
+    const me = await service.getMe('user-1');
+
+    expect(prisma.center.findUnique).toHaveBeenCalledWith({
+      where: { id: 'center-1' },
+      select: {
+        provinceId: true,
+        province: { select: { id: true, name: true } },
+      },
+    });
+    expect(me.provinceId).toBe('prov-1');
+    expect(me.provinceName).toBe('Ontario');
+  });
 });
 
 describe('JwtAuthGuard (tokenVersion enforcement)', () => {
   let guard: JwtAuthGuard;
-  let prisma: { user: { findUnique: jest.Mock } };
+  let prisma: {
+    user: { findUnique: jest.Mock };
+    roleAssignment: { findMany: jest.Mock };
+    center: { findUnique: jest.Mock };
+  };
   let jwt: { verifyAsync: jest.Mock };
   let reflector: { getAllAndOverride: jest.Mock };
 
   beforeEach(async () => {
-    prisma = { user: { findUnique: jest.fn() } };
+    prisma = {
+      user: { findUnique: jest.fn() },
+      roleAssignment: { findMany: jest.fn().mockResolvedValue([]) },
+      center: {
+        findUnique: jest.fn().mockResolvedValue({
+          provinceId: 'prov-1',
+          province: { id: 'prov-1', name: 'Ontario' },
+        }),
+      },
+    };
     jwt = { verifyAsync: jest.fn() };
     reflector = { getAllAndOverride: jest.fn().mockReturnValue(false) };
 

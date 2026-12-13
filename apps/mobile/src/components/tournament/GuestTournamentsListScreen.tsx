@@ -9,8 +9,9 @@ import {
 } from '@acc/types';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
-import { ActivityIndicator, SectionList, View } from 'react-native';
+import { SectionList, View } from 'react-native';
 
+import { GuestProvinceChip } from '../guest/GuestProvinceChip';
 import { EmptyState } from '../ui/EmptyState';
 import { ErrorState } from '../ui/ErrorState';
 import { KeyboardAwareFormContainer } from '../ui/KeyboardAwareFormScrollView';
@@ -18,8 +19,8 @@ import { ScreenHeader } from '../ui/ScreenHeader';
 import { Text } from '../ui/Text';
 import { TextInput } from '../ui/TextInput';
 import { TournamentDashboardCard } from '../ui/TournamentDashboardCard';
-import { FIELD_ORANGE } from '../ui/fieldStyles';
 import { ApiRequestError, listPublicTournaments } from '../../lib/api';
+import { useGuestProvince } from '../../lib/guest-province-context';
 
 const EMPTY_PERMISSIONS = {
   canEdit: false,
@@ -52,9 +53,24 @@ function filterTournamentBrowseEntries(
   });
 }
 
-/** Guest Tournaments tab — public list, search, grouped sections. */
+function TournamentCardSkeleton(): React.ReactElement {
+  return (
+    <View className="mb-3 h-36 rounded-[15px] bg-[#E8EEF3]" />
+  );
+}
+
+/** Guest Tournaments tab — public list, search, grouped sections, province chip. */
 export function GuestTournamentsListScreen(): React.ReactElement {
   const router = useRouter();
+  const { preference, status: provinceStatus, openPicker } = useGuestProvince();
+  const provinceId = preference?.provinceId ?? null;
+  const provinceReady = provinceStatus !== 'loading-preference' && preference !== undefined;
+  const detecting = provinceStatus === 'detecting';
+  const chipLabel =
+    preference?.provinceId == null
+      ? 'All provinces'
+      : (preference.provinceName ?? 'Province');
+
   const [entries, setEntries] = useState<TournamentBrowseEntry[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -85,9 +101,12 @@ export function GuestTournamentsListScreen(): React.ReactElement {
   );
 
   const load = useCallback(() => {
+    if (!provinceReady) {
+      return () => undefined;
+    }
     let cancelled = false;
     setLoading(true);
-    listPublicTournaments()
+    listPublicTournaments(provinceId)
       .then((list) => {
         if (!cancelled) {
           setEntries(toBrowseEntries(list));
@@ -105,15 +124,24 @@ export function GuestTournamentsListScreen(): React.ReactElement {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [provinceId, provinceReady]);
 
   useFocusEffect(
     useCallback(() => load(), [load]),
   );
 
+  const showSkeleton = detecting || !provinceReady || loading;
+
   return (
     <>
       <ScreenHeader showBack={false} title="Tournaments" />
+      <View className="px-4 pb-2">
+        <GuestProvinceChip
+          label={chipLabel}
+          detecting={detecting}
+          onPress={() => openPicker(null)}
+        />
+      </View>
       <KeyboardAwareFormContainer>
       <View className="z-10 gap-3 bg-background px-4 pb-4">
         <TextInput
@@ -126,9 +154,11 @@ export function GuestTournamentsListScreen(): React.ReactElement {
           containerClassName="mb-0"
         />
       </View>
-      {loading ? (
-        <View className="flex-1 items-center justify-center py-12">
-          <ActivityIndicator color={FIELD_ORANGE} />
+      {showSkeleton ? (
+        <View className="px-4">
+          <TournamentCardSkeleton />
+          <TournamentCardSkeleton />
+          <TournamentCardSkeleton />
         </View>
       ) : error ? (
         <View className="px-4">

@@ -1,10 +1,11 @@
 import { Ionicons } from '@expo/vector-icons';
-import { ActivityIndicator, Image, Pressable, View } from 'react-native';
+import { Image } from 'expo-image';
+import { ActivityIndicator, Pressable, View } from 'react-native';
 import { colors } from '@/theme/colors';
 
 import { pickImage, tournamentPosterPickOptions, type PickedImageFile } from '../../lib/imagePicker';
 import { resolveMediaDisplayUrl } from '../../lib/media-url';
-import { ERROR_BORDER_CLASS, FIELD_ORANGE, labelClassName } from './fieldStyles';
+import { ERROR_BORDER_CLASS, FIELD_ORANGE, INPUT_SHADOW_STYLE, labelClassName } from './fieldStyles';
 import { FormErrorText } from './FormErrorText';
 import { Text } from './Text';
 
@@ -16,7 +17,7 @@ export interface TournamentPosterFieldProps {
   error?: string;
 }
 
-/** Dashed upload card for tournament poster (JPEG only, max 5MB). */
+/** Dashed upload card for tournament poster (JPEG, 16:9 crop, max 5MB). */
 export function TournamentPosterField({
   uri,
   uploading = false,
@@ -51,23 +52,36 @@ export function TournamentPosterField({
       >
         {displayUri ? (
           <>
-            <Image
-              source={{ uri: displayUri }}
-              className="aspect-video w-full rounded-lg"
-              style={{ width: '100%', aspectRatio: 16 / 9 }}
-              resizeMode="cover"
-              accessibilityIgnoresInvertColors
-              onError={(event) => {
-                if (__DEV__) {
-                  console.warn('[TournamentPosterField] poster failed to load', {
-                    uri: displayUri.slice(0, 160),
-                    error: event.nativeEvent.error,
-                  });
-                }
-              }}
-            />
+            {/* Live preview — mini card shell with 16:9 banner */}
+            <View
+              className="overflow-hidden rounded-control border border-[#DCEBEE] bg-white"
+              style={INPUT_SHADOW_STYLE}
+            >
+              <Image
+                source={{ uri: displayUri }}
+                style={{ width: '100%', aspectRatio: 16 / 9 }}
+                contentFit="cover"
+                contentPosition="center"
+                cachePolicy="memory-disk"
+                transition={200}
+                accessibilityIgnoresInvertColors
+                onError={() => {
+                  if (__DEV__) {
+                    console.warn('[TournamentPosterField] poster failed to load', {
+                      uri: displayUri.slice(0, 160),
+                    });
+                  }
+                }}
+              />
+              <View className="gap-1 px-3 py-2.5">
+                <Text className="font-sans-semibold text-sm text-on-surface">Preview</Text>
+                <Text className="font-sans text-xs text-text-muted">
+                  How the banner will look on tournament cards
+                </Text>
+              </View>
+            </View>
             {uploading ? (
-              <View className="absolute inset-0 items-center justify-center rounded-lg bg-black/30">
+              <View className="absolute inset-0 items-center justify-center rounded-control bg-black/30">
                 <ActivityIndicator color={colors.textInverse} />
               </View>
             ) : null}
@@ -76,10 +90,16 @@ export function TournamentPosterField({
           <>
             <Ionicons name="cloud-upload-outline" size={32} color={FIELD_ORANGE} />
             <Text className="font-sans-semibold text-sm text-on-surface">Tap to upload poster</Text>
-            <Text className="font-sans text-xs text-on-surface-variant">JPEG up to 5MB</Text>
+            <Text className="font-sans text-xs text-on-surface-variant">JPEG · 16:9 crop</Text>
           </>
         )}
       </Pressable>
+      <Text
+        className="font-sans"
+        style={{ color: '#4F7393', fontSize: 13, lineHeight: 18 }}
+      >
+        Recommended: 1200 × 675 px (16:9). Keep faces near the centre.
+      </Text>
       {uploading ? (
         <Text className="font-sans text-sm text-on-surface-variant">Uploading poster…</Text>
       ) : null}

@@ -102,7 +102,7 @@ export function MatchSetupDialog({
                     onClose();
                     router.push(`/matches/${match.matchId}/playing-xi`);
                   }}
-                  className="h-11"
+                  className=""
                 />
               </View>
             ) : null}
@@ -124,15 +124,11 @@ export function MatchSetupDialog({
                     <Pressable
                       key={team.side}
                       onPress={() => setTossWinner(team.side)}
-                      className={`flex-1 items-center gap-2 rounded-control border p-4 active:opacity-80 ${
-                        selected ? 'border-primary bg-primary/5' : 'border-outline-variant bg-surface'
-                      }`}
+                      className={`flex-1 items-center gap-2 rounded-control border p-4 active:opacity-80 ${ selected ? 'border-primary bg-primary/5' : 'border-outline-variant bg-surface' }`}
                     >
-                      <TeamAvatar name={team.name} logoUrl={team.logoUrl} size="md" />
+                      <TeamAvatar name={team.name} logoUrl={team.logoUrl} />
                       <Text
-                        className={`text-center font-sans-semibold text-sm ${
-                          selected ? 'text-primary' : 'text-on-surface'
-                        }`}
+                        className={`text-center font-sans-semibold text-sm ${ selected ? 'text-primary' : 'text-on-surface' }`}
                       >
                         {team.name}
                       </Text>
@@ -153,7 +149,7 @@ export function MatchSetupDialog({
                     <Button
                       key={decision}
                       onPress={() => setTossDecision(decision)}
-                      variant={selected ? 'primary' : 'outline'}
+                      variant={selected ? 'primary' : 'tertiary'}
                       className={`flex-1 py-4 ${selected ? 'border-primary' : 'bg-surface'}`}
                       textClassName={`text-base ${selected ? 'text-on-primary' : 'text-on-surface'}`}
                       label={decision === 'BAT' ? 'Bat' : 'Bowl'}
@@ -166,7 +162,7 @@ export function MatchSetupDialog({
             <Button
               disabled={!canStartScoring || submitting}
               onPress={() => void handleStartScoring()}
-              className="h-14 w-full"
+              className="w-full"
               label={submitting ? 'Starting…' : 'Start Scoring'}
             />
 

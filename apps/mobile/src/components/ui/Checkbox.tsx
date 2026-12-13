@@ -23,7 +23,7 @@ export function Checkbox({
     <View className={`flex-row items-start gap-3 ${className ?? ''}`.trim()}>
       <Pressable
         onPress={() => onChange(!checked)}
-        className={`mt-0.5 h-5 w-5 items-center justify-center rounded-md border ${
+        className={`mt-0.5 h-5 w-5 items-center justify-center rounded-control border ${
           checked ? 'border-primary bg-primary' : 'border-stone-300 bg-surface'
         }`}
         accessibilityRole="checkbox"

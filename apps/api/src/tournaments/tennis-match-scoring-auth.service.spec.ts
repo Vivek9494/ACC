@@ -36,6 +36,8 @@ describe('TennisMatchScoringAuthService', () => {
     mobileNumber: '+15555551001',
     email: 'sam@acc.local',
     centerId: 'center-A',
+    provinceId: null,
+    provinceName: null,
     jerseyNumber: 11,
     profilePhotoUrl: null,
     role: UserRole.Player,

@@ -24,7 +24,7 @@ export function TournamentMatchesEmptyState({
       <TabEmptyState
         image={BatsmanIllustration}
         buttonLabel="Schedule Matches"
-        buttonVariant="amber"
+        buttonVariant="secondary"
         onPress={onSchedulePress}
       />
     );

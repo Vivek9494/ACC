@@ -95,7 +95,7 @@ export function CaptainUpcomingMatchCard({
                   : `/participation-polls/${entry.pollId}/playing-xi`;
                 router.push(path as Href);
               }}
-              className="h-12 w-full"
+              className="w-full"
             />
           ) : null}
 
@@ -103,7 +103,7 @@ export function CaptainUpcomingMatchCard({
             <Button
               label={scorerLabel}
               onPress={() => onOpenScorerAssignment?.(card.scorerAssignment!)}
-              className="h-12 w-full"
+              className="w-full"
             />
           ) : null}
 
@@ -115,7 +115,7 @@ export function CaptainUpcomingMatchCard({
                   `/matches/${card.matchId}/punch-time?teamId=${encodeURIComponent(card.teamId)}` as Href,
                 )
               }
-              className="h-12 w-full"
+              className="w-full"
             />
           ) : null}
         </View>

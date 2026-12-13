@@ -23,7 +23,7 @@ export function CheckboxRow({
       accessibilityState={{ checked: value }}
     >
       <View
-        className={`mt-0.5 h-6 w-6 items-center justify-center rounded-md border ${
+        className={`mt-0.5 h-6 w-6 items-center justify-center rounded-control border ${
           value ? 'border-primary bg-primary-container' : 'border-outline-variant bg-surface-container-lowest'
         }`}
       >

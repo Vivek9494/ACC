@@ -22,7 +22,7 @@ function SquadStatusCard({ detail }: { detail: TeamDetailView }): React.ReactEle
   const playerLabel = `${detail.activePlayerCount} Active Player${detail.activePlayerCount === 1 ? '' : 's'}`;
 
   return (
-    <View className="rounded-xl bg-primary p-5">
+    <View className="rounded-control bg-primary p-5">
       <Text className="font-sans-semibold text-sm text-on-primary opacity-90">Squad Status</Text>
       <Text variant="section" className="mt-1 font-sans-bold text-on-primary">
         {playerLabel}

@@ -86,7 +86,7 @@ export function AdminUserStatsTab({ userId }: AdminUserStatsTabProps): React.Rea
       ) : null}
 
       {!loading && stats && stats.career.matches === 0 ? (
-        <View className="rounded-xl border border-outline-variant bg-surface px-4 py-8">
+        <View className="rounded-control border border-outline-variant bg-surface px-4 py-8">
           <Text className="text-center font-sans text-base text-text-muted">
             {emptyStatsMessage(ballType)}
           </Text>

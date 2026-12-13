@@ -1,17 +1,34 @@
 import type { AuthResponse, AuthUser, LoginRequest, ProfileDetail, SignupRequest } from '@acc/types';
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { UserRole } from '@acc/types';
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 
 import {
   getMe,
+  getProfile,
   isSessionExpiredError,
   login as apiLogin,
   logout as apiLogout,
+  signup as apiSignup,
   setAuthToken,
   setUnauthorizedHandler,
-  signup as apiSignup,
 } from './api';
 import { registerDeviceForPush, unregisterDeviceForPush } from './push-registration';
-import { clearTokens, loadTokens, saveTokens } from './session';
+import {
+  clearPersistedAuthUser,
+  clearTokens,
+  loadPersistedAuthUser,
+  loadTokens,
+  savePersistedAuthUser,
+  saveTokens,
+} from './session';
 import { clearRememberMePreferences } from './remember-me';
 
 export type AuthStatus = 'loading' | 'authenticated' | 'unauthenticated';
@@ -29,6 +46,17 @@ export interface RegisterOptions {
 interface AuthContextValue {
   status: AuthStatus;
   user: AuthUser | null;
+  /** False until cold-start bootstrap finishes (getMe attempted). */
+  isAuthReady: boolean;
+  /** Alias for `status === 'loading'`. */
+  isLoading: boolean;
+  /**
+   * True when the in-memory user came from a successful getMe/login this session.
+   * False when falling back to a persisted cache after a network failure.
+   */
+  userFromServer: boolean;
+  /** Resolves when cold-start auth is ready (or immediately if already ready). */
+  whenAuthReady: () => Promise<void>;
   signIn: (credentials: LoginRequest) => Promise<void>;
   register: (payload: SignupRequest, options?: RegisterOptions) => Promise<void>;
   signOut: () => Promise<void>;
@@ -40,7 +68,7 @@ interface AuthContextValue {
   markUnauthenticated: () => void;
   /** Merge profile fields into the in-memory user after a successful profile save. */
   applyProfileUpdate: (profile: ProfileDetail) => void;
-  /** Re-fetch /auth/me so profilePhotoUrl is a freshly signed read URL. */
+  /** Re-fetch /auth/me so profilePhotoUrl is a freshly signed read URL; persists the result. */
   refreshUser: () => Promise<void>;
   /** Clears the forced password-change gate after a successful password update. */
   clearMustChangePassword: () => void;
@@ -48,32 +76,97 @@ interface AuthContextValue {
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
+function logAuthUser(label: string, user: AuthUser | null): void {
+  if (!__DEV__) {
+    return;
+  }
+  console.log(`[auth] ${label}`, {
+    id: user?.id ?? null,
+    role: user?.role ?? null,
+    provinceId: user?.provinceId ?? null,
+    provinceName: user?.provinceName ?? null,
+  });
+}
+
+/**
+ * Production /auth/me may omit province until that API is deployed.
+ * Profile already returns center → province — backfill when AuthUser lacks it.
+ */
+async function enrichAuthUserProvince(user: AuthUser): Promise<AuthUser> {
+  if (user.provinceId || user.role === UserRole.Admin) {
+    return user;
+  }
+  try {
+    const profile = await getProfile();
+    if (!profile.provinceId) {
+      return user;
+    }
+    const enriched: AuthUser = {
+      ...user,
+      centerId: profile.centerId || user.centerId,
+      provinceId: profile.provinceId,
+      provinceName: profile.provinceName,
+    };
+    logAuthUser('enriched province from profile', enriched);
+    return enriched;
+  } catch (err) {
+    if (__DEV__) {
+      console.warn('[auth] profile province backfill failed', err);
+    }
+    return user;
+  }
+}
+
 export function AuthProvider({ children }: { children: React.ReactNode }): React.ReactElement {
   const [status, setStatus] = useState<AuthStatus>('loading');
   const [user, setUser] = useState<AuthUser | null>(null);
+  const [userFromServer, setUserFromServer] = useState(false);
+  const readyWaitersRef = useRef<Array<() => void>>([]);
 
-  const applySession = useCallback((response: AuthResponse) => {
-    setAuthToken(response.tokens.accessToken);
-    setUser(response.user);
-    setStatus('authenticated');
-    // Best-effort push registration; never blocks the auth flow.
-    void registerDeviceForPush();
+  const resolveReadyWaiters = useCallback(() => {
+    const waiters = readyWaitersRef.current;
+    readyWaitersRef.current = [];
+    for (const resolve of waiters) {
+      resolve();
+    }
   }, []);
+
+  const persistUser = useCallback(async (next: AuthUser) => {
+    setUser(next);
+    await savePersistedAuthUser(next);
+  }, []);
+
+  const applySession = useCallback(
+    async (response: AuthResponse) => {
+      setAuthToken(response.tokens.accessToken);
+      const sessionUser = await enrichAuthUserProvince(response.user);
+      await persistUser(sessionUser);
+      setUserFromServer(true);
+      setStatus('authenticated');
+      // Best-effort push registration; never blocks the auth flow.
+      void registerDeviceForPush();
+    },
+    [persistUser],
+  );
 
   const clearSession = useCallback(async () => {
     await clearTokens();
+    await clearPersistedAuthUser();
     setAuthToken(null);
     setUser(null);
+    setUserFromServer(false);
     setStatus('unauthenticated');
   }, []);
 
   const clearCredentials = useCallback(async () => {
     await clearTokens();
+    await clearPersistedAuthUser();
     setAuthToken(null);
   }, []);
 
   const markUnauthenticated = useCallback(() => {
     setUser(null);
+    setUserFromServer(false);
     setStatus('unauthenticated');
   }, []);
 
@@ -82,24 +175,31 @@ export function AuthProvider({ children }: { children: React.ReactNode }): React
       if (!prev) {
         return prev;
       }
-      return {
+      const next: AuthUser = {
         ...prev,
         firstName: profile.firstName,
         lastName: profile.lastName,
         mobileNumber: profile.mobileNumber,
         email: profile.email,
         centerId: profile.centerId,
+        provinceId: profile.provinceId,
+        provinceName: profile.provinceName,
         jerseyNumber: profile.jerseyNumber,
         profilePhotoUrl: profile.profilePhotoUrl,
       };
+      void savePersistedAuthUser(next);
+      return next;
     });
   }, []);
 
   const refreshUser = useCallback(async () => {
     const me = await getMe();
-    setUser(me);
+    logAuthUser('refreshUser getMe', me);
+    const enriched = await enrichAuthUserProvince(me);
+    await persistUser(enriched);
+    setUserFromServer(true);
     setStatus('authenticated');
-  }, []);
+  }, [persistUser]);
 
   const clearMustChangePassword = useCallback(() => {
     setUser((prev) => {
@@ -107,6 +207,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }): React
         return prev;
       }
       const { mustChangePassword: _removed, ...rest } = prev;
+      void savePersistedAuthUser(rest);
       return rest;
     });
   }, []);
@@ -126,62 +227,93 @@ export function AuthProvider({ children }: { children: React.ReactNode }): React
     async (credentials: LoginRequest) => {
       const response = await apiLogin(credentials);
       await saveTokens(response.tokens);
-      applySession(response);
+      await applySession(response);
     },
     [applySession],
   );
 
-  const register = useCallback(async (payload: SignupRequest, options?: RegisterOptions) => {
-    const response = await apiSignup(payload);
-    await saveTokens(response.tokens);
-    // Token only — do not flip status to authenticated yet, or the root
-    // navigator redirects to the dashboard before optional hydrate (photo) finishes.
-    setAuthToken(response.tokens.accessToken);
+  const register = useCallback(
+    async (payload: SignupRequest, options?: RegisterOptions) => {
+      const response = await apiSignup(payload);
+      await saveTokens(response.tokens);
+      // Token only — do not flip status to authenticated yet, or the root
+      // navigator redirects to the dashboard before optional hydrate (photo) finishes.
+      setAuthToken(response.tokens.accessToken);
 
-    let sessionUser = response.user;
-    if (options?.beforeActivate) {
-      await options.beforeActivate();
-      try {
-        sessionUser = await getMe();
-      } catch (err) {
-        if (__DEV__) {
-          console.warn('[auth] signup getMe after beforeActivate failed; using signup user', err);
+      let sessionUser = response.user;
+      if (options?.beforeActivate) {
+        await options.beforeActivate();
+        try {
+          sessionUser = await getMe();
+        } catch (err) {
+          if (__DEV__) {
+            console.warn('[auth] signup getMe after beforeActivate failed; using signup user', err);
+          }
         }
       }
-    }
 
-    setUser(sessionUser);
-    setStatus('authenticated');
-    void registerDeviceForPush();
-  }, []);
+      sessionUser = await enrichAuthUserProvince(sessionUser);
+      await persistUser(sessionUser);
+      setUserFromServer(true);
+      setStatus('authenticated');
+      void registerDeviceForPush();
+    },
+    [persistUser],
+  );
 
-  // Restore a persisted session on launch: try the stored access token; the
-  // shared api client refreshes automatically on 401.
+  // Restore tokens (+ optional cached user), then always refresh via getMe before ready.
   useEffect(() => {
     let cancelled = false;
 
     async function bootstrap(): Promise<void> {
       const tokens = await loadTokens();
       if (!tokens) {
-        if (!cancelled) setStatus('unauthenticated');
+        if (!cancelled) {
+          setStatus('unauthenticated');
+          setUserFromServer(false);
+        }
         return;
       }
 
+      const cached = await loadPersistedAuthUser();
+      logAuthUser('restored from storage', cached);
       setAuthToken(tokens.accessToken);
+      if (cached && !cancelled) {
+        // Optimistic UI (role / + button) while getMe runs; app stays not-ready.
+        setUser(cached);
+        setUserFromServer(false);
+      }
+
       try {
         const me = await getMe();
-        if (!cancelled) {
-          setUser(me);
-          setStatus('authenticated');
-          void registerDeviceForPush();
+        if (cancelled) {
+          return;
         }
+        logAuthUser('after getMe', me);
+        const enriched = await enrichAuthUserProvince(me);
+        if (cancelled) {
+          return;
+        }
+        await persistUser(enriched);
+        setUserFromServer(true);
+        setStatus('authenticated');
+        void registerDeviceForPush();
       } catch (err) {
         if (cancelled) {
           return;
         }
-        if (!isSessionExpiredError(err)) {
+        if (isSessionExpiredError(err)) {
           await clearSession();
+          return;
         }
+        // Network / transient: keep tokens + usable cache so airplane reopen stays signed in.
+        if (cached) {
+          setUser(cached);
+          setUserFromServer(false);
+          setStatus('authenticated');
+          return;
+        }
+        await clearSession();
       }
     }
 
@@ -189,7 +321,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }): React
     return () => {
       cancelled = true;
     };
-  }, [clearSession]);
+  }, [clearSession, persistUser]);
 
   // When refresh fails or tokenVersion mismatches, drop the session locally.
   useEffect(() => {
@@ -199,10 +331,32 @@ export function AuthProvider({ children }: { children: React.ReactNode }): React
     return () => setUnauthorizedHandler(null);
   }, [clearSession]);
 
+  useEffect(() => {
+    if (status !== 'loading') {
+      resolveReadyWaiters();
+    }
+  }, [status, resolveReadyWaiters]);
+
+  const whenAuthReady = useCallback((): Promise<void> => {
+    if (status !== 'loading') {
+      return Promise.resolve();
+    }
+    return new Promise((resolve) => {
+      readyWaitersRef.current.push(resolve);
+    });
+  }, [status]);
+
+  const isAuthReady = status !== 'loading';
+  const isLoading = status === 'loading';
+
   const value = useMemo<AuthContextValue>(
     () => ({
       status,
       user,
+      isAuthReady,
+      isLoading,
+      userFromServer,
+      whenAuthReady,
       signIn,
       register,
       signOut,
@@ -216,6 +370,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }): React
     [
       status,
       user,
+      isAuthReady,
+      isLoading,
+      userFromServer,
+      whenAuthReady,
       signIn,
       register,
       signOut,

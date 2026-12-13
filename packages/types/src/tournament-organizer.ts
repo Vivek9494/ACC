@@ -12,6 +12,8 @@ export interface TournamentOrganizerContext {
   createdByUserId: string;
   /** TournamentCenter ids linked to this tournament. */
   participatingCenterIds: string[];
+  /** When set, non-admin organizers must match this province. */
+  provinceId?: string | null;
 }
 
 /** Actor facts for organizer checks. */
@@ -20,6 +22,8 @@ export interface TournamentOrganizerActor {
   role: UserRole;
   /** Center Sevak scoped center ids (ignored for other roles). */
   sevakCenterIds?: readonly string[];
+  /** Home province; required for non-admin organizers when tournament has a province. */
+  provinceId?: string | null;
 }
 
 /** CENTER-type with two or more participating centers. */
@@ -46,6 +50,16 @@ export function canOrganizeTournament(
 ): boolean {
   if (actor.role === UserRole.Admin) {
     return true;
+  }
+
+  // Non-admin organizers must match the tournament province when both are known.
+  if (
+    tournament.provinceId != null &&
+    tournament.provinceId !== '' &&
+    actor.provinceId != null &&
+    actor.provinceId !== tournament.provinceId
+  ) {
+    return false;
   }
 
   if (tournament.type === TournamentType.APL) {

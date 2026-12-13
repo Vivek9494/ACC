@@ -211,7 +211,7 @@ export function TeamLeadershipSection({
   }
 
   return (
-    <View className="gap-3 rounded-xl border border-outline-variant bg-surface-container-lowest p-4">
+    <View className="gap-3 rounded-control border border-outline-variant bg-surface-container-lowest p-4">
       <Text variant="section" className="font-sans-bold text-on-surface">
         Team Leadership
       </Text>
@@ -232,7 +232,7 @@ export function TeamLeadershipSection({
             </Text>
           </View>
           <Button
-            variant="outline"
+            variant="tertiary"
             label="Change"
             onPress={() => openPicker('captain')}
             disabled={saving}
@@ -251,7 +251,7 @@ export function TeamLeadershipSection({
             </Text>
           </View>
           <Button
-            variant="outline"
+            variant="tertiary"
             label="Change"
             onPress={() => openPicker('viceCaptain')}
             disabled={saving}
@@ -271,7 +271,7 @@ export function TeamLeadershipSection({
               </Text>
             </View>
             <Button
-              variant="outline"
+              variant="tertiary"
               label="Change"
               onPress={() => openPicker('manager')}
               disabled={saving}
@@ -294,7 +294,7 @@ export function TeamLeadershipSection({
       >
         <Pressable className="flex-1 justify-end bg-scrim" onPress={() => setPickerRole(null)}>
           <Pressable
-            className="max-h-[70%] overflow-hidden rounded-t-2xl bg-background px-4 pb-8 pt-4"
+            className="max-h-[70%] overflow-hidden rounded-t-control bg-background px-4 pb-8 pt-4"
             onPress={(event) => event.stopPropagation()}
           >
             <Text variant="section" className="font-sans-bold text-on-surface">

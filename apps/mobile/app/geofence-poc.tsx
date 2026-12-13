@@ -166,7 +166,7 @@ export default function GeofencePocScreen(): React.ReactElement {
         contentContainerClassName="px-6 py-6 gap-4"
         refreshControl={<RefreshControl refreshing={false} onRefresh={() => void refresh()} />}
       >
-        <View className="gap-1 rounded-xl border border-outline-variant bg-surface-container-lowest p-4">
+        <View className="gap-1 rounded-control border border-outline-variant bg-surface-container-lowest p-4">
           <Text className="font-sans-medium text-caption uppercase tracking-wider text-on-surface-variant">
             Region
           </Text>
@@ -187,7 +187,7 @@ export default function GeofencePocScreen(): React.ReactElement {
         </View>
 
         {error ? (
-          <View className="rounded-lg bg-primary-50 px-4 py-3">
+          <View className="rounded-control bg-primary-50 px-4 py-3">
             <Text className="font-sans text-sm text-primary">{error}</Text>
           </View>
         ) : null}
@@ -196,8 +196,8 @@ export default function GeofencePocScreen(): React.ReactElement {
           <Button
             disabled={busy}
             onPress={() => void centerOnMe()}
-            variant="outline"
-            className="h-12 border-primary"
+            variant="tertiary"
+            className="border-primary"
             textClassName="text-primary"
             label="Centre on my current GPS"
           />
@@ -205,14 +205,14 @@ export default function GeofencePocScreen(): React.ReactElement {
             disabled={busy || monitoring}
             onPress={() => void start()}
             variant="secondary"
-            className="h-12"
+            className=""
             label="Start monitoring"
           />
           <Button
             disabled={busy || !monitoring}
             onPress={() => void stop()}
             variant="destructive"
-            className="h-12"
+            className=""
             label="Stop monitoring"
           />
         </View>
@@ -241,16 +241,10 @@ export default function GeofencePocScreen(): React.ReactElement {
           log.map((e, i) => (
             <View
               key={`${e.timestampIso}-${i}`}
-              className="flex-row items-center justify-between rounded-lg border border-outline-variant px-4 py-2"
+              className="flex-row items-center justify-between rounded-control border border-outline-variant px-4 py-2"
             >
               <Text
-                className={`font-sans-semibold text-sm ${
-                  e.type === 'enter'
-                    ? 'text-primary-700'
-                    : e.type === 'exit'
-                      ? 'text-primary'
-                      : 'text-secondary-900'
-                }`}
+                className={`font-sans-semibold text-sm ${ e.type === 'enter' ? 'text-primary-700' : e.type === 'exit' ? 'text-primary' : 'text-secondary-900' }`}
               >
                 {e.type.toUpperCase()}
               </Text>

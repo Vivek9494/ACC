@@ -529,7 +529,7 @@ export default function SignupScreen(): React.ReactElement {
           </View>
 
           {formError ? (
-            <View className="rounded-xl bg-primary-50 px-4 py-3">
+            <View className="rounded-control bg-primary-50 px-4 py-3">
               <Text className="font-sans text-sm text-primary">{formError}</Text>
             </View>
           ) : null}
@@ -537,7 +537,6 @@ export default function SignupScreen(): React.ReactElement {
           <Button
             onPress={() => void onSubmit()}
             loading={submitting}
-            size="lg"
             label="Create Account"
             className="mt-2"
           />

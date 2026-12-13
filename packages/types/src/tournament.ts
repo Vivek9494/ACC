@@ -6,8 +6,11 @@
 
 import type { GroupSummary } from './group';
 import type { MatchSchedulingFormat } from './match-scheduling-format';
-import type { BallType, CitySelection, TournamentType } from './rbac';
+import type { BallType, CitySelection } from './rbac';
+import { TournamentType } from './rbac';
 import type { TournamentDisplayStatus } from './tournament-display-status';
+
+export { TournamentType };
 
 /** Tournament lifecycle states (spec §5.1). */
 export const TournamentState = {
@@ -49,7 +52,7 @@ export const BALL_TYPE_LABELS: Record<BallType, string> = {
 
 export const TOURNAMENT_TYPE_LABELS: Record<TournamentType, string> = {
   ACC: 'ACC',
-  APL: 'APL',
+  APL: 'Championship League',
   CENTER: 'Center-level',
 };
 
@@ -136,8 +139,11 @@ export interface CreateTournamentRequest {
   playersPerTeam?: number | null;
   /** Substitutes allowed per match (§9.7). */
   substitutesAllowed: number;
-  /** Province the tournament belongs to (required on create). */
-  provinceId: string;
+  /**
+   * Province the tournament belongs to.
+   * Required for ADMIN create; ignored for non-admins (server forces their home province).
+   */
+  provinceId?: string;
   /** Participating Center ids for MULTI/SINGLE; ignored when citySelection=APL. */
   centerIds?: string[];
   format: TournamentFormat;
@@ -167,6 +173,16 @@ export interface CreateTournamentRequest {
 /** Mid-tournament edits (§6.4). All fields optional; only sent ones change. */
 export interface UpdateTournamentRequest {
   name?: string;
+  /** Tournament season year — always editable. */
+  year?: number;
+  /** Ball type; rejected with 409 once any match is LIVE or COMPLETED. */
+  ballType?: BallType;
+  /** Tennis scope; ignored for leather. Rejected with 409 once matches have started. */
+  citySelection?: CitySelection;
+  /** Catalog type for Tennis + APL scope — centers come from this definition. */
+  tournamentTypeDefinitionId?: string;
+  /** Participating Center ids for MULTI/SINGLE; ignored when citySelection=APL. */
+  centerIds?: string[];
   posterUrl?: string | null;
   oversPerInnings?: number;
   maxOversPerBowler?: number;
@@ -200,7 +216,7 @@ export interface UpdateTournamentRequest {
   knockoutTeamCount?: number | null;
 }
 
-/** Locked scope summary for the edit form (type/ball/centers cannot change). */
+/** Scope summary for the edit form (ball/type/centers are editable with safety checks). */
 export interface TournamentScopeDisplay {
   citySelection: CitySelection | null;
   provinceName: string | null;

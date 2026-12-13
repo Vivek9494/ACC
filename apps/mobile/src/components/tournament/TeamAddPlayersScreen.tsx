@@ -19,6 +19,7 @@ import { PlayerAvatar } from '../tournament/PlayerAvatar';
 import { VerifyPlayerRatingsRow } from '../tournament/verify-players/VerifyPlayerRatingsRow';
 import { Button } from '../ui/Button';
 import { Card } from '../ui/Card';
+import { AccentGradientFill } from '../ui/AccentGradientFill';
 import {
   PILL_TAB_CHIP_ACTIVE_CLASS,
   PILL_TAB_CHIP_BASE_CLASS,
@@ -54,14 +55,11 @@ function SelectablePlayerCard({
     <Card
       onPress={disabled && !selected ? undefined : onToggle}
       accessibilityRole="button"
-      className={`flex-row items-center gap-3 rounded-control border ${
-        selected ? 'border-primary' : 'border-outline-variant'
-      } ${disabled && !selected ? 'opacity-50' : ''}`}
+      className={`flex-row items-center gap-3 rounded-control border ${ selected ? 'border-primary' : 'border-outline-variant' } ${disabled && !selected ? 'opacity-50' : ''}`}
     >
       <PlayerAvatar
         firstName={player.firstName}
         profilePhotoUrl={player.profilePhotoUrl}
-        size="sm"
         shape="circle"
       />
       <View className="min-w-0 flex-1 gap-1">
@@ -76,9 +74,7 @@ function SelectablePlayerCard({
         />
       </View>
       <View
-        className={`h-7 w-7 items-center justify-center rounded-full border ${
-          selected ? 'border-primary bg-primary' : 'border-outline-variant bg-surface-container-lowest'
-        }`}
+        className={`h-7 w-7 items-center justify-center rounded-full border ${ selected ? 'border-primary bg-primary' : 'border-outline-variant bg-surface-container-lowest' }`}
       >
         {selected ? <Ionicons name="checkmark" size={18} color="#FFFFFF" /> : null}
       </View>
@@ -237,10 +233,9 @@ export function TeamAddPlayersScreen({
                     <Pressable
                       key={tab.key}
                       onPress={() => setLeatherTab(tab.key)}
-                      className={`min-w-0 flex-1 ${PILL_TAB_CHIP_BASE_CLASS} ${
-                        active ? PILL_TAB_CHIP_ACTIVE_CLASS : PILL_TAB_CHIP_INACTIVE_CLASS
-                      }`}
+                      className={`min-w-0 flex-1 ${PILL_TAB_CHIP_BASE_CLASS} ${ active ? PILL_TAB_CHIP_ACTIVE_CLASS : PILL_TAB_CHIP_INACTIVE_CLASS }`}
                     >
+                      {active ? <AccentGradientFill /> : null}
                       <Text
                         numberOfLines={1}
                         adjustsFontSizeToFit
@@ -264,7 +259,7 @@ export function TeamAddPlayersScreen({
 
           <ScrollView contentContainerClassName="gap-3 px-4 py-4">
             {error ? (
-              <View className="rounded-lg bg-primary-50 px-4 py-3">
+              <View className="rounded-control bg-primary-50 px-4 py-3">
                 <Text className="font-sans text-sm text-primary">{error}</Text>
               </View>
             ) : null}
@@ -301,8 +296,8 @@ export function TeamAddPlayersScreen({
               </Text>
             ) : null}
             <Button
-              variant="amber"
-              className="h-14 w-full"
+              variant="primary"
+              className="w-full"
               label={submitting ? 'Adding…' : 'Add to the Team'}
               disabled={submitting || selectedCount === 0}
               onPress={confirmAdd}

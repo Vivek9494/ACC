@@ -35,7 +35,7 @@ interface PeriodStatCellProps {
 
 function PeriodStatCell({ label, value }: PeriodStatCellProps): React.ReactElement {
   return (
-    <View className="w-[48%] rounded-xl border border-outline-variant/30 bg-surface-container-lowest p-3">
+    <View className="w-[48%] rounded-control border border-outline-variant/30 bg-surface-container-lowest p-3">
       <Text className="font-sans-semibold text-xs uppercase text-on-surface-variant">{label}</Text>
       <Text className="mt-1 font-sans-bold text-lg text-on-surface">{value}</Text>
     </View>
@@ -86,7 +86,7 @@ function TournamentSummaryCard({
   const { stats } = row;
 
   return (
-    <View className="rounded-xl border border-outline-variant/30 bg-surface-container-lowest p-4">
+    <View className="rounded-control border border-outline-variant/30 bg-surface-container-lowest p-4">
       <View className="mb-3 flex-row items-start justify-between gap-3">
         <View className="min-w-0 flex-1">
           <Text className={CARD_TITLE_TEXT}>{row.tournamentName}</Text>
@@ -206,7 +206,7 @@ export function PlayerProfilePeriodSection({
             byYear.map((row) => (
               <Pressable
                 key={row.year}
-                className="w-[48%] rounded-xl border border-outline-variant/30 bg-surface-container-lowest p-4 active:border-primary"
+                className="w-[48%] rounded-control border border-outline-variant/30 bg-surface-container-lowest p-4 active:border-primary"
                 onPress={() => setSelectedYear(row.year)}
               >
                 <Text className={CARD_TITLE_TEXT}>{row.year}</Text>

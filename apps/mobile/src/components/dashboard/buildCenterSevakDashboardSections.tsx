@@ -12,17 +12,15 @@ import { buildCaptainFeaturedMatchSections } from './buildDashboardFeaturedMatch
 import { buildPendingDutySections } from './buildPendingDutySections';
 import { buildTeamLeadPollSections } from './buildTeamLeadPollSections';
 import { YourPerformanceSection } from './YourPerformanceSection';
-import { CircularAddButton } from '../ui/CircularAddButton';
 import { Text } from '../ui/Text';
 import { TournamentDashboardCard } from '../ui/TournamentDashboardCard';
-import { buildTournamentMenuActions } from './buildTournamentMenuActions';
-import { tournamentDetailHref, tournamentNewHref } from '../../lib/tournament-detail-route';
+import { tournamentDetailHref } from '../../lib/tournament-detail-route';
 
 export function buildCenterSevakDashboardSections(
   dashboard: CenterSevakDashboard,
   router: Router,
   user: AuthUser,
-  onTournamentDeleted?: () => void,
+  _onTournamentDeleted?: () => void,
   onParticipationPollUpdated?: () => void,
   onOpenScorerAssignment?: (match: CaptainScorerAssignmentMatch) => void,
   onOpenMatchSetup?: (match: ScorerStartableMatch) => void,
@@ -43,25 +41,12 @@ export function buildCenterSevakDashboardSections(
     <YourPerformanceSection key="performance" performance={dashboard.playerStats} />,
     dashboard.tournaments.length > 0 ? (
       <View key="tournaments" className="gap-3">
-        <View className="flex-row items-center justify-between">
-          <Text variant="section" className="font-sans-bold text-on-surface">Tournaments</Text>
-          <CircularAddButton
-            accessibilityLabel="Add tournament"
-            onPress={() => router.push(tournamentNewHref(user))}
-          />
-        </View>
-        {dashboard.tournaments.map(({ tournament, permissions }) => (
+        <Text variant="section" className="font-sans-bold text-on-surface">Tournaments</Text>
+        {dashboard.tournaments.map(({ tournament }) => (
           <TournamentDashboardCard
             key={tournament.id}
             tournament={tournament}
             onPress={() => router.push(tournamentDetailHref(user, tournament.id))}
-            menuActions={buildTournamentMenuActions(
-              permissions,
-              tournament.id,
-              tournament.name,
-              router,
-              { onDeleted: onTournamentDeleted, user },
-            )}
           />
         ))}
       </View>

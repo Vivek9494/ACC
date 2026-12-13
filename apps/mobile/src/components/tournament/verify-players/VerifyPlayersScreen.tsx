@@ -27,6 +27,7 @@ import { tournamentSubpathHref } from '../../../lib/tournament-detail-route';
 import { EmptyState } from '../../ui/EmptyState';
 import { ErrorState } from '../../ui/ErrorState';
 import { PillTabBar } from '../../ui/PillTabBar';
+import { AccentGradientFill } from '../../ui/AccentGradientFill';
 import { ScreenHeader } from '../../ui/ScreenHeader';
 import { SuccessDialog } from '../../ui/SuccessDialog';
 import { FIELD_ORANGE } from '../../ui/fieldStyles';
@@ -237,9 +238,10 @@ export function VerifyPlayersScreen({ tournamentId }: VerifyPlayersScreenProps):
         onPress={onLateRegisterPress}
         accessibilityRole="button"
         accessibilityLabel="Late register a player"
-        className="h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary active:opacity-90"
+        className="h-[52px] w-[52px] shrink-0 items-center justify-center overflow-hidden rounded-full active:opacity-90"
       >
-        <Ionicons name="add" size={22} color={colors.text} />
+        <AccentGradientFill />
+        <Ionicons name="add" size={22} color="#FFFFFF" />
       </Pressable>
     ) : undefined;
 

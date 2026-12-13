@@ -35,7 +35,7 @@ export function ScheduleMatchesNoTeamsDialog({
             <Button label="Create Team" onPress={onCreateTeam} className="w-full" />
           ) : null}
           <Button
-            variant="outline"
+            variant="tertiary"
             label="Cancel"
             onPress={onCancel}
             className="w-full border-primary"

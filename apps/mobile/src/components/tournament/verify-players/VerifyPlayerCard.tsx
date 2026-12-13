@@ -36,7 +36,7 @@ export function VerifyPlayerCard({
 
   return (
     <View
-      className="rounded-lg border border-outline-variant bg-surface px-4 py-3"
+      className="rounded-control border border-outline-variant bg-surface px-4 py-3"
       style={INPUT_SHADOW_STYLE}
     >
       <View className="flex-row items-start gap-3">

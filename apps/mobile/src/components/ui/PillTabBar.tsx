@@ -1,5 +1,6 @@
 import { Pressable, ScrollView, View } from 'react-native';
 
+import { AccentGradientFill, PRIMARY_CHIP_GLOW } from './AccentGradientFill';
 import { Text } from './Text';
 
 export interface PillTabOption<T extends string> {
@@ -12,29 +13,21 @@ export interface PillTabBarProps<T extends string> {
   value: T | null;
   onChange: (value: T) => void;
   accessibilityLabel?: string;
-  /**
-   * `equal` — flex row, equal-width pills (Leather/Tennis, Home/Away).
-   * `scroll` — horizontal scroll; pills size to label (team filters with many options).
-   */
   layout?: 'equal' | 'scroll';
 }
 
-/** Shared tab chip tokens — shape matches View Profile (`Button` + `rounded-control`). */
+/** Selected = orange gradient; unselected = white + border. */
 export const PILL_TAB_CHIP_SHAPE_CLASS =
-  'min-h-9 items-center justify-center rounded-control active:opacity-80';
-export const PILL_TAB_CHIP_PADDING_CLASS = 'px-4 py-2';
+  'h-8 items-center justify-center overflow-hidden rounded-control active:opacity-80';
+export const PILL_TAB_CHIP_PADDING_CLASS = 'px-3';
 export const PILL_TAB_CHIP_BASE_CLASS = `${PILL_TAB_CHIP_SHAPE_CLASS} ${PILL_TAB_CHIP_PADDING_CLASS}`;
-export const PILL_TAB_CHIP_ACTIVE_CLASS = 'bg-primary';
-export const PILL_TAB_CHIP_INACTIVE_CLASS = 'border border-outline-variant bg-surface';
+export const PILL_TAB_CHIP_ACTIVE_CLASS = '';
+export const PILL_TAB_CHIP_INACTIVE_CLASS = 'border border-[#DCEBEE] bg-white';
 export const PILL_TAB_LABEL_ACTIVE_CLASS =
-  'text-center font-sans-semibold text-sm text-on-primary';
+  'text-center font-sans-semibold text-[13px] text-[#FFFFFF]';
 export const PILL_TAB_LABEL_INACTIVE_CLASS =
-  'text-center font-sans-semibold text-sm text-on-surface';
+  'text-center font-sans-medium text-[13px] text-[#4F7393]';
 
-/**
- * Separate tab chips — active fill primary orange, inactive outlined surface.
- * Corner radius / padding aligned with View Profile (`rounded-control` / ~h-9).
- */
 export function PillTabBar<T extends string>({
   options,
   value,
@@ -53,7 +46,9 @@ export function PillTabBar<T extends string>({
         className={`${PILL_TAB_CHIP_BASE_CLASS} ${
           layout === 'equal' ? 'min-w-0 flex-1' : 'shrink-0'
         } ${active ? PILL_TAB_CHIP_ACTIVE_CLASS : PILL_TAB_CHIP_INACTIVE_CLASS}`}
+        style={active ? PRIMARY_CHIP_GLOW : undefined}
       >
+        {active ? <AccentGradientFill /> : null}
         <Text
           numberOfLines={1}
           adjustsFontSizeToFit={layout === 'equal'}
@@ -73,8 +68,6 @@ export function PillTabBar<T extends string>({
         showsHorizontalScrollIndicator={false}
         accessibilityRole="tablist"
         accessibilityLabel={accessibilityLabel}
-        // Nested in vertical ScrollViews with flexGrow:1 content (e.g. forms),
-        // horizontal ScrollViews otherwise stretch on the cross-axis and inflate pills.
         style={{ flexGrow: 0 }}
         contentContainerClassName="flex-row items-center gap-2"
       >

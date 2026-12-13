@@ -131,7 +131,7 @@ export default function LateRegisterPickerScreen(): React.ReactElement {
               <ActivityIndicator color={FIELD_ORANGE} />
             </View>
           ) : error ? (
-            <View className="rounded-lg bg-primary-50 px-4 py-3">
+            <View className="rounded-control bg-primary-50 px-4 py-3">
               <Text className="font-sans text-sm text-primary">{error}</Text>
             </View>
           ) : players.length === 0 ? (
@@ -147,7 +147,7 @@ export default function LateRegisterPickerScreen(): React.ReactElement {
               <Pressable
                 key={player.userId}
                 onPress={() => selectPlayer(player)}
-                className="flex-row items-center gap-3 rounded-lg border border-outline-variant bg-surface px-4 py-3 active:opacity-90"
+                className="flex-row items-center gap-3 rounded-control border border-outline-variant bg-surface px-4 py-3 active:opacity-90"
                 style={INPUT_SHADOW_STYLE}
               >
                 <PlayerAvatarWithStatus

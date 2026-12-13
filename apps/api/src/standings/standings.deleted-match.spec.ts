@@ -12,6 +12,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { ScorecardReader } from '../scoring/scorecard-reader';
 import { MediaUrlResolver } from '../storage/media-url.resolver';
 import { TennisTournamentVisibilityService } from '../tournaments/tennis-tournament-visibility.service';
+import { TournamentParticipationService } from '../tournaments/tournament-participation.service';
 import { TournamentAggregatesCacheService } from '../stats/tournament-aggregates-cache.service';
 
 type MatchFixture = {
@@ -121,6 +122,10 @@ async function standingsWith(secondIsDeleted: boolean) {
       {
         provide: TennisTournamentVisibilityService,
         useValue: { assertCanViewCenterLevelTournament: jest.fn().mockResolvedValue(undefined) },
+      },
+      {
+        provide: TournamentParticipationService,
+        useValue: { assertCanViewOrNotFound: jest.fn().mockResolvedValue(undefined) },
       },
       {
         provide: TournamentAggregatesCacheService,

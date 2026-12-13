@@ -52,7 +52,7 @@ export function ConfirmPlayingXiCard({ card }: ConfirmPlayingXiCardProps): React
             `/participation-polls/${card.pollId}/playing-xi` as Href,
           )
         }
-        className="h-12 w-full"
+        className="w-full"
       />
     </Card>
   );

@@ -151,11 +151,11 @@ function DialogShell({
             </Text>
             <Pressable
               onPress={onClose}
-              className="h-9 w-9 items-center justify-center rounded-full active:bg-press"
+              className="w-11 items-center justify-center rounded-full bg-[#F1F2F5] active:bg-press"
               accessibilityRole="button"
               accessibilityLabel="Close"
             >
-              <Ionicons name="close" size={22} color={FIELD_ORANGE} />
+              <Ionicons name="close" size={20} color="#111111" />
             </Pressable>
           </View>
           <ScrollView className="max-h-96" keyboardShouldPersistTaps="handled">
@@ -177,7 +177,7 @@ function GreyOptionButton({
   return (
     <Pressable
       onPress={onPress}
-      className={`min-h-12 flex-1 items-center justify-center rounded-control ${SCORING_KEYPAD_GREY_BG} active:opacity-80`}
+      className={`min- flex-1 items-center justify-center rounded-control ${SCORING_KEYPAD_GREY_BG} active:opacity-80`}
       accessibilityRole="button"
     >
       <Text className="text-center font-sans-semibold text-sm text-on-surface">{label}</Text>
@@ -435,12 +435,12 @@ export function WicketDismissalSheet({
             ))}
             {!freeHitActive && row.length < 3
               ? Array.from({ length: 3 - row.length }).map((_, index) => (
-                  <View key={`pad-${index}`} className="min-h-12 flex-1" />
+                  <View key={`pad-${index}`} className="min- flex-1" />
                 ))
               : null}
           </View>
         ))}
-        <Button label="Cancel" variant="outline" onPress={onCancel} className="mt-2 h-11" />
+        <Button label="Cancel" variant="tertiary" onPress={onCancel} className="mt-2" />
       </DialogShell>
     );
   }
@@ -455,7 +455,7 @@ export function WicketDismissalSheet({
           <GreyOptionButton label="No" onPress={() => pickCaughtCrossed(false)} />
           <GreyOptionButton label="Yes" onPress={() => pickCaughtCrossed(true)} />
         </View>
-        <Button label="Cancel" variant="outline" onPress={onCancel} className="mt-2 h-11" />
+        <Button label="Cancel" variant="tertiary" onPress={onCancel} className="mt-2" />
       </DialogShell>
     );
   }

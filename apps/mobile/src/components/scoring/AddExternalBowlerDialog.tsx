@@ -86,8 +86,8 @@ export function AddExternalBowlerDialog({
         >
           <View className="flex-row items-center justify-between border-b border-outline-variant p-4">
             <Text className="font-sans-bold text-lg text-on-surface">Add New Bowler</Text>
-            <Pressable onPress={handleCancel} className="rounded-full p-2 active:bg-surface-container-low">
-              <Ionicons name="close" size={22} color={FIELD_ORANGE} />
+            <Pressable onPress={handleCancel} className="w-11 items-center justify-center rounded-full bg-[#F1F2F5] active:bg-press">
+              <Ionicons name="close" size={20} color="#111111" />
             </Pressable>
           </View>
 
@@ -113,12 +113,12 @@ export function AddExternalBowlerDialog({
           </KeyboardAwareFormScrollView>
 
           <View className="flex-row gap-3 border-t border-outline-variant bg-surface-container-low p-4">
-            <Button variant="outline" label="Cancel" onPress={handleCancel} className="h-11 flex-1" />
+            <Button variant="tertiary" label="Cancel" onPress={handleCancel} className="flex-1" />
             <Button
               label="Add"
               onPress={() => void handleAdd()}
               disabled={saving}
-              className="h-11 flex-1"
+              className="flex-1"
             />
           </View>
         </Pressable>

@@ -201,8 +201,8 @@ export default function AdminSettingsTabScreen(): React.ReactElement {
               ) : null}
 
               <Button
-                variant="amber"
-                className="h-14"
+                variant="primary"
+                className=""
                 label={submitting ? 'Saving…' : 'Save Settings'}
                 disabled={submitting}
                 onPress={() => void onSave()}

@@ -24,7 +24,7 @@ function StatCard({
   children,
 }: StatCardProps): React.ReactElement {
   return (
-    <View className="rounded-xl border border-outline-variant/30 bg-surface-container-lowest p-4">
+    <View className="rounded-control border border-outline-variant/30 bg-surface-container-lowest p-4">
       <Text className="font-sans-semibold text-xs uppercase tracking-wider text-on-surface-variant">
         {label}
       </Text>
@@ -67,7 +67,7 @@ export function PlayerProfileCareerStatsGrid({
         <StatCard label="Average" value={formatPlayerProfileAverage(career.average)} />
       </View>
       <View className="w-[48%]">
-        <View className="rounded-xl border border-outline-variant/30 bg-surface-container-lowest p-4">
+        <View className="rounded-control border border-outline-variant/30 bg-surface-container-lowest p-4">
           <Text className="font-sans-semibold text-xs uppercase tracking-wider text-on-surface-variant">
             Highest Score
           </Text>

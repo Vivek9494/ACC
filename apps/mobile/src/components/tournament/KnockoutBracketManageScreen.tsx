@@ -124,7 +124,7 @@ function QualifiedTeamRow({
       <Text className="w-6 text-center font-sans-semibold text-sm text-on-surface-variant">
         {seed}
       </Text>
-      <TeamAvatar name={team.teamName} logoUrl={null} size="sm" />
+      <TeamAvatar name={team.teamName} logoUrl={null} />
       <View className="min-w-0 flex-1 gap-0.5">
         <Text className="font-sans-semibold text-base text-on-surface" numberOfLines={1}>
           {team.teamName}
@@ -187,7 +187,6 @@ function BracketSlotLine({ slot }: { slot: KnockoutBracketMatchSlot }): React.Re
       <TeamAvatar
         name={slot.teamName ?? 'Team'}
         logoUrl={slot.logoUrl}
-        size="sm"
       />
       <Text className="min-w-0 flex-1 font-sans-semibold text-sm text-on-surface" numberOfLines={2}>
         {slot.teamName ?? 'Team'}
@@ -484,9 +483,9 @@ export function KnockoutBracketManageScreen({
         >
           <View className="gap-6">
             <Button
-              variant="outline"
+              variant="tertiary"
               onPress={handleOpenChart}
-              className="h-12 w-full flex-row items-center justify-center gap-2"
+              className="w-full flex-row items-center justify-center gap-2"
             >
               <MaterialIcons name="account-tree" size={18} color={colors.secondary} />
               <Text className="font-sans-semibold text-sm text-secondary">Knockout Chart</Text>
@@ -528,7 +527,7 @@ export function KnockoutBracketManageScreen({
                   label={generating ? 'Generating…' : 'Confirm & Generate'}
                   onPress={handleGeneratePress}
                   disabled={generating || !canGenerate}
-                  className="h-14 w-full"
+                  className="w-full"
                 />
               </SafeAreaView>
             ) : undefined
@@ -541,7 +540,6 @@ export function KnockoutBracketManageScreen({
                 value={seedingMode}
                 onChange={handleSeedingModeChange}
                 accessibilityLabel="Knockout seeding mode"
-                size="md"
               />
             ) : null}
 

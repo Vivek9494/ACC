@@ -50,7 +50,7 @@ export default function NewProvinceScreen(): React.ReactElement {
           {error ? <Text className="font-sans text-sm text-primary">{error}</Text> : null}
           <Button
             label={submitting ? 'Saving…' : 'Save Province'}
-            className="h-14"
+            className=""
             disabled={submitting}
             onPress={() => void onSubmit()}
           />

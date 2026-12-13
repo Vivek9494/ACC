@@ -42,7 +42,7 @@ export function TournamentScorerSelectCard({
           <Text className="mt-1 font-sans text-sm text-on-surface-variant">{player.centerName}</Text>
         </View>
         <View
-          className={`h-5 w-5 shrink-0 items-center justify-center rounded-md border ${
+          className={`h-5 w-5 shrink-0 items-center justify-center rounded-control border ${
             selected ? 'border-primary bg-primary' : 'border-stone-300 bg-surface'
           } ${disabled ? 'opacity-50' : ''}`}
         >

@@ -80,7 +80,7 @@ export default function ProvinceCentersScreen(): React.ReactElement {
           centers.map((center) => (
             <View
               key={center.id}
-              className="rounded-xl border border-outline-variant bg-surface-container-lowest p-4"
+              className="rounded-control border border-outline-variant bg-surface-container-lowest p-4"
             >
               <View className="flex-row items-center gap-2">
                 <Text className="min-w-0 flex-1 font-sans-bold text-lg text-on-surface">
@@ -105,7 +105,7 @@ export default function ProvinceCentersScreen(): React.ReactElement {
 
         <Button
           label="Add Center"
-          className="h-14"
+          className=""
           onPress={() =>
             router.push(`/admin/centers/new?provinceId=${encodeURIComponent(provinceId ?? '')}`)
           }

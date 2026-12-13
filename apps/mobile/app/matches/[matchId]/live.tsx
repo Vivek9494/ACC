@@ -104,7 +104,7 @@ export default function LiveViewScreen(): React.ReactElement {
             {matchId && !isGuest ? (
               <Button
                 label="Details"
-                variant="outline"
+                variant="tertiary"
                 className="h-9 px-3"
                 onPress={() => router.push(`/matches/${matchId}`)}
               />

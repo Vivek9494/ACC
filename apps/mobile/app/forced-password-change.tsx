@@ -141,7 +141,7 @@ export default function ForcedPasswordChangeScreen(): React.ReactElement {
           <PasswordRequirements password={password} />
 
           {formError ? (
-            <View className="rounded-lg bg-primary-50 px-4 py-3">
+            <View className="rounded-control bg-primary-50 px-4 py-3">
               <Text className="font-sans text-sm text-primary">{formError}</Text>
             </View>
           ) : null}
@@ -150,7 +150,6 @@ export default function ForcedPasswordChangeScreen(): React.ReactElement {
             onPress={() => void onSubmit()}
             disabled={!canSubmit}
             loading={submitting}
-            size="lg"
             label="Set New Password"
             className="mt-2"
           />

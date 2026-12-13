@@ -11,7 +11,7 @@ export interface MatchResultBannerProps {
 export function MatchResultBanner({ resultLine }: MatchResultBannerProps): React.ReactElement {
   return (
     <View
-      className="rounded-xl border border-primary bg-primary-container/40 px-4 py-3"
+      className="rounded-control border border-primary bg-primary-container/40 px-4 py-3"
       style={INPUT_SHADOW_STYLE}
     >
       <Text className="font-sans-semibold text-base leading-6 text-primary">{resultLine}</Text>

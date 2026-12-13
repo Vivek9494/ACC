@@ -1,41 +1,41 @@
 @import 'tailwindcss';
 @import 'tw-animate-css';
 
-/* ACC brand: orange #EA7317, blue #2364AA, 8px radius, Montserrat. Light only. */
+/* ACC brand: orange #FF7A0F, teal #01B4BA, navy #01406D, background #EBECF0. Light only. */
 :root {
   --radius: 0.5rem;
 
-  --brand-orange: #ea7317;
-  --brand-navy: #2364aa;
-  --brand-sky: #3da5d9;
-  --brand-teal: #73bfb8;
-  --brand-gold: #fec601;
-  --brand-cream: #f7f8fa;
+  --brand-orange: #ff7a0f;
+  --brand-navy: #01406d;
+  --brand-sky: #2ccacf;
+  --brand-teal: #01b4ba;
+  --brand-gold: #ff9a45;
+  --brand-cream: #ebecf0;
 
-  --background: #f7f8fa;
-  --foreground: #0f1c2a;
+  --background: #ebecf0;
+  --foreground: #01406d;
   --card: #ffffff;
-  --card-foreground: #0f1c2a;
+  --card-foreground: #01406d;
   --popover: #ffffff;
-  --popover-foreground: #0f1c2a;
+  --popover-foreground: #01406d;
   --primary: var(--brand-orange);
-  --primary-foreground: #0f1c2a;
-  --secondary: var(--brand-navy);
+  --primary-foreground: #ffffff;
+  --secondary: var(--brand-teal);
   --secondary-foreground: #ffffff;
-  --muted: #eef1f4;
-  --muted-foreground: #5b6b7a;
-  --accent: #edf3f8;
-  --accent-foreground: #1a4b80;
-  --destructive: #b05611;
-  --border: #c5cdd5;
-  --input: #c5cdd5;
-  --ring: var(--brand-orange);
+  --muted: #e2ebf2;
+  --muted-foreground: #4f7393;
+  --accent: #dff6f6;
+  --accent-foreground: #00858a;
+  --destructive: #e5484d;
+  --border: #dcebee;
+  --input: #dcebee;
+  --ring: var(--brand-teal);
 
   --sidebar: var(--brand-navy);
-  --sidebar-foreground: #dbe5f0;
-  --sidebar-muted: #d8e4f0;
-  --sidebar-accent: #1a4b80;
-  --sidebar-border: #4f83bb;
+  --sidebar-foreground: #dff6f6;
+  --sidebar-muted: #e2ebf2;
+  --sidebar-accent: #009ca2;
+  --sidebar-border: #4f7393;
 }
 
 @theme inline {
@@ -77,13 +77,4 @@
   --color-sidebar-muted: var(--sidebar-muted);
   --color-sidebar-accent: var(--sidebar-accent);
   --color-sidebar-border: var(--sidebar-border);
-}
-
-@layer base {
-  * {
-    @apply border-border outline-ring/50;
-  }
-  body {
-    @apply bg-background font-sans text-foreground antialiased;
-  }
 }

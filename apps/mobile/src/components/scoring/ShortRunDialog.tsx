@@ -62,11 +62,11 @@ export function ShortRunDialog({
             </Text>
             <Pressable
               onPress={onCancel}
-              className="h-9 w-9 items-center justify-center rounded-full active:bg-press"
+              className="w-11 items-center justify-center rounded-full bg-[#F1F2F5] active:bg-press"
               accessibilityRole="button"
               accessibilityLabel="Close"
             >
-              <Ionicons name="close" size={22} color={FIELD_ORANGE} />
+              <Ionicons name="close" size={20} color="#111111" />
             </Pressable>
           </View>
 
@@ -82,7 +82,7 @@ export function ShortRunDialog({
                       <Pressable
                         key={value}
                         onPress={() => setRunsRun(value)}
-                        className={`min-h-12 flex-1 items-center justify-center rounded-control ${SCORING_KEYPAD_GREY_BG} active:opacity-80`}
+                        className={`min- flex-1 items-center justify-center rounded-control ${SCORING_KEYPAD_GREY_BG} active:opacity-80`}
                         accessibilityRole="button"
                         accessibilityLabel={`Ran ${value}`}
                       >
@@ -103,7 +103,7 @@ export function ShortRunDialog({
                     <Pressable
                       key={short}
                       onPress={() => onConfirm({ runsRun, runsShort: short })}
-                      className={`min-h-12 min-w-[28%] flex-1 items-center justify-center rounded-control ${SCORING_KEYPAD_GREY_BG} active:opacity-80`}
+                      className={`min- min-w-[28%] flex-1 items-center justify-center rounded-control ${SCORING_KEYPAD_GREY_BG} active:opacity-80`}
                       accessibilityRole="button"
                       accessibilityLabel={`${short} short — credit ${runsRun - short}`}
                     >
@@ -118,14 +118,14 @@ export function ShortRunDialog({
                 </View>
                 <Button
                   label="Back"
-                  variant="outline"
+                  variant="tertiary"
                   onPress={() => setRunsRun(null)}
-                  className="mt-2 h-11"
+                  className="mt-2"
                 />
               </>
             )}
 
-            <Button label="Cancel" variant="outline" onPress={onCancel} className="mt-1 h-11" />
+            <Button label="Cancel" variant="tertiary" onPress={onCancel} className="mt-1" />
           </View>
         </Pressable>
       </Pressable>

@@ -1,28 +1,19 @@
-import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
-import { cssInterop } from 'nativewind';
-import { Pressable, useWindowDimensions, View } from 'react-native';
+import { useEffect, useRef } from 'react';
+import {
+  Animated,
+  Image,
+  Platform,
+  Pressable,
+  Text as RNText,
+  View,
+  type ImageSourcePropType,
+} from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { TYPE } from '@/theme/typography';
+import { radius } from '../../theme/radius';
 
-import { Text } from './Text';
-
-cssInterop(Ionicons, {
-  className: {
-    target: 'style',
-    nativeStyleToProp: { color: true },
-  },
-});
-
-cssInterop(MaterialCommunityIcons, {
-  className: {
-    target: 'style',
-    nativeStyleToProp: { color: true },
-  },
-});
-
-type IoniconName = React.ComponentProps<typeof Ionicons>['name'];
-type MaterialCommunityIconName = React.ComponentProps<typeof MaterialCommunityIcons>['name'];
+type IoniconName = string;
+type MaterialCommunityIconName = string;
 
 export type BottomTabItem =
   | {
@@ -44,33 +35,110 @@ export interface BottomTabBarProps {
   onTabPress: (key: string) => void;
 }
 
-/** Cap at caption; floor keeps micro-labels readable on narrow 5-tab bars. */
-const LABEL_SIZE_MAX = TYPE.caption;
-const LABEL_SIZE_MIN = 9;
-/** Approximate average glyph width for Montserrat Regular (em). */
-const MONTSERRAT_REGULAR_CHAR_EM = 0.55;
-/** Horizontal chrome matching px-1.5 bar + gap-1 + px-0.5 tabs. */
-const BAR_PAD_X = 12;
-const TAB_GAP = 4;
-const TAB_PAD_X = 4;
+const TAB_EMOJI: Record<string, string> = {
+  Home: '🏠',
+  Stats: '📊',
+  Users: '👥',
+  Geography: '🗺️',
+};
 
-/**
- * One shared size for every tab label — sized so the longest label (e.g.
- * "Tournaments") fits on one line in an equal-width slot.
- */
-function uniformTabLabelSize(screenWidth: number, labels: string[]): number {
-  const tabCount = labels.length;
-  if (tabCount === 0) return LABEL_SIZE_MAX;
-  const longestLen = Math.max(1, ...labels.map((label) => label.length));
-  const chrome = BAR_PAD_X + TAB_GAP * Math.max(0, tabCount - 1) + TAB_PAD_X * tabCount;
-  const slotWidth = (screenWidth - chrome) / tabCount;
-  const fitted = Math.floor((slotWidth * 0.96) / (longestLen * MONTSERRAT_REGULAR_CHAR_EM));
-  return Math.min(LABEL_SIZE_MAX, Math.max(LABEL_SIZE_MIN, fitted));
+/** Rasterized from the stored SVGs so original colours render without a native SVG module. */
+const TAB_IMAGE: Record<string, ImageSourcePropType> = {
+  Tournaments: require('../../../assets/icons/tab-tournaments.png') as number,
+  Matches: require('../../../assets/icons/tab-matches.png') as number,
+};
+
+const EMOJI_FONT = Platform.select({
+  ios: 'Apple Color Emoji',
+  android: 'Noto Color Emoji',
+  default: undefined,
+});
+
+function TabItem({
+  label,
+  active,
+  onPress,
+}: {
+  label: string;
+  active: boolean;
+  onPress: () => void;
+}): React.ReactElement {
+  const resting = active ? 1.1 : 1;
+  const scale = useRef(new Animated.Value(resting)).current;
+
+  useEffect(() => {
+    scale.setValue(resting);
+  }, [resting, scale]);
+
+  function animateTo(value: number): void {
+    Animated.timing(scale, {
+      toValue: value,
+      duration: 150,
+      useNativeDriver: true,
+    }).start();
+  }
+
+  return (
+    <Pressable
+      onPress={onPress}
+      onPressIn={() => animateTo(0.9)}
+      onPressOut={() => animateTo(resting)}
+      accessibilityRole="button"
+      accessibilityState={{ selected: active }}
+      accessibilityLabel={label}
+      style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}
+    >
+      <View
+        style={{
+          alignItems: 'center',
+          justifyContent: 'center',
+          paddingVertical: active ? 10 : 6,
+          paddingHorizontal: active ? 18 : 14,
+          borderRadius: radius,
+          backgroundColor: active ? '#FFEEDF' : 'transparent',
+          maxWidth: '100%',
+          minWidth: active ? 56 : undefined,
+          minHeight: active ? 52 : undefined,
+        }}
+      >
+        <Animated.View
+          style={{
+            width: 28,
+            height: 28,
+            alignItems: 'center',
+            justifyContent: 'center',
+            transform: [{ scale }],
+          }}
+        >
+          {TAB_IMAGE[label] ? (
+            <Image
+              source={TAB_IMAGE[label]}
+              resizeMode="contain"
+              style={{ width: 24, height: 24, margin: 0, padding: 0 }}
+              accessibilityIgnoresInvertColors
+            />
+          ) : (
+            <RNText
+              allowFontScaling={false}
+              style={{
+                width: 28,
+                fontSize: 24,
+                lineHeight: 28,
+                fontFamily: EMOJI_FONT,
+                textAlign: 'center',
+              }}
+            >
+              {TAB_EMOJI[label] ?? '•'}
+            </RNText>
+          )}
+        </Animated.View>
+      </View>
+    </Pressable>
+  );
 }
 
 /**
- * Configurable bottom tab bar — active tab uses a solid primary-orange pill with
- * dark icon and label (AA on #EA7317).
+ * Shared bottom tab bar. Icons only, with a light peach pill behind the active tab.
  */
 export function BottomTabBar({
   tabs,
@@ -78,59 +146,26 @@ export function BottomTabBar({
   onTabPress,
 }: BottomTabBarProps): React.ReactElement {
   const insets = useSafeAreaInsets();
-  const { width: screenWidth } = useWindowDimensions();
-  const labelFontSize = uniformTabLabelSize(
-    screenWidth,
-    tabs.map((tab) => tab.label),
-  );
-  const labelLineHeight = Math.round(labelFontSize * 1.25);
 
   return (
     <View
-      className="border-t border-outline-variant bg-surface px-1.5 pt-2"
-      style={{ paddingBottom: Math.max(insets.bottom, 8) }}
+      style={{
+        backgroundColor: '#FFFFFF',
+        borderTopWidth: 1,
+        borderTopColor: '#DCEBEE',
+        paddingTop: 8,
+        paddingBottom: Math.max(insets.bottom, 8),
+      }}
     >
-      <View className="flex-row items-center gap-1">
-        {tabs.map((tab) => {
-          const active = tab.key === activeKey;
-          return (
-            <Pressable
-              key={tab.key}
-              onPress={() => onTabPress(tab.key)}
-              accessibilityRole="button"
-              accessibilityState={{ selected: active }}
-              className={
-                active
-                  ? 'min-w-0 flex-1 items-center rounded-xl bg-primary px-0.5 py-1.5'
-                  : 'min-w-0 flex-1 items-center bg-transparent px-0.5 py-1.5'
-              }
-            >
-              {tab.iconLibrary === 'material-community' ? (
-                <MaterialCommunityIcons
-                  name={tab.icon}
-                  size={22}
-                  className={active ? 'text-on-primary' : 'text-on-surface-variant'}
-                />
-              ) : (
-                <Ionicons
-                  name={tab.icon}
-                  size={22}
-                  className={active ? 'text-on-primary' : 'text-on-surface-variant'}
-                />
-              )}
-              <Text
-                numberOfLines={1}
-                allowFontScaling={false}
-                style={{ fontSize: labelFontSize, lineHeight: labelLineHeight }}
-                className={`mt-0.5 w-full text-center font-sans ${
-                  active ? 'text-on-primary' : 'text-on-surface-variant'
-                }`}
-              >
-                {tab.label}
-              </Text>
-            </Pressable>
-          );
-        })}
+      <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+        {tabs.map((tab) => (
+          <TabItem
+            key={tab.key}
+            label={tab.label}
+            active={tab.key === activeKey}
+            onPress={() => onTabPress(tab.key)}
+          />
+        ))}
       </View>
     </View>
   );

@@ -128,7 +128,7 @@ function RatingsReviewRow({
         label={saving ? 'Saving…' : 'Save ratings'}
         onPress={() => void save()}
         disabled={saving}
-        className="h-11 w-full"
+        className="w-full"
       />
     </View>
   );

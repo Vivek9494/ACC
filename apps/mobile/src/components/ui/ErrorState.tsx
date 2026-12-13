@@ -34,7 +34,7 @@ export function ErrorState({
       </Text>
       {onRetry ? (
         <Button
-          variant="outline"
+          variant="tertiary"
           label={retryLabel}
           onPress={onRetry}
           className={compact ? 'self-start px-4' : 'w-full max-w-xs'}

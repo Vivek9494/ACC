@@ -44,7 +44,7 @@ export function DelayMatchDialog({
         <View className="flex-row gap-3">
           <Button
             label="Cancel"
-            variant="outline"
+            variant="tertiary"
             className="min-w-0 flex-1"
             disabled={working}
             onPress={onClose}

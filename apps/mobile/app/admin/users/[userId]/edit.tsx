@@ -444,7 +444,7 @@ export default function AdminUserEditScreen(): React.ReactElement {
             label={saving ? 'Saving…' : 'Save changes'}
             onPress={() => void onSave()}
             disabled={saving}
-            className="mt-6 h-14"
+            className="mt-6"
           />
         </KeyboardAwareFormScrollView>
       ) : null}

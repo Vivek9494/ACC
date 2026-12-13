@@ -71,7 +71,6 @@ function PlayingXiRow({
       <PlayerAvatar
         firstName={player.firstName}
         profilePhotoUrl={player.profilePhotoUrl}
-        size="sm"
         shape="square"
       />
       <Text className="min-w-0 flex-1 font-sans-bold text-base text-on-surface">
@@ -79,7 +78,7 @@ function PlayingXiRow({
       </Text>
       {switchEnabled ? (
         <Button
-          variant="outline"
+          variant="tertiary"
           label="Switch"
           onPress={onSwitch}
           className="h-9 min-w-[72px] px-3"
@@ -99,7 +98,6 @@ function SquadPlayerRow({
       <PlayerAvatar
         firstName={player.firstName}
         profilePhotoUrl={player.profilePhotoUrl}
-        size="sm"
         shape="square"
       />
       <Text className="min-w-0 flex-1 font-sans-bold text-base text-on-surface">
@@ -135,7 +133,7 @@ function SwitchPlayerPickerModal({
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
       <Pressable className="flex-1 justify-end bg-scrim" onPress={onClose}>
         <Pressable
-          className="max-h-[85%] rounded-t-2xl bg-surface-container-lowest px-4 pb-6 pt-4"
+          className="max-h-[85%] rounded-t-control bg-surface-container-lowest px-4 pb-6 pt-4"
           onPress={(event) => event.stopPropagation()}
         >
           <View className="mb-3 h-1 w-10 self-center rounded-full bg-outline-variant" />
@@ -168,7 +166,6 @@ function SwitchPlayerPickerModal({
                     <PlayerAvatar
                       firstName={row.player.firstName}
                       profilePhotoUrl={row.player.profilePhotoUrl}
-                      size="sm"
                       shape="square"
                     />
                     <View className="min-w-0 flex-1">
@@ -196,7 +193,6 @@ function SwitchPlayerPickerModal({
                     <PlayerAvatar
                       firstName={row.player.firstName}
                       profilePhotoUrl={row.player.profilePhotoUrl}
-                      size="sm"
                       shape="square"
                     />
                     <View className="min-w-0 flex-1">
@@ -227,7 +223,6 @@ function SwitchPlayerPickerModal({
                     <PlayerAvatar
                       firstName={row.player.firstName}
                       profilePhotoUrl={row.player.profilePhotoUrl}
-                      size="sm"
                       shape="square"
                     />
                     <View className="min-w-0 flex-1">
@@ -241,7 +236,7 @@ function SwitchPlayerPickerModal({
             ) : null}
           </ScrollView>
 
-          <Button variant="outline" label="Cancel" onPress={onClose} disabled={working} className="mt-4 h-11 w-full" />
+          <Button variant="tertiary" label="Cancel" onPress={onClose} disabled={working} className="mt-4 w-full" />
         </Pressable>
       </Pressable>
     </Modal>
@@ -267,7 +262,7 @@ function PenaltyCancelConfirmModal({
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onCancel}>
       <Pressable className="flex-1 justify-center bg-scrim px-6" onPress={onCancel}>
         <Pressable
-          className="rounded-xl bg-surface p-5"
+          className="rounded-control bg-surface p-5"
           onPress={(event) => event.stopPropagation()}
         >
           <Text className="font-sans-bold text-lg text-on-surface">Cancel penalty?</Text>
@@ -283,7 +278,7 @@ function PenaltyCancelConfirmModal({
           ) : null}
           <View className="mt-5 flex-row gap-3">
             <View className="flex-1">
-              <Button variant="outline" label="Dismiss" onPress={onCancel} disabled={working} />
+              <Button variant="tertiary" label="Dismiss" onPress={onCancel} disabled={working} />
             </View>
             <View className="flex-1">
               <Button

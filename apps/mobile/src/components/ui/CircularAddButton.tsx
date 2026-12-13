@@ -1,18 +1,24 @@
 import type { PressableProps } from 'react-native';
 
-import { CircularHeaderIconButton } from './CircularHeaderIconButton';
+import {
+  CircularHeaderIconButton,
+  type CircularHeaderIconButtonShape,
+} from './CircularHeaderIconButton';
 
 export interface CircularAddButtonProps extends Omit<PressableProps, 'children'> {
   accessibilityLabel?: string;
   iconSize?: number;
   className?: string;
+  /** `square` = Tournaments search row; `pill` / `circle` elsewhere. */
+  shape?: CircularHeaderIconButtonShape;
 }
 
-/** Primary orange circular "+" — dashboard section headers (Add tournament, etc.). */
+/** Primary orange "+" — dashboard section headers (Add tournament, etc.). */
 export function CircularAddButton({
   accessibilityLabel = 'Add',
-  iconSize = 24,
+  iconSize = 22,
   className,
+  shape = 'circle',
   ...props
 }: CircularAddButtonProps): React.ReactElement {
   return (
@@ -21,6 +27,7 @@ export function CircularAddButton({
       accessibilityLabel={accessibilityLabel}
       iconSize={iconSize}
       className={className}
+      shape={shape}
       {...props}
     />
   );

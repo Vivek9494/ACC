@@ -28,8 +28,8 @@ export function EndInningsConfirmDialog({
       onClose={onCancel}
       footer={
         <>
-          <Button label="End Inning" onPress={onConfirm} className="h-11" />
-          <Button label="Cancel" variant="outline" onPress={onCancel} className="h-11" />
+          <Button label="End Inning" onPress={onConfirm} className="" />
+          <Button label="Cancel" variant="tertiary" onPress={onCancel} className="" />
         </>
       }
     >
@@ -55,7 +55,7 @@ export function ChangeTargetBlockedDialog({
       visible={visible}
       title="Change Target"
       onClose={onClose}
-      footer={<Button label="OK" onPress={onClose} className="h-11" />}
+      footer={<Button label="OK" onPress={onClose} className="" />}
     >
       <Text className="font-sans text-sm text-on-surface">
         Target can only be changed during the second innings. The first innings is still in
@@ -92,7 +92,7 @@ export function ScoringNotAllowedDialog({
       visible={visible}
       title="Scoring unavailable"
       onClose={onClose}
-      footer={<Button label="Cancel" variant="outline" onPress={onClose} className="h-11" />}
+      footer={<Button label="Cancel" variant="tertiary" onPress={onClose} className="" />}
     >
       <Text className="font-sans text-sm text-on-surface">{message}</Text>
     </Dialog>
@@ -161,9 +161,9 @@ export function ChangeTargetDialog({
                   onPress={() => {
                     if (valid) onConfirm(parsed);
                   }}
-                  className="h-11"
+                  className=""
                 />
-                <Button label="Cancel" variant="outline" onPress={onCancel} className="h-11" />
+                <Button label="Cancel" variant="tertiary" onPress={onCancel} className="" />
               </View>
             </View>
           </KeyboardAwareFormScrollView>
@@ -243,9 +243,9 @@ export function ChangeOversDialog({
                   onPress={() => {
                     if (valid) onConfirm(parsed);
                   }}
-                  className="h-11"
+                  className=""
                 />
-                <Button label="Cancel" variant="outline" onPress={onBack} className="h-11" />
+                <Button label="Cancel" variant="tertiary" onPress={onBack} className="" />
               </View>
             </View>
           </KeyboardAwareFormScrollView>

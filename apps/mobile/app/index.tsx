@@ -1,6 +1,6 @@
 import { APP_ORG_NAME, APP_SHORT_NAME } from '@acc/types';
 import { Link, useRouter } from 'expo-router';
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
 import { Button } from '../src/components/ui/Button';
 import { Text } from '../src/components/ui/Text';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -24,31 +24,20 @@ export default function WelcomeScreen() {
           </Text>
         </View>
 
-        <View className="gap-3">
-          <Link href="/signup" asChild>
-            <Button
-              variant="primary"
-              className="px-6 py-4"
-              textClassName="font-sans-medium text-sm uppercase tracking-wider"
-              label="Create an account"
-            />
-          </Link>
+        <View className="gap-3 pb-3">
           <Link href="/login" asChild>
-            <Button
-              variant="outline"
-              className="px-6 py-4"
-              textClassName="font-sans-medium text-sm uppercase tracking-wider"
-              label="Log in"
-            />
+            <Button variant="primary" fullWidth label="Log in" />
           </Link>
-          <Pressable
+          <Link href="/signup" asChild>
+            <Button variant="secondary" fullWidth label="Create an account" />
+          </Link>
+          <Button
+            variant="secondary"
+            fullWidth
+            label="Continue as Guest"
             onPress={() => router.replace('/guest')}
-            accessibilityRole="button"
             accessibilityLabel="Continue as Guest"
-            className="items-center py-3 active:opacity-80"
-          >
-            <Text className="font-sans-semibold text-sm text-primary">Continue as Guest</Text>
-          </Pressable>
+          />
         </View>
       </View>
     </SafeAreaView>

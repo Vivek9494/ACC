@@ -43,7 +43,7 @@ export default function TournamentTypeDefinitionFormScreen(): React.ReactElement
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const [name, setName] = useState('APL');
+  const [name, setName] = useState('Championship League');
   const [provinceId, setProvinceId] = useState<string | null>(null);
   const [ballType, setBallType] = useState<BallType>(BallType.Tennis);
   const [centerIds, setCenterIds] = useState<string[]>([]);
@@ -202,7 +202,7 @@ export default function TournamentTypeDefinitionFormScreen(): React.ReactElement
             ) : null}
             <Button
               label={saving ? 'Saving…' : isEdit ? 'Save Changes' : 'Save Tournament Type'}
-              className="h-14"
+              className=""
               disabled={saving}
               onPress={() => void onSubmit()}
             />
@@ -211,7 +211,7 @@ export default function TournamentTypeDefinitionFormScreen(): React.ReactElement
                 <Button
                   variant="destructive"
                   label="Delete Tournament Type"
-                  className="h-14"
+                  className=""
                   onPress={requestDelete}
                 />
               </View>

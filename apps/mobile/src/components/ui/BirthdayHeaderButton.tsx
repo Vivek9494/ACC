@@ -1,12 +1,17 @@
-import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import { AppState, type AppStateStatus, Pressable, View } from 'react-native';
+import {
+  AppState,
+  type AppStateStatus,
+  Platform,
+  Pressable,
+  Text as RNText,
+  View,
+} from 'react-native';
 
 import { useAuth } from '../../lib/auth-context';
 import { resolveBirthdaysHref } from '../../lib/birthday-route';
 import { getBirthdayTodayCount } from '../../lib/api';
-import { FIELD_ORANGE } from './fieldStyles';
 import { Text } from './Text';
 
 export interface BirthdayHeaderButtonProps {
@@ -14,6 +19,12 @@ export interface BirthdayHeaderButtonProps {
 }
 
 const BADGE_CAP = 9;
+
+const EMOJI_FONT = Platform.select({
+  ios: 'Apple Color Emoji',
+  android: 'Noto Color Emoji',
+  default: undefined,
+});
 
 function formatBadgeCount(count: number): string {
   return count > BADGE_CAP ? `${BADGE_CAP}+` : String(count);
@@ -68,13 +79,21 @@ export function BirthdayHeaderButton({
           ? `Birthdays, ${todayCount} today`
           : 'Birthdays'
       }
+      hitSlop={{ top: 2, bottom: 2, left: 2, right: 2 }}
       className={`${sizeClass} relative shrink-0 items-center justify-center rounded-full active:bg-press`}
     >
-      <MaterialCommunityIcons
-        name="cake-variant"
-        size={compact ? 22 : 24}
-        color={FIELD_ORANGE}
-      />
+      <RNText
+        allowFontScaling={false}
+        style={{
+          fontSize: compact ? 22 : 24,
+          lineHeight: compact ? 26 : 28,
+          fontFamily: EMOJI_FONT,
+          textAlign: 'center',
+          ...(Platform.OS === 'android' ? { includeFontPadding: false } : null),
+        }}
+      >
+        🎂
+      </RNText>
       {showBadge ? (
         <View
           pointerEvents="none"

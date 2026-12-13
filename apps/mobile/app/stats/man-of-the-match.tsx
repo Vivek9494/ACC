@@ -62,7 +62,7 @@ export default function PlayerMomMatchesScreen(): React.ReactElement {
       ) : null}
 
       {!loading && !error && data && data.count === 0 ? (
-        <View className="mx-4 mt-4 rounded-xl border border-outline-variant bg-surface px-4 py-8">
+        <View className="mx-4 mt-4 rounded-control border border-outline-variant bg-surface px-4 py-8">
           <Text className="text-center font-sans text-base text-text-muted">
             No Man of the Match awards yet
           </Text>

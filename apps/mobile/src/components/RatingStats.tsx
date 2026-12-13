@@ -11,7 +11,7 @@ interface RatingStatsProps {
 
 function Stat({ label, value }: { label: string; value: number | null }): React.ReactElement {
   return (
-    <View className="flex-1 items-center rounded-lg bg-surface-container-high px-2 py-2">
+    <View className="flex-1 items-center rounded-control bg-surface-container-high px-2 py-2">
       <Text
         variant="caption"
         className="font-sans-medium uppercase tracking-wider text-on-surface-variant"

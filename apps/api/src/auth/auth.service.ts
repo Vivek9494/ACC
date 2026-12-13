@@ -478,7 +478,7 @@ export class AuthService {
       return null;
     }
 
-    return toAuthUser(user);
+    return loadAuthUser(this.prisma, user, this.mediaUrls, this.audit);
   }
 
   private extractBearer(request: Request): string | null {
@@ -495,6 +495,7 @@ export function toAuthUser(
   user: User,
   teamLeadAssignments: TeamLeadAssignment[] = [],
   centerSevakCenterIds: string[] = [],
+  province?: { id: string; name: string } | null,
 ): AuthUser {
   return {
     id: user.id,
@@ -503,6 +504,8 @@ export function toAuthUser(
     mobileNumber: user.mobileNumber,
     email: user.email,
     centerId: user.centerId,
+    provinceId: province?.id ?? null,
+    provinceName: province?.name ?? null,
     jerseyNumber: user.jerseyNumber,
     profilePhotoUrl: user.profilePhotoUrl,
     role: user.role,
@@ -519,7 +522,7 @@ export async function loadAuthUser(
   mediaUrls?: MediaUrlResolver,
   audit?: AuditService,
 ): Promise<AuthUser> {
-  const [leadAssignments, centerSevakCenterIds] = await Promise.all([
+  const [leadAssignments, centerSevakCenterIds, center] = await Promise.all([
     prisma.roleAssignment.findMany({
       where: {
         userId: user.id,
@@ -532,6 +535,13 @@ export async function loadAuthUser(
       user.id,
       audit ? (entry) => audit.record(entry) : undefined,
     ),
+    prisma.center.findUnique({
+      where: { id: user.centerId },
+      select: {
+        provinceId: true,
+        province: { select: { id: true, name: true } },
+      },
+    }),
   ]);
 
   const teamLeadAssignments: TeamLeadAssignment[] = leadAssignments.flatMap((row) => {
@@ -554,7 +564,14 @@ export async function loadAuthUser(
     ];
   });
 
-  const authUser = toAuthUser(user, teamLeadAssignments, centerSevakCenterIds);
+  const province =
+    center?.province != null
+      ? { id: center.province.id, name: center.province.name }
+      : center?.provinceId
+        ? { id: center.provinceId, name: '' }
+        : null;
+
+  const authUser = toAuthUser(user, teamLeadAssignments, centerSevakCenterIds, province);
   if (mediaUrls) {
     authUser.profilePhotoUrl = await mediaUrls.resolveReadUrl(authUser.profilePhotoUrl);
   }

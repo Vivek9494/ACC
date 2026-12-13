@@ -4,7 +4,7 @@ import { Pressable, View, type PressableProps } from 'react-native';
 import { INPUT_SHADOW_STYLE } from './fieldStyles';
 
 /** Default {@link Card} corner radius — reuse on chrome that should match cards. */
-export const CARD_DEFAULT_RADIUS_CLASS = 'rounded-2xl';
+export const CARD_DEFAULT_RADIUS_CLASS = 'rounded-control';
 
 /** Default {@link Card} stroke — reuse on chrome that should match cards. */
 export const CARD_BORDER_CLASS = 'border border-border';

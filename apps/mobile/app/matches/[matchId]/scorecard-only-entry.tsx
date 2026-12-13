@@ -833,7 +833,7 @@ export default function ScorecardOnlyEntryScreen(): React.ReactElement {
             <Button
               disabled={saving}
               onPress={() => void handleSave(false)}
-              className="h-14 w-full"
+              className="w-full"
               label={saving ? 'Saving…' : 'Save & lock scorecard'}
             />
           </SafeAreaView>
@@ -1038,14 +1038,14 @@ export default function ScorecardOnlyEntryScreen(): React.ReactElement {
               <Button
                 label="Cancel"
                 variant="secondary"
-                className="h-12 min-w-0 flex-1"
+                className="min-w-0 flex-1"
                 onPress={resetBatterDraft}
               />
             ) : null}
             <Button
               label={editingBatterKey ? 'Update Batter' : 'Add Batter'}
               variant="secondary"
-              className={`h-12 ${editingBatterKey ? 'min-w-0 flex-1' : 'w-full'}`}
+              className={`${editingBatterKey ? 'min-w-0 flex-1' : 'w-full'}`}
               onPress={commitBatterDraft}
             />
           </View>
@@ -1190,14 +1190,14 @@ export default function ScorecardOnlyEntryScreen(): React.ReactElement {
               <Button
                 label="Cancel"
                 variant="secondary"
-                className="h-12 min-w-0 flex-1"
+                className="min-w-0 flex-1"
                 onPress={resetBowlerDraft}
               />
             ) : null}
             <Button
               label={editingBowlerKey ? 'Update Bowler' : 'Add Bowler'}
               variant="secondary"
-              className={`h-12 ${editingBowlerKey ? 'min-w-0 flex-1' : 'w-full'}`}
+              className={`${editingBowlerKey ? 'min-w-0 flex-1' : 'w-full'}`}
               onPress={commitBowlerDraft}
             />
           </View>
@@ -1259,7 +1259,7 @@ export default function ScorecardOnlyEntryScreen(): React.ReactElement {
         <Button
           label="Suggest Winner from Totals"
           variant="secondary"
-          className="h-12 w-full"
+          className="w-full"
           onPress={suggestWinner}
         />
         <Select
@@ -1280,9 +1280,7 @@ export default function ScorecardOnlyEntryScreen(): React.ReactElement {
           className="flex-row items-center gap-2 py-2"
         >
           <View
-            className={`h-5 w-5 rounded border ${
-              isNoResult ? 'border-primary bg-primary' : 'border-outline-variant'
-            }`}
+            className={`h-5 w-5 rounded border ${ isNoResult ? 'border-primary bg-primary' : 'border-outline-variant' }`}
           />
           <Text className="font-sans text-base text-on-surface">No Result</Text>
         </Pressable>

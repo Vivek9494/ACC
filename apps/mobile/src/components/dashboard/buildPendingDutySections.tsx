@@ -14,6 +14,7 @@ import {
   handleScorerDashboardPress,
   scorerDashboardButtonLabel,
 } from '../../lib/scorer-dashboard';
+import { momCardGradient } from '../../theme/colors';
 
 export interface PendingDutyDashboardSlice {
   scorerMatch: ScorerStartableMatch | null;
@@ -54,22 +55,21 @@ export function buildPendingDutySections(
         actionLabel="Select Man of the Match"
         urgency={mom.overdue ? 'urgent' : 'normal'}
         onAction={() => router.push(`/matches/${mom.matchId}/scorecard`)}
+        gradientColors={momCardGradient}
+        titleClassName="text-white"
       >
         {mom.resultLine ? (
-          <Text className="font-sans text-sm text-on-surface-variant">{mom.resultLine}</Text>
+          <Text className="font-sans text-sm text-white/90">{mom.resultLine}</Text>
         ) : null}
         {mom.dueAt ? (
           <Text
-            className={`font-sans text-sm ${mom.overdue ? 'text-error' : 'text-on-surface-variant'}`}
+            className={`font-sans text-sm ${mom.overdue ? 'font-sans-semibold text-white' : 'text-white/90'}`}
           >
             {mom.overdue
               ? `Overdue — required by end of match day (${mom.dueAt.slice(0, 10)})`
               : `Required by end of match day (${mom.dueAt.slice(0, 10)})`}
           </Text>
         ) : null}
-        <Text className="font-sans text-sm text-on-surface-variant">
-          Select the player of the match for {mom.teamName}.
-        </Text>
       </ActionCard>
     ) : null,
   ].filter((section) => section !== null);

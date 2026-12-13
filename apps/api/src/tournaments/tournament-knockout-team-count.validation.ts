@@ -76,10 +76,14 @@ export async function assertKnockoutTeamCountOnUpdate(
     return;
   }
 
-  const validationError = validateKnockoutTeamCount(nextKnockoutTeamCount, {
-    groupCount,
-    totalTeams: numberOfTeams,
-  });
+  // Groups may not exist yet — same create floor until the first group is added.
+  const validationError =
+    groupCount > 0
+      ? validateKnockoutTeamCount(nextKnockoutTeamCount, {
+          groupCount,
+          totalTeams: numberOfTeams,
+        })
+      : validateKnockoutTeamCountOnCreate(nextKnockoutTeamCount, numberOfTeams);
   if (validationError) {
     throw new BadRequestException({
       message: validationError,

@@ -112,7 +112,7 @@ export function TournamentsPage(): React.ReactElement {
     <div>
       <PageHeader
         title="Tournaments"
-        description="Every ACC, APL and Center-level tournament on the platform."
+        description="Every ACC, Championship League and Center-level tournament on the platform."
         actions={
           <>
             <Button variant="outline" onClick={() => void query.refetch()} disabled={query.isFetching}>

@@ -10,24 +10,19 @@ import { View } from 'react-native';
 import { buildCaptainFeaturedMatchSections } from '../../../src/components/dashboard/buildDashboardFeaturedMatchSections';
 import { buildPendingDutySections } from '../../../src/components/dashboard/buildPendingDutySections';
 import { buildTeamLeadPollSections } from '../../../src/components/dashboard/buildTeamLeadPollSections';
-import { buildTournamentMenuActions } from '../../../src/components/dashboard/buildTournamentMenuActions';
 import { DashboardScaffold } from '../../../src/components/dashboard/DashboardScaffold';
 import { MatchSetupDialog } from '../../../src/components/dashboard/MatchSetupDialog';
 import { YourPerformanceSection } from '../../../src/components/dashboard/YourPerformanceSection';
 import { AssignScorerDialog } from '../../../src/components/scoring/AssignScorerDialog';
-import { CircularAddButton } from '../../../src/components/ui/CircularAddButton';
 import { Text } from '../../../src/components/ui/Text';
 import { TournamentDashboardCard } from '../../../src/components/ui/TournamentDashboardCard';
 import { getClubManagerDashboard } from '../../../src/lib/api';
-import { useAuth } from '../../../src/lib/auth-context';
 import { prependBroadcastSection } from '../../../src/lib/dashboard-broadcast';
 import { dashboardFetchError, logFetchError } from '../../../src/lib/fetch-error';
-import { tournamentNewHref } from '../../../src/lib/tournament-detail-route';
 import { useActiveBroadcast } from '../../../src/hooks/useActiveBroadcast';
 
 export default function ClubManagerDashboardScreen(): React.ReactElement {
   const router = useRouter();
-  const { user } = useAuth();
   const [dashboard, setDashboard] = useState<ClubManagerDashboard | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -84,31 +79,18 @@ export default function ClubManagerDashboardScreen(): React.ReactElement {
       ) : null,
       dashboard.tournaments.length > 0 ? (
         <View key="tournaments" className="gap-3">
-          <View className="flex-row items-center justify-between">
-            <Text variant="section" className="font-sans-bold text-on-surface">Tournaments</Text>
-            <CircularAddButton
-              accessibilityLabel="Add tournament"
-              onPress={() => router.push(tournamentNewHref(user))}
-            />
-          </View>
-          {dashboard.tournaments.map(({ tournament, permissions }) => (
+          <Text variant="section" className="font-sans-bold text-on-surface">Tournaments</Text>
+          {dashboard.tournaments.map(({ tournament }) => (
             <TournamentDashboardCard
               key={tournament.id}
               tournament={tournament}
               onPress={() => router.push(`/club-manager/tournament/${tournament.id}`)}
-              menuActions={buildTournamentMenuActions(
-                permissions,
-                tournament.id,
-                tournament.name,
-                router,
-                { onDeleted: load, user },
-              )}
             />
           ))}
         </View>
       ) : null,
     ].filter((section) => section !== null);
-  }, [dashboard, load, router, user]);
+  }, [dashboard, load, router]);
 
   const sectionsWithBroadcast = useMemo(
     () => prependBroadcastSection(sections, broadcast),

@@ -225,7 +225,7 @@ export default function BroadcastHomeScreen(): React.ReactElement {
                     label="Go"
                     onPress={openSelectedMatch}
                     disabled={!selectedMatchId}
-                    className="h-11 w-full"
+                    className="w-full"
                   />
                 </>
               ) : null}
@@ -233,17 +233,17 @@ export default function BroadcastHomeScreen(): React.ReactElement {
 
             <View className="mt-6 flex-row gap-3 border-t border-border pt-5">
               <Button
-                variant="outline"
+                variant="tertiary"
                 label="Log out"
                 onPress={onLogout}
-                className="h-11 flex-1"
+                className="flex-1"
               />
               {obsBridge ? (
                 <Button
                   variant="secondary"
                   label="OBS Settings"
                   onPress={() => setSettingsOpen(true)}
-                  className="h-11 flex-1"
+                  className="flex-1"
                 />
               ) : null}
             </View>

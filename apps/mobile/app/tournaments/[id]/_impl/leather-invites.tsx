@@ -150,7 +150,7 @@ export default function LeatherInvitesScreen(): React.ReactElement {
             <Button
               disabled={submitting || selectedCount === 0}
               onPress={() => void handleInvite()}
-              className="h-14 w-full"
+              className="w-full"
               label={submitting ? 'Inviting…' : `Invite selected (${selectedCount})`}
             />
           </SafeAreaView>

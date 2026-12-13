@@ -15,13 +15,19 @@ export const activeTournamentRelationWhere = {
 /**
  * Guest-facing match queries — same rule as {@link TournamentsService.list} with
  * a null viewer: Tennis only; Leather is never returned to unauthenticated users.
+ * Optional `provinceId` is a display filter only (not an access check).
  */
-export const guestVisibleTournamentRelationWhere = {
-  tournament: {
-    isDeleted: false,
-    ballType: BallType.Tennis,
-  },
-} as const satisfies Prisma.MatchWhereInput;
+export function guestVisibleTournamentRelationWhere(
+  provinceId?: string | null,
+): Prisma.MatchWhereInput {
+  return {
+    tournament: {
+      isDeleted: false,
+      ballType: BallType.Tennis,
+      ...(provinceId ? { provinceId } : {}),
+    },
+  };
+}
 
 export function withActiveTournamentWhere(
   where: Prisma.TournamentWhereInput = {},

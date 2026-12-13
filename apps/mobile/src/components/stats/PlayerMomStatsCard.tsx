@@ -91,7 +91,7 @@ export function PlayerMomStatsCard({ summary, onPress }: PlayerMomStatsCardProps
   );
 
   const cardClassName =
-    'overflow-hidden rounded-xl border border-outline-variant/30 bg-secondary p-4';
+    'overflow-hidden rounded-control border border-outline-variant/30 bg-secondary p-4';
 
   if (!hasAwards) {
     return (

@@ -139,7 +139,7 @@ export function SelectManOfMatchScreen({
             <View className="rounded-control bg-primary-50 px-4 py-3">
               <Text className="font-sans text-sm text-primary">{error}</Text>
             </View>
-            <Button label="Retry" onPress={() => void load()} className="mt-4 h-11" />
+            <Button label="Retry" onPress={() => void load()} className="mt-4" />
           </View>
         ) : !canSelect ? (
           <View className="flex-1 px-4">
@@ -163,7 +163,7 @@ export function SelectManOfMatchScreen({
                     label={submitting ? 'Submitting…' : 'Submit'}
                     disabled={selectedId == null || submitting}
                     onPress={handleSubmit}
-                    className="h-14 w-full"
+                    className="w-full"
                   />
                 </SafeAreaView>
               }
@@ -175,9 +175,7 @@ export function SelectManOfMatchScreen({
                   ) : null}
                   {deadlineLine ? (
                     <Text
-                      className={`font-sans text-sm ${
-                        eligibility?.overdue ? 'text-secondary-900' : 'text-on-surface-variant'
-                      }`}
+                      className={`font-sans text-sm ${ eligibility?.overdue ? 'text-secondary-900' : 'text-on-surface-variant' }`}
                     >
                       {deadlineLine}
                     </Text>

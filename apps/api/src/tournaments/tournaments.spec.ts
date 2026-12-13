@@ -23,6 +23,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { CreateTournamentDto } from './dto/create-tournament.dto';
 import { LeatherTournamentVisibilityService } from './leather-tournament-visibility.service';
 import { TennisTournamentVisibilityService } from './tennis-tournament-visibility.service';
+import { TournamentParticipationService } from './tournament-participation.service';
 import { TournamentsService } from './tournaments.service';
 import { TournamentScorersService } from './tournament-scorers.service';
 import { KnockoutBracketService } from '../knockout-bracket/knockout-bracket.service';
@@ -89,6 +90,8 @@ const actor: AuthUser = {
   mobileNumber: '+15555550002',
   email: 'cm@acc.local',
   centerId: 'center-A',
+  provinceId: 'prov-1',
+  provinceName: 'Ontario',
   jerseyNumber: 0,
   profilePhotoUrl: null,
   role: UserRole.ClubManager,
@@ -102,6 +105,8 @@ const sevak: AuthUser = {
   mobileNumber: '+15555550005',
   email: 'sevak@acc.local',
   centerId: 'center-A',
+  provinceId: 'prov-1',
+  provinceName: 'Ontario',
   jerseyNumber: 0,
   profilePhotoUrl: null,
   role: UserRole.CenterSevak,
@@ -132,6 +137,12 @@ describe('TournamentsService', () => {
   let mediaUrls: { resolveReadUrl: jest.Mock; resolveReadUrls: jest.Mock };
   let tx: TxMock;
   let audit: { record: jest.Mock };
+  let participation: {
+    isParticipant: jest.Mock;
+    participantTournamentIds: jest.Mock;
+    visibleTournamentWhere: jest.Mock;
+    assertCanViewOrNotFound: jest.Mock;
+  };
 
   beforeEach(async () => {
     tx = {
@@ -250,6 +261,15 @@ describe('TournamentsService', () => {
           },
         },
         {
+          provide: TournamentParticipationService,
+          useValue: (participation = {
+            isParticipant: jest.fn().mockResolvedValue(false),
+            participantTournamentIds: jest.fn().mockResolvedValue(new Set()),
+            visibleTournamentWhere: jest.fn().mockResolvedValue({ provinceId: 'prov-1' }),
+            assertCanViewOrNotFound: jest.fn().mockResolvedValue(undefined),
+          }),
+        },
+        {
           provide: TournamentScorersService,
           useValue: {
             loadParticipatingCenterIds: jest.fn().mockResolvedValue([]),
@@ -339,6 +359,7 @@ describe('TournamentsService', () => {
         id: 'apll-def',
         centerLinks: [{ centerId: 'center-B' }],
       });
+      // Non-admin province is forced to the actor's home province (prov-1).
       await service.create(
         actor,
         tennisDto({
@@ -351,7 +372,7 @@ describe('TournamentsService', () => {
         expect.objectContaining({
           where: expect.objectContaining({
             id: 'apll-def',
-            provinceId: 'prov-bc',
+            provinceId: 'prov-1',
           }),
         }),
       );
@@ -1059,6 +1080,104 @@ describe('TournamentsService', () => {
       expect(prisma.tournament.update).not.toHaveBeenCalled();
     });
   });
+
+  describe('province lock (create / update / view)', () => {
+    const admin: AuthUser = {
+      ...actor,
+      id: 'admin-1',
+      role: UserRole.Admin,
+      provinceId: 'prov-1',
+      provinceName: 'Ontario',
+    };
+
+    const ontarioPlayer: AuthUser = {
+      ...actor,
+      id: 'player-on',
+      role: UserRole.Player,
+      provinceId: 'prov-on',
+      provinceName: 'Ontario',
+    };
+
+    it('forces Center Sevak create province to home even when Quebec is sent', async () => {
+      tx.center.findMany.mockResolvedValue([{ id: 'center-A' }, { id: 'center-B' }]);
+      prisma.roleAssignment.findMany.mockResolvedValueOnce([{ centerId: 'center-A' }]);
+      await service.create(
+        sevak,
+        tennisDto({
+          citySelection: 'MULTI',
+          provinceId: 'prov-qc',
+          centerIds: ['center-A'],
+        }),
+      );
+      expect(tx.tournament.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({ provinceId: 'prov-1' }),
+        }),
+      );
+      expect(prisma.province.findUnique).toHaveBeenCalledWith({
+        where: { id: 'prov-1' },
+        select: { id: true, isActive: true },
+      });
+    });
+
+    it('rejects Club Manager changing province on update', async () => {
+      prisma.tournament.findUnique.mockResolvedValue(
+        detailRow({
+          provinceId: 'prov-1',
+          createdByUserId: actor.id,
+          type: 'ACC',
+          ballType: 'LEATHER',
+        }),
+      );
+      await expect(
+        service.update(actor, 'tid', { provinceId: 'prov-qc' }),
+      ).rejects.toMatchObject({
+        response: expect.objectContaining({ message: "Province can't be changed" }),
+      });
+    });
+
+    it('lets Admin create in Quebec when requested', async () => {
+      prisma.province.findUnique.mockResolvedValue({ id: 'prov-qc', isActive: true });
+      await service.create(
+        admin,
+        tennisDto({ citySelection: 'APL', provinceId: 'prov-qc' }),
+      );
+      expect(tx.tournament.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({ provinceId: 'prov-qc' }),
+        }),
+      );
+    });
+
+    it('returns 404 when Ontario player opens a non-participating Quebec tournament', async () => {
+      const { NotFoundException } = await import('@nestjs/common');
+      prisma.tournament.findUnique.mockResolvedValue(
+        detailRow({ provinceId: 'prov-qc', ballType: 'TENNIS', type: 'CENTER' }),
+      );
+      participation.assertCanViewOrNotFound.mockImplementation(async (viewer, tournament) => {
+        if (
+          viewer &&
+          viewer.role !== UserRole.Admin &&
+          tournament.provinceId !== viewer.provinceId
+        ) {
+          throw new NotFoundException({ message: 'Tournament not found', error: 'NOT_FOUND' });
+        }
+      });
+      await expect(service.getDetail('tid', ontarioPlayer)).rejects.toBeInstanceOf(
+        NotFoundException,
+      );
+    });
+
+    it('allows Ontario player to open a Quebec tournament they participate in', async () => {
+      prisma.tournament.findUnique.mockResolvedValue(
+        detailRow({ provinceId: 'prov-qc', ballType: 'TENNIS', type: 'CENTER' }),
+      );
+      participation.assertCanViewOrNotFound.mockResolvedValue(undefined);
+      await expect(service.getDetail('tid', ontarioPlayer)).resolves.toMatchObject({
+        id: 'tid',
+      });
+    });
+  });
 });
 
 describe('CreateTournamentDto', () => {
@@ -1137,6 +1256,24 @@ describe('CreateTournamentDto', () => {
       dates: ['2026-06-15', '2026-09-30'],
       ballType: 'LEATHER',
       provinceId: 'prov-1',
+      format: 'LEAGUE_SINGLE_ROUND_ROBIN',
+      impactPlayerEnabled: false,
+      videoRequired: false,
+    });
+    expect(validateSync(dto)).toHaveLength(0);
+  });
+
+  it('allows omitting provinceId (server resolves for non-admins)', () => {
+    const dto = plainToInstance(CreateTournamentDto, {
+      name: 'X',
+      year: 2026,
+      posterUrl: 'https://example.com/poster.jpg',
+      maxOversPerBowler: 5,
+      numberOfTeams: 4,
+      playersPerTeam: 15,
+      substitutesAllowed: 2,
+      dates: ['2026-06-15', '2026-09-30'],
+      ballType: 'LEATHER',
       format: 'LEAGUE_SINGLE_ROUND_ROBIN',
       impactPlayerEnabled: false,
       videoRequired: false,

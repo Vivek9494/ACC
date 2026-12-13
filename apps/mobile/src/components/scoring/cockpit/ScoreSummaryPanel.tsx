@@ -262,11 +262,7 @@ function BowlerFiguresGrid({
       {cells.map((cell, index) => (
         <Text
           key={mode === 'header' ? cell : `${index}-${cell}`}
-          className={`w-full text-right ${
-            mode === 'header'
-              ? 'font-sans text-caption font-bold'
-              : 'font-sans-semibold text-caption text-on-surface'
-          }`}
+          className={`w-full text-right ${ mode === 'header' ? 'font-sans text-caption font-bold' : 'font-sans-semibold text-caption text-on-surface' }`}
           style={mode === 'header' ? { color: HEADER_LABEL_COLOR } : undefined}
           numberOfLines={1}
         >
@@ -336,9 +332,7 @@ function ThisOverBalls({
       })}
       {pendingLabel ? (
         <View
-          className={`h-6 min-w-6 items-center justify-center rounded-full border border-dashed px-0.5 ${
-            pendingFailed ? 'border-error bg-error-container' : 'border-primary bg-primary-50'
-          }`}
+          className={`h-6 min-w-6 items-center justify-center rounded-full border border-dashed px-0.5 ${ pendingFailed ? 'border-error bg-error-container' : 'border-primary bg-primary-50' }`}
           accessibilityLabel={pendingFailed ? `Not saved ${pendingLabel}` : `Saving ${pendingLabel}`}
         >
           <Text
@@ -384,9 +378,7 @@ function UndoIconBtn({
       disabled={disabled}
       accessibilityRole="button"
       accessibilityLabel="Undo last ball"
-      className={`h-7 w-7 items-center justify-center rounded border border-outline-variant bg-surface-container-lowest ${
-        disabled ? 'opacity-40' : 'active:opacity-80'
-      }`}
+      className={`h-7 w-7 items-center justify-center rounded border border-outline-variant bg-surface-container-lowest ${ disabled ? 'opacity-40' : 'active:opacity-80' }`}
     >
       <Ionicons
         name="arrow-undo"

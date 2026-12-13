@@ -25,13 +25,21 @@ export class GuestService {
     private readonly dashboardFeaturedMatches: DashboardFeaturedMatchesService,
   ) {}
 
-  async getDashboard(): Promise<GuestDashboard> {
+  async getDashboard(guestProvinceId?: string | null): Promise<GuestDashboard> {
+    const provinceId = guestProvinceId?.trim() || null;
     const [liveMatches, upcomingMatches, recentMatch, featuredTournament] =
       await Promise.all([
-        this.dashboardFeaturedMatches.loadLiveMatches(null),
-        this.dashboardFeaturedMatches.loadUpcomingMatches(null),
-        this.dashboardFeaturedMatches.loadGuestMostRecentCompletedMatch(),
-        this.loadFeaturedTournament(),
+        this.dashboardFeaturedMatches.loadLiveMatches(null, {
+          guestProvinceId: provinceId,
+        }),
+        this.dashboardFeaturedMatches.loadUpcomingMatches(null, new Date(), {
+          guestProvinceId: provinceId,
+        }),
+        this.dashboardFeaturedMatches.loadGuestMostRecentCompletedMatch(
+          new Date(),
+          provinceId,
+        ),
+        this.loadFeaturedTournament(provinceId),
       ]);
 
     return {
@@ -46,12 +54,16 @@ export class GuestService {
    * Same priority as role homes ({@link selectDashboardTournaments}):
    * all Upcoming then Live, else single most-recent Completed.
    * Guest visibility: Tennis / public only — never Leather.
+   * Optional provinceId is a display filter only.
    */
-  private async loadFeaturedTournament(): Promise<TournamentSummary | null> {
+  private async loadFeaturedTournament(
+    guestProvinceId?: string | null,
+  ): Promise<TournamentSummary | null> {
     const rows = await this.prisma.tournament.findMany({
       where: {
         ...activeTournamentWhere,
         ballType: BallType.Tennis,
+        ...(guestProvinceId ? { provinceId: guestProvinceId } : {}),
       },
       include: { _count: { select: activeTeamCountSelect } },
     });

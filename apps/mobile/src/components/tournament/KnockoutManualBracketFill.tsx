@@ -163,7 +163,7 @@ function TeamPickerSheet({
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
       <Pressable className="flex-1 justify-end bg-scrim" onPress={onClose}>
         <View
-          className="max-h-[70%] rounded-t-xl bg-surface px-4 pb-8 pt-4"
+          className="max-h-[70%] rounded-t-control bg-surface px-4 pb-8 pt-4"
           onStartShouldSetResponder={() => true}
         >
           <View className="mb-3 h-1 w-10 self-center rounded-full bg-stone-200" />

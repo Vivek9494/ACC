@@ -80,7 +80,7 @@ export function SuccessDialog({
           className="w-full max-w-sm items-center gap-4 rounded-control bg-surface px-6 py-8"
           style={INPUT_SHADOW_STYLE}
         >
-          <View className="h-14 w-14 items-center justify-center rounded-full bg-teal-100">
+          <View className="w-14 items-center justify-center rounded-full bg-teal-100">
             <Ionicons name="checkmark-circle" size={40} color={colors.teal} />
           </View>
           <Text variant="section" className="text-center font-sans-bold text-on-surface">
@@ -91,7 +91,7 @@ export function SuccessDialog({
           </Text>
           <Button
             onPress={dismiss}
-            className="mt-2 h-12 w-full"
+            className="mt-2 w-full"
             label={continueLabel}
           />
         </Pressable>

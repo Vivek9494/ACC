@@ -41,6 +41,8 @@ describe('TournamentScorersService — removed scorer match reset', () => {
     mobileNumber: '+15555551000',
     email: 'cm@acc.local',
     centerId: 'center-A',
+    provinceId: 'prov-1',
+    provinceName: 'Ontario',
     jerseyNumber: 1,
     profilePhotoUrl: null,
     role: UserRole.ClubManager,

@@ -32,9 +32,8 @@ export function ManOfMatchActionCard({
         label={momPending ? 'Select Man of the Match' : 'Change Man of the Match'}
         disabled={working}
         onPress={onPress}
-        variant={momPending ? 'secondary' : 'outline'}
-        className={momPending ? 'h-12' : 'h-12 border-primary'}
-        textClassName={momPending ? undefined : 'text-primary'}
+        variant={momPending ? 'primary' : 'tertiary'}
+        fullWidth
       />
     );
   }
@@ -67,9 +66,8 @@ export function ManOfMatchActionCard({
       label="Change Man of the Match"
       disabled={working}
       onPress={onPress}
-      variant="outline"
-      className="h-11 border-primary"
-      textClassName="text-primary"
+      variant="tertiary"
+      fullWidth
     />
   );
 }

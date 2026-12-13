@@ -31,7 +31,7 @@ export function OtpInput({
           return (
             <View
               key={i}
-              className={`h-16 w-14 items-center justify-center rounded-xl border bg-surface-container-low ${
+              className={`h-16 w-14 items-center justify-center rounded-control border bg-surface-container-low ${
                 active ? 'border-primary' : filled ? 'border-outline-variant' : 'border-outline-variant/60'
               }`}
             >

@@ -9,12 +9,18 @@ import { ProfileMenu } from './ProfileMenu';
 import { BirthdayHeaderButton } from './BirthdayHeaderButton';
 import { BroadcastMessageHeaderButton } from './BroadcastMessageHeaderButton';
 import { Text } from './Text';
+import { WHITE_ICON_SHADOW } from './AccentGradientFill';
 import { FIELD_ORANGE, INPUT_SHADOW_STYLE } from './fieldStyles';
 
 export interface ScreenHeaderProps {
   onBack?: () => void;
   /** Optional title below the icon row (e.g. screen name). */
   title?: string;
+  /**
+   * `below` (default) = title under the icon row.
+   * `inline` = title on the left of the top header row (tab roots).
+   */
+  titlePlacement?: 'below' | 'inline';
   /** Optional action on the title row, right-aligned (e.g. add button). */
   titleTrailing?: ReactNode;
   /** Optional helper line under the title. */
@@ -28,15 +34,18 @@ export interface ScreenHeaderProps {
   trailing?: ReactNode;
   /** Tighter padding for dense screens (e.g. live scoring). */
   compact?: boolean;
+  /** Optional root className override (e.g. Tournaments tab title spacing). */
+  className?: string;
 }
 
-const iconButtonClass = (compact: boolean): string =>
-  `${compact ? 'h-9 w-9' : 'h-10 w-10'} items-center justify-center rounded-full active:bg-press`;
+const iconButtonClass = (_compact: boolean): string =>
+  'h-10 w-10 items-center justify-center rounded-control active:bg-press';
 
 /** Standard stack header: orange back arrow + optional title + profile menu. */
 export function ScreenHeader({
   onBack,
   title,
+  titlePlacement = 'below',
   titleTrailing,
   subtitle,
   accentTitle = false,
@@ -44,6 +53,7 @@ export function ScreenHeader({
   showProfileMenu = true,
   trailing,
   compact = false,
+  className,
 }: ScreenHeaderProps): React.ReactElement {
   const router = useRouter();
   const { status } = useAuth();
@@ -51,6 +61,8 @@ export function ScreenHeader({
   /** Guests never see ProfileMenu ("U" fallback); same sign-in control as GuestHeader. */
   const showAuthenticatedChrome = showProfileMenu && isAuthenticated;
   const showGuestSignIn = showProfileMenu && !isAuthenticated;
+  const inlineTitle = titlePlacement === 'inline' && Boolean(title);
+  const showBelowTitleRow = Boolean(titleTrailing || (title && titlePlacement === 'below'));
 
   function handleBack(): void {
     if (onBack) {
@@ -60,8 +72,16 @@ export function ScreenHeader({
     router.back();
   }
 
+  const titleClass = `font-sans-bold ${accentTitle ? 'text-primary' : 'text-on-surface'}`;
+
   return (
-    <View className={`gap-2 px-4 ${compact ? 'py-1' : 'py-3'}`}>
+    <View
+      className={
+        className
+          ? `px-4 ${className}`
+          : `gap-2 px-4 ${compact ? 'py-1' : 'py-3'}`
+      }
+    >
       <View className="flex-row items-center gap-2">
         {showBack ? (
           <Pressable
@@ -70,12 +90,29 @@ export function ScreenHeader({
             accessibilityRole="button"
             accessibilityLabel="Go back"
           >
-            <Ionicons name="arrow-back" size={24} color={FIELD_ORANGE} />
+            <View
+              className="h-10 w-10 items-center justify-center rounded-control border border-[#DCEBEE] bg-white"
+              style={WHITE_ICON_SHADOW}
+            >
+              <Ionicons name="arrow-back" size={18} color="#01406D" />
+            </View>
           </Pressable>
+        ) : inlineTitle ? (
+          <Text
+            variant="screenTitle"
+            numberOfLines={1}
+            adjustsFontSizeToFit
+            minimumFontScale={0.85}
+            className={`min-w-0 flex-1 ${titleClass}`}
+          >
+            {title}
+          </Text>
         ) : (
           <View className={`${iconButtonClass(compact)} shrink-0`} />
         )}
-        <View className="min-w-0 flex-1 flex-row items-center justify-end gap-2">
+        <View
+          className={`min-w-0 flex-row items-center justify-end gap-2 ${inlineTitle ? 'shrink-0' : 'flex-1'}`}
+        >
           {showAuthenticatedChrome ? (
             <>
               <BirthdayHeaderButton compact={compact} />
@@ -104,21 +141,21 @@ export function ScreenHeader({
           ) : null}
         </View>
       </View>
-      {title || titleTrailing ? (
+      {showBelowTitleRow ? (
         <View className="flex-row flex-wrap items-center gap-x-3 gap-y-2">
-          {title ? (
+          {title && titlePlacement === 'below' ? (
             <Text
               variant="screenTitle"
               numberOfLines={1}
               adjustsFontSizeToFit
               minimumFontScale={0.85}
-              className={`min-w-[70%] max-w-full flex-1 font-sans-bold ${accentTitle ? 'text-primary' : 'text-on-surface'}`}
+              className={`min-w-[70%] max-w-full flex-1 ${titleClass}`}
             >
               {title}
             </Text>
-          ) : (
+          ) : titleTrailing ? (
             <View className="min-w-0 flex-1" />
-          )}
+          ) : null}
           {titleTrailing ? <View className="shrink-0">{titleTrailing}</View> : null}
         </View>
       ) : null}

@@ -100,7 +100,7 @@ export function BirthdaysManagementScreen({
         {loading ? (
           <ActivityIndicator color={FIELD_ORANGE} className="py-12" />
         ) : error ? (
-          <View className="rounded-xl bg-primary-50 px-4 py-3">
+          <View className="rounded-control bg-primary-50 px-4 py-3">
             <Text className="font-sans text-sm text-primary">{error}</Text>
           </View>
         ) : sections.length === 0 ? (

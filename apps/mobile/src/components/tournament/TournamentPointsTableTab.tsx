@@ -113,7 +113,7 @@ export function TournamentPointsTableTab({
       {showListViewToggle ? (
         <View className="flex-row justify-end">
           <Button
-            variant="outline"
+            variant="tertiary"
             className="h-10 px-4"
             label={showGroupedView ? 'List View' : 'Grouped View'}
             onPress={() => setViewMode(showGroupedView ? 'list' : 'grouped')}

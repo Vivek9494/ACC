@@ -12,6 +12,7 @@ import { LeatherInvitesController } from './leather-invites.controller';
 import { TournamentScorersController } from './tournament-scorers.controller';
 import { TournamentScorersService } from './tournament-scorers.service';
 import { TennisMatchScoringAuthService } from './tennis-match-scoring-auth.service';
+import { TournamentParticipationService } from './tournament-participation.service';
 
 /**
  * Tournament creation & management (§6, §24). Relies on the global AuthzModule
@@ -24,6 +25,7 @@ import { TennisMatchScoringAuthService } from './tennis-match-scoring-auth.servi
     TournamentsService,
     LeatherTournamentVisibilityService,
     TennisTournamentVisibilityService,
+    TournamentParticipationService,
     TournamentScorersService,
     TennisMatchScoringAuthService,
   ],
@@ -31,6 +33,7 @@ import { TennisMatchScoringAuthService } from './tennis-match-scoring-auth.servi
     TournamentsService,
     LeatherTournamentVisibilityService,
     TennisTournamentVisibilityService,
+    TournamentParticipationService,
     TournamentScorersService,
     TennisMatchScoringAuthService,
   ],

@@ -89,8 +89,8 @@ export function CatchDropFielderPicker({
               <View className="rounded-control bg-primary-50 px-4 py-3">
                 <Text className="font-sans text-sm text-primary">{error}</Text>
               </View>
-              <Button label="Retry" onPress={() => void load()} className="h-11" />
-              <Button label="Cancel" variant="outline" onPress={onCancel} className="h-11" />
+              <Button label="Retry" onPress={() => void load()} className="" />
+              <Button label="Cancel" variant="tertiary" onPress={onCancel} className="" />
             </View>
           ) : data ? (
             <>
@@ -122,10 +122,10 @@ export function CatchDropFielderPicker({
               {showAddFielderByName ? (
                 <View className="border-t border-outline-variant px-4 py-3">
                   <Button
-                    variant="outline"
+                    variant="tertiary"
                     label="Add Fielder by Name"
                     onPress={() => setShowAddExternal(true)}
-                    className="h-11"
+                    className=""
                   />
                 </View>
               ) : null}
@@ -135,9 +135,9 @@ export function CatchDropFielderPicker({
                   label="Record dropped catch"
                   onPress={handleConfirm}
                   disabled={!pendingId}
-                  className="h-11"
+                  className=""
                 />
-                <Button label="Cancel" variant="outline" onPress={onCancel} className="h-11" />
+                <Button label="Cancel" variant="tertiary" onPress={onCancel} className="" />
               </View>
             </>
           ) : null}

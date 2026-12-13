@@ -32,6 +32,8 @@ function dtoToFormInput(dto: CreateTournamentDto): CreateTournamentFormInput {
     ballType: dto.ballType,
     citySelection: dto.citySelection ?? null,
     tournamentProvinceId: dto.provinceId ?? null,
+    // Province is resolved in TournamentsService (ADMIN required; others forced).
+    requireTournamentProvinceId: false,
     selectedCenterIds: dto.centerIds ?? [],
     numberOfTeams: dto.numberOfTeams != null ? String(dto.numberOfTeams) : null,
     playersPerTeam: dto.playersPerTeam != null ? String(dto.playersPerTeam) : '',

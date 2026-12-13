@@ -276,7 +276,7 @@ describe('hydrateTournamentForm', () => {
       minTeamCount: 4,
       datesWithMatches: [day(10)],
       groupCount: 2,
-      scopeLabel: 'APL',
+      scopeLabel: 'Championship League',
       centerNames: ['A', 'B'],
     });
   });
@@ -312,7 +312,7 @@ describe('hydrateTournamentForm', () => {
           },
         }),
       ),
-    ).toBe('Multi-centers');
+    ).toBe('Inter-Center');
   });
 });
 

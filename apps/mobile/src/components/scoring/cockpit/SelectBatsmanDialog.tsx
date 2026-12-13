@@ -151,16 +151,12 @@ export function SelectBatsmanDialog({
                             key={row.userId}
                             disabled={disabled || confirming}
                             onPress={() => setSelectedId(row.userId)}
-                            className={`border-b border-outline-variant px-3 py-2.5 ${
-                              active ? 'bg-primary-50' : ''
-                            } ${disabled ? 'opacity-45' : 'active:bg-surface-container-low'}`}
+                            className={`border-b border-outline-variant px-3 py-2.5 ${ active ? 'bg-primary-50' : '' } ${disabled ? 'opacity-45' : 'active:bg-surface-container-low'}`}
                             accessibilityRole="button"
                             accessibilityState={{ disabled, selected: active }}
                           >
                             <Text
-                              className={`font-sans-semibold text-[13px] ${
-                                active ? 'text-primary' : 'text-on-surface'
-                              }`}
+                              className={`font-sans-semibold text-[13px] ${ active ? 'text-primary' : 'text-on-surface' }`}
                               numberOfLines={1}
                             >
                               {playerLabel(row)}
@@ -181,21 +177,21 @@ export function SelectBatsmanDialog({
 
               {isExternalSide ? (
                 <Button
-                  variant="outline"
+                  variant="tertiary"
                   label="Add New Batsman"
                   onPress={() => setShowAddExternal(true)}
                   disabled={confirming}
-                  className="h-11"
+                  className=""
                 />
               ) : null}
 
               <View className="flex-row gap-2">
                 <Button
                   label="Cancel"
-                  variant="outline"
+                  variant="tertiary"
                   onPress={onCancel}
                   disabled={confirming}
-                  className="h-11 flex-1"
+                  className="flex-1"
                 />
                 <Button
                   label={confirming ? 'Saving…' : 'OK'}
@@ -208,7 +204,7 @@ export function SelectBatsmanDialog({
                     });
                   }}
                   disabled={!selectedId || confirming}
-                  className="h-11 flex-1"
+                  className="flex-1"
                 />
               </View>
             </View>

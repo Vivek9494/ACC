@@ -33,13 +33,12 @@ export function RegisteredPlayerListCard({
     <Pressable
       onPress={onPress}
       disabled={!onPress}
-      className="overflow-hidden rounded-xl border border-outline-variant/30 bg-surface-container-lowest p-4 active:opacity-90"
+      className="overflow-hidden rounded-control border border-outline-variant/30 bg-surface-container-lowest p-4 active:opacity-90"
     >
       <View className="flex-row items-center gap-3">
         <PlayerAvatar
           firstName={player.firstName}
           profilePhotoUrl={player.profilePhotoUrl}
-          size="md"
           shape="circle"
         />
         <View className="min-w-0 flex-1">
@@ -57,7 +56,7 @@ export function RegisteredPlayerListCard({
           <View className="shrink-0 flex-row items-center gap-2">
             {onViewProfile ? (
               <Button
-                variant="amber"
+                variant="primary"
                 label="View Profile"
                 onPress={onViewProfile}
                 className="h-9 shrink-0 rounded-full px-3"
@@ -82,7 +81,7 @@ export function RegisteredPlayerListCard({
         ) : null}
       </View>
 
-      <View className="mt-4 w-full rounded-lg bg-surface-container-low px-2 py-2">
+      <View className="mt-4 w-full rounded-control bg-surface-container-low px-2 py-2">
         <VerifyPlayerRatingsRow
           batting={player.battingRating}
           bowling={player.bowlingRating}
@@ -93,7 +92,7 @@ export function RegisteredPlayerListCard({
       {player.hasSkillVideo && onViewVideo ? (
         <View className="mt-4 flex-row justify-end">
           <Button
-            variant="outline"
+            variant="tertiary"
             label="View Video"
             onPress={onViewVideo}
             className="h-9 rounded-full border-primary px-4"

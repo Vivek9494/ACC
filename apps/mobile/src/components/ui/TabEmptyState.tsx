@@ -81,7 +81,7 @@ export function TabEmptyState({
           variant={buttonVariant}
           label={buttonLabel}
           onPress={onPress}
-          className="mt-8 h-12 w-full max-w-xs"
+          className="mb-3 mt-8 w-full max-w-xs"
         />
       ) : message ? (
         <Text

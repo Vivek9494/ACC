@@ -9,6 +9,8 @@ const admin: AuthUser = {
   mobileNumber: '+15555550001',
   email: 'admin@acc.local',
   centerId: 'center-1',
+  provinceId: null,
+  provinceName: null,
   jerseyNumber: 0,
   profilePhotoUrl: null,
   role: UserRole.Admin,

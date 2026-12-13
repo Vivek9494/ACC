@@ -43,19 +43,15 @@ function TeamSelectRow({
   return (
     <Pressable
       onPress={onToggle}
-      className={`flex-row items-center gap-3 rounded-control border bg-surface p-4 active:opacity-90 ${
-        checked ? 'border-primary bg-primary/5' : 'border-outline-variant'
-      }`}
+      className={`flex-row items-center gap-3 rounded-control border bg-surface p-4 active:opacity-90 ${ checked ? 'border-primary bg-primary/5' : 'border-outline-variant' }`}
       accessibilityRole="checkbox"
       accessibilityState={{ checked }}
       accessibilityLabel={team.name}
     >
-      <TeamAvatar name={team.name} logoUrl={team.logoUrl} size="md" />
+      <TeamAvatar name={team.name} logoUrl={team.logoUrl} />
       <Text className="min-w-0 flex-1 font-sans-medium text-base text-on-surface">{team.name}</Text>
       <View
-        className={`h-6 w-6 items-center justify-center rounded-md border ${
-          checked ? 'border-primary bg-primary' : 'border-stone-300 bg-surface'
-        }`}
+        className={`h-6 w-6 items-center justify-center rounded-control border ${ checked ? 'border-primary bg-primary' : 'border-stone-300 bg-surface' }`}
       >
         {checked ? <Ionicons name="checkmark" size={16} color={colors.textInverse} /> : null}
       </View>
@@ -224,7 +220,7 @@ export default function CreateGroupScreen(): React.ReactElement {
               label={submitting ? 'Creating…' : 'Create Group'}
               onPress={() => void handleSubmit()}
               disabled={!canSubmit}
-              className="h-14 w-full"
+              className="w-full"
             />
           </SafeAreaView>
         }

@@ -304,7 +304,7 @@ export default function MatchDetailScreen(): React.ReactElement {
         />
 
         {error ? (
-          <View className="rounded-lg bg-primary-50 px-4 py-3">
+          <View className="rounded-control bg-primary-50 px-4 py-3">
             <Text className="font-sans text-sm text-primary">{error}</Text>
           </View>
         ) : null}
@@ -320,14 +320,14 @@ export default function MatchDetailScreen(): React.ReactElement {
                     )}`,
                   )
                 }
-                className={punchAndScoreSideBySide ? 'h-12 min-w-0 flex-1' : 'h-12'}
+                className={punchAndScoreSideBySide ? ' min-w-0 flex-1' : ''}
                 label="Enter scorecard"
               />
             ) : null}
             {canContinueScoring ? (
               <Button
                 onPress={() => router.push(`/matches/${match.id}/score`)}
-                className={punchAndScoreSideBySide ? 'h-12 min-w-0 flex-1' : 'h-12'}
+                className={punchAndScoreSideBySide ? ' min-w-0 flex-1' : ''}
                 label="Continue Scoring"
               />
             ) : null}
@@ -335,7 +335,7 @@ export default function MatchDetailScreen(): React.ReactElement {
               <Button
                 onPress={() => router.push(`/matches/${match.id}/punch-time`)}
                 variant="secondary"
-                className={punchAndScoreSideBySide ? 'h-12 min-w-0 flex-1' : 'h-12'}
+                className={punchAndScoreSideBySide ? ' min-w-0 flex-1' : ''}
                 label="Punch Time"
               />
             ) : null}
@@ -343,7 +343,7 @@ export default function MatchDetailScreen(): React.ReactElement {
               <Button
                 onPress={() => router.push(scoreViewAction.href)}
                 variant="secondary"
-                className={punchAndScoreSideBySide ? 'h-12 min-w-0 flex-1' : 'h-12'}
+                className={punchAndScoreSideBySide ? ' min-w-0 flex-1' : ''}
                 label={scoreViewAction.label}
               />
             ) : null}
@@ -361,7 +361,7 @@ export default function MatchDetailScreen(): React.ReactElement {
 
         {/* Playing 11 lock (§9.7) */}
         {LOCKABLE.includes(state) && (selectablePlayingXiTeams.length > 0 || externalOpponent) ? (
-          <View className="gap-2 rounded-xl border border-outline-variant bg-surface-container-lowest p-4">
+          <View className="gap-2 rounded-control border border-outline-variant bg-surface-container-lowest p-4">
             <Text className="font-sans-bold text-lg text-primary">Playing 11</Text>
             <Text className="font-sans text-sm text-on-surface-variant">
               {externalOpponent
@@ -375,8 +375,8 @@ export default function MatchDetailScreen(): React.ReactElement {
                 <Button
                   key={t.id}
                   onPress={() => router.push(resolvePlayingXiRoute(t))}
-                  variant="outline"
-                  className="h-12 flex-row justify-between border-primary px-4"
+                  variant="tertiary"
+                  className="flex-row justify-between border-primary px-4"
                 >
                   <Text className="font-sans-semibold text-sm text-primary">
                     {finalized ? 'Edit' : 'Confirm'} Playing 11 · {t.name}
@@ -390,7 +390,7 @@ export default function MatchDetailScreen(): React.ReactElement {
             {externalOpponent && scorerCanVerify ? (
               <Button
                 onPress={() => router.push(`/matches/${match.id}/opponent-players`)}
-                className="h-12"
+                className=""
                 label={
                   xiFinalization.awayTeamFinalized
                     ? `Opponent Players (${PLAYING_XI_SIZE}/${PLAYING_XI_SIZE})`
@@ -404,7 +404,7 @@ export default function MatchDetailScreen(): React.ReactElement {
             !xiFinalization.awayTeamFinalized ? (
               <Button
                 onPress={() => router.push(`/matches/${match.id}/verify-playing-xi`)}
-                className="h-12"
+                className=""
                 label="Verify Both Teams' Playing 11"
               />
             ) : null}
@@ -413,7 +413,7 @@ export default function MatchDetailScreen(): React.ReactElement {
 
         {/* Locked squads — tabbed Playing 11 per team (§9.7) */}
         {xiTabOptions.length > 0 && activeXiTab ? (
-          <View className="gap-3 rounded-xl border border-outline-variant bg-surface-container-lowest p-4">
+          <View className="gap-3 rounded-control border border-outline-variant bg-surface-container-lowest p-4">
             <PillTabBar
               options={xiTabOptions}
               value={activeXiTab}
@@ -463,7 +463,7 @@ export default function MatchDetailScreen(): React.ReactElement {
         {canShowRecordToss(user, match) ? (
           <Button
             onPress={() => router.push(`/matches/${match.id}/toss`)}
-            className="h-12"
+            className=""
             label="Record Toss"
           />
         ) : null}
@@ -481,7 +481,7 @@ export default function MatchDetailScreen(): React.ReactElement {
             onScorerSwapped={() => void load()}
           />
         ) : lockedUserIds.size > 0 ? (
-          <View className="gap-3 rounded-xl border border-outline-variant bg-surface-container-lowest p-4">
+          <View className="gap-3 rounded-control border border-outline-variant bg-surface-container-lowest p-4">
             <Text className="font-sans-bold text-lg text-primary">Scorer</Text>
             {match.activeScorers.length > 0 ? (
               match.activeScorers.map((s) => (
@@ -523,7 +523,7 @@ export default function MatchDetailScreen(): React.ReactElement {
                     return updated;
                   })
                 }
-                className="h-12"
+                className=""
                 label="Grant Scorer"
               />
             ) : null}
@@ -542,7 +542,7 @@ export default function MatchDetailScreen(): React.ReactElement {
                   key={next}
                   disabled={working}
                   onPress={() => handleStateTransition(next)}
-                  variant="outline"
+                  variant="tertiary"
                   className="border-primary px-4 py-2"
                   textClassName="text-primary"
                   label={MATCH_STATE_LABELS[next]}

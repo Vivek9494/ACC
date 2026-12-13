@@ -34,9 +34,7 @@ export function OptionSelector<T extends string>({
             <Button
               key={option.value}
               onPress={() => onChange(option.value)}
-              variant={selected ? 'primary' : 'outline'}
-              className={`px-4 py-2 ${selected ? 'border-primary' : 'bg-surface-container-lowest'}`}
-              textClassName={`font-sans text-sm ${selected ? 'text-on-primary' : 'text-on-surface'}`}
+              variant={selected ? 'primary' : 'tertiary'}
               label={option.label}
             />
           );

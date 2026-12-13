@@ -140,7 +140,7 @@ export default function OpponentPlayersScreen(): React.ReactElement {
           </Text>
 
           {error ? (
-            <View className="rounded-lg bg-primary-50 px-4 py-3">
+            <View className="rounded-control bg-primary-50 px-4 py-3">
               <Text className="font-sans text-sm text-primary">{error}</Text>
             </View>
           ) : null}
@@ -157,7 +157,7 @@ export default function OpponentPlayersScreen(): React.ReactElement {
               label={atCapacity ? `${PLAYING_XI_SIZE}/${PLAYING_XI_SIZE} added` : 'Add'}
               onPress={() => void handleAdd()}
               disabled={atCapacity || adding}
-              className="h-12 w-full"
+              className="w-full"
             />
           </View>
 
@@ -203,7 +203,7 @@ export default function OpponentPlayersScreen(): React.ReactElement {
                   );
                 }
               }}
-              className="mt-4 h-12 w-full"
+              className="mt-4 w-full"
             />
           ) : null}
         </KeyboardAwareFormScrollView>

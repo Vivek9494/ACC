@@ -100,7 +100,7 @@ export default function UploadSkillVideoScreen(): React.ReactElement {
           <ActivityIndicator color={FIELD_ORANGE} className="py-4" />
         ) : existing ? (
           <View
-            className="gap-2 rounded-xl border border-outline-variant bg-secondary-container/40 px-4 py-4"
+            className="gap-2 rounded-control border border-outline-variant bg-secondary-container/40 px-4 py-4"
             style={INPUT_SHADOW_STYLE}
           >
             <Text className="font-sans-semibold text-sm text-on-surface">Current skill video</Text>
@@ -117,7 +117,7 @@ export default function UploadSkillVideoScreen(): React.ReactElement {
         <Pressable
           onPress={() => void pickVideo()}
           disabled={uploading}
-          className="items-center justify-center rounded-xl border-2 border-dashed border-outline-variant bg-surface-container-lowest px-6 py-12 active:opacity-90"
+          className="items-center justify-center rounded-control border-2 border-dashed border-outline-variant bg-surface-container-lowest px-6 py-12 active:opacity-90"
           style={INPUT_SHADOW_STYLE}
         >
           <View className="mb-3 h-16 w-16 items-center justify-center rounded-full bg-secondary-container">
@@ -132,14 +132,14 @@ export default function UploadSkillVideoScreen(): React.ReactElement {
         </Pressable>
 
         {pickError ? (
-          <View className="rounded-lg bg-primary-50 px-4 py-3">
+          <View className="rounded-control bg-primary-50 px-4 py-3">
             <Text className="font-sans text-sm text-primary">{pickError}</Text>
           </View>
         ) : null}
 
         {picked ? (
           <View
-            className="rounded-xl border border-outline-variant bg-surface-container-lowest px-4 py-3"
+            className="rounded-control border border-outline-variant bg-surface-container-lowest px-4 py-3"
             style={INPUT_SHADOW_STYLE}
           >
             <Text className="font-sans-semibold text-sm text-on-surface">
@@ -169,7 +169,7 @@ export default function UploadSkillVideoScreen(): React.ReactElement {
         ) : null}
 
         {success ? (
-          <View className="rounded-lg bg-secondary-container px-4 py-3">
+          <View className="rounded-control bg-secondary-container px-4 py-3">
             <Text className="font-sans-semibold text-sm text-on-secondary-container">
               Skill video uploaded successfully.
             </Text>
@@ -177,11 +177,11 @@ export default function UploadSkillVideoScreen(): React.ReactElement {
         ) : null}
 
         {uploadError ? (
-          <View className="gap-3 rounded-lg bg-primary-50 px-4 py-3">
+          <View className="gap-3 rounded-control bg-primary-50 px-4 py-3">
             <Text className="font-sans text-sm text-primary">{uploadError}</Text>
             <Button
-              variant="outline"
-              className="h-11 w-full border-on-error-container"
+              variant="tertiary"
+              className="w-full border-on-error-container"
               textClassName="text-primary"
               label="Retry upload"
               disabled={!picked || uploading}
@@ -191,8 +191,8 @@ export default function UploadSkillVideoScreen(): React.ReactElement {
         ) : null}
 
         <Button
-          variant="amber"
-          className="h-14 w-full"
+          variant="primary"
+          className="w-full"
           label={
             uploading ? 'Uploading…' : existing ? 'Replace skill video' : 'Upload Video'
           }
@@ -202,15 +202,15 @@ export default function UploadSkillVideoScreen(): React.ReactElement {
 
         {success ? (
           <Button
-            variant="outline"
-            className="h-12 w-full"
+            variant="tertiary"
+            className="w-full"
             label="Done"
             onPress={() => router.back()}
           />
         ) : null}
 
         <View
-          className="gap-2 rounded-xl border border-outline-variant bg-surface-container-low px-4 py-4"
+          className="gap-2 rounded-control border border-outline-variant bg-surface-container-low px-4 py-4"
           style={INPUT_SHADOW_STYLE}
         >
           <Text className="font-sans-semibold text-sm text-on-surface">Upload Instructions</Text>

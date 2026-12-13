@@ -195,7 +195,7 @@ export function AdminPasswordResetOtpAnalyticsCard(): React.ReactElement {
             <Text className="font-sans text-caption text-on-surface-variant">
               {day.count > 0 ? day.count : ''}
             </Text>
-            <View className="w-full rounded-t-md bg-primary/70" style={{ height }} />
+            <View className="w-full rounded-full bg-primary/70" style={{ height }} />
             <Text className="font-sans text-caption text-on-surface-variant" numberOfLines={1}>
               {formatPasswordResetOtpDayLabel(day.date)}
             </Text>

@@ -71,7 +71,7 @@ export function MatchTennisScorerSection({
             onPress={() =>
               router.push(tournamentSubpathHref(user, tournamentId, 'assign-scorers'))
             }
-            className="h-12"
+            className=""
             label="Assign Scorers"
           />
         ) : null}
@@ -102,7 +102,6 @@ export function MatchTennisScorerSection({
           <PlayerAvatar
             firstName={assignedScorer.firstName}
             profilePhotoUrl={null}
-            size="sm"
             shape="circle"
           />
           <View className="min-w-0 flex-1">
@@ -122,7 +121,7 @@ export function MatchTennisScorerSection({
           <Button
             disabled={working}
             onPress={() => setChangeScorerOpen(true)}
-            className="h-12"
+            className=""
             label="Change Scorer"
           />
         ) : (

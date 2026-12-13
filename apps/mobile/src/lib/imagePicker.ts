@@ -196,17 +196,27 @@ export async function pickImage(options: PickImageOptions): Promise<PickImageRes
   return validatePickedFile(file, options);
 }
 
-/** Tournament poster — JPEG, 16:9 crop, max 5MB. */
+/** Tournament poster — JPEG, locked 16:9 crop, ~80% quality, max 5MB. */
 export function tournamentPosterPickOptions(): PickImageOptions {
   return {
     allowsEditing: true,
     aspect: [16, 9],
-    quality: 0.9,
+    quality: 0.8,
     maxSizeBytes: TOURNAMENT_POSTER_MAX_BYTES,
     typeErrorMessage: TOURNAMENT_FORM_MESSAGES.poster.type,
     sizeErrorMessage: TOURNAMENT_FORM_MESSAGES.poster.size,
   };
 }
+
+/**
+ * Preferred upload dimensions for tournament posters (16:9).
+ * Picker already crops to 16:9; full 1200×675 re-encode needs expo-image-manipulator
+ * (not in the current native binary / deps — install when ready).
+ */
+export const TOURNAMENT_POSTER_TARGET = {
+  width: 1200,
+  height: 675,
+} as const;
 
 /** JPEG broadcast image — no crop; max size from app settings. */
 export function broadcastImagePickOptions(

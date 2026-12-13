@@ -35,6 +35,10 @@ export const TOURNAMENT_FORM_MESSAGES = {
   province: {
     required: 'Please select a province',
   },
+  setupLocked: {
+    matchesStarted:
+      "Can't change ball type or tournament type after matches have started.",
+  },
   centers: {
     required: 'Select at least one center',
     ownCenterRequired: 'Your center must be one of the selected centers.',

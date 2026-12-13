@@ -275,6 +275,11 @@ export default function EditProfileScreen(): React.ReactElement {
       });
 
       applyProfileUpdate(updated);
+      try {
+        await refreshUser();
+      } catch {
+        // Profile save already succeeded; in-memory + persisted merge from applyProfileUpdate stands.
+      }
       setProfilePhoto(
         updated.profilePhotoUrl
           ? storedImageFromPresignedReadUrl(
@@ -312,7 +317,7 @@ export default function EditProfileScreen(): React.ReactElement {
       <SafeAreaView className="flex-1 bg-background px-6">
         <View className="flex-1 items-center justify-center gap-4">
           <Text className="text-center font-sans text-base text-on-surface-variant">{loadError}</Text>
-          <Button onPress={() => void loadProfile()} label="Retry" className="h-12 px-8" />
+          <Button onPress={() => void loadProfile()} label="Retry" className="px-8" />
         </View>
       </SafeAreaView>
     );
@@ -555,7 +560,7 @@ export default function EditProfileScreen(): React.ReactElement {
         </View>
 
         {formError ? (
-          <View className="mt-6 rounded-lg bg-primary-50 px-4 py-3">
+          <View className="mt-6 rounded-control bg-primary-50 px-4 py-3">
             <Text className="font-sans text-sm text-primary">{formError}</Text>
           </View>
         ) : null}
@@ -563,7 +568,6 @@ export default function EditProfileScreen(): React.ReactElement {
         <Button
           onPress={() => void onUpdateProfile()}
           loading={submitting}
-          size="lg"
           label="Update Profile"
           className="mt-8"
         />

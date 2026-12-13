@@ -9,6 +9,7 @@ import {
   type LayoutRectangle,
 } from 'react-native';
 
+import { WHITE_ICON_SHADOW } from './AccentGradientFill';
 import { INPUT_SHADOW_STYLE } from './fieldStyles';
 import { Text } from './Text';
 
@@ -120,8 +121,10 @@ export function OverflowMenu({
           hitSlop={8}
           accessibilityRole="button"
           accessibilityLabel={accessibilityLabel}
+          className="h-10 w-10 items-center justify-center rounded-control border border-[#DCEBEE] bg-white"
+          style={WHITE_ICON_SHADOW}
         >
-          <Ionicons name="ellipsis-vertical" size={20} color={iconColor} />
+          <Ionicons name="ellipsis-vertical" size={18} color={iconColor === colors.textMuted ? '#01406D' : iconColor} />
         </Pressable>
       </View>
 

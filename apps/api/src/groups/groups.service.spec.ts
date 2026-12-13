@@ -18,6 +18,8 @@ const manager: AuthUser = {
   mobileNumber: '+15555550002',
   email: 'cm@acc.local',
   centerId: 'center-A',
+  provinceId: null,
+  provinceName: null,
   jerseyNumber: 2,
   profilePhotoUrl: null,
   role: UserRole.ClubManager,

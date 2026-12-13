@@ -42,11 +42,11 @@ export function BonusRunsDialog({
             <Text className="font-sans-bold text-lg text-on-surface">Bonus Runs</Text>
             <Pressable
               onPress={onCancel}
-              className="h-9 w-9 items-center justify-center rounded-full active:bg-press"
+              className="w-11 items-center justify-center rounded-full bg-[#F1F2F5] active:bg-press"
               accessibilityRole="button"
               accessibilityLabel="Close"
             >
-              <Ionicons name="close" size={22} color={FIELD_ORANGE} />
+              <Ionicons name="close" size={20} color="#111111" />
             </Pressable>
           </View>
 
@@ -57,7 +57,7 @@ export function BonusRunsDialog({
                   <Pressable
                     key={value}
                     onPress={() => onSelect(value)}
-                    className={`min-h-12 flex-1 items-center justify-center rounded-control ${SCORING_KEYPAD_GREY_BG} active:opacity-80`}
+                    className={`min- flex-1 items-center justify-center rounded-control ${SCORING_KEYPAD_GREY_BG} active:opacity-80`}
                     accessibilityRole="button"
                     accessibilityLabel={`Bonus runs ${formatBonusLabel(value)}`}
                   >
@@ -69,7 +69,7 @@ export function BonusRunsDialog({
               </View>
             ))}
 
-            <Button label="Cancel" variant="outline" onPress={onCancel} className="mt-2 h-11" />
+            <Button label="Cancel" variant="tertiary" onPress={onCancel} className="mt-2" />
           </View>
         </Pressable>
       </Pressable>

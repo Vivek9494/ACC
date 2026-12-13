@@ -33,6 +33,8 @@ function user(role: UserRole): AuthUser {
     mobileNumber: '+15555550001',
     email: 'test@acc.local',
     centerId: 'center-A',
+    provinceId: 'prov-1',
+    provinceName: 'Ontario',
     jerseyNumber: 1,
     profilePhotoUrl: null,
     role,

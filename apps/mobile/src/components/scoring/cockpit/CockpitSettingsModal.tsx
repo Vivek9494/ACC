@@ -116,11 +116,11 @@ export function CockpitSettingsModal({
             <Text className="font-sans-bold text-lg text-on-surface">Settings</Text>
             <Pressable
               onPress={onClose}
-              className="h-9 w-9 items-center justify-center rounded-full active:bg-press web:hover:bg-press"
+              className="w-11 items-center justify-center rounded-full bg-[#F1F2F5] active:bg-press web:hover:bg-press"
               accessibilityRole="button"
               accessibilityLabel="Close settings"
             >
-              <Ionicons name="close" size={22} color={FIELD_ORANGE} />
+              <Ionicons name="close" size={20} color="#111111" />
             </Pressable>
           </View>
 
@@ -144,12 +144,12 @@ export function CockpitSettingsModal({
               <Text className="font-sans text-sm text-primary">{error}</Text>
             ) : null}
             <View className="flex-row gap-2">
-              <Button label="Cancel" variant="outline" onPress={onClose} className="h-11 flex-1" />
+              <Button label="Cancel" variant="tertiary" onPress={onClose} className="flex-1" />
               <Button
                 label={saving ? 'Saving…' : dirty ? 'Save' : 'Close'}
                 onPress={() => void handleSave()}
                 disabled={saving}
-                className="h-11 flex-1"
+                className="flex-1"
               />
             </View>
           </View>

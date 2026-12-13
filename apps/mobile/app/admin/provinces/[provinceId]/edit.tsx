@@ -69,7 +69,7 @@ export default function EditProvinceScreen(): React.ReactElement {
             {error ? <Text className="font-sans text-sm text-primary">{error}</Text> : null}
             <Button
               label={submitting ? 'Saving…' : 'Save Changes'}
-              className="h-14"
+              className=""
               disabled={submitting}
               onPress={() => void onSubmit()}
             />

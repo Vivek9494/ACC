@@ -32,9 +32,7 @@ function TeamRow({
   return (
     <Pressable
       onPress={onPress}
-      className={`flex-row items-center justify-between rounded-control border px-3 py-3 active:opacity-80 ${
-        selected ? 'border-2 border-primary bg-primary-container' : 'border-outline-variant bg-surface'
-      }`}
+      className={`flex-row items-center justify-between rounded-control border px-3 py-3 active:opacity-80 ${ selected ? 'border-2 border-primary bg-primary-container' : 'border-outline-variant bg-surface' }`}
       accessibilityRole="button"
       accessibilityState={{ selected }}
     >
@@ -73,11 +71,11 @@ export function PenaltyRunsDialog({
             <Text className="font-sans-bold text-lg text-on-surface">Penalty Runs</Text>
             <Pressable
               onPress={onCancel}
-              className="h-9 w-9 items-center justify-center rounded-full active:bg-press"
+              className="w-11 items-center justify-center rounded-full bg-[#F1F2F5] active:bg-press"
               accessibilityRole="button"
               accessibilityLabel="Close"
             >
-              <Ionicons name="close" size={22} color={FIELD_ORANGE} />
+              <Ionicons name="close" size={20} color="#111111" />
             </Pressable>
           </View>
 
@@ -103,9 +101,9 @@ export function PenaltyRunsDialog({
               onPress={() => {
                 if (teamId) onConfirm(teamId);
               }}
-              className="h-11"
+              className=""
             />
-            <Button label="Cancel" variant="outline" onPress={onCancel} className="h-11" />
+            <Button label="Cancel" variant="tertiary" onPress={onCancel} className="" />
           </View>
         </Pressable>
       </Pressable>

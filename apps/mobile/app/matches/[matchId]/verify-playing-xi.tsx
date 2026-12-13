@@ -51,7 +51,7 @@ function PlayingXiTabButton({
   return (
     <Button
       onPress={onPress}
-      variant={active ? 'primary' : 'outline'}
+      variant={active ? 'primary' : 'tertiary'}
       className={`px-4 py-2 ${active ? 'border-primary' : 'bg-surface-container-lowest'} ${className ?? ''}`}
       textClassName={`font-sans text-sm ${active ? 'text-on-primary' : 'text-on-surface'}`}
       label={label}
@@ -209,7 +209,7 @@ function TeamPicker({
 
       <ScrollView contentContainerClassName="px-6 py-4 gap-3">
         {error ? (
-          <View className="rounded-lg bg-primary-50 px-4 py-3">
+          <View className="rounded-control bg-primary-50 px-4 py-3">
             <Text className="font-sans text-sm text-primary">{error}</Text>
           </View>
         ) : null}
@@ -232,7 +232,6 @@ function TeamPicker({
                 <PlayerAvatar
                   firstName={candidate.firstName}
                   profilePhotoUrl={null}
-                  size="sm"
                   shape="square"
                 />
                 <View className="min-w-0 flex-1 gap-0.5">
@@ -272,11 +271,7 @@ function TeamPicker({
                 ) : null}
 
                 <View
-                  className={`h-6 w-6 items-center justify-center rounded-full border ${
-                    role
-                      ? 'border-primary bg-primary'
-                      : 'border-outline-variant bg-surface-container-lowest'
-                  }`}
+                  className={`h-6 w-6 items-center justify-center rounded-full border ${ role ? 'border-primary bg-primary' : 'border-outline-variant bg-surface-container-lowest' }`}
                 >
                   {role ? (
                     <Text className="font-sans-medium text-caption text-on-primary">
@@ -536,7 +531,7 @@ export default function VerifyPlayingXiScreen(): React.ReactElement {
       ) : null}
 
       {error ? (
-        <View className="mx-6 mt-2 rounded-lg bg-primary-50 px-4 py-3">
+        <View className="mx-6 mt-2 rounded-control bg-primary-50 px-4 py-3">
           <Text className="font-sans text-sm text-primary">{error}</Text>
         </View>
       ) : null}
@@ -579,7 +574,7 @@ export default function VerifyPlayingXiScreen(): React.ReactElement {
           disabled={confirmDisabled}
           onPress={() => void confirm()}
           variant="secondary"
-          className="h-12"
+          className=""
           textClassName="text-base"
           label={saving ? 'Confirming…' : 'Confirm Playing 11'}
         />

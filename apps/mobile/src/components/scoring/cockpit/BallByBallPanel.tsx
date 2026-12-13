@@ -11,6 +11,7 @@ import {
   isOnAirReplayBusy,
 } from './boundary-clip-capture';
 import { extrasTypeFromCode, isExtraCode } from './cockpit-stats';
+import { radius } from '../../../theme/radius';
 
 /**
  * Same naming authority as scorecard tables (`nameOf` from display.players + squads).
@@ -150,7 +151,7 @@ const WKT_CHIP: CSSProperties = {
   display: 'inline-block',
   minWidth: 18,
   padding: '0 5px',
-  borderRadius: 4,
+  borderRadius: radius,
   backgroundColor: 'var(--color-secondary-900, #1c1917)',
   color: '#fff',
   fontSize: TYPE.caption,
@@ -175,10 +176,10 @@ const VIDEO_MARKED: CSSProperties = {
   display: 'inline-block',
   padding: '0 5px',
   margin: 0,
-  border: '1px solid color-mix(in srgb, var(--color-primary, #ea7317) 45%, transparent)',
-  borderRadius: 4,
-  background: 'color-mix(in srgb, var(--color-primary, #ea7317) 12%, transparent)',
-  color: 'var(--color-primary, #ea7317)',
+  border: '1px solid color-mix(in srgb, var(--color-primary, #ff7a0f) 45%, transparent)',
+  borderRadius: radius,
+  background: 'color-mix(in srgb, var(--color-primary, #ff7a0f) 12%, transparent)',
+  color: 'var(--color-primary, #ff7a0f)',
   fontSize: TYPE.caption,
   fontWeight: 700,
   lineHeight: '16px',
@@ -193,8 +194,8 @@ const PLAY_BTN: CSSProperties = {
   padding: '0 8px',
   margin: 0,
   border: 'none',
-  borderRadius: 4,
-  background: 'var(--color-primary, #ea7317)',
+  borderRadius: radius,
+  background: 'var(--color-primary, #ff7a0f)',
   color: '#fff',
   fontSize: TYPE.caption,
   fontWeight: 700,

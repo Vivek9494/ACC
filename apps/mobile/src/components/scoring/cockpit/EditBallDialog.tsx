@@ -44,11 +44,7 @@ function RunChip({
       disabled={disabled}
       onPress={onPress}
       accessibilityRole="button"
-      className={`min-h-[36px] min-w-[44px] items-center justify-center rounded-control border px-2 ${
-        active
-          ? 'border-primary bg-primary-50'
-          : 'border-outline-variant bg-surface-container-lowest'
-      } ${disabled ? 'opacity-40' : 'active:opacity-80'}`}
+      className={`min-h-[36px] min-w-[44px] items-center justify-center rounded-control border px-2 ${ active ? 'border-primary bg-primary-50' : 'border-outline-variant bg-surface-container-lowest' } ${disabled ? 'opacity-40' : 'active:opacity-80'}`}
     >
       <Text
         className={`font-sans-bold text-[13px] ${active ? 'text-primary' : 'text-on-surface'}`}
@@ -242,16 +238,16 @@ export function EditBallDialog({
             <View className="flex-row gap-2">
               <Button
                 label="Cancel"
-                variant="outline"
+                variant="tertiary"
                 onPress={onCancel}
                 disabled={saving}
-                className="h-11 flex-1"
+                className="flex-1"
               />
               <Button
                 label={saving ? 'Saving…' : 'Save'}
                 onPress={handleSave}
                 disabled={!entry?.deliveryId || !canEditRuns || saving}
-                className="h-11 flex-1"
+                className="flex-1"
               />
             </View>
           </View>

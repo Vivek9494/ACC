@@ -1,6 +1,7 @@
 import {
   BallType,
   TOURNAMENT_POSTER_MAX_BYTES,
+  type AuthUser,
   type CreateTournamentRequest,
   type PlaceDetails,
   type PlaceSuggestion,
@@ -16,14 +17,23 @@ import {
 } from '@acc/types';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
+import { useAuth } from '@/auth/auth-context';
 import { apiFetch, apiSend } from '@/lib/api-client';
 import { uploadJpegImage } from '@/lib/image-upload';
 
 import { tournamentDetailKeys } from '../detail/tournament-detail-api';
 
+type ViewerScope = Pick<AuthUser, 'role' | 'provinceId'> | null | undefined;
+
+function viewerScopeParts(user: ViewerScope): readonly [string | null, string | null] {
+  return [user?.role ?? null, user?.provinceId ?? null] as const;
+}
+
 export const tournamentManageKeys = {
-  editForm: (tournamentId: string) => ['tournament', tournamentId, 'edit-form'] as const,
-  permissions: ['tournaments', 'browse-permissions'] as const,
+  editForm: (tournamentId: string, user?: ViewerScope) =>
+    ['tournament', tournamentId, 'edit-form', ...viewerScopeParts(user)] as const,
+  permissions: (user?: ViewerScope) =>
+    ['tournaments', 'browse-permissions', ...viewerScopeParts(user)] as const,
   typeCatalog: (provinceId: string) => ['tournament-types', 'catalog', provinceId] as const,
 };
 
@@ -32,8 +42,9 @@ const tournamentPath = (tournamentId: string, resource = ''): string =>
 
 /** GET /tournaments/:id/edit-form — detail + locked scope labels + dates that already have matches. Organizer only. */
 export function useTournamentEditForm(tournamentId: string) {
+  const { user } = useAuth();
   return useQuery({
-    queryKey: tournamentManageKeys.editForm(tournamentId),
+    queryKey: tournamentManageKeys.editForm(tournamentId, user),
     queryFn: ({ signal }) =>
       apiFetch<TournamentEditFormData>(tournamentPath(tournamentId, 'edit-form'), { signal }),
     staleTime: 0,
@@ -42,8 +53,9 @@ export function useTournamentEditForm(tournamentId: string) {
 
 /** GET /tournaments/browse — server-resolved edit/delete permissions per tournament (organizer rules). */
 export function useTournamentPermissions() {
+  const { user } = useAuth();
   return useQuery({
-    queryKey: tournamentManageKeys.permissions,
+    queryKey: tournamentManageKeys.permissions(user),
     queryFn: ({ signal }) => apiFetch<TournamentBrowseEntry[]>('/tournaments/browse', { signal }),
     select: (entries): ReadonlyMap<string, TournamentDashboardPermissions> =>
       new Map(entries.map((entry) => [entry.tournament.id, entry.permissions])),
@@ -68,7 +80,7 @@ function useInvalidateTournaments() {
   return (tournamentId?: string) => {
     void queryClient.invalidateQueries({ queryKey: ['tournaments'] });
     if (tournamentId)
-      void queryClient.invalidateQueries({ queryKey: tournamentDetailKeys.detail(tournamentId) });
+      void queryClient.invalidateQueries({ queryKey: tournamentDetailKeys.root(tournamentId) });
   };
 }
 
@@ -99,7 +111,7 @@ export function useDeleteTournament() {
     mutationFn: (tournamentId: string) =>
       apiSend(tournamentPath(tournamentId), { method: 'DELETE' }),
     onSuccess: (_data, tournamentId) => {
-      queryClient.removeQueries({ queryKey: tournamentDetailKeys.detail(tournamentId) });
+      queryClient.removeQueries({ queryKey: tournamentDetailKeys.root(tournamentId) });
       void queryClient.invalidateQueries({ queryKey: ['tournaments'] });
     },
   });

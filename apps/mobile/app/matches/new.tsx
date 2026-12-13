@@ -103,7 +103,7 @@ export default function NewMatchScreen(): React.ReactElement {
       />
       <KeyboardAwareFormScrollView contentContainerClassName="px-6 py-6 gap-5">
         {error ? (
-          <View className="rounded-lg bg-primary-50 px-4 py-3">
+          <View className="rounded-control bg-primary-50 px-4 py-3">
             <Text className="font-sans text-sm text-primary">{error}</Text>
           </View>
         ) : null}
@@ -177,7 +177,7 @@ export default function NewMatchScreen(): React.ReactElement {
           disabled={saving}
           onPress={() => void submit()}
           variant="secondary"
-          className="mt-2 h-12"
+          className="mt-2"
           textClassName="text-base"
           label={saving ? 'Creating…' : 'Create Match'}
         />

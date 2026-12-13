@@ -65,7 +65,7 @@ export function EditPunchTimeDialog({
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
       <Pressable className="flex-1 justify-end bg-scrim" onPress={onClose}>
-        <Pressable className="gap-4 rounded-t-2xl bg-background p-6" onPress={() => undefined}>
+        <Pressable className="gap-4 rounded-t-control bg-background p-6" onPress={() => undefined}>
           <Text className="font-sans-bold text-lg text-on-surface">{title}</Text>
 
           {Platform.OS === 'ios' ? (
@@ -111,7 +111,7 @@ export function EditPunchTimeDialog({
               label={working ? 'Saving…' : 'Save'}
               disabled={working}
               onPress={() => void handleSave()}
-              className="h-12 w-full"
+              className="w-full"
             />
             {onRevoke ? (
               <Button
@@ -119,15 +119,15 @@ export function EditPunchTimeDialog({
                 variant="destructive"
                 disabled={working}
                 onPress={() => void onRevoke()}
-                className="h-12 w-full"
+                className="w-full"
               />
             ) : null}
             <Button
               label="Cancel"
-              variant="outline"
+              variant="tertiary"
               disabled={working}
               onPress={onClose}
-              className="h-12 w-full"
+              className="w-full"
             />
           </View>
         </Pressable>

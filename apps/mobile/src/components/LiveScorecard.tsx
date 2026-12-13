@@ -42,7 +42,7 @@ export function LiveScorecard({ state, nameOf, teamNameOf }: Props): React.React
 
   if (!inn) {
     return (
-      <View className="rounded-xl border border-outline-variant bg-surface-container-lowest p-4">
+      <View className="rounded-control border border-outline-variant bg-surface-container-lowest p-4">
         <Text className="font-sans text-sm text-on-surface-variant">
           The innings has not started yet.
         </Text>
@@ -71,7 +71,7 @@ export function LiveScorecard({ state, nameOf, teamNameOf }: Props): React.React
   return (
     <View className="gap-4">
       {/* Score header */}
-      <View className="gap-2 rounded-xl bg-primary-container p-4">
+      <View className="gap-2 rounded-control bg-primary-container p-4">
         <Text className="font-sans-medium text-caption uppercase tracking-wider text-on-surface-variant">
           {teamNameOf(inn.battingTeamId)} batting
         </Text>
@@ -116,7 +116,7 @@ export function LiveScorecard({ state, nameOf, teamNameOf }: Props): React.React
       </View>
 
       {/* Current batters */}
-      <View className="rounded-xl border border-outline-variant bg-surface-container-lowest p-4">
+      <View className="rounded-control border border-outline-variant bg-surface-container-lowest p-4">
         <View className="flex-row items-center gap-1.5 pb-2">
           <Text className="flex-1 font-sans-medium text-caption uppercase tracking-wider text-on-surface-variant">
             Batter
@@ -161,7 +161,7 @@ export function LiveScorecard({ state, nameOf, teamNameOf }: Props): React.React
 
       {/* Current bowler */}
       {bowler ? (
-        <View className="rounded-xl border border-outline-variant bg-surface-container-lowest p-4">
+        <View className="rounded-control border border-outline-variant bg-surface-container-lowest p-4">
           <View className="flex-row items-center justify-between">
             <Text className="font-sans-semibold text-sm text-on-surface">
               {nameOf(bowler.playerId)}
@@ -176,7 +176,7 @@ export function LiveScorecard({ state, nameOf, teamNameOf }: Props): React.React
 
       {/* Partnership */}
       {inn.partnership ? (
-        <View className="flex-row items-center justify-between rounded-xl border border-outline-variant bg-surface-container-lowest px-4 py-3">
+        <View className="flex-row items-center justify-between rounded-control border border-outline-variant bg-surface-container-lowest px-4 py-3">
           <Text className="font-sans-medium text-caption uppercase tracking-wider text-on-surface-variant">
             Partnership
           </Text>
@@ -202,20 +202,10 @@ export function LiveScorecard({ state, nameOf, teamNameOf }: Props): React.React
                   {over.balls.map((code, i) => (
                     <View
                       key={`${over.overNumber}-${i}`}
-                      className={`h-7 min-w-7 items-center justify-center rounded-full px-2 ${
-                        code === 'W' || code.endsWith('+W')
-                          ? 'bg-secondary-900'
-                          : code === '4' || code === '6'
-                            ? 'bg-primary'
-                            : 'bg-surface-container-lowest border border-outline-variant'
-                      }`}
+                      className={`h-7 min-w-7 items-center justify-center rounded-full px-2 ${ code === 'W' || code.endsWith('+W') ? 'bg-secondary-900' : code === '4' || code === '6' ? 'bg-primary' : 'bg-surface-container-lowest border border-outline-variant' }`}
                     >
                       <Text
-                        className={`font-sans-medium text-caption ${
-                          code === 'W' || code.endsWith('+W') || code === '4' || code === '6'
-                            ? 'text-on-primary'
-                            : 'text-on-surface'
-                        }`}
+                        className={`font-sans-medium text-caption ${ code === 'W' || code.endsWith('+W') || code === '4' || code === '6' ? 'text-on-primary' : 'text-on-surface' }`}
                       >
                         {code}
                       </Text>
@@ -248,14 +238,14 @@ export function LiveScorecard({ state, nameOf, teamNameOf }: Props): React.React
       {/* Expandable ball-by-ball timeline */}
       <Button
         onPress={() => setShowTimeline((s) => !s)}
-        variant="outline"
-        className="h-11 flex-row justify-between px-4"
+        variant="tertiary"
+        className="flex-row justify-between px-4"
       >
         <Text className="font-sans-semibold text-sm text-primary">Ball-by-ball</Text>
         <Text className="font-sans text-xs text-on-surface-variant">{showTimeline ? '▲' : '▼'}</Text>
       </Button>
       {showTimeline ? (
-        <View className="gap-1 rounded-xl border border-outline-variant bg-surface-container-lowest p-4">
+        <View className="gap-1 rounded-control border border-outline-variant bg-surface-container-lowest p-4">
           {[...inn.timeline].reverse().map((t, index) => (
             <View key={`${t.sequence}-${index}`} className="flex-row items-center gap-3 py-1">
               <Text className="w-12 font-sans-medium text-caption text-on-surface-variant">

@@ -11,17 +11,25 @@ import {
 } from '@acc/types';
 import { Redirect, useLocalSearchParams, usePathname, useRouter, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactElement } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, View } from 'react-native';
+import {
+  ActivityIndicator,
+  ScrollView,
+  View,
+  type LayoutChangeEvent,
+  type NativeScrollEvent,
+  type NativeSyntheticEvent,
+} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { colors } from '@/theme/colors';
 
+import { buildTournamentMenuActions } from '../../src/components/dashboard/buildTournamentMenuActions';
+import { TournamentDetailTabBar } from '../../src/components/tournament/TournamentDetailTabBar';
 import { BallTypeIcon } from '../../src/components/ui/BallTypeIcon';
 import { Button } from '../../src/components/ui/Button';
-import { ListRowIconButton } from '../../src/components/ui/ListRowIconButton';
 import {
   TournamentDetailInfoRow,
   TournamentDetailSectionCard,
 } from '../../src/components/ui/TournamentDetailSectionCard';
+import { OverflowMenu } from '../../src/components/ui/OverflowMenu';
 import { ScreenHeader } from '../../src/components/ui/ScreenHeader';
 import { Text } from '../../src/components/ui/Text';
 import { TournamentPosterBanner } from '../../src/components/ui/TournamentPosterBanner';
@@ -41,11 +49,7 @@ import {
   tournamentStatusPill,
 } from '../../src/lib/tournament-display';
 import { TournamentGroupsTab } from '../../src/components/tournament/TournamentGroupsTab';
-import {
-  DETAIL_ACTION_GRID_BUTTON_CLASS,
-  DETAIL_ACTION_GRID_LABEL_CLASS,
-  TournamentDetailActionButtonGrid,
-} from '../../src/components/tournament/TournamentDetailActionButtonGrid';
+import { TournamentDetailActionButtonGrid } from '../../src/components/tournament/TournamentDetailActionButtonGrid';
 import { RegistrationStatusIndicator } from '../../src/components/tournament/RegistrationStatusIndicator';
 import { TournamentLeaderboardTab } from '../../src/components/tournament/TournamentLeaderboardTab';
 import { TournamentStatsTab } from '../../src/components/tournament/TournamentStatsTab';
@@ -54,7 +58,6 @@ import { TournamentPointsTableTab } from '../../src/components/tournament/Tourna
 import { TournamentTeamsTab } from '../../src/components/tournament/TournamentTeamsTab';
 import {
   buildTournamentDetailTabs,
-  getTournamentDetailTabLabel,
   parseTournamentDetailTab,
   TOURNAMENT_DETAIL_TAB,
   TOURNAMENT_DETAIL_TABS,
@@ -106,12 +109,16 @@ export default function TournamentDetailScreen(): React.ReactElement {
   const [tournament, setTournament] = useState<TournamentDetail | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  /** Authenticated 404 — cross-province or missing; show friendly empty state. */
+  const [unavailable, setUnavailable] = useState(false);
   const [tab, setTab] = useState<TournamentDetailTab>('Details');
   const [myRegistration, setMyRegistration] = useState<RegistrationDetail | null>(null);
   const [registrationChecked, setRegistrationChecked] = useState(false);
   const [verifyActionCount, setVerifyActionCount] = useState(0);
   const [verifyCanManage, setVerifyCanManage] = useState(false);
   const [verifyQueueChecked, setVerifyQueueChecked] = useState(false);
+  const [detailHeaderHeight, setDetailHeaderHeight] = useState(0);
+  const [tabsStuck, setTabsStuck] = useState(false);
 
   /** Silent vs first load — must not put `tournament` in effect deps (re-fetch loop). */
   const hasLoadedRef = useRef(false);
@@ -135,11 +142,13 @@ export default function TournamentDetailScreen(): React.ReactElement {
   useEffect(() => {
     hasLoadedRef.current = false;
     loadedTournamentIdRef.current = null;
+    setUnavailable(false);
   }, [id]);
 
   const load = useCallback(async (options?: { silent?: boolean }) => {
     if (!id) {
       setError('Tournament not found.');
+      setUnavailable(false);
       setLoading(false);
       return;
     }
@@ -147,6 +156,7 @@ export default function TournamentDetailScreen(): React.ReactElement {
     const tournamentId = Array.isArray(id) ? id[0] : id;
     if (!tournamentId) {
       setError('Tournament not found.');
+      setUnavailable(false);
       setLoading(false);
       return;
     }
@@ -164,6 +174,7 @@ export default function TournamentDetailScreen(): React.ReactElement {
       setLoading(true);
     }
     setError(null);
+    setUnavailable(false);
     const currentUser = userRef.current;
     try {
       let detail: TournamentDetail;
@@ -184,6 +195,7 @@ export default function TournamentDetailScreen(): React.ReactElement {
         }
         detail = await getTournament(tournamentId);
       }
+      setUnavailable(false);
       setTournament((previous) => {
         const prevKey = mediaUrlStorageKey(previous?.posterUrl);
         const nextKey = mediaUrlStorageKey(detail.posterUrl);
@@ -227,7 +239,16 @@ export default function TournamentDetailScreen(): React.ReactElement {
       loadedTournamentIdRef.current = null;
       if (isSessionExpiredError(err)) {
         setError(null);
+        setUnavailable(false);
+      } else if (
+        err instanceof ApiRequestError &&
+        err.status === 404 &&
+        status === 'authenticated'
+      ) {
+        setUnavailable(true);
+        setError(null);
       } else {
+        setUnavailable(false);
         setError(err instanceof ApiRequestError ? err.message : 'Could not load tournament.');
       }
     } finally {
@@ -326,17 +347,14 @@ export default function TournamentDetailScreen(): React.ReactElement {
       return [];
     }
 
-    const gridButtonClass = DETAIL_ACTION_GRID_BUTTON_CLASS;
-    const gridLabelClass = DETAIL_ACTION_GRID_LABEL_CLASS;
+    const gridButtonClass = 'w-full';
     const items: ReactElement[] = [];
 
     if (tournament.canUploadSkillVideo ?? tournament.canUploadPlayerVideo) {
       items.push(
         <Button
           key="upload-video"
-          variant="amber"
           className={gridButtonClass}
-          textClassName={gridLabelClass}
           label={
             (tournament.hasSkillVideo ?? tournament.hasPlayerVideo)
               ? 'Replace Video'
@@ -353,9 +371,7 @@ export default function TournamentDetailScreen(): React.ReactElement {
       items.push(
         <Button
           key="verify-players"
-          variant="amber"
           className={gridButtonClass}
-          textClassName={gridLabelClass}
           label={
             verifyActionCount > 0
               ? `Verify Players (${verifyActionCount})`
@@ -372,18 +388,10 @@ export default function TournamentDetailScreen(): React.ReactElement {
       items.push(
         <Button
           key="fees-tracker"
-          className={`${gridButtonClass} bg-secondary-container`}
+          className={gridButtonClass}
+          label="Fees Tracker"
           onPress={() => router.push(tournamentSubpathHref(user, tournament.id, 'fees'))}
-        >
-          <View className="flex-row items-center justify-center gap-1.5">
-            <Ionicons name="cash-outline" size={18} color={colors.secondary} />
-            <Text
-              className={`font-sans-semibold text-on-secondary-container ${gridLabelClass}`}
-            >
-              Fees Tracker
-            </Text>
-          </View>
-        </Button>,
+        />,
       );
     }
 
@@ -391,9 +399,7 @@ export default function TournamentDetailScreen(): React.ReactElement {
       items.push(
         <Button
           key="leather-invite"
-          variant="amber"
           className={gridButtonClass}
-          textClassName={gridLabelClass}
           label="New Invite"
           onPress={() =>
             router.push(tournamentSubpathHref(user, tournament.id, 'leather-invites'))
@@ -406,9 +412,7 @@ export default function TournamentDetailScreen(): React.ReactElement {
       items.push(
         <View key="assign-scorers" className="gap-1">
           <Button
-            variant="amber"
             className={gridButtonClass}
-            textClassName={gridLabelClass}
             label={
               tournament.tournamentScorerCount > 0 ? 'Manage Scorers' : 'Assign Scorers'
             }
@@ -429,17 +433,12 @@ export default function TournamentDetailScreen(): React.ReactElement {
       items.push(
         <Button
           key="registered-players"
-          className={`${gridButtonClass} bg-secondary-container`}
+          className={gridButtonClass}
+          label="Registered Players List"
           onPress={() =>
             router.push(tournamentSubpathHref(user, tournament.id, 'registered-players'))
           }
-        >
-          <Text
-            className={`font-sans-semibold text-on-secondary-container ${gridLabelClass}`}
-          >
-            Registered Players List
-          </Text>
-        </Button>,
+        />,
       );
     }
 
@@ -447,9 +446,7 @@ export default function TournamentDetailScreen(): React.ReactElement {
       items.push(
         <Button
           key="favourite-players"
-          variant="outline"
-          className={`${gridButtonClass} border-primary`}
-          textClassName={`font-sans-semibold text-primary ${gridLabelClass}`}
+          className={gridButtonClass}
           label="Favourite Players"
           onPress={() =>
             router.push(tournamentSubpathHref(user, tournament.id, 'favourite-players'))
@@ -483,6 +480,26 @@ export default function TournamentDetailScreen(): React.ReactElement {
     router.back();
   }, [pathname, router, user]);
 
+  const menuActions = useMemo(() => {
+    if (!tournament?.canEdit) {
+      return [];
+    }
+    // Detail payload exposes canEdit; server treats delete as the same EDIT_TOURNAMENT gate.
+    return buildTournamentMenuActions(
+      { canEdit: true, canDelete: true, canManageCenterPlayers: false },
+      tournament.id,
+      tournament.name,
+      router,
+      {
+        user,
+        onDeleted: () => {
+          const listHref = roleTournamentsListHref(user) ?? '/tournaments';
+          router.replace(listHref);
+        },
+      },
+    );
+  }, [router, tournament, user]);
+
   if (id && user && isRootTournamentDetailPath(pathname) && resolveRoleTabBarRoot(user)) {
     const rawTab = Array.isArray(tabParam) ? tabParam[0] : tabParam;
     const tab = rawTab ? parseTournamentDetailTab(rawTab, TOURNAMENT_DETAIL_TABS) : undefined;
@@ -497,6 +514,29 @@ export default function TournamentDetailScreen(): React.ReactElement {
     );
   }
 
+  if (unavailable) {
+    const listHref = roleTournamentsListHref(user) ?? '/tournaments';
+    return (
+      <SafeAreaView className="flex-1 bg-background">
+        <ScreenHeader onBack={handleBack} />
+        <View className="flex-1 items-center justify-center gap-3 px-6">
+          <Text className="text-center text-4xl">🏏</Text>
+          <Text className="text-center font-sans text-lg font-semibold text-on-surface">
+            This tournament isn't available
+          </Text>
+          <Text className="text-center font-sans text-base text-on-surface-variant">
+            It may belong to another province or no longer exist.
+          </Text>
+          <Button
+            onPress={() => router.replace(listHref)}
+            label="Back to Tournaments"
+            className="mt-4 px-8"
+          />
+        </View>
+      </SafeAreaView>
+    );
+  }
+
   if (error || !tournament) {
     return (
       <SafeAreaView className="flex-1 bg-background">
@@ -505,7 +545,7 @@ export default function TournamentDetailScreen(): React.ReactElement {
           <Text className="text-center font-sans text-base text-on-surface-variant">
             {error ?? 'Tournament not found.'}
           </Text>
-          <Button onPress={() => void load()} label="Retry" className="mt-4 h-12 px-8" />
+          <Button onPress={() => void load()} label="Retry" className="mt-4 px-8" />
         </View>
       </SafeAreaView>
     );
@@ -519,63 +559,57 @@ export default function TournamentDetailScreen(): React.ReactElement {
         <ScrollView
           contentContainerClassName={showRoleTabBar ? 'pb-36' : 'pb-28'}
           showsVerticalScrollIndicator={false}
+          stickyHeaderIndices={[1]}
+          scrollEventThrottle={16}
+          onScroll={(event: NativeSyntheticEvent<NativeScrollEvent>) => {
+            const y = event.nativeEvent.contentOffset.y;
+            setTabsStuck(detailHeaderHeight > 0 && y >= detailHeaderHeight - 1);
+          }}
         >
-          <View className="px-4">
-            <TournamentPosterBanner
-              posterUrl={tournament.posterUrl}
-              name={tournament.name}
-            />
-          </View>
-
-          <View className="gap-2 px-4 pt-4">
-            <View className="flex-row items-start gap-2">
-              <Text
-                className="min-w-0 flex-1 font-sans-bold text-2xl text-on-surface"
-                numberOfLines={3}
-              >
-                {tournament.name}
-              </Text>
-              {tournament.canEdit ? (
-                <ListRowIconButton
-                  icon="pencil"
-                  accessibilityLabel="Edit tournament"
-                  onPress={() => router.push(tournamentSubpathHref(user, tournament.id, 'edit'))}
-                  className="mt-0.5 shrink-0"
-                />
-              ) : null}
-            </View>
-            <View className="flex-row items-center justify-between">
-              <StatusPill {...tournamentStatusPill(tournament)} />
-              <BallTypeIcon ballType={tournament.ballType} size={28} />
-            </View>
-          </View>
-
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            className="mt-5 border-b border-outline-variant"
-            contentContainerClassName="px-4"
+          <View
+            onLayout={(event: LayoutChangeEvent) => {
+              const next = event.nativeEvent.layout.height;
+              setDetailHeaderHeight((prev) => (Math.abs(prev - next) < 0.5 ? prev : next));
+            }}
           >
-            {visibleTabs.map((tabKey) => (
-              <Pressable
-                key={tabKey}
-                onPress={() => selectTab(tabKey)}
-                className={`mr-5 pb-3 -mb-px ${tab === tabKey ? 'border-b-2 border-primary' : ''}`}
-                accessibilityRole="tab"
-                accessibilityState={{ selected: tab === tabKey }}
-              >
-                <Text
-                  className={`font-sans-semibold text-sm ${
-                    tab === tabKey ? 'text-primary' : 'text-on-surface-variant'
-                  }`}
-                >
-                  {getTournamentDetailTabLabel(tabKey)}
-                </Text>
-              </Pressable>
-            ))}
-          </ScrollView>
+            <View className="px-4">
+              <TournamentPosterBanner
+                posterUrl={tournament.posterUrl}
+                name={tournament.name}
+                badge={<StatusPill {...tournamentStatusPill(tournament)} />}
+              />
+            </View>
 
-          <View className="gap-4 px-4 pt-5">
+            <View className="gap-2 px-4 pt-4">
+              <View className="flex-row items-start gap-2">
+                <Text
+                  className="min-w-0 flex-1 font-sans-bold text-2xl text-on-surface"
+                  numberOfLines={3}
+                >
+                  {tournament.name}
+                </Text>
+                <View className="mt-0.5 shrink-0 flex-row items-center gap-2">
+                  <BallTypeIcon ballType={tournament.ballType} size={28} />
+                  {menuActions.length > 0 ? (
+                    <OverflowMenu
+                      actions={menuActions}
+                      accessibilityLabel="Tournament options"
+                      iconColor={FIELD_ORANGE}
+                    />
+                  ) : null}
+                </View>
+              </View>
+            </View>
+          </View>
+
+          <TournamentDetailTabBar
+            tabs={visibleTabs}
+            activeTab={tab}
+            onTabPress={selectTab}
+            stuck={tabsStuck}
+          />
+
+          <View className="gap-4 px-4 pt-0">
             {tab === 'Details' ? (
               <>
                 {tournament.hasRegistrationWindow ? (
@@ -672,7 +706,7 @@ export default function TournamentDetailScreen(): React.ReactElement {
                     onPress={() =>
                       router.push(tournamentSubpathHref(user, tournament.id, 'registrations/register'))
                     }
-                    className="mt-2 h-14 w-full"
+                    className="mt-2 w-full"
                     label={registrationCta.label}
                   />
                 ) : null}
@@ -687,7 +721,7 @@ export default function TournamentDetailScreen(): React.ReactElement {
                   <View className="mt-2 gap-1">
                     <Button
                       disabled
-                      className="h-14 w-full opacity-60"
+                      className="w-full opacity-60"
                       label={registrationCta.label}
                     />
                     <Text className="text-center font-sans text-sm text-on-surface-variant">

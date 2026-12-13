@@ -37,6 +37,8 @@ const scorer: AuthUser = {
   mobileNumber: '+15555550000',
   email: 's@acc.local',
   centerId: 'c1',
+  provinceId: null,
+  provinceName: null,
   jerseyNumber: 1,
   profilePhotoUrl: null,
   role: 'PLAYER' as AuthUser['role'],

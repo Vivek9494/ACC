@@ -65,7 +65,7 @@ export function MoreOptionsModal({
       visible={visible}
       title="More Options"
       onClose={onCancel}
-      footer={<Button label="Cancel" variant="outline" onPress={onCancel} className="h-11" />}
+      footer={<Button label="Cancel" variant="tertiary" onPress={onCancel} className="" />}
     >
       <View className="gap-2">
         {ROWS.map((row) => (

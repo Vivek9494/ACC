@@ -19,6 +19,7 @@ import { TournamentAggregatesCacheService } from '../stats/tournament-aggregates
 import { mapPool } from '../stats/map-pool';
 import { assertTournamentActive } from '../tournaments/tournament-query';
 import { TennisTournamentVisibilityService } from '../tournaments/tennis-tournament-visibility.service';
+import { TournamentParticipationService } from '../tournaments/tournament-participation.service';
 import { activeTeamWhere } from '../teams/team-query';
 import { activeTeamMembershipWhere } from '../teams/team-membership-query';
 import {
@@ -77,6 +78,7 @@ export class LeaderboardService {
     private readonly scorecards: ScorecardReader,
     private readonly mediaUrls: MediaUrlResolver,
     private readonly tennisVisibility: TennisTournamentVisibilityService,
+    private readonly participation: TournamentParticipationService,
     private readonly aggregatesCache: TournamentAggregatesCacheService,
   ) {}
 
@@ -89,6 +91,7 @@ export class LeaderboardService {
       where: { id: tournamentId },
     });
     assertTournamentActive(tournament);
+    await this.participation.assertCanViewOrNotFound(viewer, tournament);
     await this.tennisVisibility.assertCanViewCenterLevelTournament(viewer, tournament, {
       allowUnauthenticated: true,
     });
@@ -149,6 +152,7 @@ export class LeaderboardService {
       where: { id: tournamentId },
     });
     assertTournamentActive(tournament);
+    await this.participation.assertCanViewOrNotFound(viewer, tournament);
     await this.tennisVisibility.assertCanViewCenterLevelTournament(viewer, tournament, {
       allowUnauthenticated: true,
     });

@@ -32,7 +32,7 @@ function TeamColumn({
 }): React.ReactElement {
   return (
     <View className="min-w-0 flex-1 items-center gap-2">
-      <TeamAvatar name={name} logoUrl={logoUrl} size="md" />
+      <TeamAvatar name={name} logoUrl={logoUrl} />
       <Text
         variant="cardTitle"
         className="text-center font-sans-bold text-on-surface"
@@ -224,22 +224,22 @@ function MatchListCard({
           <View className="flex-row gap-2">
             <Button
               label="Watch Live"
-              variant="amber"
-              className="h-12 min-w-0 flex-1"
+              variant="primary"
+              className="min-w-0 flex-1"
               onPress={onWatchLivePress}
             />
             <Button
               label="Details"
-              variant="outline"
-              className="h-12 min-w-0 flex-1"
+              variant="tertiary"
+              className="min-w-0 flex-1"
               onPress={onPress}
             />
           </View>
         ) : (
           <Button
             label="Watch Live"
-            variant="amber"
-            className="h-12 w-full"
+            variant="primary"
+            className="w-full"
             onPress={onWatchLivePress}
           />
         )

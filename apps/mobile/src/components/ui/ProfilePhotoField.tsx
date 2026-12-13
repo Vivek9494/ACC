@@ -77,13 +77,13 @@ export function ProfilePhotoField({
         {uri ? (
           <Image
             source={{ uri }}
-            className="h-14 w-14 rounded-xl"
+            className="h-14 w-14 rounded-full"
             pointerEvents="none"
             accessibilityIgnoresInvertColors
           />
         ) : (
           <View
-            className="h-14 w-14 items-center justify-center rounded-xl bg-primary-50"
+            className="h-14 w-14 items-center justify-center rounded-full bg-primary-50"
             pointerEvents="none"
           >
             <Ionicons name="camera-outline" size={24} color={FIELD_ORANGE} />

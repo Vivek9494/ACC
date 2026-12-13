@@ -17,7 +17,7 @@ const SIZE_CLASS: Record<PlayerAvatarSize, string> = {
 
 const RADIUS_CLASS: Record<PlayerAvatarShape, string> = {
   circle: 'rounded-full',
-  square: 'rounded-2xl',
+  square: 'rounded-control',
 };
 
 export interface PlayerAvatarProps {

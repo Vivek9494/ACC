@@ -46,6 +46,7 @@ import {
   type OverlayTeamSide,
 } from './overlay-control-logic';
 import { useGraphicsCommandRelay } from './useGraphicsCommandRelay';
+import { radius } from '../../../theme/radius';
 
 type PickerKind = 'batsman' | 'bowler' | 'batsman_career' | 'bowler_career';
 
@@ -70,7 +71,7 @@ const SELECT_STYLE: React.CSSProperties = {
   minHeight: 28,
   padding: '2px 6px',
   border: '1px solid rgba(90, 65, 54, 0.25)',
-  borderRadius: 5,
+  borderRadius: radius,
   background: '#ffffff',
   fontFamily: 'inherit',
   fontSize: TYPE.caption,

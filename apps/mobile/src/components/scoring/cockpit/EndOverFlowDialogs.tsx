@@ -34,8 +34,8 @@ export function EndOverConfirmDialog({
           </View>
           <View className="gap-3 p-4">
             <View className="flex-row gap-2">
-              <Button label="No" variant="outline" onPress={onNo} className="h-11 flex-1" />
-              <Button label="Yes" onPress={onYes} className="h-11 flex-1" />
+              <Button label="No" variant="tertiary" onPress={onNo} className="flex-1" />
+              <Button label="Yes" onPress={onYes} className="flex-1" />
             </View>
           </View>
         </Pressable>
@@ -165,16 +165,12 @@ export function ConfirmNextBowlerDialog({
                           key={row.userId}
                           disabled={disabled || confirming}
                           onPress={() => setSelectedId(row.userId)}
-                          className={`border-b border-outline-variant px-3 py-2.5 ${
-                            active ? 'bg-primary-50' : ''
-                          } ${disabled ? 'opacity-45' : 'active:bg-surface-container-low'}`}
+                          className={`border-b border-outline-variant px-3 py-2.5 ${ active ? 'bg-primary-50' : '' } ${disabled ? 'opacity-45' : 'active:bg-surface-container-low'}`}
                           accessibilityRole="button"
                           accessibilityState={{ disabled, selected: active }}
                         >
                           <Text
-                            className={`font-sans-semibold text-[13px] ${
-                              active ? 'text-primary' : 'text-on-surface'
-                            }`}
+                            className={`font-sans-semibold text-[13px] ${ active ? 'text-primary' : 'text-on-surface' }`}
                             numberOfLines={1}
                           >
                             {playerLabel(row)}
@@ -196,10 +192,10 @@ export function ConfirmNextBowlerDialog({
             <View className="flex-row gap-2">
               <Button
                 label="Cancel"
-                variant="outline"
+                variant="tertiary"
                 onPress={onCancel}
                 disabled={confirming}
-                className="h-11 flex-1"
+                className="flex-1"
               />
               <Button
                 label={confirming ? 'Saving…' : 'OK'}
@@ -207,7 +203,7 @@ export function ConfirmNextBowlerDialog({
                   if (selectedId) onConfirm(selectedId);
                 }}
                 disabled={!selectedId || confirming}
-                className="h-11 flex-1"
+                className="flex-1"
               />
             </View>
           </View>

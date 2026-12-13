@@ -22,6 +22,10 @@ import { LeatherRegisteredPlayerListCard } from '../../../../src/components/tour
 import { RegisteredPlayerListCard } from '../../../../src/components/tournament/RegisteredPlayerListCard';
 import { RegisteredPlayerRegistrationDetailsModal } from '../../../../src/components/tournament/RegisteredPlayerRegistrationDetailsModal';
 import { SkillVideoPlayerModal } from '../../../../src/components/tournament/SkillVideoPlayerModal';
+import {
+  AccentGradientFill,
+  PRIMARY_GLOW_COMPACT,
+} from '../../../../src/components/ui/AccentGradientFill';
 import { Button } from '../../../../src/components/ui/Button';
 import { ScreenHeader } from '../../../../src/components/ui/ScreenHeader';
 import { KeyboardAwareFormContainer } from '../../../../src/components/ui/KeyboardAwareFormScrollView';
@@ -402,9 +406,11 @@ export default function VerifiedRegisteredPlayersScreen(): React.ReactElement {
                 onPress={openLateRegister}
                 accessibilityRole="button"
                 accessibilityLabel="Add player"
-                className="h-9 w-9 items-center justify-center rounded-full bg-primary active:opacity-90"
+                className="h-[52px] w-[52px] items-center justify-center overflow-hidden rounded-full active:opacity-90"
+                style={PRIMARY_GLOW_COMPACT}
               >
-                <Ionicons name="add" size={22} color={colors.text} />
+                <AccentGradientFill />
+                <Ionicons name="add" size={22} color="#FFFFFF" />
               </Pressable>
             ) : null}
           </View>
@@ -458,13 +464,13 @@ export default function VerifiedRegisteredPlayersScreen(): React.ReactElement {
                 <View className="min-w-0 flex-1">
                   <Button
                     label="Clear"
-                    variant="outline"
+                    variant="tertiary"
                     onPress={clearFilters}
-                    className="h-11"
+                    className=""
                   />
                 </View>
                 <View className="min-w-0 flex-1">
-                  <Button label="Apply" onPress={applyFilters} className="h-11" />
+                  <Button label="Apply" onPress={applyFilters} className="" />
                 </View>
               </View>
             </View>

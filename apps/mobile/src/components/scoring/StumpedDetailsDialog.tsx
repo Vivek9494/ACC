@@ -89,11 +89,11 @@ export function StumpedDetailsDialog({
             <Text className="font-sans-bold text-lg text-on-surface">Stumped Details</Text>
             <Pressable
               onPress={onClose}
-              className="h-9 w-9 items-center justify-center rounded-full active:bg-press"
+              className="w-11 items-center justify-center rounded-full bg-[#F1F2F5] active:bg-press"
               accessibilityRole="button"
               accessibilityLabel="Close"
             >
-              <Ionicons name="close" size={22} color={FIELD_ORANGE} />
+              <Ionicons name="close" size={20} color="#111111" />
             </Pressable>
           </View>
 
@@ -106,8 +106,8 @@ export function StumpedDetailsDialog({
               <View className="rounded-control bg-primary-50 px-4 py-3">
                 <Text className="font-sans text-sm text-primary">{error}</Text>
               </View>
-              <Button label="Retry" onPress={() => void load()} className="h-11" />
-              <Button label="Back" variant="outline" onPress={onBack} className="h-11" />
+              <Button label="Retry" onPress={() => void load()} className="" />
+              <Button label="Back" variant="tertiary" onPress={onBack} className="" />
             </View>
           ) : data ? (
             <>
@@ -149,21 +149,21 @@ export function StumpedDetailsDialog({
               {showAddFielderByName ? (
                 <View className="border-t border-outline-variant px-4 py-3">
                   <Button
-                    variant="outline"
+                    variant="tertiary"
                     label="Add Keeper by Name"
                     onPress={() => setShowAddExternal(true)}
-                    className="h-11"
+                    className=""
                   />
                 </View>
               ) : null}
 
               <View className="flex-row gap-3 border-t border-outline-variant p-4">
-                <Button label="Back" variant="outline" onPress={onBack} className="h-11 flex-1" />
+                <Button label="Back" variant="tertiary" onPress={onBack} className="flex-1" />
                 <Button
                   label="Confirm"
                   onPress={handleConfirm}
                   disabled={!keeperId}
-                  className="h-11 flex-1"
+                  className="flex-1"
                 />
               </View>
             </>

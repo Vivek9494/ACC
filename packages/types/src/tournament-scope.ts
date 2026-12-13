@@ -1,11 +1,12 @@
 import { CitySelection } from './rbac';
-import type { TournamentScopeDisplay } from './tournament';
+import { TOURNAMENT_TYPE_LABELS, TournamentType, type TournamentScopeDisplay } from './tournament';
 
 /** Full scope line for tournament details (from existing Tournament For + province/centers). */
 export function formatTournamentScopeLine(scope: TournamentScopeDisplay): string | null {
   if (scope.citySelection === CitySelection.Apl) {
     const province = scope.provinceName?.trim();
-    return province ? `${province} · APL` : 'APL';
+    const aplLabel = TOURNAMENT_TYPE_LABELS[TournamentType.APL];
+    return province ? `${province} · ${aplLabel}` : aplLabel;
   }
 
   if (scope.centerNames.length > 0) {

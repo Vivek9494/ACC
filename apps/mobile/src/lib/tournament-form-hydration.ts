@@ -67,7 +67,11 @@ export interface HydratedTournamentFormState {
   hasKnockoutBracket: boolean;
   scopeLabel: string;
   provinceId: string | null;
+  provinceName: string | null;
   centerLabels: string[];
+  centerIds: string[];
+  /** True when teams exist or any match is scheduled — used for setup-change confirm. */
+  hasTeamsOrMatches: boolean;
 }
 
 function scopeLabelFor(data: TournamentEditFormData): string {
@@ -75,10 +79,10 @@ function scopeLabelFor(data: TournamentEditFormData): string {
     return `Leather Ball (${APP_SHORT_NAME})`;
   }
   if (data.scopeDisplay.citySelection === CitySelection.Apl) {
-    return 'APL';
+    return 'Championship League';
   }
   if (data.scopeDisplay.citySelection === CitySelection.Multi) {
-    return 'Multi-centers';
+    return 'Inter-Center';
   }
   if (data.scopeDisplay.citySelection === CitySelection.Single) {
     return 'Single center';
@@ -151,6 +155,12 @@ export function hydrateTournamentFormFromEditData(
     hasKnockoutBracket: data.hasKnockoutBracket,
     scopeLabel: scopeLabelFor(data),
     provinceId: data.provinceId,
+    provinceName: data.scopeDisplay.provinceName,
     centerLabels: [...data.scopeDisplay.centerNames],
+    centerIds: [...data.scopeDisplay.centerIds],
+    hasTeamsOrMatches:
+      data.teamCount > 0 ||
+      data.datesWithMatches.length > 0 ||
+      data.teams.some((team) => team.hasMatches),
   };
 }

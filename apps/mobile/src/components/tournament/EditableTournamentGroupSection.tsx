@@ -182,21 +182,21 @@ export function EditableTournamentGroupSection({
       <Button
         label="Add Teams"
         onPress={() => setAddModalVisible(true)}
-        className="h-12 w-full"
+        className="w-full"
       />
       <View className="flex-row gap-3">
         <Button
           label="Cancel"
-          variant="outline"
+          variant="tertiary"
           onPress={handleCancel}
           disabled={saving}
-          className="h-12 flex-1"
+          className="flex-1"
         />
         <Button
           label={saving ? 'Saving…' : 'Save'}
           onPress={() => void handleSave()}
           disabled={!hasChanges || saving}
-          className="h-12 flex-1"
+          className="flex-1"
         />
       </View>
     </View>

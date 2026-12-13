@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
 
+import { AccentGradientFill, PRIMARY_CHIP_GLOW } from './AccentGradientFill';
 import { Text } from './Text';
 import {
   PILL_TAB_CHIP_ACTIVE_CLASS,
@@ -67,14 +68,16 @@ export function SegmentedControl<T extends string>({
             className={`${PILL_TAB_CHIP_SHAPE_CLASS} ${sizePadding} ${segmentFlexClass} ${
               selected ? PILL_TAB_CHIP_ACTIVE_CLASS : PILL_TAB_CHIP_INACTIVE_CLASS
             }`}
+            style={selected ? PRIMARY_CHIP_GLOW : undefined}
           >
+            {selected ? <AccentGradientFill /> : null}
             {iconOnly && option.icon ? (
               option.icon
             ) : (
               <Text
                 numberOfLines={1}
                 className={`text-center font-sans-semibold ${labelSize} ${
-                  selected ? 'text-on-primary' : 'text-on-surface'
+                  selected ? 'text-[#FFFFFF]' : 'text-[#4F7393]'
                 }`}
               >
                 {option.label}

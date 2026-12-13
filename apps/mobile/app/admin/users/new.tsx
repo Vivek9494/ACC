@@ -322,7 +322,7 @@ export default function AdminUserCreateScreen(): React.ReactElement {
           label={saving ? 'Creating…' : 'Create user'}
           onPress={() => void onCreate()}
           disabled={saving}
-          className="mt-6 h-14"
+          className="mt-6"
         />
       </KeyboardAwareFormScrollView>
     </SafeAreaView>
