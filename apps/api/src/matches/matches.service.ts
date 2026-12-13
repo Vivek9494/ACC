@@ -52,6 +52,9 @@ import {
   isMatchDayTodayInZone,
   serverVenueTimezone,
   assertLiveStartAllowedOnSchedule,
+  getManualMatchStatusBlockers,
+  type ManualMatchStatusTarget,
+  type UpdateManualMatchStatusRequest,
   validateMatchDetailStatusTransition,
   validateBattingPowerplayOvers,
   validateMaxOversPerBowler,
@@ -66,7 +69,6 @@ import {
   isExternalOpponentMatch,
   isScoredMatchState,
   type ExternalPlayerView,
-  type FinalizeBothPlayingXiRequest,
   type RoundRobinMatchSetupContext,
   formatMatchResultNote,
   replaceGenericHomeAwayInResultNote,
@@ -78,6 +80,7 @@ import {
   Injectable,
   Logger,
   NotFoundException,
+  UnprocessableEntityException,
 } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 
@@ -113,7 +116,6 @@ import {
   deriveInningsTeamsFromToss,
 } from './match-start.utils';
 import type { CreateMatchDto } from './dto/create-match.dto';
-import type { FinalizeBothPlayingXiDto } from './dto/finalize-both-playing-xi.dto';
 import type { LockPlayingXiDto } from './dto/lock-playing-xi.dto';
 import type { UpdateMatchDto } from './dto/update-match.dto';
 
@@ -148,8 +150,8 @@ const ACTIVE_MATCH_WHERE = { isDeleted: false } as const satisfies Prisma.MatchW
 
 type MatchRow = Prisma.MatchGetPayload<{
   include: {
-    homeTeam: { select: { name: true } };
-    awayTeam: { select: { name: true } };
+    homeTeam: { select: { name: true; logoUrl: true } };
+    awayTeam: { select: { name: true; logoUrl: true } };
     group: { select: { name: true } };
     tournament: {
       select: {
@@ -181,8 +183,8 @@ type MatchRow = Prisma.MatchGetPayload<{
 // `MatchScorerGrant.userId` is intentionally not a hard FK (?2), so scorer
 // names are resolved in a separate lookup rather than via an include.
 const MATCH_INCLUDE = {
-  homeTeam: { select: { name: true } },
-  awayTeam: { select: { name: true } },
+  homeTeam: { select: { name: true, logoUrl: true } },
+  awayTeam: { select: { name: true, logoUrl: true } },
   group: { select: { name: true } },
   tournament: {
     select: {
@@ -1217,8 +1219,18 @@ export class MatchesService {
       { allowUnauthenticated: true },
     );
     const scorerIds = row.scorerGrants.filter((g) => g.revokedAt === null).map((g) => g.userId);
-    const names = await this.namesFor(scorerIds);
+    const nameIds = [...scorerIds];
+    if (row.statusUpdatedByUserId) {
+      nameIds.push(row.statusUpdatedByUserId);
+    }
+    const names = await this.namesFor(nameIds);
     const detail = this.toDetail(row, names);
+    const [homeLogo, awayLogo] = await this.mediaUrls.resolveReadUrls([
+      row.homeTeam?.logoUrl ?? null,
+      row.awayTeam?.logoUrl ?? null,
+    ]);
+    detail.homeTeamLogoUrl = homeLogo ?? null;
+    detail.awayTeamLogoUrl = awayLogo ?? null;
     const penaltyByTeam = await this.suspensions.listPenaltyServingForSquads(
       matchId,
       detail.squads.map((squad) => squad.teamId),
@@ -1495,71 +1507,6 @@ export class MatchesService {
         err as Error,
       );
     }
-  }
-
-  /** Scorer / Admin / CM: confirm Playing 11 for both teams in one step (§11). */
-  async finalizeBothPlayingXi(
-    actor: AuthUser,
-    matchId: string,
-    dto: FinalizeBothPlayingXiDto,
-  ): Promise<MatchDetail> {
-    await this.assertCanVerifyPlayingXi(actor, matchId);
-    const match = await this.requireMatchRow(matchId);
-    if (!XI_LOCKABLE_STATES.includes(match.state as MatchState)) {
-      throw new BadRequestException({
-        message: 'Playing 11 can only be verified before the match goes live',
-        error: 'INVALID_MATCH_STATE',
-      });
-    }
-
-    const homeName = match.homeTeam?.name ?? 'Home';
-    const awayName = match.awayTeam?.name ?? match.externalOpponentName ?? 'Away';
-    const teamNames = new Map<string, string>([
-      ...(match.homeTeamId ? [[match.homeTeamId, homeName] as const] : []),
-      ...(match.awayTeamId ? [[match.awayTeamId, awayName] as const] : []),
-    ]);
-
-    const byTeamId = new Map(dto.teams.map((team) => [team.teamId, team]));
-    for (const teamId of [match.homeTeamId, match.awayTeamId]) {
-      if (!teamId || !byTeamId.has(teamId)) {
-        throw new BadRequestException({
-          message: 'Both participating teams must be included',
-          error: 'INVALID_TEAM_SET',
-        });
-      }
-    }
-
-    const homeTeamId = match.homeTeamId;
-    const awayTeamId = match.awayTeamId;
-    const homeDto = homeTeamId ? byTeamId.get(homeTeamId) : undefined;
-    const awayDto = awayTeamId ? byTeamId.get(awayTeamId) : undefined;
-    const homeValid = (homeDto?.playingXi.length ?? 0) === PLAYING_XI_SIZE;
-    const awayValid = (awayDto?.playingXi.length ?? 0) === PLAYING_XI_SIZE;
-
-    if (!homeValid || !awayValid) {
-      if (homeValid && !awayValid && awayTeamId) {
-        throw new BadRequestException({
-          message: `Please select ${teamNames.get(awayTeamId) ?? 'the other team'}'s Playing 11`,
-          error: 'INCOMPLETE_PLAYING_XI',
-        });
-      }
-      if (!homeValid && awayValid && homeTeamId) {
-        throw new BadRequestException({
-          message: `Please select ${teamNames.get(homeTeamId) ?? 'the other team'}'s Playing 11`,
-          error: 'INCOMPLETE_PLAYING_XI',
-        });
-      }
-      throw new BadRequestException({
-        message: `Select exactly ${PLAYING_XI_SIZE} players for each team's Playing 11`,
-        error: 'INVALID_PLAYING_XI_SIZE',
-      });
-    }
-
-    for (const team of dto.teams) {
-      await this.lockPlayingXi(actor, matchId, team);
-    }
-
-    return this.getDetail(matchId, actor);
   }
 
   /** Pre-match: add a name-only player to the external opponent roster (§9.5). */
@@ -2269,6 +2216,86 @@ export class MatchesService {
   }
 
   // --- State machine -------------------------------------------------------
+
+  /**
+   * Match Detail "Match Status" card — Delayed / Rain / Cancel / restore only.
+   * Scheduled→Live and Live→Completed stay on the scoring flow.
+   * Pausing for rain only flips `state`; innings/deliveries are untouched.
+   */
+  async updateManualStatus(
+    actor: AuthUser,
+    matchId: string,
+    dto: UpdateManualMatchStatusRequest,
+  ): Promise<MatchDetail> {
+    const match = await this.requireMatchRow(matchId);
+    const current = match.state as MatchState;
+    const target = dto.status as ManualMatchStatusTarget;
+    const activeGrant = await this.scorerGrants.getActiveGrant(matchId);
+    const isAssignedScorer = activeGrant?.userId === actor.id;
+
+    const blockers = getManualMatchStatusBlockers({
+      currentState: current,
+      targetStatus: target,
+      reason: dto.reason,
+      user: actor,
+      tournamentCreatedByUserId: match.tournament.createdByUserId,
+      isAssignedScorer,
+    });
+    if (blockers.length > 0) {
+      throw new UnprocessableEntityException({
+        message: blockers[0],
+        error: 'INVALID_MANUAL_STATUS',
+      });
+    }
+
+    const now = new Date();
+    const trimmedReason =
+      target === MatchState.Cancelled ? (dto.reason?.trim() ?? '') : null;
+    const wasScorable = LIVE_MATCH_STATES.includes(current);
+    let outgoingScorerId: string | null = null;
+    if (target === MatchState.Cancelled && wasScorable) {
+      outgoingScorerId = activeGrant?.userId ?? null;
+    }
+
+    await this.prisma.match.update({
+      where: { id: matchId },
+      data: {
+        state: target,
+        statusUpdatedAt: now,
+        statusUpdatedByUserId: actor.id,
+        statusChangeReason: trimmedReason,
+      },
+    });
+
+    if (MATCH_END_STATES.includes(target)) {
+      await this.scorerGrants.revokeAllForMatch(matchId);
+    }
+
+    if (outgoingScorerId) {
+      this.live.notifyScorerRevoked(matchId, outgoingScorerId, ScorerRevokedReason.Cancelled);
+    }
+
+    await this.audit.record({
+      action: 'MATCH_STATE_CHANGE',
+      actorUserId: actor.id,
+      targetEntityType: 'match',
+      targetEntityId: matchId,
+      before: { state: current, statusChangeReason: match.statusChangeReason },
+      after: {
+        state: target,
+        statusUpdatedAt: now.toISOString(),
+        statusUpdatedByUserId: actor.id,
+        statusChangeReason: trimmedReason,
+        manualStatus: true,
+      },
+    });
+
+    if (target === MatchState.Cancelled) {
+      await this.statsInvalidation.invalidateMatchAggregates(matchId, match.tournamentId);
+    }
+
+    return this.getDetail(matchId, actor);
+  }
 
   async transition(actor: AuthUser, matchId: string, next: MatchState): Promise<MatchDetail> {
     const match = await this.requireMatchRow(matchId);
@@ -3395,10 +3422,20 @@ export class MatchesService {
             row.tossDecision as TossDecision,
           )
         : null;
+    const statusUpdater = row.statusUpdatedByUserId
+      ? scorerNames.get(row.statusUpdatedByUserId)
+      : undefined;
+    const statusUpdatedByName = statusUpdater
+      ? `${statusUpdater.firstName} ${statusUpdater.lastName}`.trim() || null
+      : null;
+
     return {
       ...this.toSummary(row),
       groupId: row.groupId,
       groupName: row.group?.name ?? null,
+      statusUpdatedAt: row.statusUpdatedAt?.toISOString() ?? null,
+      statusUpdatedByName,
+      statusChangeReason: row.statusChangeReason ?? null,
       reportingTime: row.reportingTime?.toISOString() ?? null,
       groundLocation: row.groundLocation,
       geofenceLat: row.geofenceLat,
@@ -3440,6 +3477,8 @@ export class MatchesService {
       resultNote: row.resultNote,
       isNoResult: row.isNoResult,
       tennisScorer: null,
+      homeTeamLogoUrl: null,
+      awayTeamLogoUrl: null,
     };
   }
 

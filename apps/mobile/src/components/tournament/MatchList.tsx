@@ -1,4 +1,5 @@
-import { colors } from '@/theme/colors';
+import { colors, palette } from '@/theme/colors';
+import { TYPE } from '@/theme/typography';
 import {
   BallType,
   MatchCardDisplayState,
@@ -6,48 +7,184 @@ import {
   type MatchListItem,
 } from '@acc/types';
 import { MaterialIcons } from '@expo/vector-icons';
-import { Pressable, View } from 'react-native';
+import { Image } from 'expo-image';
+import { useEffect, useState } from 'react';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import {
-  formatMatchListContextLabel,
+  formatMatchCardCenterSchedule,
   formatMatchListDeletedAttribution,
 } from '../../lib/match-display';
 import { Button } from '../ui/Button';
-import { FIELD_ORANGE, INPUT_SHADOW_STYLE } from '../ui/fieldStyles';
-import { OverflowMenu, type OverflowMenuAction } from '../ui/OverflowMenu';
-import { TeamAvatar } from '../ui/TeamAvatar';
+import { INPUT_SHADOW_STYLE } from '../ui/fieldStyles';
+import { MarqueeText } from '../ui/MarqueeText';
 import { Text } from '../ui/Text';
 import { MatchHomeAwayBadge } from '../match/MatchHomeAwayBadge';
 import { MatchCardDisplayBadge } from './MatchCardDisplayBadge';
 import { MatchDeletedBadge } from './MatchDeletedBadge';
 
-function TeamColumn({
+const LOGO_SIZE = 40;
+const CENTER_COL_WIDTH = 92;
+const FALLBACK_BG = palette.navyTint;
+
+function teamInitials(name: string): string {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) {
+    return '?';
+  }
+  if (parts.length === 1) {
+    return parts[0].slice(0, 2).toUpperCase();
+  }
+  return `${parts[0][0] ?? ''}${parts[1][0] ?? ''}`.toUpperCase();
+}
+
+function MatchCardTeamLogo({
   name,
   logoUrl,
-  scoreLine,
 }: {
   name: string;
   logoUrl: string | null;
-  scoreLine: string | null;
+}): React.ReactElement {
+  const resolved = logoUrl?.trim() ? logoUrl.trim() : null;
+  const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    setFailed(false);
+  }, [resolved]);
+
+  const showImage = Boolean(resolved && !failed);
+
+  return (
+    <View style={styles.logoRing}>
+      {showImage && resolved ? (
+        <Image
+          source={{ uri: resolved }}
+          style={styles.logoImage}
+          contentFit="cover"
+          cachePolicy="memory-disk"
+          onError={() => setFailed(true)}
+          accessibilityLabel={`${name} logo`}
+        />
+      ) : (
+        <View style={styles.logoFallback} accessibilityLabel={name}>
+          <Text variant="secondary" className="font-sans-semibold text-on-surface">
+            {teamInitials(name)}
+          </Text>
+        </View>
+      )}
+    </View>
+  );
+}
+
+function TeamColumn({
+  name,
+  logoUrl,
+  side,
+}: {
+  name: string;
+  logoUrl: string | null;
+  side: 'left' | 'right';
+}): React.ReactElement {
+  const logo = <MatchCardTeamLogo name={name} logoUrl={logoUrl} />;
+  const label = (
+    <MarqueeText
+      text={name}
+      style={styles.teamName}
+      containerStyle={styles.teamNameShell}
+      align={side === 'left' ? 'right' : 'left'}
+    />
+  );
+
+  return (
+    <View className="min-w-0 flex-1 flex-row items-center gap-2">
+      {side === 'left' ? (
+        <>
+          {label}
+          {logo}
+        </>
+      ) : (
+        <>
+          {logo}
+          {label}
+        </>
+      )}
+    </View>
+  );
+}
+
+function TeamScoreRow({
+  scoreA,
+  scoreB,
+}: {
+  scoreA: string | null;
+  scoreB: string | null;
 }): React.ReactElement {
   return (
-    <View className="min-w-0 flex-1 items-center gap-2">
-      <TeamAvatar name={name} logoUrl={logoUrl} />
-      <Text
-        variant="cardTitle"
-        className="text-center font-sans-bold text-on-surface"
-        numberOfLines={2}
-      >
-        {name}
-      </Text>
-      {scoreLine ? (
-        <Text
-          className="text-center font-sans-semibold text-sm text-on-surface-variant"
-          numberOfLines={1}
-        >
-          {scoreLine}
-        </Text>
+    <View className="flex-row items-start gap-2">
+      <View className="min-w-0 flex-1 items-center">
+        {scoreA ? (
+          <Text
+            variant="secondary"
+            className="text-center font-sans-semibold text-on-surface-variant"
+            numberOfLines={1}
+          >
+            {scoreA}
+          </Text>
+        ) : null}
+      </View>
+      <View style={styles.centerSpacer} />
+      <View className="min-w-0 flex-1 items-center">
+        {scoreB ? (
+          <Text
+            variant="secondary"
+            className="text-center font-sans-semibold text-on-surface-variant"
+            numberOfLines={1}
+          >
+            {scoreB}
+          </Text>
+        ) : null}
+      </View>
+    </View>
+  );
+}
+
+function MatchCenterColumn({
+  match,
+  showSchedule,
+}: {
+  match: MatchListItem;
+  showSchedule: boolean;
+}): React.ReactElement {
+  const { timeLabel, dateLabel } = formatMatchCardCenterSchedule(match);
+
+  return (
+    <View style={styles.centerCol}>
+      {showSchedule ? (
+        <>
+          <Text
+            variant="caption"
+            className="text-center font-sans-bold text-primary"
+            numberOfLines={1}
+          >
+            {timeLabel}
+          </Text>
+          {dateLabel ? (
+            <Text
+              variant="caption"
+              className="text-center font-sans-medium uppercase text-outline"
+              style={styles.dateLabel}
+              numberOfLines={1}
+            >
+              {dateLabel}
+            </Text>
+          ) : null}
+        </>
       ) : null}
+      <MatchCardDisplayBadge
+        state={match.state}
+        variant="tournamentPrimary"
+        size="caption"
+      />
     </View>
   );
 }
@@ -56,7 +193,7 @@ function VenueRow({ venue }: { venue: string }): React.ReactElement {
   return (
     <View className="flex-row items-center gap-2">
       <MaterialIcons name="location-on" size={18} color={colors.textMuted} />
-      <Text className="flex-1 font-sans text-sm text-on-surface-variant" numberOfLines={2}>
+      <Text variant="secondary" className="flex-1 text-on-surface-variant" numberOfLines={2}>
         {venue}
       </Text>
     </View>
@@ -65,7 +202,6 @@ function VenueRow({ venue }: { venue: string }): React.ReactElement {
 
 function MatchListCard({
   match,
-  menuActions,
   onPress,
   onWatchLivePress,
   onScorecardPress,
@@ -73,7 +209,6 @@ function MatchListCard({
   showMatchVenue,
 }: {
   match: MatchListItem;
-  menuActions: OverflowMenuAction[];
   onPress: () => void;
   onWatchLivePress: () => void;
   onScorecardPress: () => void;
@@ -82,40 +217,36 @@ function MatchListCard({
   showMatchVenue: boolean;
 }): React.ReactElement {
   const isDeleted = match.isDeleted === true;
-  const contextLabel = formatMatchListContextLabel(match);
   const isLive = !isDeleted && match.displayState === MatchCardDisplayState.Live;
   const isCancelled = !isDeleted && match.displayState === MatchCardDisplayState.Cancelled;
   const isCompletedTerminal =
     !isDeleted && match.displayState === MatchCardDisplayState.Completed;
+  const isScheduled = !isDeleted && match.displayState === MatchCardDisplayState.Scheduled;
   const venue = showMatchVenue ? match.groundLocation?.trim() : undefined;
-  const showVenueRow =
-    !isDeleted &&
-    match.displayState === MatchCardDisplayState.Scheduled &&
-    Boolean(venue);
+  const showVenueRow = isScheduled && Boolean(venue);
   const hasTeamScores = Boolean(match.teamA.scoreLine || match.teamB.scoreLine);
-  const showResultSummary =
+  const showResultSummary = isCompletedTerminal && Boolean(match.resultSummary);
+  /** Time + date in the centre only before the match starts (and cancelled). */
+  const showCenterSchedule =
     !isDeleted &&
-    match.displayState === MatchCardDisplayState.Completed &&
-    Boolean(match.resultSummary);
+    (match.displayState === MatchCardDisplayState.Scheduled ||
+      match.displayState === MatchCardDisplayState.Cancelled);
+
   const bodyGap = showResultSummary
     ? 'gap-2'
     : hasTeamScores || showVenueRow
       ? 'gap-6'
       : 'gap-4';
 
-  const useScheduledHeaderLayout =
-    !isDeleted && match.displayState === MatchCardDisplayState.Scheduled;
+  const onCardPress = isDeleted
+    ? onPress
+    : isLive
+      ? onWatchLivePress
+      : isCancelled || isCompletedTerminal
+        ? onScorecardPress
+        : onPress;
 
-  const onCardPress =
-    isDeleted
-      ? onPress
-      : isLive
-        ? onWatchLivePress
-        : isCancelled || isCompletedTerminal
-          ? onScorecardPress
-          : onPress;
-
-  const shellClass = `gap-4 rounded-control border border-outline-variant bg-surface p-4 ${
+  const shellClass = `rounded-control border border-outline-variant bg-surface p-2 ${
     isDeleted
       ? 'border-primary bg-surface-container-low opacity-75'
       : isLive
@@ -125,93 +256,52 @@ function MatchListCard({
           : ''
   }`;
 
-  const dateCapsule = (
-    <View className="self-start rounded-full border border-outline-variant bg-transparent px-2.5 py-0.5">
-      <Text
-        className="font-sans-semibold text-sm text-on-surface-variant"
-        numberOfLines={1}
-      >
-        {contextLabel}
-      </Text>
-    </View>
-  );
-
-  /** Main body is pressable; overflow menu + footer Buttons stay siblings (no nested <button> on web). */
+  /** Main body is pressable; footer Buttons stay siblings (no nested <button> on web). */
   return (
     <View className={shellClass} style={INPUT_SHADOW_STYLE}>
-      {useScheduledHeaderLayout ? (
-        <View className="gap-2">
-          <View className="flex-row items-center justify-between gap-2">
-            <Pressable
-              accessibilityRole="button"
-              onPress={onCardPress}
-              className="min-w-0 flex-1 active:opacity-90"
-            >
-              {dateCapsule}
-            </Pressable>
-            {menuActions.length > 0 ? (
-              <OverflowMenu actions={menuActions} iconColor={FIELD_ORANGE} />
-            ) : null}
-          </View>
-          <Pressable
-            accessibilityRole="button"
-            onPress={onCardPress}
-            className="flex-row flex-wrap items-center gap-1.5 active:opacity-90"
-          >
-            {match.homeAway ? <MatchHomeAwayBadge homeAway={match.homeAway} /> : null}
-            <MatchCardDisplayBadge state={match.state} variant="tournamentPrimary" />
-          </Pressable>
-        </View>
-      ) : (
-        <View className="flex-row items-center justify-between gap-2">
-          <Pressable
-            accessibilityRole="button"
-            onPress={onCardPress}
-            className="min-w-0 flex-1 flex-row flex-wrap items-center gap-1.5 active:opacity-90"
-          >
-            {dateCapsule}
-            {match.homeAway ? <MatchHomeAwayBadge homeAway={match.homeAway} /> : null}
-          </Pressable>
-          <View className="shrink-0 flex-row items-center gap-1.5">
-            {isDeleted ? (
-              <MatchDeletedBadge />
-            ) : (
-              <MatchCardDisplayBadge state={match.state} variant="tournamentPrimary" />
-            )}
-            {!isDeleted && menuActions.length > 0 ? (
-              <OverflowMenu actions={menuActions} iconColor={FIELD_ORANGE} />
-            ) : null}
-          </View>
-        </View>
-      )}
+      {isDeleted || match.homeAway ? (
+        <Pressable
+          accessibilityRole="button"
+          onPress={onCardPress}
+          className="self-start active:opacity-90"
+        >
+          {isDeleted ? (
+            <MatchDeletedBadge />
+          ) : match.homeAway ? (
+            <MatchHomeAwayBadge homeAway={match.homeAway} />
+          ) : null}
+        </Pressable>
+      ) : null}
 
       <Pressable
         accessibilityRole="button"
         onPress={onCardPress}
         className={`${bodyGap} active:opacity-90`}
       >
-        <View className="flex-row items-center justify-between gap-2">
-          <TeamColumn
-            name={match.teamA.name}
-            logoUrl={match.teamA.logoUrl}
-            scoreLine={match.teamA.scoreLine}
-          />
-          <Text className="px-2 font-sans-bold text-base italic text-primary">VS</Text>
-          <TeamColumn
-            name={match.teamB.name}
-            logoUrl={match.teamB.logoUrl}
-            scoreLine={match.teamB.scoreLine}
-          />
+        <View className="gap-2">
+          <View className="flex-row items-center gap-2">
+            <TeamColumn name={match.teamA.name} logoUrl={match.teamA.logoUrl} side="left" />
+            {isDeleted ? (
+              <View style={styles.centerSpacer} />
+            ) : (
+              <MatchCenterColumn match={match} showSchedule={showCenterSchedule} />
+            )}
+            <TeamColumn name={match.teamB.name} logoUrl={match.teamB.logoUrl} side="right" />
+          </View>
+
+          {hasTeamScores ? (
+            <TeamScoreRow scoreA={match.teamA.scoreLine} scoreB={match.teamB.scoreLine} />
+          ) : null}
         </View>
 
         {isDeleted ? (
-          <Text className="text-center font-sans text-sm text-on-surface-variant">
+          <Text variant="secondary" className="text-center text-on-surface-variant">
             {formatMatchListDeletedAttribution(match)}
           </Text>
         ) : null}
 
-        {!isDeleted && match.displayState === MatchCardDisplayState.Completed && match.resultSummary ? (
-          <Text className="text-center font-sans-bold text-base text-primary">
+        {showResultSummary && match.resultSummary ? (
+          <Text variant="secondary" className="text-center font-sans-bold text-primary">
             {match.resultSummary}
           </Text>
         ) : null}
@@ -253,7 +343,6 @@ export interface MatchListProps {
   onMatchPress: (matchId: string) => void;
   onWatchLivePress: (matchId: string) => void;
   onScorecardPress: (matchId: string) => void;
-  buildMenuActions?: (match: MatchListItem) => OverflowMenuAction[];
   /** Admin / Club Manager — secondary Details CTA beside Watch Live on live cards. */
   showLiveMatchDetails?: boolean;
   /** Tournament ball type — venue row only on Leather match cards. */
@@ -266,7 +355,6 @@ export function MatchList({
   onMatchPress,
   onWatchLivePress,
   onScorecardPress,
-  buildMenuActions,
   showLiveMatchDetails = false,
   ballType,
 }: MatchListProps): React.ReactElement {
@@ -278,7 +366,6 @@ export function MatchList({
         <MatchListCard
           key={match.id}
           match={match}
-          menuActions={buildMenuActions?.(match) ?? []}
           onPress={() => onMatchPress(match.id)}
           onWatchLivePress={() => onWatchLivePress(match.id)}
           onScorecardPress={() => onScorecardPress(match.id)}
@@ -289,3 +376,47 @@ export function MatchList({
     </View>
   );
 }
+
+const styles = StyleSheet.create({
+  logoRing: {
+    width: LOGO_SIZE,
+    height: LOGO_SIZE,
+    borderRadius: LOGO_SIZE / 2,
+    borderWidth: 2,
+    borderColor: '#FFFFFF',
+    overflow: 'hidden',
+    backgroundColor: FALLBACK_BG,
+  },
+  logoImage: {
+    width: '100%',
+    height: '100%',
+  },
+  logoFallback: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: FALLBACK_BG,
+  },
+  centerCol: {
+    width: CENTER_COL_WIDTH,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 4,
+  },
+  centerSpacer: {
+    width: CENTER_COL_WIDTH,
+  },
+  dateLabel: {
+    letterSpacing: 0.5,
+  },
+  teamName: {
+    fontFamily: 'Montserrat_400Regular',
+    fontSize: TYPE.secondary,
+    lineHeight: 20,
+    color: colors.text,
+  },
+  teamNameShell: {
+    flex: 1,
+    minWidth: 0,
+  },
+});

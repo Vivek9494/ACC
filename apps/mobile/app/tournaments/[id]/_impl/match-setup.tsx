@@ -50,7 +50,6 @@ import { Text } from '../../../../src/components/ui/Text';
 import { TextInput } from '../../../../src/components/ui/TextInput';
 import { TimeField } from '../../../../src/components/ui/TimeField';
 import { TournamentLocationField } from '../../../../src/components/ui/TournamentLocationField';
-import { RoundRobinSetupInfoCard } from '../../../../src/components/tournament/RoundRobinSetupInfoCard';
 import {
   ApiRequestError,
   createMatch,
@@ -573,7 +572,7 @@ export default function MatchSetupScreen(): React.ReactElement {
 
     if (Object.keys(errors).length > 0) {
       setFieldErrors(errors);
-      setSubmitError('Please complete all required fields below.');
+      setSubmitError(null);
       return;
     }
 
@@ -669,13 +668,28 @@ export default function MatchSetupScreen(): React.ReactElement {
     );
   }
 
+  const headerTitle = isEditMode
+    ? 'Edit Match Setup'
+    : isRoundRobin || isManual
+      ? 'New Match Setup'
+      : 'Match Setup';
+  const headerSubtitle = isEditMode
+    ? 'Update the match details below and save your changes.'
+    : isRoundRobin || isManual
+      ? undefined
+      : `Configure details for the upcoming ${formatLabel} fixture.`;
+
   return (
     <SafeAreaView className="flex-1 bg-background" edges={['top']}>
-      <ScreenHeader onBack={() => router.back()} />
+      <ScreenHeader
+        title={headerTitle}
+        subtitle={headerSubtitle}
+        onBack={() => router.back()}
+      />
 
       <KeyboardAwareFormScrollView
         keyboardVerticalOffset={Platform.OS === 'ios' ? 8 : 0}
-        contentContainerClassName="gap-5 px-4 pt-2"
+        contentContainerClassName="px-4 pt-2"
         extraBottomPadding={32}
         footer={
           <SafeAreaView
@@ -691,33 +705,6 @@ export default function MatchSetupScreen(): React.ReactElement {
           </SafeAreaView>
         }
       >
-          <View>
-            {isEditMode ? (
-              <>
-                <Text className="font-sans-bold text-2xl text-on-surface">Edit Match Setup</Text>
-                <Text className="mt-2 font-sans text-sm text-on-surface-variant">
-                  Update the match details below and save your changes.
-                </Text>
-              </>
-            ) : isRoundRobin ? (
-              <>
-                <Text className="font-sans-bold text-2xl text-on-surface">New Match Setup</Text>
-                <Text className="mt-2 font-sans text-base text-on-surface-variant">
-                  Tournament: {tournament.name} {formatLabel}
-                </Text>
-              </>
-            ) : isManual ? (
-              <Text className="font-sans-bold text-2xl text-on-surface">New Match Setup</Text>
-            ) : (
-              <>
-                <Text className="font-sans-bold text-2xl text-on-surface">Match Setup</Text>
-                <Text className="mt-2 font-sans text-base text-on-surface-variant">
-                  Configure details for the upcoming {formatLabel} fixture.
-                </Text>
-              </>
-            )}
-          </View>
-
           <View className="gap-4">
           <MatchTypeSelect
             value={matchType}
@@ -979,9 +966,6 @@ export default function MatchSetupScreen(): React.ReactElement {
             />
           ) : null}
 
-          {isRoundRobin && roundRobinContext ? (
-            <RoundRobinSetupInfoCard context={roundRobinContext} />
-          ) : null}
           </View>
 
           {submitError ? (

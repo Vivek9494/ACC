@@ -1,8 +1,10 @@
+import { colors } from '@/theme/colors';
+import { TYPE } from '@/theme/typography';
 import type { TeamStandingRow } from '@acc/types';
 import { formatSignedNetRunRate } from '@acc/types';
-import { ScrollView, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 
-import { TeamAvatar } from '../ui/TeamAvatar';
+import { MarqueeText } from '../ui/MarqueeText';
 import { Text } from '../ui/Text';
 
 export const STANDINGS_STAT_COLUMNS = ['M', 'W', 'L', 'NR'] as const;
@@ -171,33 +173,31 @@ function StandingsPinnedTeamHeaderCell(): React.ReactElement {
 
 function StandingsPinnedTeamDataCell({
   name,
-  logoUrl,
   groupLabel,
   showBottomDivider = false,
   height = PT_ROW_HEIGHT,
 }: {
   name: string;
-  logoUrl: string | null;
   groupLabel?: string;
   showBottomDivider?: boolean;
   height?: number;
 }): React.ReactElement {
   return (
     <View
-      className={`flex-row items-center gap-2 px-3 ${showBottomDivider ? 'border-b border-separator' : ''}`}
+      className={`justify-center px-3 ${showBottomDivider ? 'border-b border-separator' : ''}`}
       style={{ height, width: STANDINGS_PINNED_TEAM_COL_WIDTH }}
     >
-      <TeamAvatar name={name} logoUrl={logoUrl} size="xs" />
-      <View className="min-w-0 flex-1">
-        <Text className="font-sans-bold text-sm text-on-surface" numberOfLines={1}>
-          {name}
+      <MarqueeText
+        text={name}
+        style={standingsNameStyles.teamName}
+        containerStyle={standingsNameStyles.teamNameShell}
+        align="left"
+      />
+      {groupLabel ? (
+        <Text className="font-sans text-caption text-on-surface-variant" numberOfLines={1}>
+          {groupLabel}
         </Text>
-        {groupLabel ? (
-          <Text className="font-sans text-caption text-on-surface-variant" numberOfLines={1}>
-            {groupLabel}
-          </Text>
-        ) : null}
-      </View>
+      ) : null}
     </View>
   );
 }
@@ -230,7 +230,6 @@ export function StandingsPinnedSplitTableBody({
           <StandingsPinnedTeamDataCell
             key={row.teamId}
             name={row.teamName}
-            logoUrl={row.logoUrl}
             groupLabel={groupLabelByTeamId?.[row.teamId]}
             showBottomDivider={index < lastIndex}
             height={rowHeight}
@@ -336,3 +335,16 @@ export function StandingsStatsDataRow({
     </View>
   );
 }
+
+const standingsNameStyles = StyleSheet.create({
+  teamName: {
+    fontFamily: 'Montserrat_700Bold',
+    fontSize: TYPE.secondary,
+    lineHeight: 20,
+    color: colors.text,
+  },
+  teamNameShell: {
+    flex: 1,
+    minWidth: 0,
+  },
+});

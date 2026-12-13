@@ -1,11 +1,12 @@
-import { TabEmptyState, TabEmptyStateIconCircle } from '../ui/TabEmptyState';
+import { EMPTY_LEADERBOARD_ILLUSTRATION, EmptyState } from '../ui/EmptyState';
 
 /** Leaderboard tab empty state — no player stats yet (§15.5). */
 export function TournamentLeaderboardEmptyState(): React.ReactElement {
   return (
-    <TabEmptyState
-      icon={<TabEmptyStateIconCircle name="trophy-outline" />}
-      message="No records found in Leaderboard"
+    <EmptyState
+      image={EMPTY_LEADERBOARD_ILLUSTRATION}
+      title="No leaderboard yet"
+      description="Player rankings will appear here once matches are played."
     />
   );
 }

@@ -64,12 +64,9 @@ export function handleScorerDashboardPress(
     externalOpponentName: match.teamB.name,
   });
 
+  // Neither side finalized — Match Detail per-team rows (no bulk verify).
   if (!match.homeTeamFinalized && !match.awayTeamFinalized) {
-    if (externalOpponent) {
-      rootRouter.push(`/matches/${match.matchId}`);
-      return;
-    }
-    rootRouter.push(`/matches/${match.matchId}/verify-playing-xi`);
+    rootRouter.push(`/matches/${match.matchId}`);
     return;
   }
 

@@ -81,7 +81,7 @@ export const MATCH_STATE_TRANSITIONS: Record<MatchState, MatchState[]> = {
   SCHEDULED: ['PLAYING_XI_LOCKED', 'DELAYED', 'CANCELLED'],
   PLAYING_XI_LOCKED: ['TOSS_COMPLETED', 'DELAYED', 'CANCELLED'],
   TOSS_COMPLETED: ['LIVE', 'DELAYED', 'CANCELLED'],
-  DELAYED: ['PLAYING_XI_LOCKED', 'TOSS_COMPLETED', 'LIVE', 'CANCELLED'],
+  DELAYED: ['SCHEDULED', 'PLAYING_XI_LOCKED', 'TOSS_COMPLETED', 'LIVE', 'CANCELLED'],
   LIVE: ['RAIN_INTERRUPTED', 'COMPLETED', 'NO_RESULT', 'CANCELLED'],
   RAIN_INTERRUPTED: ['LIVE', 'COMPLETED', 'NO_RESULT', 'CANCELLED'],
   COMPLETED: [],
@@ -445,6 +445,12 @@ export interface MatchDetail extends MatchSummary {
   groupId: string | null;
   /** Group display name when `groupId` is set (group-stage fixtures). */
   groupName: string | null;
+  /** Last manual status change (Match Status card) — UTC ISO. */
+  statusUpdatedAt: string | null;
+  /** Display name of who last updated match status. */
+  statusUpdatedByName: string | null;
+  /** Cancellation reason when state is Cancelled; otherwise null. */
+  statusChangeReason: string | null;
   reportingTime: string | null;
   groundLocation: string | null;
   /** Geofence centre latitude (leather matches). */
@@ -494,6 +500,10 @@ export interface MatchDetail extends MatchSummary {
   isNoResult: boolean;
   /** Tennis Phase 2: per-match scorer picker state; null for leather. */
   tennisScorer: MatchTennisScorerView | null;
+  /** Presigned home-team logo URL (same resolver as match cards). */
+  homeTeamLogoUrl: string | null;
+  /** Presigned away-team logo URL (same resolver as match cards). */
+  awayTeamLogoUrl: string | null;
 }
 
 /** A selectable player for the Playing-11 screen (§9.7). */

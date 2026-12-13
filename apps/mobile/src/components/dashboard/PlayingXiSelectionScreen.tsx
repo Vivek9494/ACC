@@ -27,6 +27,10 @@ import {
 import { PlayerAvatar } from '../tournament/PlayerAvatar';
 import { Button } from '../ui/Button';
 import { Card } from '../ui/Card';
+import {
+  EMPTY_PLAYERS_SMALL_ILLUSTRATION,
+  EmptyState,
+} from '../ui/EmptyState';
 import { ScreenHeader } from '../ui/ScreenHeader';
 import { Text } from '../ui/Text';
 import { UnderlineTabBar } from '../ui/UnderlineTabBar';
@@ -167,12 +171,19 @@ function InSelectionRow({
 function SummarySection({
   title,
   players,
-  emptyLabel,
+  emptyTitle,
+  emptyDescription,
+  emptyActionLabel,
+  onEmptyAction,
   showArrivalStatus = false,
 }: {
   title: string;
   players: PollPlayingXiPlayerRow[] | PollTallyPlayerRow[];
-  emptyLabel: string;
+  emptyTitle: string;
+  emptyDescription: string;
+  /** Optional select/add CTA under the empty copy (secondary teal). */
+  emptyActionLabel?: string;
+  onEmptyAction?: () => void;
   showArrivalStatus?: boolean;
 }): React.ReactElement {
   return (
@@ -181,7 +192,16 @@ function SummarySection({
         {title}
       </Text>
       {players.length === 0 ? (
-        <Text className="font-sans text-sm text-on-surface-variant">{emptyLabel}</Text>
+        <EmptyState
+          size="compact"
+          image={EMPTY_PLAYERS_SMALL_ILLUSTRATION}
+          title={emptyTitle}
+          description={emptyDescription}
+          actionLabel={emptyActionLabel}
+          onAction={onEmptyAction}
+          actionVariant="secondary"
+          padForTabBar={false}
+        />
       ) : (
         <View className="gap-3">
           {players.map((player) => (
@@ -716,19 +736,22 @@ export function PlayingXiSelectionScreen({
                 <SummarySection
                   title="Playing 11"
                   players={selection.playingXi}
-                  emptyLabel="No Playing 11 saved yet."
+                  emptyTitle="No players selected"
+                  emptyDescription="Add 11 starters from the squad."
                   showArrivalStatus={selection.isMatchDay}
                 />
                 <SummarySection
                   title="Substitutes"
                   players={selection.substitutes}
-                  emptyLabel="No substitutes selected."
+                  emptyTitle="No substitutes yet"
+                  emptyDescription="Substitutes are optional."
                   showArrivalStatus={selection.isMatchDay}
                 />
                 <SummarySection
                   title="Late arrival penalty servers"
                   players={selection.penaltyServing}
-                  emptyLabel="No players serving a penalty."
+                  emptyTitle="No players serving a penalty"
+                  emptyDescription="Penalty servers will appear here when assigned."
                   showArrivalStatus={selection.isMatchDay}
                 />
                 {selection.recoveryActionsEnabled ? (

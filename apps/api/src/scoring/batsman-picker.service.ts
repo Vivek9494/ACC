@@ -33,7 +33,7 @@ interface PlayerProfile {
   battingStyle: string | null;
 }
 
-const SCORABLE_STATES: MatchState[] = [MatchState.Live, MatchState.RainInterrupted];
+const SCORABLE_STATES: MatchState[] = [MatchState.Live];
 
 @Injectable()
 export class BatsmanPickerService {

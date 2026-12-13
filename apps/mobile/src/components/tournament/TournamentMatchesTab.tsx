@@ -17,19 +17,20 @@ import {
   type TournamentType,
 } from '@acc/types';
 import { useFocusEffect, useRouter } from 'expo-router';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, View } from 'react-native';
 
 import { ApiRequestError, listMatches, selectMatchSchedulingFormat } from '../../lib/api';
 import { useAuth } from '../../lib/auth-context';
-import { buildMatchMenuActions } from '../../lib/build-match-menu-actions';
 import { subscribeMatchDataInvalidation } from '../../lib/match-data-invalidation';
-import { canManageUpcomingMatchSchedule } from '../../lib/can-schedule-matches';
 import { shouldShowKnockoutChartEntry } from './KnockoutBracketManageScreen';
 import { tournamentSubpathHref } from '../../lib/tournament-detail-route';
 import { GroupSetupRequiredDialog } from '../ui/GroupSetupRequiredDialog';
 import { ScheduleMatchesNoTeamsDialog } from '../ui/ScheduleMatchesNoTeamsDialog';
-import { SelectFormatModal } from '../ui/SelectFormatModal';
+import {
+  SelectFormatSheet,
+  type SelectFormatSheetHandle,
+} from '../ui/SelectFormatSheet';
 import { Button } from '../ui/Button';
 import { FIELD_ORANGE } from '../ui/fieldStyles';
 import { PillTabBar } from '../ui/PillTabBar';
@@ -83,10 +84,10 @@ export function TournamentMatchesTab({
   const [loaded, setLoaded] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [noTeamsDialogVisible, setNoTeamsDialogVisible] = useState(false);
-  const [selectFormatVisible, setSelectFormatVisible] = useState(false);
   const [setupRequiredVisible, setSetupRequiredVisible] = useState(false);
   const [selectingFormat, setSelectingFormat] = useState(false);
   const [selectFormatError, setSelectFormatError] = useState<string | null>(null);
+  const selectFormatSheetRef = useRef<SelectFormatSheetHandle>(null);
 
   const isLeatherBall = ballType === BallType.Leather;
   const showTeamFilter = isLeatherBall && teams.length > 0;
@@ -148,7 +149,6 @@ export function TournamentMatchesTab({
   const canSchedule = canScheduleMatches;
   const canManageGroups = canEdit;
   const canCreateTeam = canEdit;
-  const canManageMatches = canManageUpcomingMatchSchedule(user);
   /** Client hint only — create is gated by Permission.BACKFILL_MATCH on the server. */
   const canBackfillPastMatch =
     user?.role === UserRole.Admin && ballType === BallType.Leather;
@@ -184,11 +184,15 @@ export function TournamentMatchesTab({
     router.push(tournamentSubpathHref(user, tournamentId, 'backfill-match'));
   }
 
-  function renderKnockoutAndScheduleActions(): React.ReactNode {
+  function renderKnockoutAndScheduleActions(options?: {
+    /** When true, Schedule Matches is rendered in the empty state below the illustration. */
+    omitSchedule?: boolean;
+  }): React.ReactNode {
+    const showSchedule = canSchedule && !options?.omitSchedule;
     if (
       !showKnockoutChartEntry &&
       !showKnockoutBracketEntry &&
-      !canSchedule &&
+      !showSchedule &&
       !canBackfillPastMatch
     ) {
       return null;
@@ -213,7 +217,7 @@ export function TournamentMatchesTab({
           />
         ) : null}
 
-        {canSchedule ? (
+        {showSchedule ? (
           <Button
             label="Schedule Matches"
             variant="secondary"
@@ -249,16 +253,6 @@ export function TournamentMatchesTab({
       setLoaded(true);
     }
   }, [tournamentId]);
-
-  const buildMenuActions = useCallback(
-    (match: MatchListItem) =>
-      buildMatchMenuActions(match, tournamentId, matchSchedulingFormat, router, {
-        canManage: canManageMatches,
-        onDeleted: () => void loadMatches(),
-        user,
-      }),
-    [canManageMatches, loadMatches, matchSchedulingFormat, router, tournamentId, user],
-  );
 
   useEffect(() => {
     if (!active) {
@@ -302,7 +296,7 @@ export function TournamentMatchesTab({
       return;
     }
     setSelectFormatError(null);
-    setSelectFormatVisible(true);
+    selectFormatSheetRef.current?.present();
   }
 
   function handleCreateTeam(): void {
@@ -328,8 +322,8 @@ export function TournamentMatchesTab({
   }
 
   async function handleFormatSelect(format: MatchSchedulingFormatType): Promise<void> {
+    // Sheet is already dismissed before this runs (avoids close/nav stutter).
     if (format === MatchSchedulingFormat.GroupStageKnockout && groups.length === 0) {
-      setSelectFormatVisible(false);
       setSetupRequiredVisible(true);
       return;
     }
@@ -337,12 +331,13 @@ export function TournamentMatchesTab({
     setSelectFormatError(null);
     try {
       await selectMatchSchedulingFormat(tournamentId, format);
-      setSelectFormatVisible(false);
       navigateToSchedulingFlow(format);
     } catch (err) {
       setSelectFormatError(
         err instanceof ApiRequestError ? err.message : 'Could not save scheduling format.',
       );
+      // Re-open so the user can see the error / retry.
+      selectFormatSheetRef.current?.present();
     } finally {
       setSelectingFormat(false);
     }
@@ -406,7 +401,6 @@ export function TournamentMatchesTab({
               onMatchPress={(matchId) => router.push(`/matches/${matchId}`)}
               onWatchLivePress={(matchId) => router.push(`/matches/${matchId}/live`)}
               onScorecardPress={(matchId) => router.push(`/matches/${matchId}/scorecard`)}
-              buildMenuActions={buildMenuActions}
               showLiveMatchDetails={showLiveMatchDetails}
             />
           ) : emptyFilterMessage ? (
@@ -417,17 +411,10 @@ export function TournamentMatchesTab({
         </View>
       ) : (
         <View className="gap-4">
-          {renderKnockoutAndScheduleActions()}
+          {renderKnockoutAndScheduleActions({ omitSchedule: true })}
           <TournamentMatchesEmptyState
-            canSchedule={false}
-            message={
-              showKnockoutChartEntry ||
-              showKnockoutBracketEntry ||
-              canSchedule ||
-              canBackfillPastMatch
-                ? null
-                : 'No matches scheduled yet.'
-            }
+            canSchedule={canSchedule}
+            onSchedulePress={handleSchedulePress}
           />
         </View>
       )}
@@ -440,13 +427,12 @@ export function TournamentMatchesTab({
         onCreateTeam={canCreateTeam ? handleCreateTeam : undefined}
       />
 
-      <SelectFormatModal
-        visible={selectFormatVisible}
+      <SelectFormatSheet
+        ref={selectFormatSheetRef}
         selecting={selectingFormat}
         errorMessage={selectFormatError}
         onCancel={() => {
           if (!selectingFormat) {
-            setSelectFormatVisible(false);
             setSelectFormatError(null);
           }
         }}

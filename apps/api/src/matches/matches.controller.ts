@@ -33,13 +33,13 @@ import { PermissionGuard } from '../authz/permission.guard';
 import { RequirePermission } from '../authz/require-permission.decorator';
 import { AddOpponentPlayerDto } from './dto/add-opponent-player.dto';
 import { CreateMatchDto } from './dto/create-match.dto';
-import { FinalizeBothPlayingXiDto } from './dto/finalize-both-playing-xi.dto';
 import { LockPlayingXiDto } from './dto/lock-playing-xi.dto';
 import { RecordTossDto } from './dto/record-toss.dto';
 import { AssignScorerDto, HandoverScorerDto, SwapMatchScorerDto } from './dto/scorer.dto';
 import { StartMatchSetupDto } from './dto/start-match-setup.dto';
 import { TransitionMatchStateDto } from './dto/transition-match-state.dto';
 import { DelayMatchDto } from './dto/delay-match.dto';
+import { UpdateManualMatchStatusDto } from './dto/update-manual-match-status.dto';
 import { UpdateMatchDto } from './dto/update-match.dto';
 import { UpdateMatchOverlayThemeDto } from './dto/update-match-overlay-theme.dto';
 import { UpdateMatchYoutubeUrlDto } from './dto/update-match-youtube-url.dto';
@@ -167,15 +167,6 @@ export class MatchesController {
     return this.matches.lockPlayingXi(user, matchId, dto);
   }
 
-  @Post('matches/:matchId/playing-xi/finalize-both')
-  finalizeBothPlayingXi(
-    @CurrentUser() user: AuthUser,
-    @Param('matchId') matchId: string,
-    @Body() dto: FinalizeBothPlayingXiDto,
-  ): Promise<MatchDetail> {
-    return this.matches.finalizeBothPlayingXi(user, matchId, dto);
-  }
-
   @Post('matches/:matchId/opponent-players')
   addOpponentPlayer(
     @CurrentUser() user: AuthUser,
@@ -223,6 +214,15 @@ export class MatchesController {
     @Body() dto: StartMatchSetupDto,
   ): Promise<MatchDetail> {
     return this.matches.startMatchSetup(user, matchId, dto);
+  }
+
+  @Patch('matches/:matchId/status')
+  updateManualStatus(
+    @CurrentUser() user: AuthUser,
+    @Param('matchId') matchId: string,
+    @Body() dto: UpdateManualMatchStatusDto,
+  ): Promise<MatchDetail> {
+    return this.matches.updateManualStatus(user, matchId, dto);
   }
 
   @Post('matches/:matchId/status')

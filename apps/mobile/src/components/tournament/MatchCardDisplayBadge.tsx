@@ -49,10 +49,23 @@ const BADGE_CLASS: Record<
   },
 };
 
-function CancelledStatusBadge({ label }: { label: string }): React.ReactElement {
+function CancelledStatusBadge({
+  label,
+  compact = false,
+}: {
+  label: string;
+  compact?: boolean;
+}): React.ReactElement {
   return (
-    <View className={`self-start rounded-full px-2.5 py-0.5 ${CANCELLED_BADGE.container}`}>
-      <Text className={`font-sans-semibold text-sm ${CANCELLED_BADGE.text}`}>{label}</Text>
+    <View
+      className={`rounded-full ${compact ? 'self-center px-2 py-0.5' : 'self-start px-2.5 py-1'} ${CANCELLED_BADGE.container}`}
+    >
+      <Text
+        variant={compact ? 'caption' : 'body'}
+        className={`font-sans-semibold ${CANCELLED_BADGE.text}`}
+      >
+        {label}
+      </Text>
     </View>
   );
 }
@@ -60,21 +73,33 @@ function CancelledStatusBadge({ label }: { label: string }): React.ReactElement 
 export function MatchCardDisplayBadge({
   state,
   variant = 'default',
+  size = 'default',
 }: {
   state: MatchState | string;
   /** Tournament Matches tab — primary orange for every status except Cancelled. */
   variant?: 'default' | 'tournamentPrimary';
+  /** `caption` — compact pill for the match-card center column. */
+  size?: 'default' | 'caption';
 }): React.ReactElement {
   const { label, style } = resolveMatchStateBadge(state);
+  const compact = size === 'caption';
 
   if (style === MatchStateBadgeStyle.Cancelled) {
-    return <CancelledStatusBadge label={label} />;
+    return <CancelledStatusBadge label={label} compact={compact} />;
   }
 
   if (variant === 'tournamentPrimary') {
     return (
-      <View className="self-start rounded-full bg-primary px-2.5 py-0.5">
-        <Text className="font-sans-semibold text-sm text-text-inverse">{label}</Text>
+      <View
+        className={`rounded-full bg-primary ${compact ? 'self-center px-2 py-0.5' : 'self-start px-2.5 py-1'}`}
+      >
+        <Text
+          variant={compact ? 'caption' : 'body'}
+          className="font-sans-semibold text-text-inverse"
+          numberOfLines={1}
+        >
+          {label}
+        </Text>
       </View>
     );
   }

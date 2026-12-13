@@ -92,7 +92,7 @@ export default function EnterOtpScreen(): React.ReactElement {
       <ScreenHeader title="Verify OTP" showProfileMenu={false} />
 
       <KeyboardAwareFormScrollView
-        contentContainerClassName="flex-grow items-center px-6 pt-6"
+        contentContainerClassName="flex-grow items-center px-6 pt-2"
         extraBottomPadding={48}
       >
         <View className="mb-8 rounded-full bg-surface-container-lowest p-6 shadow-sm">

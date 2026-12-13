@@ -17,19 +17,22 @@ import {
 } from 'react-native';
 
 import { ApiRequestError, getMyMatches } from '../../lib/api';
+import { useAuth } from '../../lib/auth-context';
+import { canCreateTournamentRole } from '../../lib/can-create-tournament';
 import { subscribeMatchDataInvalidation } from '../../lib/match-data-invalidation';
-import { EmptyState } from '../ui/EmptyState';
+import { roleTournamentsListHref } from '../../lib/tournament-detail-route';
+import { EMPTY_MATCHES_ILLUSTRATION, EmptyState } from '../ui/EmptyState';
 import { ErrorState } from '../ui/ErrorState';
 import { ScreenHeader } from '../ui/ScreenHeader';
 import { FIELD_ORANGE } from '../ui/fieldStyles';
 import { Select } from '../ui/Select';
-import { Text } from '../ui/Text';
 import { MyMatchCard } from './MyMatchCard';
 import { MyMatchesBallTypeTabs } from './MyMatchesBallTypeTabs';
 
 /** Shared My Matches list — fixtures where the user is in the posted Playing 11. */
 export function MyMatchesScreen(): React.ReactElement {
   const router = useRouter();
+  const { user } = useAuth();
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [loaded, setLoaded] = useState(false);
@@ -43,6 +46,9 @@ export function MyMatchesScreen(): React.ReactElement {
   >([]);
   const [activeBallType, setActiveBallType] = useState<BallTypeValue>(BallType.Leather);
   const [tournamentFilter, setTournamentFilter] = useState<string | null>(null);
+
+  const canBrowseTournaments = canCreateTournamentRole(user);
+  const tournamentsHref = roleTournamentsListHref(user);
 
   const load = useCallback(async (options?: { refresh?: boolean; silent?: boolean }) => {
     const requestId = ++requestIdRef.current;
@@ -140,6 +146,12 @@ export function MyMatchesScreen(): React.ReactElement {
     openMatchDetail(match.id);
   }
 
+  function browseTournaments(): void {
+    if (tournamentsHref) {
+      router.push(tournamentsHref);
+    }
+  }
+
   if (loading && !loaded) {
     return (
       <View className="flex-1 bg-background">
@@ -150,6 +162,8 @@ export function MyMatchesScreen(): React.ReactElement {
       </View>
     );
   }
+
+  const showBrowseButton = canBrowseTournaments && tournamentsHref != null;
 
   return (
     <View className="flex-1 bg-background">
@@ -196,13 +210,18 @@ export function MyMatchesScreen(): React.ReactElement {
         ListEmptyComponent={
           matches.length === 0 ? (
             <EmptyState
+              image={EMPTY_MATCHES_ILLUSTRATION}
               title="No matches yet"
-              message="Matches where you are named in the posted Playing 11 will appear here once the lineup is locked."
+              description="Matches from your tournaments will appear here once they're scheduled."
+              actionLabel={showBrowseButton ? 'Browse Tournaments' : undefined}
+              onAction={showBrowseButton ? browseTournaments : undefined}
+              actionVariant="secondary"
             />
           ) : (
             <EmptyState
+              image={EMPTY_MATCHES_ILLUSTRATION}
               title="No matches in this filter"
-              message="Try another tournament or ball type."
+              description="Try another tournament or ball type."
             />
           )
         }

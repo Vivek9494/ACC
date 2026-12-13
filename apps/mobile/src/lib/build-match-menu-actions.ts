@@ -1,10 +1,11 @@
 import {
   MatchCardDisplayState,
   MatchSchedulingFormat,
+  deriveMatchCardDisplayState,
   isDeletableMatchState,
   isScoredMatchState,
   type AuthUser,
-  type MatchListItem,
+  type MatchState,
 } from '@acc/types';
 import type { Router } from 'expo-router';
 import { Alert } from 'react-native';
@@ -14,8 +15,18 @@ import { confirmDestructiveDeleteAlert } from './confirm-destructive-delete';
 import { tournamentSubpathHref } from './tournament-detail-route';
 import type { OverflowMenuAction } from '../components/ui/OverflowMenu';
 
+/** Fields needed for Edit / Delete on list cards or Match Details. */
+export type MatchMenuSource = {
+  id: string;
+  state: MatchState;
+  displayState?: MatchCardDisplayState;
+  canEdit?: boolean;
+  canDelete?: boolean;
+  isDeleted?: boolean;
+};
+
 export function buildMatchMenuActions(
-  match: MatchListItem,
+  match: MatchMenuSource,
   tournamentId: string,
   tournamentSchedulingFormat: MatchSchedulingFormat | null | undefined,
   router: Router,
@@ -29,8 +40,10 @@ export function buildMatchMenuActions(
     return [];
   }
   const actions: OverflowMenuAction[] = [];
+  const displayState =
+    match.displayState ?? deriveMatchCardDisplayState(match.state);
 
-  if (match.displayState === MatchCardDisplayState.Scheduled && match.canEdit !== false) {
+  if (displayState === MatchCardDisplayState.Scheduled && match.canEdit !== false) {
     actions.push({
       key: 'edit-match',
       label: 'Edit',

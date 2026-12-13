@@ -913,6 +913,12 @@ model Match {
   adminConfirmedByUserId String?
   adminConfirmedAt       DateTime?
 
+  /// Manual Match Status card — last Delayed / Rain / Cancel / restore change.
+  statusUpdatedAt         DateTime?
+  statusUpdatedByUserId   String?
+  /// Required when state is Cancelled; cleared on other manual status updates.
+  statusChangeReason      String?
+
   /// Soft-delete — row kept; excluded from schedules and round-robin pair guard when true.
   isDeleted           Boolean   @default(false)
   deletedAt           DateTime?

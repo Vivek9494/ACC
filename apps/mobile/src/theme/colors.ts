@@ -7,6 +7,8 @@ export const palette = {
   orangeLight: '#FF9A45',
   orangeDark: '#E8650A',
   orangeTint: '#FFEEDF',
+  /** Stroke on orange-tint surfaces (primary-200). */
+  orangeBorder: '#FFD2AE',
   orangeText: '#C85A00',
   teal: '#01B4BA',
   tealLight: '#2CCACF',
@@ -49,6 +51,22 @@ export const colors = {
 
 /** Home "Select Man of the Match" card — diagonal gradient (#01B4BA → #008A91). */
 export const momCardGradient = [palette.teal, palette.tealDeep] as const;
+
+/** Match Detail "Match Details" card — vertical light primary tint. */
+export const matchDetailsCardGradient = ['#FFF7F0', '#FFE6D1'] as const;
+
+/** Soft orange glow under the Match Details card (iOS/Android shadow props). */
+export const matchDetailsCardGlow = {
+  shadowColor: palette.orange,
+  shadowOffset: { width: 0, height: 8 },
+  shadowOpacity: 0.22,
+  shadowRadius: 12,
+  elevation: 4,
+} as const;
+
+/** RN 0.76+ / web equivalent of {@link matchDetailsCardGlow}. */
+export const matchDetailsCardGlowBoxShadow =
+  '0px 10px 24px -12px rgba(255, 122, 15, 0.28)';
 
 /**
  * Soft teal glow under the Home MoM card (iOS/Android shadow props).

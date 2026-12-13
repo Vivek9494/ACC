@@ -479,7 +479,7 @@ export function KnockoutBracketManageScreen({
       ) : bracket ? (
         <KeyboardAwareFormScrollView
           className="flex-1"
-          contentContainerClassName="px-4 pb-6 pt-4"
+          contentContainerClassName="px-4 pb-6 pt-2"
         >
           <View className="gap-6">
             <Button
@@ -515,7 +515,7 @@ export function KnockoutBracketManageScreen({
       ) : qualification ? (
         <KeyboardAwareFormScrollView
           className="flex-1"
-          contentContainerClassName="px-4 pb-6 pt-4"
+          contentContainerClassName="px-4 pb-6 pt-2"
           extraBottomPadding={32}
           footer={
             canManage && readyQualification ? (

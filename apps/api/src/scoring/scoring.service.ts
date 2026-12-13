@@ -62,8 +62,8 @@ import { selectedParticipantContext } from './innings-participant-mapper';
 import { ScorecardConfirmationService } from './scorecard-confirmation.service';
 import { ScorecardReader } from './scorecard-reader';
 
-/** Match states in which normal (live) scoring mutations are accepted. */
-const SCORABLE_STATES: MatchState[] = LIVE_MATCH_STATES;
+/** Match states in which normal (live) scoring mutations are accepted. Rain pauses writes. */
+const SCORABLE_STATES: MatchState[] = [MatchState.Live];
 
 /** Options controlling a delivery write. */
 interface WriteOptions {
@@ -1610,9 +1610,12 @@ export class ScoringService {
 
   private assertScorable(match: Match): void {
     if (!SCORABLE_STATES.includes(match.state as MatchState)) {
+      const rainPaused = (match.state as MatchState) === MatchState.RainInterrupted;
       throw new BadRequestException({
-        message: 'The match is not live; scoring is not allowed in its current state',
-        error: 'MATCH_NOT_LIVE',
+        message: rainPaused
+          ? 'Scoring is paused while the match is rain interrupted'
+          : 'The match is not live; scoring is not allowed in its current state',
+        error: rainPaused ? 'MATCH_RAIN_PAUSED' : 'MATCH_NOT_LIVE',
       });
     }
   }

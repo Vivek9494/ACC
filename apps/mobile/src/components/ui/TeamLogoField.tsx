@@ -11,8 +11,8 @@ import { ERROR_BORDER_CLASS, FIELD_ORANGE, labelClassName } from './fieldStyles'
 import { FormErrorText } from './FormErrorText';
 import { Text } from './Text';
 
-/** Compact square thumbnail (~112px) — keeps team forms above the fold. */
-const LOGO_PREVIEW_CLASS = 'h-28 w-28';
+/** Square upload thumb — 112px baseline + 100px = 212×212. */
+const LOGO_PREVIEW_CLASS = 'h-[212px] w-[212px]';
 
 export interface TeamLogoFieldProps {
   uri: string | null;

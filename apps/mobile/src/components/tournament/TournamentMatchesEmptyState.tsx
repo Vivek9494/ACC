@@ -1,39 +1,29 @@
-import { TabEmptyState } from '../ui/TabEmptyState';
+import { EMPTY_MATCHES_ILLUSTRATION, EmptyState } from '../ui/EmptyState';
 
-const BatsmanIllustration = require('../../../assets/illustrations/batsman.png') as number;
+const DEFAULT_DESCRIPTION = "Matches will appear here once they're scheduled.";
 
 export interface TournamentMatchesEmptyStateProps {
-  /** When true with onSchedulePress, shows Schedule Matches on the empty illustration. */
+  /** When true with onSchedulePress, shows Schedule Matches below the copy. */
   canSchedule?: boolean;
   onSchedulePress?: () => void;
-  /**
-   * Caption under the illustration. Pass `null` to hide (e.g. when CTAs sit above).
-   * Default: `"No matches scheduled yet."`
-   */
-  message?: string | null;
+  /** Description under the title. */
+  message?: string;
 }
 
-/** Empty Matches tab — centered illustration; optional schedule CTA or message. */
+/** Empty Matches tab — shared illustration empty state with optional schedule CTA. */
 export function TournamentMatchesEmptyState({
   canSchedule = false,
   onSchedulePress,
-  message = 'No matches scheduled yet.',
+  message = DEFAULT_DESCRIPTION,
 }: TournamentMatchesEmptyStateProps): React.ReactElement {
-  if (canSchedule && onSchedulePress) {
-    return (
-      <TabEmptyState
-        image={BatsmanIllustration}
-        buttonLabel="Schedule Matches"
-        buttonVariant="secondary"
-        onPress={onSchedulePress}
-      />
-    );
-  }
-
   return (
-    <TabEmptyState
-      image={BatsmanIllustration}
-      message={message ?? undefined}
+    <EmptyState
+      image={EMPTY_MATCHES_ILLUSTRATION}
+      title="No matches scheduled yet"
+      description={message}
+      actionLabel={canSchedule && onSchedulePress ? 'Schedule Matches' : undefined}
+      onAction={canSchedule ? onSchedulePress : undefined}
+      actionVariant="secondary"
     />
   );
 }

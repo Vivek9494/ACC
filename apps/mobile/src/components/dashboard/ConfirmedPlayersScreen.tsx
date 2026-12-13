@@ -14,6 +14,10 @@ import { applyPlayingXiSwitch, ApiRequestError, getPollPlayingXiSelection } from
 import { PlayerAvatar } from '../tournament/PlayerAvatar';
 import { Button } from '../ui/Button';
 import { Card } from '../ui/Card';
+import {
+  EMPTY_PLAYERS_SMALL_ILLUSTRATION,
+  EmptyState,
+} from '../ui/EmptyState';
 import { ScreenHeader } from '../ui/ScreenHeader';
 import { Text } from '../ui/Text';
 import { ERROR_ALERT_SURFACE_CLASS, FIELD_ORANGE } from '../ui/fieldStyles';
@@ -454,7 +458,13 @@ export function ConfirmedPlayersScreen({ pollId }: ConfirmedPlayersScreenProps):
               pillTextClassName="text-on-primary"
             />
             {selection.playingXi.length === 0 ? (
-              <Text className="font-sans text-sm text-on-surface-variant">No Playing 11 saved yet.</Text>
+              <EmptyState
+                size="compact"
+                image={EMPTY_PLAYERS_SMALL_ILLUSTRATION}
+                title="No players selected"
+                description="Add 11 starters from the squad."
+                padForTabBar={false}
+              />
             ) : (
               <>
                 <View className="gap-3">
@@ -504,7 +514,13 @@ export function ConfirmedPlayersScreen({ pollId }: ConfirmedPlayersScreenProps):
               pillTextClassName="text-on-primary"
             />
             {selection.substitutes.length === 0 ? (
-              <Text className="font-sans text-sm text-on-surface-variant">No substitutes selected.</Text>
+              <EmptyState
+                size="compact"
+                image={EMPTY_PLAYERS_SMALL_ILLUSTRATION}
+                title="No substitutes yet"
+                description="Substitutes are optional."
+                padForTabBar={false}
+              />
             ) : (
               <View className="gap-3">
                 {selection.substitutes.map((player) => (

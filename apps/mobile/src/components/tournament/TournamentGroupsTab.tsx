@@ -3,13 +3,11 @@ import { useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { View } from 'react-native';
 
-import { Button } from '../ui/Button';
 import { useAuth } from '../../lib/auth-context';
 import { tournamentSubpathHref } from '../../lib/tournament-detail-route';
-import { TabEmptyState } from '../ui/TabEmptyState';
+import { Button } from '../ui/Button';
+import { EMPTY_MATCHES_ILLUSTRATION, EmptyState } from '../ui/EmptyState';
 import { EditableTournamentGroupSection } from './EditableTournamentGroupSection';
-
-const BatsmanIllustration = require('../../../assets/illustrations/batsman.png') as number;
 
 export interface TournamentGroupsTabProps {
   tournamentId: string;
@@ -51,22 +49,21 @@ export function TournamentGroupsTab({
   }
 
   if (groups.length === 0) {
-    if (canManageGroups) {
-      return (
-        <TabEmptyState
-          image={BatsmanIllustration}
-          message="Create groups and assign teams to get started."
-          buttonLabel="Create Group"
-          buttonVariant="primary"
-          onPress={openCreateGroup}
-        />
-      );
-    }
-
     return (
-      <TabEmptyState
-        image={BatsmanIllustration}
-        message="No groups have been set up for this tournament yet."
+      <EmptyState
+        image={EMPTY_MATCHES_ILLUSTRATION}
+        title="No groups yet"
+        description="Groups will appear here once teams are divided into groups."
+        action={
+          canManageGroups ? (
+            <Button
+              label="Create Group"
+              variant="secondary"
+              onPress={openCreateGroup}
+              className="w-full max-w-xs"
+            />
+          ) : null
+        }
       />
     );
   }

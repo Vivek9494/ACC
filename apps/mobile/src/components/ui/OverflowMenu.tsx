@@ -5,6 +5,8 @@ import {
   Dimensions,
   Modal,
   Pressable,
+  StyleSheet,
+  Text as RNText,
   View,
   type LayoutRectangle,
 } from 'react-native';
@@ -16,6 +18,14 @@ import { Text } from './Text';
 const MENU_WIDTH = 220;
 const MENU_GAP = 8;
 
+/** Pencil with emoji presentation (U+270F U+FE0F). */
+const EDIT_EMOJI = '✏️';
+/** Wastebasket with emoji presentation (U+1F5D1 U+FE0F). */
+const DELETE_EMOJI = '🗑️';
+
+const EDIT_LABEL_COLOR = '#01406D';
+const DESTRUCTIVE_LABEL_COLOR = '#E5484D';
+
 type IoniconName = ComponentProps<typeof Ionicons>['name'];
 
 export interface OverflowMenuAction {
@@ -23,9 +33,9 @@ export interface OverflowMenuAction {
   label: string;
   icon: IoniconName;
   onPress: () => void;
-  /** Renders label and icon in brand secondary blue (e.g. Edit). */
+  /** Renders label in navy (e.g. Edit). */
   secondary?: boolean;
-  /** Renders label and icon in system destructive red (e.g. Delete). */
+  /** Renders label in destructive red (e.g. Delete). */
   destructive?: boolean;
 }
 
@@ -34,10 +44,24 @@ interface OverflowMenuProps {
   accessibilityLabel?: string;
   /** Ellipsis icon color; defaults to muted text. */
   iconColor?: string;
+  /**
+   * `default` — 40px control with white icon shadow.
+   * `plain` — icon only, no border/circle/shadow (Teams cards).
+   */
+  triggerVariant?: 'default' | 'plain';
+  /** Defaults to vertical ellipsis. */
+  triggerIcon?: IoniconName;
 }
 
-/** Matches native Alert destructive button red on iOS. */
-const DESTRUCTIVE_MENU_COLOR = '#FF3B30';
+function emojiForIcon(icon: IoniconName): string | null {
+  if (icon === 'pencil' || icon === 'create-outline' || icon === 'create') {
+    return EDIT_EMOJI;
+  }
+  if (icon === 'trash-outline' || icon === 'trash') {
+    return DELETE_EMOJI;
+  }
+  return null;
+}
 
 function MenuItem({
   label,
@@ -52,15 +76,18 @@ function MenuItem({
   secondary?: boolean;
   destructive?: boolean;
 }): React.ReactElement {
-  const iconColor = destructive
-    ? DESTRUCTIVE_MENU_COLOR
-    : secondary
-      ? colors.secondary
+  const emoji = emojiForIcon(icon);
+  const isEdit = secondary || emoji === EDIT_EMOJI;
+  const isDelete = destructive || emoji === DELETE_EMOJI;
+  const ioniconColor = isDelete
+    ? DESTRUCTIVE_LABEL_COLOR
+    : isEdit
+      ? EDIT_LABEL_COLOR
       : colors.textMuted;
-  const textColor = destructive
-    ? DESTRUCTIVE_MENU_COLOR
-    : secondary
-      ? colors.secondary
+  const textColor = isDelete
+    ? DESTRUCTIVE_LABEL_COLOR
+    : isEdit
+      ? EDIT_LABEL_COLOR
       : undefined;
 
   return (
@@ -68,9 +95,19 @@ function MenuItem({
       onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel={label}
-      className="flex-row items-center gap-3 px-4 py-2.5 active:bg-surface-container-high"
+      style={styles.item}
     >
-      <Ionicons name={icon} size={20} color={iconColor} />
+      {emoji ? (
+        <View style={styles.emojiBox} accessible={false} importantForAccessibility="no">
+          <RNText style={styles.emoji} accessible={false}>
+            {emoji}
+          </RNText>
+        </View>
+      ) : (
+        <View style={styles.emojiBox}>
+          <Ionicons name={icon} size={18} color={ioniconColor} />
+        </View>
+      )}
       <Text
         variant="secondary"
         className="font-sans text-on-surface"
@@ -87,10 +124,13 @@ export function OverflowMenu({
   actions,
   accessibilityLabel = 'More options',
   iconColor = colors.textMuted,
+  triggerVariant = 'default',
+  triggerIcon = 'ellipsis-vertical',
 }: OverflowMenuProps): React.ReactElement | null {
   const anchorRef = useRef<View>(null);
   const [open, setOpen] = useState(false);
   const [menuLayout, setMenuLayout] = useState<LayoutRectangle | null>(null);
+  const plain = triggerVariant === 'plain';
 
   const close = useCallback(() => {
     setOpen(false);
@@ -121,10 +161,18 @@ export function OverflowMenu({
           hitSlop={8}
           accessibilityRole="button"
           accessibilityLabel={accessibilityLabel}
-          className="h-10 w-10 items-center justify-center rounded-control border border-[#DCEBEE] bg-white"
-          style={WHITE_ICON_SHADOW}
+          className={
+            plain
+              ? 'h-9 w-9 items-center justify-center'
+              : 'h-10 w-10 items-center justify-center rounded-control border border-[#DCEBEE] bg-white'
+          }
+          style={plain ? undefined : WHITE_ICON_SHADOW}
         >
-          <Ionicons name="ellipsis-vertical" size={18} color={iconColor === colors.textMuted ? '#01406D' : iconColor} />
+          <Ionicons
+            name={triggerIcon}
+            size={18}
+            color={iconColor === colors.textMuted ? '#01406D' : iconColor}
+          />
         </Pressable>
       </View>
 
@@ -170,3 +218,24 @@ export function OverflowMenu({
     </>
   );
 }
+
+const styles = StyleSheet.create({
+  item: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    paddingHorizontal: 16,
+    paddingVertical: 10,
+  },
+  emojiBox: {
+    width: 24,
+    height: 24,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  emoji: {
+    fontSize: 18,
+    lineHeight: 22,
+    textAlign: 'center',
+  },
+});

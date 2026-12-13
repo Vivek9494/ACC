@@ -60,7 +60,7 @@ export default function ForgotPasswordScreen(): React.ReactElement {
       <ScreenHeader title="Forgot password" showProfileMenu={false} />
 
       <KeyboardAwareFormScrollView
-        contentContainerClassName="px-4 pt-4"
+        contentContainerClassName="px-4 pt-2"
         extraBottomPadding={48}
         showsVerticalScrollIndicator={false}
       >

@@ -236,9 +236,21 @@ function matchRow(overrides: Record<string, unknown> = {}): Record<string, unkno
     overlayTheme: 'theme1',
     tossWinner: null,
     tossDecision: null,
-    homeTeam: { name: 'Home' },
+    homeTeam: { name: 'Home', logoUrl: null },
     awayTeam: null,
-    tournament: { impactPlayerEnabled: false, type: TournamentType.ACC, ballType: 'LEATHER', timezone: null },
+    tournament: {
+      impactPlayerEnabled: false,
+      type: TournamentType.ACC,
+      ballType: 'LEATHER',
+      timezone: null,
+      oversPerInnings: 25,
+      createdByUserId: 'org-1',
+      provinceId: null,
+      name: 'ACC',
+    },
+    statusUpdatedAt: null,
+    statusUpdatedByUserId: null,
+    statusChangeReason: null,
     squads: [],
     scorerGrants: [],
     externalPlayers: [],
@@ -802,6 +814,77 @@ describe('MatchesService — state machine (§5.2)', () => {
   });
 });
 
+describe('MatchesService — manual Match Status card', () => {
+  const organizer: AuthUser = {
+    ...actor,
+    id: 'org-1',
+    role: UserRole.ClubManager,
+  };
+
+  it('Scheduled → Delayed → Scheduled', async () => {
+    const { service, prisma } = buildService();
+    jest.spyOn(service, 'getDetail').mockResolvedValue({} as never);
+
+    prisma.match.findUnique.mockResolvedValue(matchRow({ state: MatchState.Scheduled }));
+    prisma.match.update.mockResolvedValue({});
+    await service.updateManualStatus(organizer, 'match-1', { status: MatchState.Delayed });
+    expect(prisma.match.update).toHaveBeenCalledWith({
+      where: { id: 'match-1' },
+      data: expect.objectContaining({
+        state: MatchState.Delayed,
+        statusUpdatedByUserId: 'org-1',
+        statusChangeReason: null,
+      }),
+    });
+
+    prisma.match.findUnique.mockResolvedValue(matchRow({ state: MatchState.Delayed }));
+    await service.updateManualStatus(organizer, 'match-1', { status: MatchState.Scheduled });
+    expect(prisma.match.update).toHaveBeenLastCalledWith({
+      where: { id: 'match-1' },
+      data: expect.objectContaining({ state: MatchState.Scheduled }),
+    });
+  });
+
+  it('Live → Rain Interrupted pauses without clearing scoring data', async () => {
+    const { service, prisma, scorerGrants } = buildService();
+    jest.spyOn(service, 'getDetail').mockResolvedValue({} as never);
+    prisma.match.findUnique.mockResolvedValue(matchRow({ state: MatchState.Live }));
+    prisma.match.update.mockResolvedValue({});
+
+    await service.updateManualStatus(organizer, 'match-1', {
+      status: MatchState.RainInterrupted,
+    });
+
+    expect(prisma.match.update).toHaveBeenCalledWith({
+      where: { id: 'match-1' },
+      data: expect.objectContaining({ state: MatchState.RainInterrupted }),
+    });
+    expect(scorerGrants.revokeAllForMatch).not.toHaveBeenCalled();
+  });
+
+  it('rejects Cancelled without a reason (422)', async () => {
+    const { service, prisma } = buildService();
+    prisma.match.findUnique.mockResolvedValue(matchRow({ state: MatchState.Scheduled }));
+
+    await expect(
+      service.updateManualStatus(organizer, 'match-1', { status: MatchState.Cancelled }),
+    ).rejects.toMatchObject({
+      response: { message: 'Please enter a reason for cancelling.' },
+    });
+  });
+
+  it('rejects players updating Delayed', async () => {
+    const { service, prisma } = buildService();
+    prisma.match.findUnique.mockResolvedValue(matchRow({ state: MatchState.Scheduled }));
+
+    await expect(
+      service.updateManualStatus(actor, 'match-1', { status: MatchState.Delayed }),
+    ).rejects.toMatchObject({
+      response: { message: 'You do not have permission to update this match status.' },
+    });
+  });
+});
+
 describe('MatchesService — Playing 11 lock (§9.7, §8)', () => {
   it('locks the XI and moves an ACC match to Playing 11 Locked', async () => {
     const { service, prisma, notifications } = buildService();
@@ -923,78 +1006,6 @@ describe('MatchesService — Playing 11 lock (§9.7, §8)', () => {
     await expect(
       service.lockPlayingXi(actor, 'match-1', { teamId: 'team-H', playingXi: xi('p', 11), substitutes: [] }),
     ).rejects.toMatchObject({ response: { error: 'INVALID_MATCH_STATE' } });
-  });
-});
-
-describe('MatchesService — finalize both Playing 11 (§11)', () => {
-  it('finalizes both teams when each has exactly 11 starters', async () => {
-    const { service, prisma, scorerGrants } = buildService();
-    (scorerGrants.hasActiveGrant as jest.Mock).mockResolvedValue(true);
-    prisma.match.findUnique.mockResolvedValue(
-      matchRow({
-        state: MatchState.Scheduled,
-        homeTeamId: 'team-H',
-        awayTeamId: 'team-A',
-        awayTeam: { name: 'Away' },
-      }),
-    );
-    prisma.teamMembership.findMany.mockResolvedValue(xi('p', 11).map((userId) => ({ userId })));
-    prisma.matchSquad.findUnique.mockResolvedValue(null);
-    prisma.matchSquad.create.mockResolvedValue({ id: 'squad-1' });
-    prisma.matchSquad.count.mockResolvedValue(2);
-    prisma.match.update.mockResolvedValue({});
-
-    await service.finalizeBothPlayingXi(actor, 'match-1', {
-      teams: [
-        { teamId: 'team-H', playingXi: xi('p', 11), substitutes: [] },
-        { teamId: 'team-A', playingXi: xi('p', 11), substitutes: [] },
-      ],
-    });
-
-    expect(prisma.matchSquad.create).toHaveBeenCalledTimes(2);
-  });
-
-  it('names the other team when only one side has 11 selected', async () => {
-    const { service, prisma, scorerGrants } = buildService();
-    (scorerGrants.hasActiveGrant as jest.Mock).mockResolvedValue(true);
-    prisma.match.findUnique.mockResolvedValue(
-      matchRow({
-        state: MatchState.Scheduled,
-        homeTeamId: 'team-H',
-        awayTeamId: 'team-A',
-        homeTeam: { name: 'Home' },
-        awayTeam: { name: 'Away' },
-      }),
-    );
-
-    await expect(
-      service.finalizeBothPlayingXi(actor, 'match-1', {
-        teams: [
-          { teamId: 'team-H', playingXi: xi('p', 11), substitutes: [] },
-          { teamId: 'team-A', playingXi: xi('p', 10), substitutes: [] },
-        ],
-      }),
-    ).rejects.toMatchObject({
-      response: {
-        error: 'INCOMPLETE_PLAYING_XI',
-        message: "Please select Away's Playing 11",
-      },
-    });
-  });
-
-  it('rejects captain verifying both teams without scorer grant', async () => {
-    const { service, prisma, scorerGrants } = buildService();
-    (scorerGrants.hasActiveGrant as jest.Mock).mockResolvedValue(false);
-    prisma.match.findUnique.mockResolvedValue(matchRow());
-
-    await expect(
-      service.finalizeBothPlayingXi(actor, 'match-1', {
-        teams: [
-          { teamId: 'team-H', playingXi: xi('p', 11), substitutes: [] },
-          { teamId: 'team-A', playingXi: xi('p', 11), substitutes: [] },
-        ],
-      }),
-    ).rejects.toMatchObject({ response: { error: 'FORBIDDEN' } });
   });
 });
 

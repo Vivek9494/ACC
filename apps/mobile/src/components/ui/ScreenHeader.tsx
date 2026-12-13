@@ -21,10 +21,12 @@ export interface ScreenHeaderProps {
    * `inline` = title on the left of the top header row (tab roots).
    */
   titlePlacement?: 'below' | 'inline';
-  /** Optional action on the title row, right-aligned (e.g. add button). */
+  /** Optional action on the title row, right-aligned (e.g. add button / ⋮). */
   titleTrailing?: ReactNode;
   /** Optional helper line under the title. */
   subtitle?: string;
+  /** Max lines for the below/inline title. Default 1. */
+  titleNumberOfLines?: number;
   /** When true, title uses brand orange (e.g. Poll Results). */
   accentTitle?: boolean;
   /** When false, omits the back arrow (tab roots / auth). Default true. */
@@ -41,13 +43,19 @@ export interface ScreenHeaderProps {
 const iconButtonClass = (_compact: boolean): string =>
   'h-10 w-10 items-center justify-center rounded-control active:bg-press';
 
-/** Standard stack header: orange back arrow + optional title + profile menu. */
+/**
+ * Standard stack header: orange back arrow + optional title + profile menu.
+ *
+ * Page titles belong here (`title` / `subtitle`), not in the scroll body.
+ * Content under the header should start with `pt-2` (same as Add Team).
+ */
 export function ScreenHeader({
   onBack,
   title,
   titlePlacement = 'below',
   titleTrailing,
   subtitle,
+  titleNumberOfLines = 1,
   accentTitle = false,
   showBack = true,
   showProfileMenu = true,
@@ -100,8 +108,8 @@ export function ScreenHeader({
         ) : inlineTitle ? (
           <Text
             variant="screenTitle"
-            numberOfLines={1}
-            adjustsFontSizeToFit
+            numberOfLines={titleNumberOfLines}
+            adjustsFontSizeToFit={titleNumberOfLines === 1}
             minimumFontScale={0.85}
             className={`min-w-0 flex-1 ${titleClass}`}
           >
@@ -146,8 +154,8 @@ export function ScreenHeader({
           {title && titlePlacement === 'below' ? (
             <Text
               variant="screenTitle"
-              numberOfLines={1}
-              adjustsFontSizeToFit
+              numberOfLines={titleNumberOfLines}
+              adjustsFontSizeToFit={titleNumberOfLines === 1}
               minimumFontScale={0.85}
               className={`min-w-[70%] max-w-full flex-1 ${titleClass}`}
             >

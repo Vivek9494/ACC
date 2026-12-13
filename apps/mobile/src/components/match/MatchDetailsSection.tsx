@@ -1,4 +1,3 @@
-import { colors } from '@/theme/colors';
 import {
   formatMatchDetailReportingLabel,
   formatMatchDetailScheduleWithDelay,
@@ -7,7 +6,16 @@ import {
   type MatchDetail,
 } from '@acc/types';
 import { Ionicons, MaterialIcons } from '@expo/vector-icons';
-import { Pressable, View } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
+import { Platform, Pressable, StyleSheet, View } from 'react-native';
+
+import {
+  matchDetailsCardGlow,
+  matchDetailsCardGlowBoxShadow,
+  matchDetailsCardGradient,
+  palette,
+} from '@/theme/colors';
+import { radius } from '@/theme/radius';
 
 import { copyTextToClipboard } from '../../lib/copy-text';
 import {
@@ -17,11 +25,7 @@ import {
 } from '../../lib/open-tournament-venue';
 import { resolveVenueDisplayTimezone } from '../../lib/venue-time';
 import { MatchStateBadge } from '../MatchStateBadge';
-import {
-  TournamentDetailInfoRow,
-  TournamentDetailSectionCard,
-} from '../ui/TournamentDetailSectionCard';
-import { FIELD_ORANGE } from '../ui/fieldStyles';
+import { TournamentDetailInfoRow } from '../ui/TournamentDetailSectionCard';
 import { Text } from '../ui/Text';
 
 function formatOversLabel(overs: number): string {
@@ -39,11 +43,17 @@ function VenueDetailRow({
 
   const content = (
     <View className="flex-row items-start gap-2">
-      <MaterialIcons name="location-on" size={20} color={colors.textMuted} style={{ marginTop: 2 }} />
+      <MaterialIcons
+        name="location-on"
+        size={20}
+        color={palette.orangeText}
+        style={{ marginTop: 2 }}
+      />
       <Text
         className={`flex-1 font-sans-semibold text-base ${
-          openable ? 'text-primary underline' : 'text-on-surface'
+          openable ? 'underline' : 'text-on-surface'
         }`}
+        style={openable ? { color: palette.orangeText } : undefined}
       >
         {venue}
       </Text>
@@ -116,32 +126,73 @@ export function MatchDetailsSection({
   const venueLocation = openableVenueFromMatch(match);
 
   return (
-    <TournamentDetailSectionCard
-      title="Match Details"
-      icon={<Ionicons name="information-circle-outline" size={20} color={FIELD_ORANGE} />}
-      headerRight={<MatchStateBadge state={match.state} />}
+    <View
+      style={[
+        styles.glowOuter,
+        Platform.OS === 'web' ? { boxShadow: matchDetailsCardGlowBoxShadow } : matchDetailsCardGlow,
+      ]}
     >
-      {reportingLabel ? (
-        <View className="flex-row items-start gap-3">
-          <View className="min-w-0 flex-1">
-            <TournamentDetailInfoRow label="Date & Time" value={scheduleLabel} />
-          </View>
-          <View className="min-w-0 flex-1">
-            <TournamentDetailInfoRow label="Reporting Time" value={reportingLabel} />
+      <LinearGradient
+        colors={[...matchDetailsCardGradient]}
+        start={{ x: 0.5, y: 0 }}
+        end={{ x: 0.5, y: 1 }}
+        style={styles.gradientInner}
+      >
+        <View className="mb-3 flex-row items-center gap-2">
+          <Ionicons name="information-circle-outline" size={20} color={palette.orangeText} />
+          <Text
+            variant="cardTitle"
+            className="min-w-0 flex-1 font-sans-bold"
+            style={{ color: palette.orangeText }}
+          >
+            Match Details
+          </Text>
+          <View className="shrink-0">
+            <MatchStateBadge state={match.state} onPrimaryTint />
           </View>
         </View>
-      ) : (
-        <TournamentDetailInfoRow label="Date & Time" value={scheduleLabel} />
-      )}
-      {overs != null ? <TournamentDetailInfoRow label="Overs" value={formatOversLabel(overs)} /> : null}
-      {match.homeAway ? (
-        <TournamentDetailInfoRow
-          label="Home / Away"
-          value={formatMatchGroundSetupLabel(match.homeAway)}
-        />
-      ) : null}
-      {venue ? <VenueDetailRow venue={venue} location={venueLocation} /> : null}
-      {showMatchId ? <MatchIdRow matchId={match.id} /> : null}
-    </TournamentDetailSectionCard>
+        <View className="gap-3">
+          {reportingLabel ? (
+            <View className="flex-row items-start gap-3">
+              <View className="min-w-0 flex-1">
+                <TournamentDetailInfoRow label="Date & Time" value={scheduleLabel} />
+              </View>
+              <View className="min-w-0 flex-1">
+                <TournamentDetailInfoRow label="Reporting Time" value={reportingLabel} />
+              </View>
+            </View>
+          ) : (
+            <TournamentDetailInfoRow label="Date & Time" value={scheduleLabel} />
+          )}
+          {overs != null ? (
+            <TournamentDetailInfoRow label="Overs" value={formatOversLabel(overs)} />
+          ) : null}
+          {match.homeAway ? (
+            <TournamentDetailInfoRow
+              label="Home / Away"
+              value={formatMatchGroundSetupLabel(match.homeAway)}
+            />
+          ) : null}
+          {venue ? <VenueDetailRow venue={venue} location={venueLocation} /> : null}
+          {showMatchId ? <MatchIdRow matchId={match.id} /> : null}
+        </View>
+      </LinearGradient>
+    </View>
   );
 }
+
+const styles = StyleSheet.create({
+  glowOuter: {
+    borderRadius: radius,
+    // Room for orange glow so ScrollView / next card don't clip it.
+    marginBottom: 16,
+    backgroundColor: matchDetailsCardGradient[0],
+  },
+  gradientInner: {
+    borderRadius: radius,
+    borderWidth: 1,
+    borderColor: palette.orangeBorder,
+    overflow: 'hidden',
+    padding: 16,
+  },
+});

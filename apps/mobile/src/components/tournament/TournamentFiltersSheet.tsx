@@ -1,7 +1,6 @@
 import { BallType, type BallType as BallTypeValue, type CenterSummary, type ProvinceSummary } from '@acc/types';
 import { Ionicons } from '@expo/vector-icons';
 import {
-  BottomSheetBackdrop,
   BottomSheetFooter,
   BottomSheetModal,
   BottomSheetScrollView,
@@ -29,6 +28,12 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import {
+  APP_BOTTOM_SHEET_OPEN_SPRING,
+  AppBottomSheetDragHandle,
+  appBottomSheetStyles,
+  renderAppBottomSheetBackdrop,
+} from '../ui/AppBottomSheet';
 import { Text } from '../ui/Text';
 import { radius } from '../../theme/radius';
 import {
@@ -61,14 +66,6 @@ export interface TournamentFiltersSheetProps {
 }
 
 type PickerKind = 'province' | 'center';
-
-const OPEN_SPRING = {
-  damping: 80,
-  overshootClamping: true,
-  restDisplacementThreshold: 0.1,
-  restSpeedThreshold: 0.1,
-  stiffness: 500,
-} as const;
 
 /**
  * Tournament browse filters — draft until Apply; discard on any other dismiss.
@@ -191,16 +188,7 @@ export const TournamentFiltersSheet = forwardRef<
         : ALL_FILTER_VALUE;
 
   const renderBackdrop = useCallback(
-    (props: BottomSheetBackdropProps) => (
-      <BottomSheetBackdrop
-        {...props}
-        appearsOnIndex={0}
-        disappearsOnIndex={-1}
-        opacity={0.35}
-        pressBehavior="close"
-        style={[props.style, styles.backdrop]}
-      />
-    ),
+    (props: BottomSheetBackdropProps) => renderAppBottomSheetBackdrop(props),
     [],
   );
 
@@ -356,10 +344,10 @@ export const TournamentFiltersSheet = forwardRef<
         backdropComponent={renderBackdrop}
         footerComponent={renderFooter}
         onDismiss={handleDismissFilters}
-        handleComponent={SheetHandle}
-        backgroundStyle={styles.sheetBg}
-        style={styles.sheetShadow}
-        animationConfigs={OPEN_SPRING}
+        handleComponent={AppBottomSheetDragHandle}
+        backgroundStyle={appBottomSheetStyles.sheetBg}
+        style={appBottomSheetStyles.sheetShadow}
+        animationConfigs={APP_BOTTOM_SHEET_OPEN_SPRING}
         keyboardBehavior="interactive"
         keyboardBlurBehavior="restore"
         android_keyboardInputMode="adjustResize"
@@ -498,10 +486,10 @@ export const TournamentFiltersSheet = forwardRef<
         enablePanDownToClose
         stackBehavior="push"
         backdropComponent={renderBackdrop}
-        handleComponent={SheetHandle}
-        backgroundStyle={styles.sheetBg}
-        style={styles.sheetShadow}
-        animationConfigs={OPEN_SPRING}
+        handleComponent={AppBottomSheetDragHandle}
+        backgroundStyle={appBottomSheetStyles.sheetBg}
+        style={appBottomSheetStyles.sheetShadow}
+        animationConfigs={APP_BOTTOM_SHEET_OPEN_SPRING}
         keyboardBehavior="interactive"
         keyboardBlurBehavior="restore"
         android_keyboardInputMode="adjustResize"
@@ -571,41 +559,7 @@ export const TournamentFiltersSheet = forwardRef<
   );
 });
 
-function SheetHandle(): ReactElement {
-  return (
-    <View style={styles.handleWrap}>
-      <View style={styles.handle} />
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
-  backdrop: {
-    backgroundColor: '#01406D',
-  },
-  sheetBg: {
-    backgroundColor: '#FFFFFF',
-    borderTopLeftRadius: radius,
-    borderTopRightRadius: radius,
-  },
-  sheetShadow: {
-    shadowColor: '#01406D',
-    shadowOffset: { width: 0, height: -8 },
-    shadowOpacity: 0.12,
-    shadowRadius: 12,
-    elevation: 12,
-  },
-  handleWrap: {
-    alignItems: 'center',
-    paddingTop: 8,
-    paddingBottom: 4,
-  },
-  handle: {
-    width: 36,
-    height: 5,
-    borderRadius: 9999,
-    backgroundColor: '#DCEBEE',
-  },
   content: {
     paddingHorizontal: 20,
   },

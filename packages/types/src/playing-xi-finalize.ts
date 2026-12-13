@@ -209,13 +209,3 @@ export const PLAYING_XI_FINALIZE_STATES = [
   'TOSS_COMPLETED',
   'DELAYED',
 ] as const;
-
-export interface FinalizeBothPlayingXiRequest {
-  teams: readonly {
-    teamId: string;
-    playingXi: readonly string[];
-    substitutes: readonly string[];
-    impactCandidates?: readonly string[];
-    activeImpactUserId?: string | null;
-  }[];
-}

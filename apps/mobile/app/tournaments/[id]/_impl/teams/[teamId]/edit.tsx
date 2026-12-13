@@ -234,7 +234,7 @@ export default function EditTeamScreen(): React.ReactElement {
     <SafeAreaView className="flex-1 bg-background" edges={['top']}>
       <ScreenHeader
         title="Edit Team"
-        subtitle="Update team name, logo, and leadership roles"
+        subtitle="Update Team name and Logo."
         onBack={() => router.back()}
       />
 

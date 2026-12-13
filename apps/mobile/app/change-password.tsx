@@ -118,7 +118,7 @@ export default function ChangePasswordScreen(): React.ReactElement {
         title="Change Password"
         subtitle="Your new password must be different from current password."
       />
-      <KeyboardAwareFormScrollView contentContainerClassName="flex-grow px-6 pb-12 pt-4">
+      <KeyboardAwareFormScrollView contentContainerClassName="flex-grow px-6 pb-12 pt-2">
         <View className="gap-5">
           <TextInput
             label="Current Password"

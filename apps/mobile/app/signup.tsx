@@ -258,7 +258,7 @@ export default function SignupScreen(): React.ReactElement {
 
       <KeyboardAwareFormScrollView
         ref={scrollRef}
-        contentContainerClassName="px-4 pt-6"
+        contentContainerClassName="px-4 pt-2"
         extraBottomPadding={48}
         showsVerticalScrollIndicator={false}
       >

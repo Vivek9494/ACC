@@ -1,11 +1,13 @@
 import type { ReactNode } from 'react';
-import { Platform, StyleSheet, View } from 'react-native';
+import { View } from 'react-native';
 
-import { AccentGradientFill } from '../ui/AccentGradientFill';
 import { Button } from '../ui/Button';
+import { MomCardSurface } from '../ui/MomCardSurface';
 import { Text } from '../ui/Text';
-import { momCardGlow, momCardGlowBoxShadow } from '../../theme/colors';
-import { radius } from '../../theme/radius';
+import {
+  HIGHLIGHT_CARD_SHELL_STYLE,
+  HIGHLIGHT_CARD_TITLE_CLASS,
+} from '../../theme/surfaces';
 
 export type ActionCardUrgency = 'normal' | 'urgent';
 
@@ -26,14 +28,12 @@ export interface ActionCardProps {
   /** Optional title colour override when using a custom surface. */
   titleClassName?: string;
   /**
-   * Optional diagonal gradient + soft teal glow (Home MoM only).
-   * Other ActionCard callers stay on the default surface classes.
-   * Uses CSS/experimental_backgroundImage (same as buttons) — not
-   * expo-linear-gradient, which is missing from the current native binary.
+   * Optional diagonal teal MoM surface ({@link MomCardSurface}).
+   * Pass {@link momCardGradient} (or any two stops — currently Home always
+   * uses momCardGradient via MomCardSurface).
    */
   gradientColors?: readonly [string, string];
 }
-
 
 /** Shared "do this now" card — scorecard confirm, MoM, and similar home duties. */
 export function ActionCard({
@@ -49,71 +49,59 @@ export function ActionCard({
   gradientColors,
 }: ActionCardProps): React.ReactElement {
   const urgent = urgency === 'urgent';
-  const surfaceClass =
-    className ??
-    (gradientColors
-      ? 'border-transparent'
-      : urgent
-        ? 'border-error bg-error-container'
-        : 'border-primary bg-primary-container/40');
+  const useMomSurface = Boolean(gradientColors);
+  const useHighlightSurface = !className && !useMomSurface && !urgent;
+
   const resolvedTitleClass =
-    titleClassName ?? (urgent ? 'text-error' : 'text-primary');
+    titleClassName ??
+    (useMomSurface
+      ? 'font-sans-bold text-lg text-white'
+      : urgent
+        ? 'font-sans-bold text-lg text-error'
+        : useHighlightSurface
+          ? HIGHLIGHT_CARD_TITLE_CLASS
+          : 'font-sans-bold text-lg text-primary');
 
   const body = (
     <>
       {eyebrow ? (
-        <Text className="font-sans-medium text-xs uppercase tracking-wider text-on-surface-variant">
+        <Text
+          className={`font-sans-medium text-xs uppercase tracking-wider ${
+            useMomSurface ? 'text-white/80' : 'text-on-surface-variant'
+          }`}
+        >
           {eyebrow}
         </Text>
       ) : null}
-      <Text className={`font-sans-bold text-lg ${resolvedTitleClass}`}>{title}</Text>
+      <Text className={resolvedTitleClass}>{title}</Text>
       {children}
       <Button
         label={actionLabel}
         onPress={onAction}
         disabled={actionDisabled}
         fullWidth
-        className={gradientColors ? '-mt-1' : undefined}
+        className={useMomSurface ? '-mt-1' : undefined}
       />
     </>
   );
 
-  const layoutClass = `gap-5 rounded-control border p-4 ${surfaceClass}`;
+  if (useMomSurface) {
+    return <MomCardSurface>{body}</MomCardSurface>;
+  }
 
-  if (gradientColors) {
-    // Outer View owns the glow (no overflow:hidden — iOS clips shadows otherwise).
-    // Inner View clips the CSS gradient fill to the radius.
+  if (useHighlightSurface) {
     return (
-      <View
-        style={[
-          styles.glowOuter,
-          { backgroundColor: gradientColors[0] },
-          Platform.OS === 'web'
-            ? { boxShadow: momCardGlowBoxShadow }
-            : momCardGlow,
-        ]}
-      >
-        <View className={layoutClass} style={styles.gradientInner}>
-          <AccentGradientFill stops={gradientColors} direction="diagonal" />
-          {body}
-        </View>
+      <View className="gap-5 p-4" style={HIGHLIGHT_CARD_SHELL_STYLE}>
+        {body}
       </View>
     );
   }
 
-  return <View className={layoutClass}>{body}</View>;
-}
+  const surfaceClass =
+    className ??
+    (urgent
+      ? 'rounded-control border border-error bg-error-container'
+      : 'rounded-control border border-primary bg-primary-container/40');
 
-const styles = StyleSheet.create({
-  glowOuter: {
-    borderRadius: radius,
-    // ScrollView content is only px-4 (16) from the screen edge; glow needs
-    // ~24px (shadowRadius 16 + offset 8). Extra margin is MoM-only (gradient path).
-    marginHorizontal: 8,
-    marginBottom: 16,
-  },
-  gradientInner: {
-    borderRadius: radius,
-    overflow: 'hidden',
-  },
-});
+  return <View className={`gap-5 p-4 ${surfaceClass}`}>{body}</View>;
+}

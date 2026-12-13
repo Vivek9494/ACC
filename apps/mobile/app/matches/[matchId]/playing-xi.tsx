@@ -13,6 +13,10 @@ import { PlayerAvatar } from '../../../src/components/tournament/PlayerAvatar';
 import { ScreenHeader } from '../../../src/components/ui/ScreenHeader';
 import { Button } from '../../../src/components/ui/Button';
 import { Card } from '../../../src/components/ui/Card';
+import {
+  EMPTY_PLAYERS_SMALL_ILLUSTRATION,
+  EmptyState,
+} from '../../../src/components/ui/EmptyState';
 import { Text } from '../../../src/components/ui/Text';
 import { FIELD_ORANGE } from '../../../src/components/ui/fieldStyles';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -197,7 +201,14 @@ export default function PlayingXiScreen(): React.ReactElement {
         </View>
       </View>
 
-      <ScrollView contentContainerClassName="px-6 py-4 gap-3">
+      <ScrollView
+        className="flex-1"
+        contentContainerClassName={
+          candidates.length === 0
+            ? 'flex-grow justify-center px-6 py-4'
+            : 'gap-3 px-6 py-4'
+        }
+      >
         {error ? (
           <View className="rounded-control bg-primary-50 px-4 py-3">
             <Text className="font-sans text-sm text-primary">{error}</Text>
@@ -205,9 +216,25 @@ export default function PlayingXiScreen(): React.ReactElement {
         ) : null}
 
         {candidates.length === 0 ? (
-          <Text className="py-16 text-center font-sans text-base text-on-surface-variant">
-            No players are assigned to this team yet.
-          </Text>
+          <EmptyState
+            size="compact"
+            image={EMPTY_PLAYERS_SMALL_ILLUSTRATION}
+            title={
+              bucket === 'SUB'
+                ? 'No substitutes yet'
+                : bucket === 'IMP'
+                  ? 'No impact players yet'
+                  : 'No players selected'
+            }
+            description={
+              bucket === 'SUB'
+                ? 'Substitutes are optional.'
+                : bucket === 'IMP'
+                  ? 'Impact candidates are optional.'
+                  : 'No players are assigned to this team yet.'
+            }
+            padForTabBar={false}
+          />
         ) : (
           candidates.map((c) => {
             const role = roleOf(c.userId);

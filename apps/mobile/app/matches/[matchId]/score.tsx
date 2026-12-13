@@ -1666,11 +1666,13 @@ export default function LiveScoringScreen(): React.ReactElement {
   const bowlerCard = inn?.bowlers.find((b) => b.playerId === bowlerId);
   const nonStrikerCard = inn?.batters.find((b) => b.playerId === nonStrikerId);
   const canChangeNonStriker = canCorrectNonStriker(nonStrikerId, nonStrikerCard);
+  const rainPaused = match?.state === MatchState.RainInterrupted;
   const keypadNotReady =
+    rainPaused ||
     endOverStep != null ||
     !openersReady ||
     (Boolean(inn?.closed) && !inningsTransitionPending);
-  const keypadBusy = working || saveStatus.kind === 'failed';
+  const keypadBusy = working || saveStatus.kind === 'failed' || rainPaused;
   const pendingBallLabel =
     (saveStatus.kind === 'saving' || saveStatus.kind === 'failed') && saveStatus.label !== 'Undo'
       ? saveStatus.label
@@ -1688,29 +1690,31 @@ export default function LiveScoringScreen(): React.ReactElement {
     match?.externalOpponentName ??
     'Bowling';
 
-  const cockpitPrompt = completedResultLine
-    ? completedResultLine
-    : !inn
-      ? null
-      : inn.inningsType === InningsType.SuperOver && !openersReady && !inn.closed
-        ? 'Super Over — select batters and bowler (2 wickets ends the innings)'
-        : inn.inningsType === InningsType.Normal &&
-            inn.sequence === 1 &&
-            !openersReady &&
-            !inn.closed
-          ? 'Select opening batters and bowler to start scoring'
+  const cockpitPrompt = rainPaused
+    ? '🌧️ Play stopped — Rain'
+    : completedResultLine
+      ? completedResultLine
+      : !inn
+        ? null
+        : inn.inningsType === InningsType.SuperOver && !openersReady && !inn.closed
+          ? 'Super Over — select batters and bowler (2 wickets ends the innings)'
           : inn.inningsType === InningsType.Normal &&
-              inn.sequence > 1 &&
+              inn.sequence === 1 &&
               !openersReady &&
               !inn.closed
-            ? 'Select opening batters and bowler for the chase'
-            : needsIncomingBatter
-              ? 'Select incoming batter'
-              : inningsAllOut
-                ? `All out (${WICKETS_FOR_ALL_OUT} wickets)`
-                : needsBowlerForNewOver
-                  ? 'Select next bowler'
-                  : null;
+            ? 'Select opening batters and bowler to start scoring'
+            : inn.inningsType === InningsType.Normal &&
+                inn.sequence > 1 &&
+                !openersReady &&
+                !inn.closed
+              ? 'Select opening batters and bowler for the chase'
+              : needsIncomingBatter
+                ? 'Select incoming batter'
+                : inningsAllOut
+                  ? `All out (${WICKETS_FOR_ALL_OUT} wickets)`
+                  : needsBowlerForNewOver
+                    ? 'Select next bowler'
+                    : null;
 
   const dialogOpen =
     showWicket ||
@@ -1809,7 +1813,7 @@ export default function LiveScoringScreen(): React.ReactElement {
           onWicket={() => setShowWicket(true)}
           onOpenCatchDrop={() => setShowCatchDrop(true)}
           onOpenBonus={() => setShowBonus(true)}
-          onOpenMore={() => setShowMore(true)}
+          onOpenMore={rainPaused ? () => undefined : () => setShowMore(true)}
           onPenalty={() => handleMoreSelect('PENALTY')}
           onUndo={() => {
             if (!matchId || !cardRef.current?.innings.at(-1)?.inningsId) return;
@@ -1874,6 +1878,20 @@ export default function LiveScoringScreen(): React.ReactElement {
                 </View>
               ) : null}
 
+              {rainPaused ? (
+                <View
+                  className="rounded-control px-3 py-2.5"
+                  style={{ backgroundColor: '#E3ECFD', borderWidth: 1, borderColor: '#B8CCF5' }}
+                >
+                  <Text
+                    className="font-sans-semibold text-sm"
+                    style={{ color: '#2F5FD0' }}
+                  >
+                    🌧️ Play stopped — Rain
+                  </Text>
+                </View>
+              ) : null}
+
               <LiveScoringHeader
                 compact
                 tournamentName={tournamentName}
@@ -1912,12 +1930,18 @@ export default function LiveScoringScreen(): React.ReactElement {
                 needsBowlerPick={needsBowlerForNewOver}
                 extras={inn.extras}
                 nameOf={nameOf}
-                onOpenBatsmanPicker={openBatsmanPickerFromBatIcon}
-                onPickBatsman1={() => openBatsmanPicker('striker')}
-                onPickBatsman2={() => openBatsmanPicker('nonStriker')}
+                onOpenBatsmanPicker={
+                  rainPaused ? () => undefined : openBatsmanPickerFromBatIcon
+                }
+                onPickBatsman1={
+                  rainPaused ? () => undefined : () => openBatsmanPicker('striker')
+                }
+                onPickBatsman2={
+                  rainPaused ? () => undefined : () => openBatsmanPicker('nonStriker')
+                }
                 nonStrikerPlayerId={nonStrikerId}
-                canChangeNonStriker={canChangeNonStriker}
-                onPickBowler={() => openBowlerPicker()}
+                canChangeNonStriker={canChangeNonStriker && !rainPaused}
+                onPickBowler={rainPaused ? () => undefined : () => openBowlerPicker()}
               />
 
               <DroppedCatchCardSection
@@ -2024,8 +2048,8 @@ export default function LiveScoringScreen(): React.ReactElement {
                   if (!matchId || !inn.inningsId) return;
                   void applyScoringWrite({ kind: 'undo', label: 'Undo' });
                 }}
-                onMore={() => setShowMore(true)}
-                onCatchDrop={() => setShowCatchDrop(true)}
+                onMore={rainPaused ? () => undefined : () => setShowMore(true)}
+                onCatchDrop={rainPaused ? () => undefined : () => setShowCatchDrop(true)}
               />
             </View>
             ) : null}

@@ -89,7 +89,7 @@ export default function ForcedPasswordChangeScreen(): React.ReactElement {
 
   return (
     <SafeAreaView className="flex-1 bg-background" edges={['top', 'left', 'right']}>
-      <KeyboardAwareFormScrollView contentContainerClassName="flex-grow px-6 py-8">
+      <KeyboardAwareFormScrollView contentContainerClassName="flex-grow px-6 pb-8 pt-2">
         <View className="items-center">
           <View className="mb-6 rounded-full bg-primary-fixed p-5">
             <Ionicons name="lock-open-outline" size={40} color={FIELD_ORANGE} />

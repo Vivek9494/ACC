@@ -83,7 +83,7 @@ export function AdminProvincesListScreen({
       )}
 
       <ScrollView
-        contentContainerClassName={`gap-4 px-4 ${variant === 'tab' ? 'pb-10 pt-4' : 'py-6'}`}
+        contentContainerClassName={`gap-4 px-4 ${variant === 'tab' ? 'pb-10 pt-2' : 'pb-6 pt-2'}`}
       >
         {error ? (
           <Text className="font-sans text-sm text-primary">{error}</Text>

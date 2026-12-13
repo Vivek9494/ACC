@@ -213,7 +213,7 @@ export const TEAM_FORM_MESSAGES = {
     duplicate: 'A team with this name already exists in this tournament.',
   },
   logo: {
-    type: TOURNAMENT_FORM_MESSAGES.poster.type,
+    type: 'Logo must be a PNG or JPG image',
     size: TOURNAMENT_FORM_MESSAGES.poster.size,
   },
   delete: {

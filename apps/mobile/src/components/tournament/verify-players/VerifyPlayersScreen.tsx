@@ -292,7 +292,7 @@ export function VerifyPlayersScreen({ tournamentId }: VerifyPlayersScreenProps):
       ) : queue ? (
         <FlatList
           className="flex-1"
-          contentContainerClassName="gap-3 px-4 pb-8 pt-3"
+          contentContainerClassName="gap-3 px-4 pb-8 pt-2"
           keyboardShouldPersistTaps="handled"
           data={filteredRows}
           extraData={busyId}

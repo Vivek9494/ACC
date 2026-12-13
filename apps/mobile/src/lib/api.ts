@@ -93,11 +93,11 @@ import {
   type SwapMatchScorerRequest,
   type LateRegistrationRequest,
   type LateRegisterCandidatesView,
-  type FinalizeBothPlayingXiRequest,
   type LockPlayingXiRequest,
   type LoginRequest,
   type MatchDetail,
   type DelayMatchRequest,
+  type UpdateManualMatchStatusRequest,
   type MatchSchedulingFormat,
   type MatchState,
   type MatchListItem,
@@ -1897,17 +1897,6 @@ export function lockPlayingXi(
   return apiFetch<MatchDetail>(`/matches/${matchId}/playing-xi`, { method: 'POST', body });
 }
 
-/** Scorer / organizer: confirm Playing 11 for both teams in one step (§11). */
-export function finalizeBothPlayingXi(
-  matchId: string,
-  body: FinalizeBothPlayingXiRequest,
-): Promise<MatchDetail> {
-  return apiFetch<MatchDetail>(`/matches/${matchId}/playing-xi/finalize-both`, {
-    method: 'POST',
-    body,
-  });
-}
-
 /** Pre-match external opponent roster — add a name-only player (§9.5). */
 export function addOpponentPlayer(
   matchId: string,
@@ -1959,6 +1948,14 @@ export function startMatchSetup(
 /** §5.2: drive the match state machine (start, complete, delay, cancel, …). */
 export function setMatchState(matchId: string, state: MatchState): Promise<MatchDetail> {
   return apiFetch<MatchDetail>(`/matches/${matchId}/status`, { method: 'POST', body: { state } });
+}
+
+/** Match Detail Match Status card — Delayed / Rain / Cancel / restore. */
+export function updateManualMatchStatus(
+  matchId: string,
+  body: UpdateManualMatchStatusRequest,
+): Promise<MatchDetail> {
+  return apiFetch<MatchDetail>(`/matches/${matchId}/status`, { method: 'PATCH', body });
 }
 
 /** §5.2: apply a cumulative pre-live delay (Admin / Club Manager). */

@@ -1,18 +1,17 @@
 import { TEAM_FORM_MESSAGES, type TeamSummary } from '@acc/types';
 import { useRouter } from 'expo-router';
 import { useCallback, useMemo } from 'react';
-import { Alert, Image, View } from 'react-native';
+import { Alert, View } from 'react-native';
 
 import { useAuth } from '../../lib/auth-context';
 import { canManageTournamentTeam } from '../../lib/can-manage-tournament-team';
 import { confirmDestructiveDeleteAlert } from '../../lib/confirm-destructive-delete';
 import { ApiRequestError, deleteTeam } from '../../lib/api';
 import { tournamentSubpathHref } from '../../lib/tournament-detail-route';
+import { EMPTY_MATCHES_ILLUSTRATION, EmptyState } from '../ui/EmptyState';
 import { Text } from '../ui/Text';
 import { AddNewTeamButton } from './AddNewTeamButton';
 import { TeamListItem } from './TeamListItem';
-
-const BatsmanIllustration = require('../../../assets/illustrations/batsman.png') as number;
 
 export interface TournamentTeamsTabProps {
   tournamentId: string;
@@ -122,78 +121,73 @@ export function TournamentTeamsTab({
     );
   }
 
+  const canAdd = canCreateTeam && !atTeamCap;
+
   if (teams.length === 0) {
     return (
-      <View className="items-center px-6 py-12">
-        <Image
-          source={BatsmanIllustration}
-          className="h-40 w-40"
-          resizeMode="contain"
-          accessibilityIgnoresInvertColors
-        />
-        {canCreateTeam && !atTeamCap ? (
-          <AddNewTeamButton
-            className="mt-8 w-full max-w-xs"
-            onPress={openAddTeam}
-          />
-        ) : !canCreateTeam ? (
-          <Text className="mt-8 text-center font-sans text-base text-on-surface-variant">
-            No teams added yet.
-          </Text>
-        ) : null}
-      </View>
+      <EmptyState
+        image={EMPTY_MATCHES_ILLUSTRATION}
+        title="No teams yet"
+        description="Teams will appear here once they're added or registered."
+        action={canAdd ? <AddNewTeamButton onPress={openAddTeam} /> : null}
+      />
     );
   }
 
   return (
-    <View className="gap-3">
-      {canCreateTeam && !atTeamCap ? (
-        <AddNewTeamButton onPress={openAddTeam} />
-      ) : null}
-
-      {myTeam ? (
-        <View className="gap-3">
-          <TeamsSectionHeading label="My Team" />
-          <TeamRow
-            team={myTeam}
-            tournamentId={tournamentId}
-            canManage={canManage}
-            onOpenDetail={openTeamDetail}
-            onTeamsChanged={onTeamsChanged}
-          />
+    // -mx-4 px-5: parent tab body is px-4 (16); cards need 20px side margins.
+    <View className="-mx-4 px-5" style={{ overflow: 'visible' }}>
+      {canAdd ? (
+        <View className="items-center" style={{ marginTop: 5, marginBottom: 5, paddingBottom: 12 }}>
+          <AddNewTeamButton onPress={openAddTeam} />
         </View>
       ) : null}
 
-      {myTeam ? (
-        <View className="gap-3">
-          <TeamsSectionHeading label="Other Teams" />
-          {otherTeams.length === 0 ? (
-            <Text className="font-sans text-sm text-on-surface-variant">No other teams yet.</Text>
-          ) : (
-            otherTeams.map((team) => (
-              <TeamRow
-                key={team.id}
-                team={team}
-                tournamentId={tournamentId}
-                canManage={canManage}
-                onOpenDetail={openTeamDetail}
-                onTeamsChanged={onTeamsChanged}
-              />
-            ))
-          )}
-        </View>
-      ) : (
-        teams.map((team) => (
-          <TeamRow
-            key={team.id}
-            team={team}
-            tournamentId={tournamentId}
-            canManage={canManage}
-            onOpenDetail={openTeamDetail}
-            onTeamsChanged={onTeamsChanged}
-          />
-        ))
-      )}
+      <View style={{ gap: 12, overflow: 'visible' }}>
+        {myTeam ? (
+          <View style={{ gap: 12, overflow: 'visible' }}>
+            <TeamsSectionHeading label="My Team" />
+            <TeamRow
+              team={myTeam}
+              tournamentId={tournamentId}
+              canManage={canManage}
+              onOpenDetail={openTeamDetail}
+              onTeamsChanged={onTeamsChanged}
+            />
+          </View>
+        ) : null}
+
+        {myTeam ? (
+          <View style={{ gap: 12, overflow: 'visible' }}>
+            <TeamsSectionHeading label="Other Teams" />
+            {otherTeams.length === 0 ? (
+              <Text className="font-sans text-sm text-on-surface-variant">No other teams yet.</Text>
+            ) : (
+              otherTeams.map((team) => (
+                <TeamRow
+                  key={team.id}
+                  team={team}
+                  tournamentId={tournamentId}
+                  canManage={canManage}
+                  onOpenDetail={openTeamDetail}
+                  onTeamsChanged={onTeamsChanged}
+                />
+              ))
+            )}
+          </View>
+        ) : (
+          teams.map((team) => (
+            <TeamRow
+              key={team.id}
+              team={team}
+              tournamentId={tournamentId}
+              canManage={canManage}
+              onOpenDetail={openTeamDetail}
+              onTeamsChanged={onTeamsChanged}
+            />
+          ))
+        )}
+      </View>
     </View>
   );
 }

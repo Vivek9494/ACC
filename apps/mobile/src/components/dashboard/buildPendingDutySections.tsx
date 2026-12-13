@@ -5,6 +5,7 @@ import type {
 } from '@acc/types';
 import type { Router } from 'expo-router';
 import type { ReactNode } from 'react';
+import { View } from 'react-native';
 
 import { ActionCard } from './ActionCard';
 import { ConfirmScorecardDashboardCard } from './ConfirmScorecardDashboardCard';
@@ -56,19 +57,23 @@ export function buildPendingDutySections(
         urgency={mom.overdue ? 'urgent' : 'normal'}
         onAction={() => router.push(`/matches/${mom.matchId}/scorecard`)}
         gradientColors={momCardGradient}
-        titleClassName="text-white"
+        titleClassName="font-sans-bold text-lg text-white"
       >
-        {mom.resultLine ? (
-          <Text className="font-sans text-sm text-white/90">{mom.resultLine}</Text>
-        ) : null}
-        {mom.dueAt ? (
-          <Text
-            className={`font-sans text-sm ${mom.overdue ? 'font-sans-semibold text-white' : 'text-white/90'}`}
-          >
-            {mom.overdue
-              ? `Overdue — required by end of match day (${mom.dueAt.slice(0, 10)})`
-              : `Required by end of match day (${mom.dueAt.slice(0, 10)})`}
-          </Text>
+        {mom.resultLine || mom.dueAt ? (
+          <View className="gap-1">
+            {mom.resultLine ? (
+              <Text className="font-sans-semibold text-sm text-white/90">{mom.resultLine}</Text>
+            ) : null}
+            {mom.dueAt ? (
+              <Text
+                className={`font-sans text-sm ${mom.overdue ? 'font-sans-semibold text-white' : 'text-white/90'}`}
+              >
+                {mom.overdue
+                  ? `Overdue — required by end of match day (${mom.dueAt.slice(0, 10)})`
+                  : `Required by end of match day (${mom.dueAt.slice(0, 10)})`}
+              </Text>
+            ) : null}
+          </View>
         ) : null}
       </ActionCard>
     ) : null,

@@ -50,6 +50,7 @@ export * from './knockout-seeding';
 export * from './match';
 export * from './playing-xi-finalize';
 export * from './match-detail-status';
+export * from './match-manual-status';
 export * from './match-live-start';
 export * from './match-delay';
 export * from './match-scheduling-access';
