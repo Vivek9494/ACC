@@ -22,7 +22,7 @@ function PunchTimeRouteShell({
 }): React.ReactElement {
   return (
     <SafeAreaView className="flex-1 bg-background" edges={['top', 'left', 'right']}>
-      <ScreenHeader title="Punch Time" accentTitle />
+      <ScreenHeader title="Punch Time" />
       {children}
     </SafeAreaView>
   );

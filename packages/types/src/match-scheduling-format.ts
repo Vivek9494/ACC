@@ -32,6 +32,11 @@ export const MATCH_SCHEDULING_FORMAT_MESSAGES = {
   manualOnly: 'Leather-ball tournaments are scheduled manually',
 } as const;
 
+/** 409 when creating fixtures / changing format against a locked scheduling mode. */
+export function schedulingFormatConflictMessage(format: MatchSchedulingFormat): string {
+  return `This tournament is already using ${MATCH_SCHEDULING_FORMAT_LABELS[format]} scheduling.`;
+}
+
 /** Leather-ball (ACC) tournaments have no format picker, groups, or knockouts — always Manual. */
 export function isManualSchedulingOnly(ballType: BallType): boolean {
   return ballType === BallType.Leather;
@@ -45,15 +50,73 @@ export function schedulingFormatForBallType(
   return isManualSchedulingOnly(ballType) ? MatchSchedulingFormat.Manual : format;
 }
 
+export interface ScheduleEntryInput {
+  ballType: BallType;
+  /** Stored / detail `matchSchedulingFormat` (after {@link effectiveMatchSchedulingFormat}). */
+  matchSchedulingFormat: MatchSchedulingFormat | null;
+  /** Active (non-deleted) matches. */
+  activeMatchCount: number;
+  groupCount: number;
+}
+
+export type ScheduleEntry =
+  | { kind: 'select_format' }
+  | { kind: 'open_setup'; format: MatchSchedulingFormat };
+
 /**
- * Group Stage + Knockout is finalized by creating the first group; until then (or once every
- * group is deleted) the tournament has no finalized format.
+ * Single helper for Schedule Matches / Add Match: open the format sheet, or go straight
+ * to the locked format's New Match Setup page.
+ *
+ * - Nothing scheduled (no matches, no groups) → format sheet (all 3 options).
+ * - Groups exist → Group Stage + Knockout setup.
+ * - Matches exist → setup for the stored format (fallback Manual if unset).
+ * - Leather → always Manual setup (no sheet).
+ */
+export function getScheduleEntry(input: ScheduleEntryInput): ScheduleEntry {
+  if (isManualSchedulingOnly(input.ballType)) {
+    return { kind: 'open_setup', format: MatchSchedulingFormat.Manual };
+  }
+
+  const hasGroups = input.groupCount > 0;
+  const hasMatches = input.activeMatchCount > 0;
+
+  if (!hasMatches && !hasGroups) {
+    return { kind: 'select_format' };
+  }
+
+  if (hasGroups) {
+    return { kind: 'open_setup', format: MatchSchedulingFormat.GroupStageKnockout };
+  }
+
+  const format = input.matchSchedulingFormat;
+  if (
+    format === MatchSchedulingFormat.RoundRobin ||
+    format === MatchSchedulingFormat.GroupStageKnockout ||
+    format === MatchSchedulingFormat.Manual
+  ) {
+    return { kind: 'open_setup', format };
+  }
+
+  return { kind: 'open_setup', format: MatchSchedulingFormat.Manual };
+}
+
+/**
+ * True when the format picker must not appear (groups exist, or matches lock RR/Manual/GS+KO).
+ * Leather never uses the picker — callers short-circuit with {@link isManualSchedulingOnly}.
  */
 export function isMatchSchedulingFormatLocked(
   format: MatchSchedulingFormat | null,
   groupCount: number,
+  activeMatchCount = 0,
 ): boolean {
-  return format === MatchSchedulingFormat.GroupStageKnockout && groupCount > 0;
+  return (
+    getScheduleEntry({
+      ballType: BallType.Tennis,
+      matchSchedulingFormat: format,
+      activeMatchCount,
+      groupCount,
+    }).kind === 'open_setup'
+  );
 }
 
 /**

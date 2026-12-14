@@ -36,6 +36,8 @@ export interface TeamDetailPlayerRow {
   isCaptain: boolean;
   isViceCaptain: boolean;
   isManager: boolean;
+  /** Registration fielding position is Wicketkeeper for this tournament. */
+  isWicketKeeper: boolean;
   /** Leather ACC only; null for tennis or unset membership category. */
   playerCategory: PlayerCategory | null;
   /** Full E.164 number when the viewer may manage roster contacts; null otherwise. */
@@ -43,6 +45,16 @@ export interface TeamDetailPlayerRow {
   battingRating: number | null;
   bowlingRating: number | null;
   fieldingRating: number | null;
+}
+
+/** Body for PATCH team player wicket-keeper designation (registration fielding position). */
+export interface SetTeamPlayerWicketKeeperRequest {
+  isWicketKeeper: boolean;
+}
+
+export interface SetTeamPlayerWicketKeeperResponse {
+  userId: string;
+  isWicketKeeper: boolean;
 }
 
 /** Team roster detail for the mobile Team Detail screen. */
@@ -94,6 +106,13 @@ export interface AssignTeamRolesRequest {
   captainUserId?: string | null;
   viceCaptainUserId?: string | null;
   managerUserId?: string | null;
+  /**
+   * Roster player whose tournament registration fielding position should be
+   * set/cleared as Wicketkeeper. Requires {@link isWicketKeeper}.
+   */
+  wicketKeeperUserId?: string;
+  /** When set with {@link wicketKeeperUserId}, designates or clears WK. */
+  isWicketKeeper?: boolean;
 }
 
 export interface AssignTeamRolesResponse {

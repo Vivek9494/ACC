@@ -31,7 +31,8 @@ type IoniconName = ComponentProps<typeof Ionicons>['name'];
 export interface OverflowMenuAction {
   key: string;
   label: string;
-  icon: IoniconName;
+  /** Leading icon / emoji; omit for text-only rows. */
+  icon?: IoniconName;
   onPress: () => void;
   /** Renders label in navy (e.g. Edit). */
   secondary?: boolean;
@@ -71,12 +72,12 @@ function MenuItem({
   destructive = false,
 }: {
   label: string;
-  icon: IoniconName;
+  icon?: IoniconName;
   onPress: () => void;
   secondary?: boolean;
   destructive?: boolean;
 }): React.ReactElement {
-  const emoji = emojiForIcon(icon);
+  const emoji = icon ? emojiForIcon(icon) : null;
   const isEdit = secondary || emoji === EDIT_EMOJI;
   const isDelete = destructive || emoji === DELETE_EMOJI;
   const ioniconColor = isDelete
@@ -97,17 +98,19 @@ function MenuItem({
       accessibilityLabel={label}
       style={styles.item}
     >
-      {emoji ? (
-        <View style={styles.emojiBox} accessible={false} importantForAccessibility="no">
-          <RNText style={styles.emoji} accessible={false}>
-            {emoji}
-          </RNText>
-        </View>
-      ) : (
-        <View style={styles.emojiBox}>
-          <Ionicons name={icon} size={18} color={ioniconColor} />
-        </View>
-      )}
+      {icon ? (
+        emoji ? (
+          <View style={styles.emojiBox} accessible={false} importantForAccessibility="no">
+            <RNText style={styles.emoji} accessible={false}>
+              {emoji}
+            </RNText>
+          </View>
+        ) : (
+          <View style={styles.emojiBox}>
+            <Ionicons name={icon} size={18} color={ioniconColor} />
+          </View>
+        )
+      ) : null}
       <Text
         variant="secondary"
         className="font-sans text-on-surface"

@@ -2,10 +2,12 @@ import {
   formatMatchDetailReportingLabel,
   formatMatchDetailScheduleWithDelay,
   formatMatchGroundSetupLabel,
+  MatchState,
+  matchScoredByDisplayName,
   resolveOversAllotment,
   type MatchDetail,
 } from '@acc/types';
-import { Ionicons, MaterialIcons } from '@expo/vector-icons';
+import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Platform, Pressable, StyleSheet, View } from 'react-native';
 
@@ -43,12 +45,9 @@ function VenueDetailRow({
 
   const content = (
     <View className="flex-row items-start gap-2">
-      <MaterialIcons
-        name="location-on"
-        size={20}
-        color={palette.orangeText}
-        style={{ marginTop: 2 }}
-      />
+      <Text className="font-sans text-base" style={{ marginTop: 2 }} accessibilityElementsHidden>
+        📍
+      </Text>
       <Text
         className={`flex-1 font-sans-semibold text-base ${
           openable ? 'underline' : 'text-on-surface'
@@ -124,6 +123,8 @@ export function MatchDetailsSection({
   const overs = resolveOversAllotment(match.oversPerInnings, match.tournamentOversPerInnings);
   const venue = match.groundLocation?.trim() ?? null;
   const venueLocation = openableVenueFromMatch(match);
+  const scoredByName =
+    match.state === MatchState.Completed ? matchScoredByDisplayName(match) : null;
 
   return (
     <View
@@ -174,6 +175,9 @@ export function MatchDetailsSection({
             />
           ) : null}
           {venue ? <VenueDetailRow venue={venue} location={venueLocation} /> : null}
+          {scoredByName ? (
+            <Text style={styles.scoredBy}>{`Scored by ${scoredByName}`}</Text>
+          ) : null}
           {showMatchId ? <MatchIdRow matchId={match.id} /> : null}
         </View>
       </LinearGradient>
@@ -185,7 +189,7 @@ const styles = StyleSheet.create({
   glowOuter: {
     borderRadius: radius,
     // Room for orange glow so ScrollView / next card don't clip it.
-    marginBottom: 16,
+    marginBottom: 8,
     backgroundColor: matchDetailsCardGradient[0],
   },
   gradientInner: {
@@ -194,5 +198,11 @@ const styles = StyleSheet.create({
     borderColor: palette.orangeBorder,
     overflow: 'hidden',
     padding: 16,
+  },
+  scoredBy: {
+    fontFamily: 'Montserrat_400Regular',
+    fontSize: 13,
+    lineHeight: 18,
+    color: palette.navySecondary,
   },
 });

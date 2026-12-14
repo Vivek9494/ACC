@@ -1,5 +1,5 @@
 import { HOME_AWAY_LABELS, type HomeAway } from '@acc/types';
-import { View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { Text } from '../ui/Text';
 
@@ -11,7 +11,7 @@ export interface MatchHomeAwayBadgeProps {
 export function MatchHomeAwayBadge({ homeAway }: MatchHomeAwayBadgeProps): React.ReactElement {
   return (
     <View className="self-start rounded-full bg-secondary px-2.5 py-1">
-      <Text variant="body" className="font-sans-semibold text-text-inverse">
+      <Text variant="caption" className="text-text-inverse" style={styles.label}>
         {HOME_AWAY_LABELS[homeAway]}
       </Text>
     </View>
@@ -28,3 +28,9 @@ export function MatchHomeAwayBadgeOrNull({
   }
   return <MatchHomeAwayBadge homeAway={homeAway} />;
 }
+
+const styles = StyleSheet.create({
+  label: {
+    fontFamily: 'Montserrat_600SemiBold',
+  },
+});

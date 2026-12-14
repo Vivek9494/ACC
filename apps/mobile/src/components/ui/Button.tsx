@@ -110,11 +110,14 @@ export const Button = forwardRef<View, ButtonProps>(function Button(
   const tertiary = resolved === 'tertiary';
   const destructive = resolved === 'destructive';
 
+  // Tertiary/outline fill must live in className: NativeWind can drop style()-only
+  // backgrounds, and unlike primary/secondary there is no gradient overlay to cover it.
   const pressableClass = [
     'h-[44px] min-h-[44px] flex-row items-center justify-center px-5',
     fullWidth ? 'w-full' : '',
     stripSizingOverrides(className),
     'rounded-control',
+    tertiary ? 'border border-[#DCEBEE] bg-[#FFFFFF]' : '',
   ]
     .filter(Boolean)
     .join(' ');
@@ -193,6 +196,19 @@ export const Button = forwardRef<View, ButtonProps>(function Button(
     >
       {({ pressed }) => (
         <>
+          {tertiary ? (
+            <View
+              pointerEvents="none"
+              style={[
+                styles.gradientClip,
+                {
+                  backgroundColor: pressed && !isDisabled ? '#F2FAFB' : '#FFFFFF',
+                  borderWidth: 1,
+                  borderColor: '#DCEBEE',
+                },
+              ]}
+            />
+          ) : null}
           {(orange || teal || destructive) && !(disabled && !loading) ? (
             <View pointerEvents="none" style={styles.gradientClip}>
               <AccentGradientFill

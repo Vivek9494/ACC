@@ -291,14 +291,23 @@ export function deriveMatchCardDisplayState(state: MatchStateType): MatchCardDis
   return MatchCardDisplayState.Scheduled;
 }
 
-/** Oldest → newest by match datetime; `id` breaks ties for stable ordering. */
-export function sortMatchesForDisplay(matches: readonly MatchListItem[]): MatchListItem[] {
+export type MatchListSortDirection = 'asc' | 'desc';
+
+/**
+ * Sort by match datetime; `id` breaks ties for stable ordering.
+ * `asc` = oldest first (default); `desc` = newest first.
+ */
+export function sortMatchesForDisplay(
+  matches: readonly MatchListItem[],
+  direction: MatchListSortDirection = 'asc',
+): MatchListItem[] {
+  const sign = direction === 'desc' ? -1 : 1;
   return [...matches].sort((a, b) => {
     const instantDiff = parseMatchSortInstant(a) - parseMatchSortInstant(b);
     if (instantDiff !== 0) {
-      return instantDiff;
+      return sign * instantDiff;
     }
-    return a.id.localeCompare(b.id);
+    return sign * a.id.localeCompare(b.id);
   });
 }
 

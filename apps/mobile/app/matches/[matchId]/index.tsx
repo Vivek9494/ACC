@@ -14,6 +14,7 @@ import {
   PLAYING_XI_SIZE,
   resolveMatchStatusDisplayKey,
   ScoringMode,
+  shouldShowScorerCard,
   UserRole,
   type ManualMatchStatusTarget,
   type MatchDetail,
@@ -32,7 +33,6 @@ import { Text } from '../../../src/components/ui/Text';
 import { FIELD_ORANGE } from '../../../src/components/ui/fieldStyles';
 import { MomCardSurface } from '../../../src/components/ui/MomCardSurface';
 import {
-  HIGHLIGHT_CARD_DIVIDER_STYLE,
   HIGHLIGHT_CARD_SHELL_STYLE,
 } from '../../../src/theme/surfaces';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -284,7 +284,6 @@ export default function MatchDetailScreen(): React.ReactElement {
 
   const showPunchTime = canViewMatchPlayersPunchTimeButton(user, match);
   const primaryActionCount =
-    (showPunchTime ? 1 : 0) +
     (scoreViewAction ? 1 : 0) +
     (canContinueScoring ? 1 : 0) +
     (canEnterScorecardOnly ? 1 : 0);
@@ -372,7 +371,7 @@ export default function MatchDetailScreen(): React.ReactElement {
           </View>
         ) : null}
 
-        {showPunchTime || scoreViewAction || canContinueScoring || canEnterScorecardOnly ? (
+        {scoreViewAction || canContinueScoring || canEnterScorecardOnly ? (
           <View className={punchAndScoreSideBySide ? 'flex-row flex-wrap gap-3' : 'gap-3'}>
             {canEnterScorecardOnly ? (
               <Button
@@ -392,14 +391,6 @@ export default function MatchDetailScreen(): React.ReactElement {
                 onPress={() => router.push(`/matches/${match.id}/score`)}
                 className={punchAndScoreSideBySide ? ' min-w-0 flex-1' : ''}
                 label="Continue Scoring"
-              />
-            ) : null}
-            {showPunchTime ? (
-              <Button
-                onPress={() => router.push(`/matches/${match.id}/punch-time`)}
-                variant="secondary"
-                className={punchAndScoreSideBySide ? ' min-w-0 flex-1' : ''}
-                label="Punch Time"
               />
             ) : null}
             {scoreViewAction ? (
@@ -424,7 +415,7 @@ export default function MatchDetailScreen(): React.ReactElement {
 
         {/* Playing 11 lock (§9.7) — same MoM Home card surface */}
         {LOCKABLE.includes(state) && (selectablePlayingXiTeams.length > 0 || externalOpponent) ? (
-          <MomCardSurface contentClassName="gap-4">
+          <MomCardSurface contentClassName="gap-4" flushTop>
             <View className="gap-1">
               <Text className="font-sans-bold text-lg text-white">Playing 11</Text>
               <Text className="font-sans-semibold text-sm text-white/90">
@@ -475,15 +466,10 @@ export default function MatchDetailScreen(): React.ReactElement {
             />
             {selectedSquad ? (
               <View>
-                {orderSquadPlayers(selectedSquad.players).map((p, index, list) => (
+                {orderSquadPlayers(selectedSquad.players).map((p) => (
                   <View
                     key={p.userId}
                     className="flex-row items-center justify-between gap-2 py-2"
-                    style={
-                      index < list.length - 1 || selectedSquad.penaltyServing.length > 0
-                        ? HIGHLIGHT_CARD_DIVIDER_STYLE
-                        : undefined
-                    }
                   >
                     <View className="min-w-0 flex-1 flex-row flex-wrap items-center gap-1.5">
                       <Text className="font-sans text-base text-on-surface">
@@ -510,13 +496,10 @@ export default function MatchDetailScreen(): React.ReactElement {
                     </Text>
                   </View>
                 ))}
-                {selectedSquad.penaltyServing.map((p, index, list) => (
+                {selectedSquad.penaltyServing.map((p) => (
                   <View
                     key={`penalty-${p.userId}`}
                     className="flex-row items-center justify-between gap-2 py-2"
-                    style={
-                      index < list.length - 1 ? HIGHLIGHT_CARD_DIVIDER_STYLE : undefined
-                    }
                   >
                     <Text className="min-w-0 flex-1 font-sans text-base text-on-surface">
                       {p.firstName} {p.lastName}
@@ -532,19 +515,23 @@ export default function MatchDetailScreen(): React.ReactElement {
               <View>
                 {[...match.externalPlayers]
                   .sort((a, b) => a.slot - b.slot)
-                  .map((player, index, list) => (
-                    <View
-                      key={player.id}
-                      className="py-2"
-                      style={
-                        index < list.length - 1 ? HIGHLIGHT_CARD_DIVIDER_STYLE : undefined
-                      }
-                    >
+                  .map((player) => (
+                    <View key={player.id} className="py-2">
                       <Text className="font-sans text-base text-on-surface">{player.name}</Text>
                     </View>
                   ))}
               </View>
             ) : null}
+          </View>
+        ) : null}
+
+        {showPunchTime ? (
+          <View className="mb-3">
+            <Button
+              onPress={() => router.push(`/matches/${match.id}/punch-time`)}
+              variant="primary"
+              label="Punch Time"
+            />
           </View>
         ) : null}
 
@@ -557,66 +544,68 @@ export default function MatchDetailScreen(): React.ReactElement {
           />
         ) : null}
 
-        {/* Scorer assignment (§11.1) */}
-        {match.tennisScorer ? (
-          <MatchTennisScorerSection
-            matchId={match.id}
-            tournamentId={match.tournamentId}
-            tennisScorer={match.tennisScorer}
-            working={working}
-            onAssign={async (userId) => {
-              await run(() => assignScorer(match.id, { userId }));
-            }}
-            onScorerSwapped={() => void load()}
-          />
-        ) : lockedUserIds.size > 0 ? (
-          <View className="gap-3 rounded-control border border-outline-variant bg-surface-container-lowest p-4">
-            <Text className="font-sans-bold text-lg text-primary">Scorer</Text>
-            {match.activeScorers.length > 0 ? (
-              match.activeScorers.map((s) => (
-                <View key={s.userId} className="flex-row items-center justify-between">
-                  <Text className="font-sans-semibold text-sm text-on-surface">
-                    {s.firstName} {s.lastName}
-                  </Text>
-                  <Button
-                    disabled={working}
-                    onPress={() => void run(() => revokeScorer(match.id, s.userId))}
-                    variant="destructive"
-                    className="px-3 py-1"
-                    textClassName="font-sans text-caption"
-                    label="Revoke"
-                  />
-                </View>
-              ))
-            ) : (
-              <Text className="font-sans text-sm text-on-surface-variant">
-                No scorer assigned. Choose a squad player below.
-              </Text>
-            )}
-            {assignScorerOptions.length > 0 ? (
-              <Select
-                label="Assign Scorer"
-                placeholder="Select player"
-                value={assignScorerUserId}
-                options={assignScorerOptions}
-                onChange={setAssignScorerUserId}
-              />
-            ) : null}
-            {assignScorerUserId ? (
-              <Button
-                disabled={working}
-                onPress={() =>
-                  void run(async () => {
-                    const updated = await assignScorer(match.id, { userId: assignScorerUserId });
-                    setAssignScorerUserId(null);
-                    return updated;
-                  })
-                }
-                className=""
-                label="Grant Scorer"
-              />
-            ) : null}
-          </View>
+        {/* Scorer assignment (§11.1) — hidden when Completed / Cancelled */}
+        {shouldShowScorerCard(match.state) ? (
+          match.tennisScorer ? (
+            <MatchTennisScorerSection
+              matchId={match.id}
+              tournamentId={match.tournamentId}
+              tennisScorer={match.tennisScorer}
+              working={working}
+              onAssign={async (userId) => {
+                await run(() => assignScorer(match.id, { userId }));
+              }}
+              onScorerSwapped={() => void load()}
+            />
+          ) : lockedUserIds.size > 0 ? (
+            <View className="gap-3 rounded-control border border-outline-variant bg-surface-container-lowest p-4">
+              <Text className="font-sans-bold text-lg text-primary">Scorer</Text>
+              {match.activeScorers.length > 0 ? (
+                match.activeScorers.map((s) => (
+                  <View key={s.userId} className="flex-row items-center justify-between">
+                    <Text className="font-sans-semibold text-sm text-on-surface">
+                      {s.firstName} {s.lastName}
+                    </Text>
+                    <Button
+                      disabled={working}
+                      onPress={() => void run(() => revokeScorer(match.id, s.userId))}
+                      variant="destructive"
+                      className="px-3 py-1"
+                      textClassName="font-sans text-caption"
+                      label="Revoke"
+                    />
+                  </View>
+                ))
+              ) : (
+                <Text className="font-sans text-sm text-on-surface-variant">
+                  No scorer assigned. Choose a squad player below.
+                </Text>
+              )}
+              {assignScorerOptions.length > 0 ? (
+                <Select
+                  label="Assign Scorer"
+                  placeholder="Select player"
+                  value={assignScorerUserId}
+                  options={assignScorerOptions}
+                  onChange={setAssignScorerUserId}
+                />
+              ) : null}
+              {assignScorerUserId ? (
+                <Button
+                  disabled={working}
+                  onPress={() =>
+                    void run(async () => {
+                      const updated = await assignScorer(match.id, { userId: assignScorerUserId });
+                      setAssignScorerUserId(null);
+                      return updated;
+                    })
+                  }
+                  className=""
+                  label="Grant Scorer"
+                />
+              ) : null}
+            </View>
+          ) : null
         ) : null}
 
         <MatchStatusCard

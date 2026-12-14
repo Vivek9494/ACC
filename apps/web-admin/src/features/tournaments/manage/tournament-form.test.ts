@@ -79,6 +79,7 @@ function editData(overrides: Partial<TournamentEditFormData> = {}): TournamentEd
     registrationIsOpen: true,
     matchSchedulingFormat: null,
     groupCount: 2,
+    activeMatchCount: 0,
     knockoutTeamCount: 4,
     hasKnockoutBracket: false,
     canGenerateKnockout: false,

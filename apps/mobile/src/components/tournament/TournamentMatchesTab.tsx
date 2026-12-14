@@ -2,12 +2,16 @@ import {
   BallType,
   MatchSchedulingFormat,
   MATCH_LIST_GROUP_FILTER,
+  MATCH_SCHEDULING_FORMAT_LABELS,
   UserRole,
   canViewAdminUsersDirectory,
   filterMatchList,
+  getScheduleEntry,
   isManualSchedulingOnly,
-  isMatchSchedulingFormatLocked,
+  isTournamentEnded,
+  matchInvolvesTeam,
   shouldShowKnockoutBracketEntry,
+  sortMatchesForDisplay,
   tournamentSupportsGroups,
   type GroupSummary,
   type MatchListItem,
@@ -16,9 +20,10 @@ import {
   type TournamentDetail,
   type TournamentType,
 } from '@acc/types';
+import { getDeviceTimezone } from '../../lib/device-timezone';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, View } from 'react-native';
+import { ActivityIndicator, Pressable, View } from 'react-native';
 
 import { ApiRequestError, listMatches, selectMatchSchedulingFormat } from '../../lib/api';
 import { useAuth } from '../../lib/auth-context';
@@ -32,11 +37,20 @@ import {
   type SelectFormatSheetHandle,
 } from '../ui/SelectFormatSheet';
 import { Button } from '../ui/Button';
+import {
+  EMPTY_PLAYERS_SMALL_ILLUSTRATION,
+  EmptyState,
+} from '../ui/EmptyState';
 import { FIELD_ORANGE } from '../ui/fieldStyles';
-import { PillTabBar } from '../ui/PillTabBar';
 import { Select } from '../ui/Select';
 import { Text } from '../ui/Text';
 import { MatchList } from './MatchList';
+import { MatchTeamFilterSortBar } from './MatchTeamFilterSortBar';
+import {
+  MatchTeamFilterSheet,
+  type MatchTeamFilterOption,
+  type MatchTeamFilterSheetHandle,
+} from './MatchTeamFilterSheet';
 import { TournamentMatchesEmptyState } from './TournamentMatchesEmptyState';
 
 export interface TournamentMatchesTabProps {
@@ -44,7 +58,6 @@ export interface TournamentMatchesTabProps {
   active: boolean;
   teamCount: number;
   ballType: TournamentDetail['ballType'];
-  teams?: TournamentDetail['teams'];
   groups?: GroupSummary[];
   tournamentType?: TournamentType;
   /** Server-resolved CREATE_MATCH gate for this tournament (includes Leather captains). */
@@ -56,6 +69,18 @@ export interface TournamentMatchesTabProps {
   /** Server-resolved: groups exist, knockout size set, every group-stage match finished. */
   canGenerateKnockout?: boolean;
   tournamentName?: string;
+  /** ISO UTC midnight for the last tournament calendar day — hides Schedule Matches after end-of-day. */
+  endAt?: string;
+  timezone?: string | null;
+  /** Tournament teams for the Matches filter dropdown. */
+  teams?: readonly { id: string; name: string; logoUrl: string | null }[];
+  /** Lifted so filter/sort survive tab switches within this tournament. */
+  selectedTeamId: string | null;
+  onSelectedTeamIdChange: (teamId: string | null) => void;
+  sortAscending: boolean;
+  onSortAscendingChange: (ascending: boolean) => void;
+  /** Scroll the parent tournament detail ScrollView to the top (after sort toggle). */
+  onScrollListToTop?: () => void;
   /** Viewer's registration in this tournament (`GET .../registrations/me`). */
   viewerRegistrationStatus?: RegistrationStatus | null;
 }
@@ -65,7 +90,6 @@ export function TournamentMatchesTab({
   active,
   teamCount,
   ballType,
-  teams = [],
   groups = [],
   tournamentType,
   canScheduleMatches = false,
@@ -74,6 +98,14 @@ export function TournamentMatchesTab({
   hasKnockoutBracket = false,
   canGenerateKnockout = false,
   tournamentName = '',
+  endAt,
+  timezone = null,
+  teams = [],
+  selectedTeamId,
+  onSelectedTeamIdChange,
+  sortAscending,
+  onSortAscendingChange,
+  onScrollListToTop,
   viewerRegistrationStatus = null,
 }: TournamentMatchesTabProps): React.ReactElement {
   const router = useRouter();
@@ -87,11 +119,22 @@ export function TournamentMatchesTab({
   const [setupRequiredVisible, setSetupRequiredVisible] = useState(false);
   const [selectingFormat, setSelectingFormat] = useState(false);
   const [selectFormatError, setSelectFormatError] = useState<string | null>(null);
+  const [sortToast, setSortToast] = useState<string | null>(null);
   const selectFormatSheetRef = useRef<SelectFormatSheetHandle>(null);
+  const teamFilterSheetRef = useRef<MatchTeamFilterSheetHandle>(null);
 
-  const isLeatherBall = ballType === BallType.Leather;
-  const showTeamFilter = isLeatherBall && teams.length > 0;
-  const [teamFilter, setTeamFilter] = useState<string | null>(null);
+  const endedOptions = useMemo(
+    () => ({ fallbackTimezone: getDeviceTimezone() }),
+    [],
+  );
+  const tournamentEnded = useMemo(
+    () =>
+      endAt != null && endAt !== ''
+        ? isTournamentEnded({ endAt, timezone }, endedOptions)
+        : false,
+    [endAt, endedOptions, timezone],
+  );
+
   const showGroupFilter =
     tournamentType != null &&
     tournamentSupportsGroups({
@@ -100,14 +143,6 @@ export function TournamentMatchesTab({
       groupCount: groups.length,
     });
   const [groupFilter, setGroupFilter] = useState<string>(MATCH_LIST_GROUP_FILTER.All);
-
-  const teamCapsuleOptions = useMemo(
-    () => [
-      { value: 'all', label: 'All' },
-      ...teams.map((team) => ({ value: team.id, label: team.name })),
-    ],
-    [teams],
-  );
 
   const groupFilterOptions = useMemo(
     () => [
@@ -118,20 +153,36 @@ export function TournamentMatchesTab({
     [groups],
   );
 
-  const filteredMatches = useMemo(
-    () =>
-      filterMatchList(matches, {
-        teamId: teamFilter,
-        groupFilter,
-      }),
-    [matches, teamFilter, groupFilter],
-  );
+  const teamFilterOptions = useMemo((): MatchTeamFilterOption[] => {
+    return [...teams]
+      .map((team) => ({
+        id: team.id,
+        name: team.name,
+        logoUrl: team.logoUrl,
+        matchCount: matches.filter((match) => matchInvolvesTeam(match, team.id)).length,
+      }))
+      .sort((a, b) => a.name.localeCompare(b.name));
+  }, [matches, teams]);
+
+  const filteredMatches = useMemo(() => {
+    const filtered = filterMatchList(matches, {
+      teamId: selectedTeamId,
+      groupFilter,
+    });
+    return sortMatchesForDisplay(filtered, sortAscending ? 'asc' : 'desc');
+  }, [groupFilter, matches, selectedTeamId, sortAscending]);
 
   const hasMatches = matches.length > 0;
   const hasFilteredMatches = filteredMatches.length > 0;
+  const selectedTeamName =
+    selectedTeamId == null
+      ? null
+      : (teams.find((team) => team.id === selectedTeamId)?.name ?? null);
+  const showTeamFilterEmpty =
+    hasMatches && !hasFilteredMatches && selectedTeamId != null && selectedTeamName != null;
 
   const emptyFilterMessage = useMemo((): string | null => {
-    if (hasFilteredMatches || !hasMatches) {
+    if (hasFilteredMatches || !hasMatches || showTeamFilterEmpty) {
       return null;
     }
     if (groupFilter !== MATCH_LIST_GROUP_FILTER.All) {
@@ -140,13 +191,25 @@ export function TournamentMatchesTab({
       }
       return 'No matches for this group.';
     }
-    if (teamFilter) {
-      return 'No matches for this team yet.';
-    }
     return null;
-  }, [groupFilter, hasFilteredMatches, hasMatches, teamFilter]);
+  }, [groupFilter, hasFilteredMatches, hasMatches, showTeamFilterEmpty]);
 
-  const canSchedule = canScheduleMatches;
+  function handleToggleSort(): void {
+    const nextAscending = !sortAscending;
+    onSortAscendingChange(nextAscending);
+    setSortToast(nextAscending ? 'Oldest first' : 'Newest first');
+    onScrollListToTop?.();
+  }
+
+  useEffect(() => {
+    if (!sortToast) {
+      return;
+    }
+    const timer = setTimeout(() => setSortToast(null), 1600);
+    return () => clearTimeout(timer);
+  }, [sortToast]);
+
+  const canSchedule = canScheduleMatches && !tournamentEnded;
   const canManageGroups = canEdit;
   const canCreateTeam = canEdit;
   /** Client hint only — create is gated by Permission.BACKFILL_MATCH on the server. */
@@ -287,17 +350,35 @@ export function TournamentMatchesTab({
       setNoTeamsDialogVisible(true);
       return;
     }
-    if (manualSchedulingOnly) {
-      navigateToSchedulingFlow(MatchSchedulingFormat.Manual);
-      return;
-    }
-    if (isMatchSchedulingFormatLocked(matchSchedulingFormat, groups.length)) {
-      navigateToSchedulingFlow(MatchSchedulingFormat.GroupStageKnockout);
+    const entry = getScheduleEntry({
+      ballType,
+      matchSchedulingFormat,
+      activeMatchCount: matches.length,
+      groupCount: groups.length,
+    });
+    if (entry.kind === 'open_setup') {
+      navigateToSchedulingFlow(entry.format);
       return;
     }
     setSelectFormatError(null);
     selectFormatSheetRef.current?.present();
   }
+
+  const lockedFormatLabel = useMemo(() => {
+    if (manualSchedulingOnly) {
+      return null;
+    }
+    const entry = getScheduleEntry({
+      ballType,
+      matchSchedulingFormat,
+      activeMatchCount: matches.length,
+      groupCount: groups.length,
+    });
+    if (entry.kind !== 'open_setup') {
+      return null;
+    }
+    return MATCH_SCHEDULING_FORMAT_LABELS[entry.format];
+  }, [ballType, groups.length, manualSchedulingOnly, matchSchedulingFormat, matches.length]);
 
   function handleCreateTeam(): void {
     setNoTeamsDialogVisible(false);
@@ -343,10 +424,6 @@ export function TournamentMatchesTab({
     }
   }
 
-  function handleTeamFilterChange(value: string): void {
-    setTeamFilter(value === 'all' ? null : value);
-  }
-
   function handleGroupFilterChange(value: string): void {
     setGroupFilter(value);
   }
@@ -370,18 +447,25 @@ export function TournamentMatchesTab({
   return (
     <>
       {hasMatches ? (
-        <View className="gap-4">
-          {renderKnockoutAndScheduleActions()}
-
-          {showTeamFilter ? (
-            <PillTabBar
-              accessibilityLabel="Filter matches by team"
-              layout="scroll"
-              value={teamFilter ?? 'all'}
-              options={teamCapsuleOptions}
-              onChange={handleTeamFilterChange}
+        <View style={{ gap: 16 }}>
+          <View className="-mx-4 px-5">
+            <MatchTeamFilterSortBar
+              teams={teamFilterOptions}
+              selectedTeamId={selectedTeamId}
+              sortAscending={sortAscending}
+              onOpenTeamPicker={() => teamFilterSheetRef.current?.present()}
+              onToggleSort={handleToggleSort}
+              sortToast={sortToast}
             />
+          </View>
+
+          {lockedFormatLabel ? (
+            <Text style={{ fontSize: 13, lineHeight: 18, color: '#4F7393' }}>
+              Format: {lockedFormatLabel}
+            </Text>
           ) : null}
+
+          {renderKnockoutAndScheduleActions()}
 
           {showGroupFilter ? (
             <Select
@@ -403,6 +487,22 @@ export function TournamentMatchesTab({
               onScorecardPress={(matchId) => router.push(`/matches/${matchId}/scorecard`)}
               showLiveMatchDetails={showLiveMatchDetails}
             />
+          ) : showTeamFilterEmpty && selectedTeamName ? (
+            <EmptyState
+              size="compact"
+              image={EMPTY_PLAYERS_SMALL_ILLUSTRATION}
+              title={`No matches for ${selectedTeamName}`}
+              description="Try another team."
+              action={
+                <Pressable
+                  onPress={() => onSelectedTeamIdChange(null)}
+                  accessibilityRole="link"
+                  hitSlop={8}
+                >
+                  <Text className="font-sans-semibold text-body text-primary">Show all teams</Text>
+                </Pressable>
+              }
+            />
           ) : emptyFilterMessage ? (
             <Text className="py-8 text-center font-sans text-sm text-on-surface-variant">
               {emptyFilterMessage}
@@ -411,10 +511,20 @@ export function TournamentMatchesTab({
         </View>
       ) : (
         <View className="gap-4">
+          {lockedFormatLabel ? (
+            <Text style={{ fontSize: 13, lineHeight: 18, color: '#4F7393' }}>
+              Format: {lockedFormatLabel}
+            </Text>
+          ) : null}
           {renderKnockoutAndScheduleActions({ omitSchedule: true })}
           <TournamentMatchesEmptyState
             canSchedule={canSchedule}
             onSchedulePress={handleSchedulePress}
+            message={
+              tournamentEnded
+                ? 'This tournament has ended.'
+                : undefined
+            }
           />
         </View>
       )}
@@ -437,6 +547,13 @@ export function TournamentMatchesTab({
           }
         }}
         onSelect={(format) => void handleFormatSelect(format)}
+      />
+
+      <MatchTeamFilterSheet
+        ref={teamFilterSheetRef}
+        teams={teamFilterOptions}
+        selectedTeamId={selectedTeamId}
+        onSelect={onSelectedTeamIdChange}
       />
 
       <GroupSetupRequiredDialog

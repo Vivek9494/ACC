@@ -4,10 +4,12 @@ import {
   BallType,
   effectiveMatchSchedulingFormat,
   formatGroupDeleteBlockedMessage,
+  getScheduleEntry,
   GROUP_FORM_MESSAGES,
   MatchSchedulingFormat,
   normalizeGroupName,
   Permission,
+  schedulingFormatConflictMessage,
   TournamentType,
   tournamentSupportsGroups,
   type GroupSummary,
@@ -15,6 +17,7 @@ import {
 } from '@acc/types';
 import {
   BadRequestException,
+  ConflictException,
   ForbiddenException,
   Injectable,
   NotFoundException,
@@ -85,6 +88,29 @@ export class GroupsService {
     }
 
     await this.tournaments.assertCenterSevakTournamentAccess(actor, tournament);
+
+    const activeMatchCount = await this.prisma.match.count({
+      where: { tournamentId, ...activeMatchWhere },
+    });
+    const scheduleEntry = getScheduleEntry({
+      ballType: tournament.ballType as BallType,
+      matchSchedulingFormat: effectiveMatchSchedulingFormat(
+        tournament.matchSchedulingFormat as MatchSchedulingFormat | null,
+        tournament._count.groups,
+        tournament.ballType as BallType,
+      ),
+      activeMatchCount,
+      groupCount: tournament._count.groups,
+    });
+    if (
+      scheduleEntry.kind === 'open_setup' &&
+      scheduleEntry.format !== MatchSchedulingFormat.GroupStageKnockout
+    ) {
+      throw new ConflictException({
+        message: schedulingFormatConflictMessage(scheduleEntry.format),
+        error: 'SCHEDULING_FORMAT_LOCKED',
+      });
+    }
 
     const storedFormat = effectiveMatchSchedulingFormat(
       tournament.matchSchedulingFormat as MatchSchedulingFormat | null,

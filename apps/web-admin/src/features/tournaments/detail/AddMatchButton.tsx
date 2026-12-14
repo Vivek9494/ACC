@@ -1,6 +1,6 @@
 import {
-  isManualSchedulingOnly,
-  isMatchSchedulingFormatLocked,
+  getScheduleEntry,
+  isTournamentEnded,
   MATCH_SCHEDULING_FORMAT_LABELS,
   MATCH_SCHEDULING_FORMAT_OPTIONS,
   MatchSchedulingFormat,
@@ -86,6 +86,9 @@ export function AddMatchButton({
   const [formatError, setFormatError] = useState<string | null>(null);
 
   if (!tournament.canScheduleMatches) return null;
+  if (isTournamentEnded({ endAt: tournament.endAt, timezone: tournament.timezone })) {
+    return null;
+  }
 
   const close = () => setStep({ kind: 'idle' });
   const teamCount = tournament.teams.length;
@@ -94,15 +97,19 @@ export function AddMatchButton({
     setFormatError(null);
     if (teamCount < 2) {
       setStep({ kind: 'no-teams' });
-    } else if (isManualSchedulingOnly(tournament.ballType)) {
-      setStep({ kind: 'setup', format: MatchSchedulingFormat.Manual });
-    } else if (
-      isMatchSchedulingFormatLocked(tournament.matchSchedulingFormat, tournament.groupCount)
-    ) {
-      setStep({ kind: 'setup', format: MatchSchedulingFormat.GroupStageKnockout });
-    } else {
-      setStep({ kind: 'format' });
+      return;
     }
+    const entry = getScheduleEntry({
+      ballType: tournament.ballType,
+      matchSchedulingFormat: tournament.matchSchedulingFormat,
+      activeMatchCount: tournament.activeMatchCount,
+      groupCount: tournament.groupCount,
+    });
+    if (entry.kind === 'open_setup') {
+      setStep({ kind: 'setup', format: entry.format });
+      return;
+    }
+    setStep({ kind: 'format' });
   };
 
   const pick = async (format: MatchSchedulingFormat) => {

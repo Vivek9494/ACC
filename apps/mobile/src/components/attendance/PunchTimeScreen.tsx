@@ -22,7 +22,7 @@ import { EditPunchTimeDialog } from '../attendance/EditPunchTimeDialog';
 import { PlayerAvatar } from '../tournament/PlayerAvatar';
 import { Card } from '../ui/Card';
 import { Text } from '../ui/Text';
-import { UnderlineTabBar } from '../ui/UnderlineTabBar';
+import { PillTabBar } from '../ui/PillTabBar';
 import { FIELD_ORANGE } from '../ui/fieldStyles';
 import { colors } from '@/theme/colors';
 
@@ -267,8 +267,7 @@ export function PunchTimeScreen({
     <View className="flex-1 bg-background">
       {teamTabs && teamTabs.length > 1 ? (
         <View className="px-4 pb-2">
-          <UnderlineTabBar
-            layout="spread"
+          <PillTabBar
             options={teamTabs.map((team) => ({ value: team.id, label: team.name }))}
             value={selectedTeamId}
             onChange={setSelectedTeamId}

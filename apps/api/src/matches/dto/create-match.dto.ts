@@ -1,4 +1,9 @@
-import { type CreateMatchRequest, HomeAway, MatchType } from '@acc/types';
+import {
+  type CreateMatchRequest,
+  HomeAway,
+  MatchSchedulingFormat,
+  MatchType,
+} from '@acc/types';
 import { Type } from 'class-transformer';
 import {
   IsDateString,
@@ -14,9 +19,14 @@ import {
 
 const MATCH_TYPES = Object.values(MatchType);
 const HOME_AWAY_VALUES = Object.values(HomeAway);
+const SCHEDULING_FORMATS = Object.values(MatchSchedulingFormat);
 
 /** Create a match / fixture entry (spec §11, §27). */
 export class CreateMatchDto implements CreateMatchRequest {
+  @IsOptional()
+  @IsIn(SCHEDULING_FORMATS)
+  schedulingFormat?: MatchSchedulingFormat | null;
+
   @IsOptional()
   @IsString()
   homeTeamId?: string | null;

@@ -23,18 +23,26 @@ import {
   type TournamentDetail,
   calendarDateFromUtcMidnightIso,
   isDateOnlyBeforeTodayInZone,
+  isTournamentEnded,
   startOfTodayForDatePicker,
+  TOURNAMENT_ENDED_SCHEDULE_MESSAGE,
   tournamentSupportsGroups,
 } from '@acc/types';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
+  LayoutAnimation,
   Platform,
   Pressable,
+  StyleSheet,
+  UIManager,
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+
+import { colors } from '@/theme/colors';
+import { radius } from '@/theme/radius';
 
 import { Button } from '../../../../src/components/ui/Button';
 import { KeyboardAwareFormScrollView } from '../../../../src/components/ui/KeyboardAwareFormScrollView';
@@ -50,6 +58,30 @@ import { Text } from '../../../../src/components/ui/Text';
 import { TextInput } from '../../../../src/components/ui/TextInput';
 import { TimeField } from '../../../../src/components/ui/TimeField';
 import { TournamentLocationField } from '../../../../src/components/ui/TournamentLocationField';
+
+const OPPONENT_BOX_ACTIVE_BG = '#F5FEFE';
+
+if (
+  Platform.OS === 'android' &&
+  UIManager.setLayoutAnimationEnabledExperimental != null
+) {
+  UIManager.setLayoutAnimationEnabledExperimental(true);
+}
+
+function animateOpponentBoxLayout(): void {
+  LayoutAnimation.configureNext({
+    duration: 200,
+    create: {
+      type: LayoutAnimation.Types.easeInEaseOut,
+      property: LayoutAnimation.Properties.opacity,
+    },
+    update: { type: LayoutAnimation.Types.easeInEaseOut },
+    delete: {
+      type: LayoutAnimation.Types.easeInEaseOut,
+      property: LayoutAnimation.Properties.opacity,
+    },
+  });
+}
 import {
   ApiRequestError,
   createMatch,
@@ -67,6 +99,7 @@ import {
 } from '../../../../src/lib/can-schedule-matches';
 import { TOURNAMENT_DETAIL_TAB } from '../../../../src/lib/tournament-detail-tabs';
 import { tournamentDetailHref } from '../../../../src/lib/tournament-detail-route';
+import { getDeviceTimezone } from '../../../../src/lib/device-timezone';
 import { resolveVenueDisplayTimezone } from '../../../../src/lib/venue-time';
 import type { SelectOption } from '../../../../src/components/ui/Select';
 
@@ -246,6 +279,16 @@ export default function MatchSetupScreen(): React.ReactElement {
     try {
       const detail = await getTournament(tournamentId);
       setTournament(detail);
+      if (
+        !isEditMode &&
+        isTournamentEnded(
+          { endAt: detail.endAt, timezone: detail.timezone },
+          { fallbackTimezone: getDeviceTimezone() },
+        )
+      ) {
+        setLoadError(TOURNAMENT_ENDED_SCHEDULE_MESSAGE);
+        return;
+      }
       const resolvedSchedulingFormat =
         detail.matchSchedulingFormat ?? schedulingFormat;
       const isGroupKnockout = tournamentSupportsGroups({
@@ -582,6 +625,7 @@ export default function MatchSetupScreen(): React.ReactElement {
 
     try {
       const body: CreateMatchRequest = {
+        schedulingFormat,
         homeTeamId: teamAId,
         awayTeamId: showLeatherOpponentFields && !opponentIsAccTeam ? null : teamBId,
         externalOpponentName:
@@ -658,7 +702,8 @@ export default function MatchSetupScreen(): React.ReactElement {
 
   if (loadError || !tournament) {
     return (
-      <SafeAreaView className="flex-1 bg-background">
+      <SafeAreaView className="flex-1 bg-background" edges={['top']}>
+        <ScreenHeader title="New Match Setup" onBack={() => router.back()} />
         <View className="flex-1 items-center justify-center px-6">
           <Text className="text-center font-sans text-base text-on-surface-variant">
             {loadError ?? 'Tournament not found.'}
@@ -761,33 +806,63 @@ export default function MatchSetupScreen(): React.ReactElement {
           />
 
           {showLeatherOpponentFields ? (
-            <Checkbox
-              checked={opponentIsAccTeam}
-              onChange={(checked) => {
-                setOpponentIsAccTeam(checked);
-                setTeamBId(null);
-                setTeamBExternalName('');
-                clearField('teamBId');
-                clearField('externalOpponentName');
-              }}
-            >
-              <Text className={FIELD_LABEL_TEXT_CLASS}>
-                Does Opposite team is ASC team?
-              </Text>
-            </Checkbox>
-          ) : null}
+            <View style={styles.opponentSection}>
+              <View
+                style={[
+                  styles.opponentBox,
+                  opponentIsAccTeam ? styles.opponentBoxActive : null,
+                ]}
+              >
+                <Checkbox
+                  checked={opponentIsAccTeam}
+                  onChange={(checked) => {
+                    animateOpponentBoxLayout();
+                    setOpponentIsAccTeam(checked);
+                    if (checked) {
+                      clearField('externalOpponentName');
+                    } else {
+                      clearField('teamBId');
+                    }
+                  }}
+                >
+                  <Text
+                    className="font-sans text-body leading-6 text-text"
+                    numberOfLines={2}
+                  >
+                    Does Opposite team is ASC team?
+                  </Text>
+                </Checkbox>
 
-          {showLeatherOpponentFields && !opponentIsAccTeam ? (
-            <TextInput
-              label="Enter Team B name"
-              placeholder="Enter Team B name"
-              value={teamBExternalName}
-              onChangeText={(value) => {
-                setTeamBExternalName(value);
-                clearField('externalOpponentName');
-              }}
-              error={fieldErrors.externalOpponentName}
-            />
+                {opponentIsAccTeam ? (
+                  <Select
+                    label="Team B"
+                    labelVariant="muted"
+                    placeholder="Select Team B"
+                    value={teamBId}
+                    options={teamBOptions}
+                    onChange={(value) => {
+                      setTeamBId(value);
+                      clearField('teamBId');
+                    }}
+                    error={fieldErrors.teamBId}
+                    containerClassName="mb-0"
+                  />
+                ) : null}
+              </View>
+
+              {!opponentIsAccTeam ? (
+                <TextInput
+                  label="Enter Team B name"
+                  placeholder="Enter Team B name"
+                  value={teamBExternalName}
+                  onChangeText={(value) => {
+                    setTeamBExternalName(value);
+                    clearField('externalOpponentName');
+                  }}
+                  error={fieldErrors.externalOpponentName}
+                />
+              ) : null}
+            </View>
           ) : (
             <Select
               label="Team B"
@@ -912,59 +987,69 @@ export default function MatchSetupScreen(): React.ReactElement {
             />
           ) : null}
 
-          <View className="flex-row items-start gap-3">
-            <View className="min-w-0 flex-1">
-              {isLeatherBall ? (
-                <DateField
-                  label="Match Date"
-                  value={matchDate ?? ''}
-                  onChange={(value) => {
-                    setMatchDate(value);
-                    clearField('matchDate');
-                  }}
-                  enforceSignupAgeMax={false}
-                  minimumDate={matchDateMinimum}
-                  maximumDate={leatherSpanMaxDate}
-                  error={fieldErrors.matchDate}
-                />
-              ) : (
-                <Select
-                  label="Match Date"
-                  placeholder="Select match day"
-                  value={matchDate}
-                  options={matchDateOptions}
-                  onChange={(value) => {
-                    setMatchDate(value);
-                    clearField('matchDate');
-                  }}
-                  error={fieldErrors.matchDate}
-                />
-              )}
-            </View>
-            <View className="min-w-0 flex-1">
-              <TimeField
-                label="Match Time"
-                value={matchTime}
-                onChange={(value) => {
-                  setMatchTime(value);
-                  clearField('matchTime');
-                }}
-                error={fieldErrors.matchTime}
-              />
-            </View>
-          </View>
+          {isLeatherBall ? (
+            <DateField
+              label="Match Date"
+              value={matchDate ?? ''}
+              onChange={(value) => {
+                setMatchDate(value);
+                clearField('matchDate');
+              }}
+              enforceSignupAgeMax={false}
+              minimumDate={matchDateMinimum}
+              maximumDate={leatherSpanMaxDate}
+              error={fieldErrors.matchDate}
+            />
+          ) : (
+            <Select
+              label="Match Date"
+              placeholder="Select match day"
+              value={matchDate}
+              options={matchDateOptions}
+              onChange={(value) => {
+                setMatchDate(value);
+                clearField('matchDate');
+              }}
+              error={fieldErrors.matchDate}
+            />
+          )}
 
           {showReportingTime ? (
+            <View className="flex-row items-start gap-3">
+              <View className="min-w-0 flex-1">
+                <TimeField
+                  label="Match Time"
+                  value={matchTime}
+                  onChange={(value) => {
+                    setMatchTime(value);
+                    clearField('matchTime');
+                  }}
+                  error={fieldErrors.matchTime}
+                />
+              </View>
+              <View className="min-w-0 flex-1">
+                <TimeField
+                  label="Reporting Time"
+                  value={reportingTime}
+                  onChange={(value) => {
+                    setReportingTime(value);
+                    clearField('reportingTime');
+                  }}
+                  error={fieldErrors.reportingTime}
+                />
+              </View>
+            </View>
+          ) : (
             <TimeField
-              label="Reporting Time"
-              value={reportingTime}
+              label="Match Time"
+              value={matchTime}
               onChange={(value) => {
-                setReportingTime(value);
-                clearField('reportingTime');
+                setMatchTime(value);
+                clearField('matchTime');
               }}
-              error={fieldErrors.reportingTime}
+              error={fieldErrors.matchTime}
             />
-          ) : null}
+          )}
 
           </View>
 
@@ -994,3 +1079,23 @@ export default function MatchSetupScreen(): React.ReactElement {
     </SafeAreaView>
   );
 }
+
+const styles = StyleSheet.create({
+  opponentSection: {
+    gap: 16,
+  },
+  opponentBox: {
+    gap: 12,
+    width: '100%',
+    borderRadius: radius,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.surface,
+    padding: 16,
+    overflow: 'hidden',
+  },
+  opponentBoxActive: {
+    borderColor: colors.secondary,
+    backgroundColor: OPPONENT_BOX_ACTIVE_BG,
+  },
+});

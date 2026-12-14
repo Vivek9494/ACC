@@ -126,7 +126,12 @@ export function Playing11ConfirmRow({
           >
             {statusLabel}
           </Text>
-          <MarqueeText text={teamName} align="left" style={styles.teamName} />
+          <MarqueeText
+            text={teamName}
+            align="left"
+            style={styles.teamName}
+            containerStyle={styles.teamNameShell}
+          />
         </View>
         {confirmed ? (
           <Text style={styles.check} accessibilityElementsHidden>
@@ -202,6 +207,9 @@ const styles = StyleSheet.create({
     fontSize: TYPE.body,
     lineHeight: 22,
     color: colors.primary,
+  },
+  teamNameShell: {
+    alignSelf: 'stretch',
   },
   check: {
     fontSize: 16,

@@ -22,6 +22,9 @@ export const EMPTY_PLAYERS_ILLUSTRATION =
 export const EMPTY_PLAYERS_SMALL_ILLUSTRATION =
   require('../../../assets/illustrations/batsman-small.png') as number;
 
+export const CANCELLED_MATCH_ILLUSTRATION =
+  require('../../../assets/illustrations/cancelled-match.png') as number;
+
 const DEFAULT_IMAGE_SIZE = 120;
 const COMPACT_IMAGE_SIZE = 80;
 const BELOW_CONTENT_EXTRA = 16;
@@ -34,6 +37,13 @@ export interface EmptyStateProps {
   description?: string;
   /** @deprecated Prefer {@link description}. */
   message?: string;
+  /** Max lines for {@link description} (illustration layout). */
+  descriptionNumberOfLines?: number;
+  /**
+   * Optional tertiary line under the description (e.g. cancelled match schedule).
+   * 13px muted navy; 8px gap above.
+   */
+  meta?: string;
   /** Illustration above the title — Matches-style layout when set. */
   image?: ImageSourcePropType;
   /** Display size for {@link image}. Defaults from {@link size} (120 / 80). */
@@ -73,6 +83,8 @@ export function EmptyState({
   title,
   description,
   message,
+  descriptionNumberOfLines,
+  meta,
   image,
   imageSize,
   size = 'default',
@@ -120,7 +132,7 @@ export function EmptyState({
           {body ? (
             <Text
               className="text-center font-sans"
-              numberOfLines={2}
+              numberOfLines={descriptionNumberOfLines ?? 2}
               style={{
                 marginTop: 4,
                 fontSize: 13,
@@ -129,6 +141,19 @@ export function EmptyState({
               }}
             >
               {body}
+            </Text>
+          ) : null}
+          {meta ? (
+            <Text
+              className="text-center font-sans"
+              style={{
+                marginTop: 8,
+                fontSize: 13,
+                lineHeight: 18,
+                color: palette.navyMuted,
+              }}
+            >
+              {meta}
             </Text>
           ) : null}
           {action ? <View className="mt-3 w-full items-center">{action}</View> : null}
@@ -146,12 +171,12 @@ export function EmptyState({
 
     return (
       <View
-        className={`items-center px-6 ${className ?? ''}`.trim()}
-        style={{ paddingTop: 24, paddingBottom }}
+        className={`w-full items-center px-6 ${className ?? ''}`.trim()}
+        style={{ paddingTop: clearTabBar ? 24 : 0, paddingBottom }}
       >
         <Image
           source={image}
-          style={{ width: resolvedImageSize, height: resolvedImageSize }}
+          style={{ width: resolvedImageSize, height: resolvedImageSize, alignSelf: 'center' }}
           resizeMode="contain"
           accessible={false}
           accessibilityIgnoresInvertColors
@@ -159,7 +184,25 @@ export function EmptyState({
         <View className="w-full items-center" style={{ marginTop: 16 }}>
           <Text className="text-center font-sans-semibold text-base text-on-surface">{title}</Text>
           {body ? (
-            <Text className="mt-2 text-center font-sans text-sm text-on-surface-variant">{body}</Text>
+            <Text
+              className="mt-2 text-center font-sans text-sm text-on-surface-variant"
+              numberOfLines={descriptionNumberOfLines}
+            >
+              {body}
+            </Text>
+          ) : null}
+          {meta ? (
+            <Text
+              className="text-center font-sans"
+              style={{
+                marginTop: 8,
+                fontSize: 13,
+                lineHeight: 18,
+                color: palette.navyMuted,
+              }}
+            >
+              {meta}
+            </Text>
           ) : null}
         </View>
         {action ? <View className="mt-4 w-full max-w-xs items-center">{action}</View> : null}

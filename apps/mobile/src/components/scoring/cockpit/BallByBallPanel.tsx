@@ -152,7 +152,7 @@ const WKT_CHIP: CSSProperties = {
   minWidth: 18,
   padding: '0 5px',
   borderRadius: radius,
-  backgroundColor: 'var(--color-secondary-900, #1c1917)',
+  backgroundColor: 'var(--color-error, #E5484D)',
   color: '#fff',
   fontSize: TYPE.caption,
   fontWeight: 700,

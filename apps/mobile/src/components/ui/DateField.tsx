@@ -1,4 +1,3 @@
-import { Ionicons } from '@expo/vector-icons';
 import DateTimePicker, {
   type DateTimePickerEvent,
 } from '@react-native-community/datetimepicker';
@@ -9,7 +8,6 @@ import { Platform, Pressable, View } from 'react-native';
 import { DateTimePickerSheet } from './DateTimePickerSheet';
 import {
   FIELD_CONTROL_MIN_HEIGHT_CLASS,
-  FIELD_ORANGE,
   FIELD_VALUE_TEXT_CLASS,
   INPUT_SHADOW_STYLE,
   INPUT_TEXT_STYLE,
@@ -150,11 +148,12 @@ export function DateField({
         <View
           className={`absolute inset-y-0 justify-center ${compact ? 'left-3' : 'left-5'}`}
         >
-          <Ionicons
-            name="calendar-outline"
-            size={compact ? 16 : 20}
-            color={FIELD_ORANGE}
-          />
+          <Text
+            className={compact ? 'font-sans text-sm' : 'font-sans text-base'}
+            accessibilityElementsHidden
+          >
+            📅
+          </Text>
         </View>
         <Text
           className={`min-w-0 flex-1 ${FIELD_VALUE_TEXT_CLASS} ${

@@ -22,6 +22,7 @@ import { AuditService } from '../audit/audit.service';
 import { groupStageMatchesForTournament } from '../knockout-qualification/group-stage-match-query';
 import { KnockoutSeedingService } from '../knockout-seeding/knockout-seeding.service';
 import { PrismaService } from '../prisma/prisma.service';
+import { assertTournamentAllowsNewMatches } from '../tournaments/assert-tournament-not-ended-for-schedule';
 import { assertTournamentActive } from '../tournaments/tournament-query';
 import { assertCanManageKnockoutBracket } from './knockout-bracket-auth.util';
 import { buildKnockoutBracketPlan } from './knockout-bracket.generate';
@@ -54,10 +55,16 @@ export class KnockoutBracketService {
         isDeleted: true,
         type: true,
         knockoutTeamCount: true,
+        endAt: true,
+        timezone: true,
         _count: { select: { groups: true } },
       },
     });
     assertTournamentActive(tournament);
+    assertTournamentAllowsNewMatches({
+      endAt: tournament.endAt,
+      timezone: tournament.timezone,
+    });
 
     if (!supportsKnockoutStage(tournament.type as TournamentType)) {
       throw new BadRequestException({

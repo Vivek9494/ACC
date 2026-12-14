@@ -16,6 +16,7 @@ import type { MatchTennisScorerView } from './tournament-scorers';
 import { canManageTournamentScorers } from './tournament-scorers';
 import { canViewAdminUsersDirectory } from './admin';
 import type { OverlayThemeKey } from './overlay-theme';
+import type { MatchSchedulingFormat } from './match-scheduling-format';
 
 /**
  * How a match's scorecard is produced.
@@ -97,6 +98,14 @@ export const MATCH_END_STATES: MatchState[] = [
   MatchState.Cancelled,
   MatchState.ScorecardLocked,
 ];
+
+/**
+ * Match Detail Scorer card visibility — hide after Completed or Cancelled
+ * (UI only; assignment data stays intact).
+ */
+export function shouldShowScorerCard(state: MatchState): boolean {
+  return state !== MatchState.Completed && state !== MatchState.Cancelled;
+}
 
 /**
  * Match states in which ball-by-ball scoring is active (§12) — same values the
@@ -275,6 +284,11 @@ export const IMPACT_PLAYER_SELECTION_MODEL = 'LOCK_TIME_SINGLE_ACTIVE' as const;
 
 /** Create a match / fixture entry (§11, §27). */
 export interface CreateMatchRequest {
+  /**
+   * Scheduling mode used by the New Match Setup flow. When the tournament format is
+   * locked, a mismatched value is rejected (409). On first match it may finalize a null format.
+   */
+  schedulingFormat?: MatchSchedulingFormat | null;
   /** Home/system side (Team A). Required for system-vs-system fixtures. */
   homeTeamId?: string | null;
   /** Away/system side (Team B); omit for an ACC match against an external opponent. */
@@ -504,6 +518,25 @@ export interface MatchDetail extends MatchSummary {
   homeTeamLogoUrl: string | null;
   /** Presigned away-team logo URL (same resolver as match cards). */
   awayTeamLogoUrl: string | null;
+}
+
+/** Display name for a completed match's "Scored by" line; null when unknown. */
+export function matchScoredByDisplayName(
+  match: Pick<MatchDetail, 'activeScorers' | 'tennisScorer'>,
+): string | null {
+  const tennis = match.tennisScorer?.assignedScorer;
+  if (tennis) {
+    const name = `${tennis.firstName} ${tennis.lastName}`.trim();
+    if (name.length > 0) {
+      return name;
+    }
+  }
+  const first = match.activeScorers[0];
+  if (!first) {
+    return null;
+  }
+  const name = `${first.firstName} ${first.lastName}`.trim();
+  return name.length > 0 ? name : null;
 }
 
 /** A selectable player for the Playing-11 screen (§9.7). */

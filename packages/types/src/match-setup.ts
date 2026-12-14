@@ -98,8 +98,8 @@ export function clampPowerplaySelection(
 
 export const MATCH_SETUP_FORM_MESSAGES = {
   teamA: { required: 'Team A is required' },
-  teamB: { required: 'Team B is required' },
-  externalOpponentName: { required: 'Enter Team B name' },
+  teamB: { required: 'Please select Team B' },
+  externalOpponentName: { required: 'Please enter Team B name' },
   teamsDistinct: { duplicate: 'Team A and Team B must be different teams' },
   duplicatePairing: {
     duplicate: 'These teams are already scheduled to play in this round robin.',

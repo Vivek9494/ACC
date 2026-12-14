@@ -78,7 +78,7 @@ function detailRow(overrides: Record<string, unknown> = {}): Record<string, unkn
       { date: new Date('2027-06-15T00:00:00.000Z') },
       { date: new Date('2027-09-30T00:00:00.000Z') },
     ],
-    _count: { teams: 0, groups: 0 },
+    _count: { teams: 0, groups: 0, matches: 0 },
     ...overrides,
   };
 }
@@ -118,7 +118,7 @@ describe('TournamentsService', () => {
   let prisma: {
     $transaction: jest.Mock;
     tournament: { findUnique: jest.Mock; findFirst: jest.Mock; update: jest.Mock; delete: jest.Mock };
-    match: { findMany: jest.Mock };
+    match: { findMany: jest.Mock; count: jest.Mock };
     roleAssignment: { findFirst: jest.Mock; findMany: jest.Mock; count: jest.Mock };
     tournamentCenter: { findFirst: jest.Mock; findMany: jest.Mock };
     teamMembership: { findUnique: jest.Mock };
@@ -187,7 +187,10 @@ describe('TournamentsService', () => {
         findMany: jest.fn().mockResolvedValue([]),
       },
       teamMembership: { findUnique: jest.fn().mockResolvedValue(null) },
-      match: { findMany: jest.fn().mockResolvedValue([]) },
+      match: {
+        findMany: jest.fn().mockResolvedValue([]),
+        count: jest.fn().mockResolvedValue(0),
+      },
       registration: {
         findMany: jest.fn().mockResolvedValue([]),
         count: jest.fn().mockResolvedValue(0),
@@ -887,7 +890,7 @@ describe('TournamentsService', () => {
       prisma.tournament.findUnique.mockResolvedValue(
         tennisRow({
           matchSchedulingFormat: MatchSchedulingFormat.GroupStageKnockout,
-          _count: { teams: 4, groups: 1 },
+          _count: { teams: 4, groups: 1, matches: 0 },
         }),
       );
 
@@ -896,7 +899,26 @@ describe('TournamentsService', () => {
       ).rejects.toMatchObject({
         response: {
           error: 'SCHEDULING_FORMAT_LOCKED',
-          message: MATCH_SCHEDULING_FORMAT_MESSAGES.locked,
+          message: 'This tournament is already using Group Stage + Knockout scheduling.',
+        },
+      });
+      expect(prisma.tournament.update).not.toHaveBeenCalled();
+    });
+
+    it('rejects other formats once Round Robin has matches (409)', async () => {
+      prisma.tournament.findUnique.mockResolvedValue(
+        tennisRow({
+          matchSchedulingFormat: MatchSchedulingFormat.RoundRobin,
+          _count: { teams: 4, groups: 0, matches: 2 },
+        }),
+      );
+
+      await expect(
+        service.selectMatchSchedulingFormat(actor, 'tid', MatchSchedulingFormat.Manual),
+      ).rejects.toMatchObject({
+        response: {
+          error: 'SCHEDULING_FORMAT_LOCKED',
+          message: 'This tournament is already using Round Robin scheduling.',
         },
       });
       expect(prisma.tournament.update).not.toHaveBeenCalled();

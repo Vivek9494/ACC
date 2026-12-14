@@ -1,4 +1,5 @@
 import {
+  isTournamentEnded,
   MatchCardDisplayState,
   MatchSchedulingFormat,
   resolveMatchStateBadge,
@@ -156,11 +157,14 @@ export function MatchesTab(): React.ReactElement {
   }
   const rows = visibleMatches(matches.data);
   if (rows.length === 0) {
+    const ended =
+      tournament != null &&
+      isTournamentEnded({ endAt: tournament.endAt, timezone: tournament.timezone });
     return (
       <Card className="py-0">
         <CardContent className="flex flex-col items-center gap-2 py-16 text-center text-muted-foreground">
           <CalendarDays className="size-8 text-primary" />
-          No matches have been scheduled yet.
+          {ended ? 'This tournament has ended.' : 'No matches have been scheduled yet.'}
         </CardContent>
       </Card>
     );

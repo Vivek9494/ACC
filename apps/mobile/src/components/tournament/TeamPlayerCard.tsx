@@ -6,15 +6,16 @@ import { colors } from '@/theme/colors';
 
 import { copyTextToClipboard } from '../../lib/copy-text';
 import { PlayerAvatar } from '../tournament/PlayerAvatar';
-import { Button } from '../ui/Button';
+import { OverflowMenu, type OverflowMenuAction } from '../ui/OverflowMenu';
 import { Text } from '../ui/Text';
+import { FIELD_ORANGE } from '../ui/fieldStyles';
 
 export interface TeamPlayerCardProps {
   player: TeamDetailPlayerRow;
   showViewProfile: boolean;
   onViewProfile: () => void;
-  onRemove?: () => void;
-  removing?: boolean;
+  menuActions?: OverflowMenuAction[];
+  menuBusy?: boolean;
 }
 
 function RoleBadge({ label }: { label: string }): React.ReactElement {
@@ -49,67 +50,73 @@ export function TeamPlayerCard({
   player,
   showViewProfile,
   onViewProfile,
-  onRemove,
-  removing = false,
+  menuActions = [],
+  menuBusy = false,
 }: TeamPlayerCardProps): React.ReactElement {
   const hasRoles =
-    player.isCaptain || player.isViceCaptain || player.isManager;
+    player.isCaptain || player.isViceCaptain || player.isManager || player.isWicketKeeper;
+  const displayName = `${player.firstName} ${player.lastName}`;
+  const showMenu = menuActions.length > 0;
+
+  const body = (
+    <View className="flex-row items-center gap-2">
+      <PlayerAvatar
+        firstName={player.firstName}
+        profilePhotoUrl={player.profilePhotoUrl}
+        shape="circle"
+      />
+      <View className="min-w-0 flex-1 justify-center gap-0.5 pr-1">
+        <Text
+          className="font-sans-bold text-base text-on-surface"
+          numberOfLines={1}
+          ellipsizeMode="tail"
+        >
+          {displayName}
+        </Text>
+        {player.mobileNumber ? (
+          <MobileNumberLink mobileNumber={player.mobileNumber} />
+        ) : null}
+        {hasRoles ? (
+          <View className="flex-row flex-wrap gap-x-2 gap-y-0.5">
+            {player.isCaptain ? <RoleBadge label="Captain" /> : null}
+            {player.isViceCaptain ? <RoleBadge label="Vice-Captain" /> : null}
+            {player.isManager ? <RoleBadge label="Manager" /> : null}
+            {player.isWicketKeeper ? <RoleBadge label="WK" /> : null}
+          </View>
+        ) : null}
+      </View>
+
+      {menuBusy ? (
+        <View className="h-9 w-9 items-center justify-center">
+          <ActivityIndicator size="small" color={colors.textMuted} />
+        </View>
+      ) : showMenu ? (
+        <OverflowMenu
+          actions={menuActions}
+          accessibilityLabel={`More options for ${displayName}`}
+          iconColor={FIELD_ORANGE}
+          triggerVariant="plain"
+        />
+      ) : null}
+    </View>
+  );
+
+  if (showViewProfile) {
+    return (
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={`View profile for ${displayName}`}
+        onPress={onViewProfile}
+        className="overflow-hidden rounded-control border border-outline-variant bg-surface-container-lowest p-3 active:opacity-80"
+      >
+        {body}
+      </Pressable>
+    );
+  }
 
   return (
     <View className="overflow-hidden rounded-control border border-outline-variant bg-surface-container-lowest p-3">
-      <View className="flex-row items-center gap-2">
-        <PlayerAvatar
-          firstName={player.firstName}
-          profilePhotoUrl={player.profilePhotoUrl}
-          shape="circle"
-        />
-        <View className="min-w-0 flex-1 justify-center gap-0.5 pr-1">
-          <Text
-            className="font-sans-bold text-base text-on-surface"
-            numberOfLines={1}
-            ellipsizeMode="tail"
-          >
-            {player.firstName} {player.lastName}
-          </Text>
-          {player.mobileNumber ? (
-            <MobileNumberLink mobileNumber={player.mobileNumber} />
-          ) : null}
-          {hasRoles ? (
-            <View className="flex-row flex-wrap gap-x-2 gap-y-0.5">
-              {player.isCaptain ? <RoleBadge label="Captain" /> : null}
-              {player.isViceCaptain ? <RoleBadge label="Vice-Captain" /> : null}
-              {player.isManager ? <RoleBadge label="Manager" /> : null}
-            </View>
-          ) : null}
-        </View>
-
-        {showViewProfile ? (
-          <Button
-            variant="primary"
-            label="View Profile"
-            onPress={onViewProfile}
-            className="h-8 shrink-0 px-2"
-            textClassName="text-caption"
-          />
-        ) : null}
-
-        {onRemove ? (
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={`Remove ${player.firstName} ${player.lastName} from team`}
-            disabled={removing}
-            hitSlop={8}
-            onPress={onRemove}
-            className="h-8 w-8 shrink-0 items-center justify-center rounded-full"
-          >
-            {removing ? (
-              <ActivityIndicator size="small" color={colors.textMuted} />
-            ) : (
-              <MaterialIcons name="delete-outline" size={20} color={colors.textMuted} />
-            )}
-          </Pressable>
-        ) : null}
-      </View>
+      {body}
     </View>
   );
 }

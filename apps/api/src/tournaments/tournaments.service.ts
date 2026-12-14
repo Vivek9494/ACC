@@ -40,10 +40,11 @@ import {
   canOrganizeTournament as evaluateCanOrganizeTournament,
   canViewTournament,
   effectiveMatchSchedulingFormat,
+  getScheduleEntry,
   isManualSchedulingOnly,
-  isMatchSchedulingFormatLocked,
   isProvinceExempt,
   MATCH_SCHEDULING_FORMAT_MESSAGES,
+  schedulingFormatConflictMessage,
   LIVE_MATCH_STATES,
   MatchState,
   MatchSchedulingFormat as MatchSchedulingFormatValue,
@@ -104,6 +105,7 @@ import {
   videoDateAfterStartFields,
   videoDateRequiredFields,
 } from './tournament-create-validation';
+import { assertTournamentAllowsNewMatches } from './assert-tournament-not-ended-for-schedule';
 import { resolveTournamentTimezone } from './tournament-timezone.utils';
 import { LeatherTournamentVisibilityService } from './leather-tournament-visibility.service';
 import { TennisTournamentVisibilityService } from './tennis-tournament-visibility.service';
@@ -402,7 +404,13 @@ export class TournamentsService {
     const row = await this.prisma.tournament.findUnique({
       where: { id },
       include: {
-        _count: { select: { ...activeTeamCountSelect, groups: true } },
+        _count: {
+          select: {
+            ...activeTeamCountSelect,
+            groups: true,
+            matches: { where: { isDeleted: false } },
+          },
+        },
         groups: {
           orderBy: { name: 'asc' },
           include: {
@@ -538,6 +546,7 @@ export class TournamentsService {
       feeFullTime: decimalToNumberOrNull(row.feeFullTime),
       feePartTime: decimalToNumberOrNull(row.feePartTime),
       groupCount: row._count.groups,
+      activeMatchCount: row._count.matches,
       knockoutTeamCount: row.knockoutTeamCount,
       groups: row.groups.map((group) => ({
         id: group.id,
@@ -770,7 +779,13 @@ export class TournamentsService {
     const existing = await this.prisma.tournament.findUnique({
       where: { id },
       include: {
-        _count: { select: { ...activeTeamCountSelect, groups: true } },
+        _count: {
+          select: {
+            ...activeTeamCountSelect,
+            groups: true,
+            matches: { where: { isDeleted: false } },
+          },
+        },
         scheduledDates: { select: { date: true }, orderBy: { date: 'asc' } },
       },
     });
@@ -1246,7 +1261,7 @@ export class TournamentsService {
    * Does not overwrite {@link TournamentFormat} from creation (§24).
    * Group Stage + Knockout is only persisted once a group exists (first group creation
    * finalizes it); choosing it before then clears any earlier choice so the format is unset.
-   * While groups exist it is locked and other formats are rejected.
+   * Once matches (or groups) lock a format, other formats are rejected with 409.
    */
   async selectMatchSchedulingFormat(
     actor: AuthUser,
@@ -1255,7 +1270,14 @@ export class TournamentsService {
   ): Promise<TournamentDetail> {
     const existing = await this.prisma.tournament.findUnique({
       where: { id: tournamentId },
-      include: { _count: { select: { groups: true } } },
+      include: {
+        _count: {
+          select: {
+            groups: true,
+            matches: { where: { isDeleted: false } },
+          },
+        },
+      },
     });
     assertTournamentActive(existing);
 
@@ -1265,6 +1287,11 @@ export class TournamentsService {
     });
 
     await this.assertCenterSevakTournamentAccess(actor, existing);
+
+    assertTournamentAllowsNewMatches({
+      endAt: existing.endAt,
+      timezone: existing.timezone,
+    });
 
     if (
       isManualSchedulingOnly(existing.ballType as BallType) &&
@@ -1277,17 +1304,32 @@ export class TournamentsService {
     }
 
     const groupCount = existing._count.groups;
+    const activeMatchCount = existing._count.matches;
     const storedFormat = (existing.matchSchedulingFormat as MatchSchedulingFormat | null) ?? null;
     const isGroupStage = schedulingFormat === MatchSchedulingFormatValue.GroupStageKnockout;
+    const nextFormat = isGroupStage && groupCount === 0 ? null : schedulingFormat;
 
-    if (isMatchSchedulingFormatLocked(storedFormat, groupCount) && !isGroupStage) {
-      throw new BadRequestException({
-        message: MATCH_SCHEDULING_FORMAT_MESSAGES.locked,
+    const lockedEntry = getScheduleEntry({
+      ballType: existing.ballType as BallType,
+      matchSchedulingFormat: effectiveMatchSchedulingFormat(
+        storedFormat,
+        groupCount,
+        existing.ballType as BallType,
+      ),
+      activeMatchCount,
+      groupCount,
+    });
+    if (
+      lockedEntry.kind === 'open_setup' &&
+      !isManualSchedulingOnly(existing.ballType as BallType) &&
+      nextFormat !== lockedEntry.format
+    ) {
+      throw new ConflictException({
+        message: schedulingFormatConflictMessage(lockedEntry.format),
         error: 'SCHEDULING_FORMAT_LOCKED',
       });
     }
 
-    const nextFormat = isGroupStage && groupCount === 0 ? null : schedulingFormat;
     if (storedFormat !== nextFormat) {
       await this.prisma.$transaction(async (tx) => {
         await tx.tournament.update({

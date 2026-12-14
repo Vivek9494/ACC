@@ -317,13 +317,30 @@ export function formatMatchDetailScheduleLabel(
   return `${datePart} · ${timePart}`;
 }
 
-/** Reporting-time row on match detail — same date/time pattern as schedule. */
+/** Cancelled scorecard empty state: `18 Dec, 2:00 PM` in venue-local time. */
+export function formatCancelledMatchScheduleLabel(
+  match: MatchScheduleAnchor,
+  timeZone: string,
+): string | null {
+  const instant = toDate(match.startTime) ?? toDate(match.matchDate);
+  if (!instant) {
+    return null;
+  }
+
+  const zoned = utcInstantToZonedDateTime(instant, timeZone);
+  if (!match.startTime) {
+    return zoned.toFormat('d MMM');
+  }
+
+  const timePart = zoned.toLocaleString(DateTime.TIME_SIMPLE);
+  return `${zoned.toFormat('d MMM')}, ${timePart}`;
+}
+
+/** Reporting-time row on match detail — venue-local time only (no date). */
 export function formatMatchDetailReportingLabel(
   reportingTime: string | Date,
   timeZone: string,
 ): string {
   const zoned = utcInstantToZonedDateTime(reportingTime, timeZone);
-  const datePart = zoned.toFormat('d MMMM yyyy');
-  const timePart = zoned.toLocaleString(DateTime.TIME_SIMPLE);
-  return `${datePart} · ${timePart}`;
+  return zoned.toLocaleString(DateTime.TIME_SIMPLE);
 }

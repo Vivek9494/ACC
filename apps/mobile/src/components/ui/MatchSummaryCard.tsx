@@ -1,9 +1,12 @@
-import { View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import type { HomeAway } from '@acc/types';
+import { colors } from '@/theme/colors';
+import { TYPE } from '@/theme/typography';
 
 import { MatchHomeAwayBadgeOrNull } from '../match/MatchHomeAwayBadge';
 import { Card } from './Card';
+import { MarqueeText } from './MarqueeText';
 import { StatusPill } from './StatusPill';
 import { TeamAvatar } from './TeamAvatar';
 import { Text } from './Text';
@@ -43,19 +46,20 @@ function TeamRow({
 }): React.ReactElement {
   const scoreVisible = showScore && team.score;
   const scoreClass = team.isWinner ? 'text-primary' : 'text-on-surface';
+  const nameColor = team.isWinner ? colors.primary : colors.text;
 
   return (
     <View className="flex-row items-center gap-3">
       <TeamAvatar name={team.name} logoUrl={team.logoUrl} size="xs" />
-      <Text variant="cardTitle" className="flex-1 font-sans-bold text-on-surface" numberOfLines={1}>
-        {team.name}
-      </Text>
+      <MarqueeText
+        text={team.name}
+        align="left"
+        style={[styles.teamName, { color: nameColor }]}
+        containerStyle={styles.teamNameShell}
+      />
       {scoreVisible ? (
-        <View className="items-end">
-          <Text
-            variant="section"
-            className={`font-sans-bold ${scoreClass}`}
-          >
+        <View className="shrink-0 items-end">
+          <Text variant="section" className={`font-sans-bold ${scoreClass}`}>
             {team.score}
           </Text>
           {team.overs ? (
@@ -135,3 +139,15 @@ export function MatchSummaryCard({
     </Card>
   );
 }
+
+const styles = StyleSheet.create({
+  teamName: {
+    fontFamily: 'Montserrat_700Bold',
+    fontSize: TYPE.cardTitle,
+    lineHeight: 22,
+  },
+  teamNameShell: {
+    flex: 1,
+    minWidth: 0,
+  },
+});

@@ -1,19 +1,32 @@
 import { PlayerCategory, type TeamDetailPlayerRow, type TeamDetailView } from '@acc/types';
+import { LinearGradient } from 'expo-linear-gradient';
 import { useCallback, useMemo, useState } from 'react';
-import { ActivityIndicator, Alert, ScrollView, View } from 'react-native';
+import { ActivityIndicator, Alert, Platform, ScrollView, StyleSheet, View } from 'react-native';
 import { useRouter, useFocusEffect } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { ApiRequestError, getTeamDetail, removePlayerFromTeam } from '../../lib/api';
+import {
+  ApiRequestError,
+  assignTeamRoles,
+  getTeamDetail,
+  removePlayerFromTeam,
+} from '../../lib/api';
 import { useAuth } from '../../lib/auth-context';
 import { confirmDestructiveDeleteAlert } from '../../lib/confirm-destructive-delete';
 import { tournamentSubpathHref } from '../../lib/tournament-detail-route';
+import {
+  momCardGlow,
+  momCardGlowBoxShadow,
+  momCardGradient,
+} from '../../theme/colors';
+import { radius } from '../../theme/radius';
+import { Button } from '../ui/Button';
 import { CircularAddButton } from '../ui/CircularAddButton';
-import { PillTabBar } from '../ui/PillTabBar';
+import { EMPTY_PLAYERS_ILLUSTRATION, EmptyState } from '../ui/EmptyState';
+import { type OverflowMenuAction } from '../ui/OverflowMenu';
 import { ScreenHeader } from '../ui/ScreenHeader';
 import { Text } from '../ui/Text';
 import { FIELD_ORANGE } from '../ui/fieldStyles';
-import { TeamLeadershipSection } from './TeamLeadershipSection';
 import { TeamPlayerCard } from './TeamPlayerCard';
 
 type PlayerCategoryTab = 'fulltime' | 'parttime';
@@ -22,43 +35,64 @@ function SquadStatusCard({ detail }: { detail: TeamDetailView }): React.ReactEle
   const playerLabel = `${detail.activePlayerCount} Active Player${detail.activePlayerCount === 1 ? '' : 's'}`;
 
   return (
-    <View className="rounded-control bg-primary p-5">
-      <Text className="font-sans-semibold text-sm text-on-primary opacity-90">Squad Status</Text>
-      <Text variant="section" className="mt-1 font-sans-bold text-on-primary">
-        {playerLabel}
-      </Text>
-      {detail.showPlayerCategorySplit ? (
-        <View className="mt-4 flex-row flex-wrap gap-2">
-          <View className="rounded-full bg-on-primary/15 px-3 py-1">
-            <Text className="font-sans-semibold text-xs text-on-primary">
-              Full-time Players: {detail.fulltimePlayerCount}
-            </Text>
+    <View
+      style={[
+        squadStatusStyles.glowOuter,
+        { backgroundColor: momCardGradient[1] },
+        Platform.OS === 'web' ? { boxShadow: momCardGlowBoxShadow } : momCardGlow,
+      ]}
+    >
+      <View className="overflow-hidden rounded-control p-5">
+        <LinearGradient
+          colors={[...momCardGradient]}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 1, y: 1 }}
+          style={StyleSheet.absoluteFillObject}
+          pointerEvents="none"
+        />
+        <Text className="font-sans-semibold text-sm text-white/90">Squad Status</Text>
+        <Text variant="section" className="mt-1 font-sans-bold text-white">
+          {playerLabel}
+        </Text>
+        {detail.showPlayerCategorySplit ? (
+          <View className="mt-4 flex-row flex-wrap gap-2">
+            <View className="rounded-full bg-white/15 px-3 py-1">
+              <Text className="font-sans-semibold text-xs text-white">
+                Full-time Players: {detail.fulltimePlayerCount}
+              </Text>
+            </View>
+            <View className="rounded-full bg-white/15 px-3 py-1">
+              <Text className="font-sans-semibold text-xs text-white">
+                Part-time Players: {detail.parttimePlayerCount}
+              </Text>
+            </View>
           </View>
-          <View className="rounded-full bg-on-primary/15 px-3 py-1">
-            <Text className="font-sans-semibold text-xs text-on-primary">
-              Part-time Players: {detail.parttimePlayerCount}
-            </Text>
-          </View>
-        </View>
-      ) : null}
+        ) : null}
+      </View>
     </View>
   );
 }
 
+const squadStatusStyles = StyleSheet.create({
+  glowOuter: {
+    borderRadius: radius,
+    // Enough for momCardGlow; keep tight before the next section.
+    marginBottom: 4,
+  },
+});
+
 function renderPlayerCards({
   players,
   showViewProfile,
-  canRemovePlayers,
-  removingUserId,
+  busyUserId,
   onViewProfile,
-  onRemove,
+  menuActionsFor,
 }: {
   players: TeamDetailPlayerRow[];
   showViewProfile: boolean;
-  canRemovePlayers: boolean;
-  removingUserId: string | null;
+  busyUserId: string | null;
   onViewProfile: (player: TeamDetailPlayerRow) => void;
-  onRemove: (player: TeamDetailPlayerRow) => void;
+  menuActionsFor: (player: TeamDetailPlayerRow) => OverflowMenuAction[];
 }): React.ReactElement[] {
   return players.map((player) => (
     <TeamPlayerCard
@@ -66,8 +100,8 @@ function renderPlayerCards({
       player={player}
       showViewProfile={showViewProfile}
       onViewProfile={() => onViewProfile(player)}
-      onRemove={canRemovePlayers ? () => onRemove(player) : undefined}
-      removing={removingUserId === player.userId}
+      menuActions={menuActionsFor(player)}
+      menuBusy={busyUserId === player.userId}
     />
   ));
 }
@@ -88,11 +122,14 @@ export function TeamDetailScreen({
   const [detail, setDetail] = useState<TeamDetailView | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [removingUserId, setRemovingUserId] = useState<string | null>(null);
+  const [busyUserId, setBusyUserId] = useState<string | null>(null);
   const [categoryTab, setCategoryTab] = useState<PlayerCategoryTab>('fulltime');
 
-  const load = useCallback(async () => {
-    setLoading(true);
+  const load = useCallback(async (opts?: { quiet?: boolean }) => {
+    const quiet = opts?.quiet === true;
+    if (!quiet) {
+      setLoading(true);
+    }
     setError(null);
     try {
       const data = await getTeamDetail(tournamentId, teamId);
@@ -100,7 +137,9 @@ export function TeamDetailScreen({
     } catch (err) {
       setError(err instanceof ApiRequestError ? err.message : 'Could not load team details.');
     } finally {
-      setLoading(false);
+      if (!quiet) {
+        setLoading(false);
+      }
     }
   }, [teamId, tournamentId]);
 
@@ -178,23 +217,19 @@ export function TeamDetailScreen({
     );
   }
 
-  function confirmRemovePlayer(
-    userId: string,
-    firstName: string,
-    lastName: string,
-  ): void {
+  function confirmRemovePlayer(player: TeamDetailPlayerRow): void {
     confirmDestructiveDeleteAlert({
       title: 'Remove player from team?',
-      message: `${firstName} ${lastName} will be removed from this team. Their tournament registration and completed-match history will remain.`,
+      message: `${player.firstName} ${player.lastName} will be removed from this team. Their tournament registration and completed-match history will remain.`,
       onConfirm: async () => {
-        setRemovingUserId(userId);
+        setBusyUserId(player.userId);
         try {
-          await removePlayerFromTeam(tournamentId, teamId, userId);
+          await removePlayerFromTeam(tournamentId, teamId, player.userId);
           setDetail((current) => {
             if (!current) {
               return current;
             }
-            const removed = current.players.find((player) => player.userId === userId);
+            const removed = current.players.find((row) => row.userId === player.userId);
             if (!removed) {
               return current;
             }
@@ -211,7 +246,7 @@ export function TeamDetailScreen({
                   : current.parttimePlayerCount,
               rosterSlotsRemaining:
                 current.rosterSlotsRemaining == null ? null : current.rosterSlotsRemaining + 1,
-              players: current.players.filter((player) => player.userId !== userId),
+              players: current.players.filter((row) => row.userId !== player.userId),
             };
           });
         } catch (err) {
@@ -220,27 +255,111 @@ export function TeamDetailScreen({
             err instanceof ApiRequestError ? err.message : 'Please try again.',
           );
         } finally {
-          setRemovingUserId(null);
+          setBusyUserId(null);
         }
       },
     });
   }
 
+  async function assignCaptainRole(player: TeamDetailPlayerRow): Promise<void> {
+    setBusyUserId(player.userId);
+    try {
+      await assignTeamRoles(tournamentId, teamId, { captainUserId: player.userId });
+      await load({ quiet: true });
+    } catch (err) {
+      Alert.alert(
+        'Could not assign Captain',
+        err instanceof ApiRequestError ? err.message : 'Please try again.',
+      );
+    } finally {
+      setBusyUserId(null);
+    }
+  }
+
+  async function assignViceCaptainRole(player: TeamDetailPlayerRow): Promise<void> {
+    setBusyUserId(player.userId);
+    try {
+      await assignTeamRoles(tournamentId, teamId, { viceCaptainUserId: player.userId });
+      await load({ quiet: true });
+    } catch (err) {
+      Alert.alert(
+        'Could not assign Vice-Captain',
+        err instanceof ApiRequestError ? err.message : 'Please try again.',
+      );
+    } finally {
+      setBusyUserId(null);
+    }
+  }
+
+  async function assignWicketKeeperRole(player: TeamDetailPlayerRow): Promise<void> {
+    setBusyUserId(player.userId);
+    try {
+      await assignTeamRoles(tournamentId, teamId, {
+        wicketKeeperUserId: player.userId,
+        isWicketKeeper: !player.isWicketKeeper,
+      });
+      await load({ quiet: true });
+    } catch (err) {
+      Alert.alert(
+        'Could not update Wicket-keeper',
+        err instanceof ApiRequestError ? err.message : 'Please try again.',
+      );
+    } finally {
+      setBusyUserId(null);
+    }
+  }
+
+  function menuActionsFor(player: TeamDetailPlayerRow): OverflowMenuAction[] {
+    if (!detail) {
+      return [];
+    }
+    const actions: OverflowMenuAction[] = [];
+    if (detail.canAssignTeamRoles) {
+      actions.push(
+        {
+          key: 'captain',
+          label: 'Captain Role',
+          secondary: true,
+          onPress: () => void assignCaptainRole(player),
+        },
+        {
+          key: 'vice-captain',
+          label: 'Vice-captain Role',
+          secondary: true,
+          onPress: () => void assignViceCaptainRole(player),
+        },
+        {
+          key: 'wicket-keeper',
+          label: 'Wicket-keeper Role',
+          secondary: true,
+          onPress: () => void assignWicketKeeperRole(player),
+        },
+      );
+    }
+    if (detail.canRemovePlayers) {
+      actions.push({
+        key: 'delete',
+        label: 'Delete',
+        destructive: true,
+        onPress: () => confirmRemovePlayer(player),
+      });
+    }
+    return actions;
+  }
+
   const playerCardHandlers = detail
     ? {
         showViewProfile: detail.canViewPlayerProfiles,
-        canRemovePlayers: detail.canRemovePlayers,
-        removingUserId,
+        busyUserId,
         onViewProfile: (player: TeamDetailPlayerRow) =>
           openPlayerProfile(player.userId, player.firstName, player.lastName),
-        onRemove: (player: TeamDetailPlayerRow) =>
-          confirmRemovePlayer(player.userId, player.firstName, player.lastName),
+        menuActionsFor,
       }
     : null;
 
   return (
     <View className="flex-1 bg-background">
-      <ScreenHeader title={detail?.name ?? 'Team'} accentTitle />
+      <ScreenHeader title={detail?.name ?? 'Team'} />
 
       {loading ? (
         <View className="flex-1 items-center justify-center">
@@ -257,17 +376,10 @@ export function TeamDetailScreen({
       {detail && playerCardHandlers ? (
         <ScrollView
           className="flex-1 px-4"
-          contentContainerClassName="gap-6 pb-6"
+          contentContainerClassName="gap-4 pb-6"
           style={{ paddingBottom: Math.max(insets.bottom, 24) }}
         >
           <SquadStatusCard detail={detail} />
-
-          <TeamLeadershipSection
-            tournamentId={tournamentId}
-            teamId={teamId}
-            detail={detail}
-            onUpdated={() => void load()}
-          />
 
           <View className="gap-3">
             <View className="flex-row items-center justify-between gap-3">
@@ -277,23 +389,41 @@ export function TeamDetailScreen({
               {detail.canAddPlayers &&
               (detail.rosterSlotsRemaining == null || detail.rosterSlotsRemaining > 0) ? (
                 <CircularAddButton
+                  shape="square"
                   accessibilityLabel="Add players to team"
                   onPress={openAddPlayers}
                 />
               ) : null}
             </View>
             {detail.players.length === 0 ? (
-              <Text className="font-sans text-sm text-on-surface-variant">
-                No players on this team yet.
-              </Text>
+              <EmptyState
+                image={EMPTY_PLAYERS_ILLUSTRATION}
+                title="No players yet"
+                description="Add players to build your squad."
+              />
             ) : detail.showPlayerCategorySplit ? (
               <View className="gap-3">
-                <PillTabBar
-                  options={categoryTabOptions}
-                  value={categoryTab}
-                  onChange={setCategoryTab}
+                <View
+                  accessibilityRole="tablist"
                   accessibilityLabel="Player category"
-                />
+                  className="w-full flex-row gap-3"
+                >
+                  {categoryTabOptions.map((option) => {
+                    const selected = categoryTab === option.value;
+                    return (
+                      <View key={option.value} className="min-w-0 flex-1">
+                        <Button
+                          variant={selected ? 'primary' : 'outline'}
+                          label={option.label}
+                          fullWidth
+                          accessibilityRole="tab"
+                          accessibilityState={{ selected }}
+                          onPress={() => setCategoryTab(option.value)}
+                        />
+                      </View>
+                    );
+                  })}
+                </View>
                 {selectedCategoryPlayers.length === 0 ? (
                   <Text className="font-sans text-sm text-on-surface-variant">
                     {categoryTab === 'fulltime'

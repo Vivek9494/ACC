@@ -11,7 +11,7 @@ export const SCORING_KEYPAD_FOUR_TEXT = 'text-text-inverse';
 export const SCORING_KEYPAD_SIX_BG = 'bg-gold';
 export const SCORING_KEYPAD_SIX_TEXT = 'text-text';
 
-export const SCORING_KEYPAD_WICKET_BG = 'bg-secondary-900';
+export const SCORING_KEYPAD_WICKET_BG = 'bg-error';
 export const SCORING_KEYPAD_WICKET_TEXT = 'text-text-inverse';
 
 export type RecentBallChipVariant = 'grey' | 'runs' | 'four' | 'six' | 'wicket';

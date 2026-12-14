@@ -1,8 +1,11 @@
 import {
+  formatCancelledMatchScheduleLabel,
   formatMatchResultNote,
   replaceGenericHomeAwayInResultNote,
   resolveMatchWinnerDisplayName,
   formatAutoConfirmCountdown,
+  MatchState,
+  scorecardHasRecordedPlay,
   type MatchDetail,
   ScorecardConfirmSide,
   type ScorecardConfirmEligibilityView,
@@ -14,6 +17,7 @@ import { useCallback, useMemo, useState } from 'react';
 import { ActivityIndicator, Alert, ScrollView, View } from 'react-native';
 import { ScreenHeader } from '../../../src/components/ui/ScreenHeader';
 import { Button } from '../../../src/components/ui/Button';
+import { CANCELLED_MATCH_ILLUSTRATION, EmptyState } from '../../../src/components/ui/EmptyState';
 import { ErrorState } from '../../../src/components/ui/ErrorState';
 import { Text } from '../../../src/components/ui/Text';
 import { FIELD_ORANGE } from '../../../src/components/ui/fieldStyles';
@@ -22,6 +26,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { TabbedInningsScorecard } from '../../../src/components/TabbedInningsScorecard';
 import { ManOfMatchCard } from '../../../src/components/ManOfMatchCard';
 import { MatchTossSummaryLine } from '../../../src/components/match/MatchTossSummaryLine';
+import { CancelledMatchBanner } from '../../../src/components/scoring/CancelledMatchBanner';
 import { MatchResultBanner } from '../../../src/components/scoring/MatchResultBanner';
 import {
   ApiRequestError,
@@ -37,6 +42,7 @@ import { useAuth } from '../../../src/lib/auth-context';
 import {
   defaultInningsTabIndex,
 } from '../../../src/lib/scorecardInningsTabs';
+import { resolveVenueDisplayTimezone } from '../../../src/lib/venue-time';
 
 /**
  * Match result & scorecard confirmation screen (spec §13, §16). Mirrors the
@@ -100,6 +106,23 @@ export default function ScorecardResultScreen(): React.ReactElement {
   const { nameOf, teamNameOf, battingTeamLabel } = useScorecardResolvers(card, match);
 
   const isMatchLive = match?.state === 'LIVE' || match?.state === 'RAIN_INTERRUPTED';
+  const isCancelled = match?.state === MatchState.Cancelled;
+  const hasRecordedPlay = scorecardHasRecordedPlay(card);
+  const showCancelledEmpty = Boolean(isCancelled && !hasRecordedPlay);
+  const showCancelledBanner = Boolean(isCancelled && hasRecordedPlay);
+
+  const cancelledReason = match?.statusChangeReason?.trim() || null;
+  const cancelledScheduleMeta = useMemo(() => {
+    if (!match || !showCancelledEmpty) {
+      return null;
+    }
+    const { timezone } = resolveVenueDisplayTimezone(match.tournamentTimezone);
+    const when = formatCancelledMatchScheduleLabel(
+      { matchDate: match.matchDate, startTime: match.startTime },
+      timezone,
+    );
+    return when ? `Was scheduled for ${when}` : null;
+  }, [match, showCancelledEmpty]);
 
   const momUserId = match?.manOfTheMatchUserId ?? confirmation?.manOfTheMatchUserId ?? null;
 
@@ -150,7 +173,7 @@ export default function ScorecardResultScreen(): React.ReactElement {
     return null;
   }, [card, isMatchLive, match, winningTeamName]);
 
-  const showResultBanner = Boolean(resultLine);
+  const showResultBanner = Boolean(resultLine) && !isCancelled;
 
   if (loading) {
     return (
@@ -194,7 +217,8 @@ export default function ScorecardResultScreen(): React.ReactElement {
   }
 
   const showConfirmCard =
-    Boolean(confirmEligibility?.awaitingConfirmation && confirmEligibility.canConfirm);
+    Boolean(confirmEligibility?.awaitingConfirmation && confirmEligibility.canConfirm) &&
+    !isCancelled;
 
   const homeTeamLabel = match?.homeTeamName ?? 'Home team';
   const awayTeamLabel = match?.awayTeamName ?? 'Away team';
@@ -213,105 +237,131 @@ export default function ScorecardResultScreen(): React.ReactElement {
   return (
     <SafeAreaView className="flex-1 bg-background" edges={['top']}>
       <ScreenHeader
-        title="Scorecard"
-        subtitle={
+        title={
           match
             ? `${match.homeTeamName ?? 'TBD'} vs ${match.awayTeamName ?? match.externalOpponentName ?? 'TBD'}`
-            : undefined
+            : 'Scorecard'
         }
+        titleNumberOfLines={2}
         onBack={() => router.back()}
         titleTrailing={
           matchId && !isGuest ? (
             <Button
-              label="Details"
               variant="tertiary"
               className="h-9 px-3"
               onPress={() => router.push(`/matches/${matchId}`)}
-            />
+            >
+              <Text className="font-sans text-caption text-on-surface">Details</Text>
+            </Button>
           ) : null
         }
       />
-      <ScrollView contentContainerClassName="gap-4 px-4 py-4">
+      <ScrollView
+        contentContainerClassName={
+          showCancelledEmpty ? 'flex-grow px-4 pt-0' : 'gap-4 px-4 pb-4 pt-0'
+        }
+        contentContainerStyle={showCancelledEmpty ? { flexGrow: 1 } : undefined}
+      >
         {error ? (
           <ErrorState message={error} onRetry={() => void load()} />
         ) : null}
 
-        {/* §13.1: confirmation status / action */}
-        {showConfirmCard ? (
-          <View className="gap-2 rounded-control border border-primary bg-primary-container/40 p-4">
-            <Text className="font-sans-bold text-lg text-primary">Confirm scorecard</Text>
-            <Text className="font-sans text-sm text-on-surface-variant">
-              {confirmEligibility?.confirmSide === ScorecardConfirmSide.Admin
-                ? 'Finalize the scorecard for both teams. Once locked, captains can no longer edit it.'
-                : 'Confirm for your team within 5 hours. Both teams must confirm before the scorecard locks.'}
-              {confirmation?.autoConfirmDueAt
-                ? ` Otherwise the system auto-confirms in ${formatAutoConfirmCountdown(confirmation.autoConfirmDueAt)}.`
-                : ''}
-            </Text>
-            {showTeamProgress ? (
-              <View className="gap-1">
-                <Text className="font-sans text-sm text-on-surface">
-                  {teamProgressLine(homeTeamLabel, confirmEligibility!.homeTeam.confirmed)}
+        {showCancelledEmpty ? (
+          <View className="flex-1 justify-center">
+            <EmptyState
+              image={CANCELLED_MATCH_ILLUSTRATION}
+              imageSize={120}
+              title="Match cancelled"
+              description={cancelledReason ?? undefined}
+              descriptionNumberOfLines={3}
+              meta={cancelledScheduleMeta ?? undefined}
+              padForTabBar
+            />
+          </View>
+        ) : (
+          <>
+            {/* §13.1: confirmation status / action */}
+            {showConfirmCard ? (
+              <View className="gap-2 rounded-control border border-primary bg-primary-container/40 p-4">
+                <Text className="font-sans-bold text-lg text-primary">Confirm scorecard</Text>
+                <Text className="font-sans text-sm text-on-surface-variant">
+                  {confirmEligibility?.confirmSide === ScorecardConfirmSide.Admin
+                    ? 'Finalize the scorecard for both teams. Once locked, captains can no longer edit it.'
+                    : 'Confirm for your team within 5 hours. Both teams must confirm before the scorecard locks.'}
+                  {confirmation?.autoConfirmDueAt
+                    ? ` Otherwise the system auto-confirms in ${formatAutoConfirmCountdown(confirmation.autoConfirmDueAt)}.`
+                    : ''}
                 </Text>
-                <Text className="font-sans text-sm text-on-surface">
-                  {teamProgressLine(awayTeamLabel, confirmEligibility!.awayTeam.confirmed)}
+                {showTeamProgress ? (
+                  <View className="gap-1">
+                    <Text className="font-sans text-sm text-on-surface">
+                      {teamProgressLine(homeTeamLabel, confirmEligibility!.homeTeam.confirmed)}
+                    </Text>
+                    <Text className="font-sans text-sm text-on-surface">
+                      {teamProgressLine(awayTeamLabel, confirmEligibility!.awayTeam.confirmed)}
+                    </Text>
+                  </View>
+                ) : null}
+                <Button
+                  disabled={working}
+                  onPress={doConfirm}
+                  variant="secondary"
+                  className=""
+                  label={
+                    confirmEligibility?.confirmSide === ScorecardConfirmSide.Admin
+                      ? 'Finalize scorecard'
+                      : 'Confirm for my team'
+                  }
+                />
+              </View>
+            ) : null}
+
+            {showCancelledBanner ? (
+              <CancelledMatchBanner reason={cancelledReason} />
+            ) : null}
+
+            {!isCancelled ? <MatchTossSummaryLine match={match} /> : null}
+
+            {showResultBanner && resultLine ? (
+              <MatchResultBanner resultLine={resultLine} />
+            ) : null}
+
+            {card && card.innings.length === 0 ? (
+              <View className="rounded-control border border-outline-variant bg-surface-container-lowest p-4">
+                <Text className="font-sans text-sm text-on-surface-variant">
+                  No scoring was recorded for this match.
                 </Text>
               </View>
             ) : null}
-            <Button
-              disabled={working}
-              onPress={doConfirm}
-              variant="secondary"
-              className=""
-              label={
-                confirmEligibility?.confirmSide === ScorecardConfirmSide.Admin
-                  ? 'Finalize scorecard'
-                  : 'Confirm for my team'
-              }
-            />
-          </View>
-        ) : null}
 
-        <MatchTossSummaryLine match={match} />
-
-        {showResultBanner && resultLine ? (
-          <MatchResultBanner resultLine={resultLine} />
-        ) : null}
-
-        {card && card.innings.length === 0 ? (
-          <View className="rounded-control border border-outline-variant bg-surface-container-lowest p-4">
-            <Text className="font-sans text-sm text-on-surface-variant">
-              No scoring was recorded for this match.
-            </Text>
-          </View>
-        ) : null}
-
-        {/* Full scorecard (§28) */}
-        {card && card.innings.length > 0 ? (
-          <TabbedInningsScorecard
-            card={card}
-            match={match}
-            nameOf={nameOf}
-            teamNameOf={teamNameOf}
-            battingTeamLabel={battingTeamLabel}
-            inningsIndex={inningsIndex}
-            onInningsIndexChange={setInningsIndex}
-            isMatchLive={isMatchLive}
-            matchOversPerInnings={match?.oversPerInnings ?? null}
-            user={user}
-            winningTeamId={card.result.winningTeamId ?? match?.winningTeamId ?? null}
-            manOfMatchSlot={
-              match && momUserId ? (
-                <ManOfMatchCard
-                  match={match}
-                  card={card}
-                  momUserId={momUserId}
-                  nameOf={nameOf}
-                />
-              ) : null
-            }
-          />
-        ) : null}
+            {/* Full / partial scorecard (§28) */}
+            {card && card.innings.length > 0 ? (
+              <TabbedInningsScorecard
+                card={card}
+                match={match}
+                nameOf={nameOf}
+                teamNameOf={teamNameOf}
+                battingTeamLabel={battingTeamLabel}
+                inningsIndex={inningsIndex}
+                onInningsIndexChange={setInningsIndex}
+                isMatchLive={isMatchLive}
+                matchOversPerInnings={match?.oversPerInnings ?? null}
+                user={user}
+                winningTeamId={card.result.winningTeamId ?? match?.winningTeamId ?? null}
+                manOfMatchSlot={
+                  match && momUserId ? (
+                    <ManOfMatchCard
+                      match={match}
+                      card={card}
+                      momUserId={momUserId}
+                      nameOf={nameOf}
+                    />
+                  ) : null
+                }
+              />
+            ) : null}
+          </>
+        )}
       </ScrollView>
     </SafeAreaView>
   );

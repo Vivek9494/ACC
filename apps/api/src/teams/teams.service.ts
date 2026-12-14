@@ -25,6 +25,8 @@ import {
   PLAYER_PROFILE_BALL_TYPE_LABELS,
   type AssignTeamRolesRequest,
   type AddTeamPlayersResponse,
+  type SetTeamPlayerWicketKeeperRequest,
+  type SetTeamPlayerWicketKeeperResponse,
   type TeamAddPlayersPickerView,
   type UnassignedTeamPlayerCandidate,
   validateTeamRoleAssignments,
@@ -175,6 +177,7 @@ export class TeamsService {
               battingRating: true,
               bowlingRating: true,
               fieldingRating: true,
+              fieldingPosition: true,
               playerType: true,
             },
           }),
@@ -236,6 +239,7 @@ export class TeamsService {
         isCaptain: membership.userId === captainUserId,
         isViceCaptain: membership.userId === viceCaptainUserId,
         isManager: membership.userId === managerUserId,
+        isWicketKeeper: registration?.fieldingPosition === 'Wicketkeeper',
         playerCategory,
         mobileNumber: canViewMobileNumbers ? membership.user.mobileNumber : null,
         battingRating: registration?.battingRating ?? null,
@@ -864,6 +868,9 @@ export class TeamsService {
       });
     }
 
+    const hasWicketKeeperUpdate =
+      dto.wicketKeeperUserId !== undefined && dto.isWicketKeeper !== undefined;
+
     const updates: Array<{ role: UserRole; userId: string | null }> = [];
     if (dto.captainUserId !== undefined) {
       updates.push({ role: UserRole.Captain, userId: dto.captainUserId });
@@ -874,11 +881,37 @@ export class TeamsService {
     if (dto.managerUserId !== undefined) {
       updates.push({ role: UserRole.Manager, userId: dto.managerUserId });
     }
-    if (updates.length === 0) {
+    if (updates.length === 0 && !hasWicketKeeperUpdate) {
       throw new BadRequestException({
-        message: 'Provide captainUserId, viceCaptainUserId, and/or managerUserId to assign',
+        message:
+          'Provide captainUserId, viceCaptainUserId, managerUserId, and/or wicket-keeper fields to assign',
         error: 'NO_ROLE_UPDATES',
       });
+    }
+
+    if (hasWicketKeeperUpdate) {
+      await this.setPlayerWicketKeeper(actor, tournamentId, teamId, dto.wicketKeeperUserId!, {
+        isWicketKeeper: dto.isWicketKeeper!,
+      });
+    }
+
+    if (updates.length === 0) {
+      const existingAssignments = await this.prisma.roleAssignment.findMany({
+        where: {
+          teamId,
+          tournamentId,
+          role: { in: [...TEAM_ASSIGNABLE_ROLES] },
+        },
+        select: { userId: true, role: true },
+      });
+      return {
+        captainUserId:
+          existingAssignments.find((row) => row.role === UserRole.Captain)?.userId ?? null,
+        viceCaptainUserId:
+          existingAssignments.find((row) => row.role === UserRole.ViceCaptain)?.userId ?? null,
+        managerUserId:
+          existingAssignments.find((row) => row.role === UserRole.Manager)?.userId ?? null,
+      };
     }
 
     const existingAssignments = await this.prisma.roleAssignment.findMany({
@@ -981,6 +1014,59 @@ export class TeamsService {
     }
 
     return after;
+  }
+
+  /**
+   * Designate (or clear) wicket-keeper via the player's tournament registration
+   * fielding position — same gate as Cap / VC assignment.
+   */
+  async setPlayerWicketKeeper(
+    actor: AuthUser,
+    tournamentId: string,
+    teamId: string,
+    userId: string,
+    dto: SetTeamPlayerWicketKeeperRequest,
+  ): Promise<SetTeamPlayerWicketKeeperResponse> {
+    const tournament = await this.requireTournament(tournamentId);
+    await this.assertCanAssignTeamLeadership(actor, tournament);
+    await this.findActiveTeam(tournamentId, teamId);
+
+    const membership = await this.prisma.teamMembership.findFirst({
+      where: { tournamentId, teamId, userId, ...activeTeamMembershipWhere },
+      select: { id: true },
+    });
+    if (!membership) {
+      throw new NotFoundException({
+        message: 'Player is not on this team',
+        error: 'TEAM_PLAYER_NOT_FOUND',
+      });
+    }
+
+    const registration = await this.prisma.registration.findFirst({
+      where: { tournamentId, userId },
+      select: { id: true, fieldingPosition: true },
+    });
+    if (!registration) {
+      throw new NotFoundException({
+        message: 'Tournament registration not found for this player',
+        error: 'REGISTRATION_NOT_FOUND',
+      });
+    }
+
+    const nextPosition = dto.isWicketKeeper ? 'Wicketkeeper' : null;
+    if (registration.fieldingPosition === 'Wicketkeeper' && !dto.isWicketKeeper) {
+      await this.prisma.registration.update({
+        where: { id: registration.id },
+        data: { fieldingPosition: null },
+      });
+    } else if (dto.isWicketKeeper && registration.fieldingPosition !== 'Wicketkeeper') {
+      await this.prisma.registration.update({
+        where: { id: registration.id },
+        data: { fieldingPosition: nextPosition },
+      });
+    }
+
+    return { userId, isWicketKeeper: dto.isWicketKeeper };
   }
 
   /**

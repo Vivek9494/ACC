@@ -39,7 +39,7 @@ export const INNINGS_SCORECARD_TABLE_TYPE = {
   statActive: 'font-sans-semibold text-sm text-primary',
 } as const;
 
-/** FoW / Catch Dropped event row — taupe fill (`bg-surface-container-low`), 8px radius. */
+/** Catch Dropped event row — taupe fill, 8px radius. FoW / TOTAL use ScorecardPrimaryGradientCard. */
 export const SCORECARD_WICKET_EVENT_CARD =
   'gap-1 rounded-control bg-surface-container-low px-3 py-2.5';
 

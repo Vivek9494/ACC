@@ -1,11 +1,14 @@
 import { MatchCardDisplayState, resolveEffectiveStartTime, type MyMatchListItem } from '@acc/types';
 import { MaterialIcons } from '@expo/vector-icons';
-import { Pressable, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { colors } from '@/theme/colors';
+import { TYPE } from '@/theme/typography';
 
 import { MatchCardDisplayBadge } from '../tournament/MatchCardDisplayBadge';
 import { Button } from '../ui/Button';
 import { INPUT_SHADOW_STYLE } from '../ui/fieldStyles';
+import { MarqueeText } from '../ui/MarqueeText';
+import { TeamAvatar } from '../ui/TeamAvatar';
 import { Text } from '../ui/Text';
 
 function formatMyMatchDateTimeLine(
@@ -58,18 +61,20 @@ function formatMyMatchDateTimeLine(
   return `${dateLabel} • ${timeLabel}`;
 }
 
-/** Full-width team row — name left (wraps), score right (dashboard MatchSummaryCard style). */
+/** Full-width team row — logo + name left, score right. */
 function TeamRow({ team }: { team: MyMatchListItem['teamA'] }): React.ReactElement {
   const toneClass = team.isWinner ? 'text-primary' : 'text-on-surface';
+  const nameColor = team.isWinner ? colors.primary : colors.text;
 
   return (
-    <View className="flex-row items-start gap-3">
-      <Text
-        variant="cardTitle"
-        className={`min-w-0 flex-1 font-sans-bold ${toneClass}`}
-      >
-        {team.name}
-      </Text>
+    <View className="flex-row items-center gap-3">
+      <TeamAvatar name={team.name} logoUrl={team.logoUrl} size="xs" />
+      <MarqueeText
+        text={team.name}
+        align="left"
+        style={[styles.teamName, { color: nameColor }]}
+        containerStyle={styles.teamNameShell}
+      />
       {team.scoreLine ? (
         <Text variant="cardTitle" className={`shrink-0 font-sans-bold ${toneClass}`}>
           {team.scoreLine}
@@ -167,3 +172,15 @@ export function MyMatchCard({
     </Pressable>
   );
 }
+
+const styles = StyleSheet.create({
+  teamName: {
+    fontFamily: 'Montserrat_700Bold',
+    fontSize: TYPE.cardTitle,
+    lineHeight: 22,
+  },
+  teamNameShell: {
+    flex: 1,
+    minWidth: 0,
+  },
+});

@@ -45,8 +45,10 @@ export interface MarqueeTextProps {
 /**
  * Horizontal marquee for labels that may exceed their column.
  * Measures natural text width inside a very wide offscreen box so the
- * column never squeezes the probe. Outer shell is height-bounded to the
- * text lineHeight and clips overflow so scrolling never spills past the row.
+ * column never squeezes the probe. Outer shell is layout-neutral (no flex /
+ * alignSelf) — height-bounded to the text lineHeight with overflow clipped.
+ * Callers pass {@link containerStyle}: `{ flex: 1, minWidth: 0 }` in a row,
+ * or `{ alignSelf: 'stretch' }` when stacked in a column.
  */
 export function MarqueeText({
   text,
@@ -152,7 +154,6 @@ export function MarqueeText({
 
 const styles = StyleSheet.create({
   shell: {
-    alignSelf: 'stretch',
     overflow: 'hidden',
     justifyContent: 'center',
   },

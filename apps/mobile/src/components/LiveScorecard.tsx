@@ -202,11 +202,11 @@ export function LiveScorecard({ state, nameOf, teamNameOf }: Props): React.React
                   {over.balls.map((code, i) => (
                     <View
                       key={`${over.overNumber}-${i}`}
-                      className={`h-7 min-w-7 items-center justify-center rounded-full px-2 ${ code === 'W' || code.endsWith('+W') ? 'bg-secondary-900' : code === '4' || code === '6' ? 'bg-primary' : 'bg-surface-container-lowest border border-outline-variant' }`}
-                    >
-                      <Text
-                        className={`font-sans-medium text-caption ${ code === 'W' || code.endsWith('+W') || code === '4' || code === '6' ? 'text-on-primary' : 'text-on-surface' }`}
+                      className={`h-7 min-w-7 items-center justify-center rounded-full px-2 ${ code === 'W' || code.endsWith('+W') ? 'bg-error' : code === '4' || code === '6' ? 'bg-primary' : 'bg-surface-container-lowest border border-outline-variant' }`}
                       >
+                        <Text
+                        className={`font-sans-medium text-caption ${ code === 'W' || code.endsWith('+W') ? 'text-text-inverse' : code === '4' || code === '6' ? 'text-on-primary' : 'text-on-surface' }`}
+                        >
                         {code}
                       </Text>
                     </View>

@@ -215,7 +215,6 @@ const styles = StyleSheet.create({
     color: colors.text,
   },
   teamNameShell: {
-    flex: 1,
-    minWidth: 0,
+    alignSelf: 'stretch',
   },
 });

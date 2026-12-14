@@ -7,7 +7,13 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, Alert, Pressable, ScrollView, View } from 'react-native';
+import {
+  ActivityIndicator,
+  Alert,
+  FlatList,
+  Pressable,
+  View,
+} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import {
@@ -17,9 +23,11 @@ import {
 } from '../../lib/api';
 import { PlayerAvatar } from '../tournament/PlayerAvatar';
 import { VerifyPlayerRatingsRow } from '../tournament/verify-players/VerifyPlayerRatingsRow';
+import { AccentGradientFill } from '../ui/AccentGradientFill';
 import { Button } from '../ui/Button';
 import { Card } from '../ui/Card';
-import { AccentGradientFill } from '../ui/AccentGradientFill';
+import { EMPTY_PLAYERS_ILLUSTRATION, EmptyState } from '../ui/EmptyState';
+import { KeyboardAwareFormContainer } from '../ui/KeyboardAwareFormScrollView';
 import {
   PILL_TAB_CHIP_ACTIVE_CLASS,
   PILL_TAB_CHIP_BASE_CLASS,
@@ -29,7 +37,8 @@ import {
 } from '../ui/PillTabBar';
 import { ScreenHeader } from '../ui/ScreenHeader';
 import { Text } from '../ui/Text';
-import { FIELD_ORANGE } from '../ui/fieldStyles';
+import { TextInput } from '../ui/TextInput';
+import { FIELD_MUTED, FIELD_ORANGE } from '../ui/fieldStyles';
 
 type LeatherTab = 'fulltime' | 'parttime';
 
@@ -101,6 +110,7 @@ export function TeamAddPlayersScreen({
   const [error, setError] = useState<string | null>(null);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(() => new Set());
   const [leatherTab, setLeatherTab] = useState<LeatherTab>('fulltime');
+  const [searchQuery, setSearchQuery] = useState('');
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -131,7 +141,7 @@ export function TeamAddPlayersScreen({
     [picker, selectedIds],
   );
 
-  const visibleCandidates = useMemo((): UnassignedTeamPlayerCandidate[] => {
+  const poolCandidates = useMemo((): UnassignedTeamPlayerCandidate[] => {
     if (!picker) {
       return [];
     }
@@ -140,6 +150,30 @@ export function TeamAddPlayersScreen({
     }
     return picker.candidates;
   }, [isLeather, leatherTab, picker]);
+
+  const filteredCandidates = useMemo((): UnassignedTeamPlayerCandidate[] => {
+    const query = searchQuery.trim().toLowerCase();
+    if (!query) {
+      return poolCandidates;
+    }
+    return poolCandidates.filter((player) => {
+      const fullName = `${player.firstName} ${player.lastName}`.trim().toLowerCase();
+      return fullName.includes(query);
+    });
+  }, [poolCandidates, searchQuery]);
+
+  const listEmptyKind: 'none' | 'search' =
+    poolCandidates.length === 0 ? 'none' : searchQuery.trim().length > 0 ? 'search' : 'none';
+
+  const hasPlayersAvailable = useMemo(() => {
+    if (!picker) {
+      return false;
+    }
+    if (isLeather) {
+      return picker.fulltimeCandidates.length + picker.parttimeCandidates.length > 0;
+    }
+    return picker.candidates.length > 0;
+  }, [isLeather, picker]);
 
   function togglePlayer(userId: string): void {
     setError(null);
@@ -199,6 +233,20 @@ export function TeamAddPlayersScreen({
         }`
       : null;
 
+  const listEmpty = (
+    <EmptyState
+      image={EMPTY_PLAYERS_ILLUSTRATION}
+      title={listEmptyKind === 'search' ? 'No players found' : 'No players available'}
+      description={
+        listEmptyKind === 'search'
+          ? 'Try a different name.'
+          : 'There are no players left to add to this team.'
+      }
+      padForTabBar={false}
+      className="px-0"
+    />
+  );
+
   return (
     <SafeAreaView className="flex-1 bg-background" edges={['top']}>
       <ScreenHeader title="Add Players" subtitle={teamName} onBack={() => router.back()} />
@@ -208,102 +256,133 @@ export function TeamAddPlayersScreen({
           <ActivityIndicator color={FIELD_ORANGE} />
         </View>
       ) : (
-        <>
-          <View className="gap-3 px-4 pt-2">
-            {capHint ? (
-              <Text className="font-sans text-sm text-on-surface-variant">{capHint}</Text>
-            ) : null}
+        <KeyboardAwareFormContainer className="flex-1">
+          {capHint || hasPlayersAvailable ? (
+            <View className="gap-3 px-4 pt-2">
+              {capHint ? (
+                <Text className="font-sans text-sm text-on-surface-variant">{capHint}</Text>
+              ) : null}
 
-            {isLeather ? (
-              <View className="flex-row gap-2">
-                {(
-                  [
-                    {
-                      key: 'fulltime' as const,
-                      label: `Full-time (${fulltimeSelectedCount})`,
-                    },
-                    {
-                      key: 'parttime' as const,
-                      label: `Part-time (${parttimeSelectedCount})`,
-                    },
-                  ] as const
-                ).map((tab) => {
-                  const active = leatherTab === tab.key;
-                  return (
-                    <Pressable
-                      key={tab.key}
-                      onPress={() => setLeatherTab(tab.key)}
-                      className={`min-w-0 flex-1 ${PILL_TAB_CHIP_BASE_CLASS} ${ active ? PILL_TAB_CHIP_ACTIVE_CLASS : PILL_TAB_CHIP_INACTIVE_CLASS }`}
-                    >
-                      {active ? <AccentGradientFill /> : null}
-                      <Text
-                        numberOfLines={1}
-                        adjustsFontSizeToFit
-                        minimumFontScale={0.8}
-                        className={
-                          active ? PILL_TAB_LABEL_ACTIVE_CLASS : PILL_TAB_LABEL_INACTIVE_CLASS
-                        }
+              {hasPlayersAvailable && isLeather ? (
+                <View className="flex-row gap-2">
+                  {(
+                    [
+                      {
+                        key: 'fulltime' as const,
+                        label: `Full-time (${fulltimeSelectedCount})`,
+                      },
+                      {
+                        key: 'parttime' as const,
+                        label: `Part-time (${parttimeSelectedCount})`,
+                      },
+                    ] as const
+                  ).map((tab) => {
+                    const active = leatherTab === tab.key;
+                    return (
+                      <Pressable
+                        key={tab.key}
+                        onPress={() => setLeatherTab(tab.key)}
+                        className={`min-w-0 flex-1 ${PILL_TAB_CHIP_BASE_CLASS} ${ active ? PILL_TAB_CHIP_ACTIVE_CLASS : PILL_TAB_CHIP_INACTIVE_CLASS }`}
                       >
-                        {tab.label}
-                      </Text>
-                    </Pressable>
-                  );
-                })}
-              </View>
-            ) : (
-              <Text className="font-sans-semibold text-sm text-on-surface">
-                Selected: {selectedCount}
-              </Text>
-            )}
-          </View>
+                        {active ? <AccentGradientFill /> : null}
+                        <Text
+                          numberOfLines={1}
+                          adjustsFontSizeToFit
+                          minimumFontScale={0.8}
+                          className={
+                            active ? PILL_TAB_LABEL_ACTIVE_CLASS : PILL_TAB_LABEL_INACTIVE_CLASS
+                          }
+                        >
+                          {tab.label}
+                        </Text>
+                      </Pressable>
+                    );
+                  })}
+                </View>
+              ) : null}
 
-          <ScrollView contentContainerClassName="gap-3 px-4 py-4">
-            {error ? (
-              <View className="rounded-control bg-primary-50 px-4 py-3">
-                <Text className="font-sans text-sm text-primary">{error}</Text>
-              </View>
-            ) : null}
+              {hasPlayersAvailable && !isLeather ? (
+                <Text className="font-sans-semibold text-sm text-on-surface">
+                  Selected: {selectedCount}
+                </Text>
+              ) : null}
 
-            {visibleCandidates.length === 0 ? (
-              <Text className="py-12 text-center font-sans text-base text-on-surface-variant">
-                {isLeather && leatherTab === 'fulltime'
-                  ? 'No unassigned full-time players.'
-                  : isLeather
-                    ? 'No unassigned part-time players.'
-                    : 'No unassigned registered players.'}
-              </Text>
-            ) : (
-              visibleCandidates.map((player) => {
+              {hasPlayersAvailable ? (
+                <TextInput
+                  placeholder="Search by name…"
+                  value={searchQuery}
+                  onChangeText={setSearchQuery}
+                  autoCapitalize="words"
+                  autoCorrect={false}
+                  returnKeyType="search"
+                  leadingIcon={<Ionicons name="search" size={18} color={FIELD_MUTED} />}
+                />
+              ) : null}
+            </View>
+          ) : null}
+
+          {filteredCandidates.length === 0 ? (
+            <View className="flex-1 items-center justify-center px-4">
+              {error ? (
+                <View className="mb-4 w-full rounded-control bg-primary-50 px-4 py-3">
+                  <Text className="font-sans text-sm text-primary">{error}</Text>
+                </View>
+              ) : null}
+              {listEmpty}
+            </View>
+          ) : (
+            <FlatList
+              className="flex-1"
+              data={filteredCandidates}
+              keyExtractor={(item) => item.userId}
+              keyboardShouldPersistTaps="handled"
+              keyboardDismissMode="on-drag"
+              contentContainerStyle={{
+                gap: 12,
+                paddingHorizontal: 16,
+                paddingTop: 16,
+                paddingBottom: 16,
+              }}
+              ListHeaderComponent={
+                error ? (
+                  <View className="mb-1 rounded-control bg-primary-50 px-4 py-3">
+                    <Text className="font-sans text-sm text-primary">{error}</Text>
+                  </View>
+                ) : null
+              }
+              renderItem={({ item: player }) => {
                 const selected = selectedIds.has(player.userId);
                 const atCap = rosterSlotsRemaining != null && rosterSlotsRemaining <= 0;
                 return (
                   <SelectablePlayerCard
-                    key={player.userId}
                     player={player}
                     selected={selected}
                     disabled={atCap}
                     onToggle={() => togglePlayer(player.userId)}
                   />
                 );
-              })
-            )}
-          </ScrollView>
-
-          <View className="border-t border-outline-variant px-4 py-4">
-            {isLeather ? (
-              <Text className="mb-3 text-center font-sans-semibold text-sm text-on-surface">
-                {selectedCount} selected
-              </Text>
-            ) : null}
-            <Button
-              variant="primary"
-              className="w-full"
-              label={submitting ? 'Adding…' : 'Add to the Team'}
-              disabled={submitting || selectedCount === 0}
-              onPress={confirmAdd}
+              }}
+              extraData={selectedIds}
             />
-          </View>
-        </>
+          )}
+
+          {hasPlayersAvailable ? (
+            <SafeAreaView edges={['bottom']} className="border-t border-outline-variant px-4 py-4">
+              {isLeather ? (
+                <Text className="mb-3 text-center font-sans-semibold text-sm text-on-surface">
+                  {selectedCount} selected
+                </Text>
+              ) : null}
+              <Button
+                variant="primary"
+                className="w-full"
+                label={submitting ? 'Adding…' : 'Add to the Team'}
+                disabled={submitting || selectedCount === 0}
+                onPress={confirmAdd}
+              />
+            </SafeAreaView>
+          ) : null}
+        </KeyboardAwareFormContainer>
       )}
     </SafeAreaView>
   );

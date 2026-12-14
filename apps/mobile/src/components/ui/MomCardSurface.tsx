@@ -16,6 +16,11 @@ export interface MomCardSurfaceProps {
    * (ActionCard uses `gap-5`; callers may override).
    */
   contentClassName?: string;
+  /**
+   * Drop the default top margin when this card sits under another
+   * (e.g. Match Details → Playing 11 in a gapped ScrollView).
+   */
+  flushTop?: boolean;
 }
 
 /**
@@ -29,11 +34,13 @@ export interface MomCardSurfaceProps {
 export function MomCardSurface({
   children,
   contentClassName = 'gap-5',
+  flushTop = false,
 }: MomCardSurfaceProps): React.ReactElement {
   return (
     <View
       style={[
         styles.glowOuter,
+        flushTop ? styles.glowOuterFlushTop : null,
         { backgroundColor: momCardGradient[0] },
         Platform.OS === 'web' ? { boxShadow: momCardGlowBoxShadow } : momCardGlow,
       ]}
@@ -56,6 +63,9 @@ const styles = StyleSheet.create({
     marginHorizontal: 8,
     marginTop: 16,
     marginBottom: 16,
+  },
+  glowOuterFlushTop: {
+    marginTop: 0,
   },
   gradientInner: {
     borderRadius: radius,

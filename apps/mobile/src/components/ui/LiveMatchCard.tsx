@@ -1,7 +1,11 @@
 import type { GuestFeaturedLiveMatch, GuestThisOverBall } from '@acc/types';
-import { View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+
+import { colors } from '@/theme/colors';
+import { TYPE } from '@/theme/typography';
 
 import { Card } from './Card';
+import { MarqueeText } from './MarqueeText';
 import { StatusPill } from './StatusPill';
 import { TeamAvatar } from './TeamAvatar';
 import { Text } from './Text';
@@ -78,15 +82,14 @@ export function LiveMatchCard({ match, onPress }: LiveMatchCardProps): React.Rea
       </View>
 
       <View className="flex-row items-center justify-between gap-3">
-        <View className="flex-1 flex-row items-center gap-3">
+        <View className="min-w-0 flex-1 flex-row items-center gap-3">
           <TeamAvatar name={match.battingTeamName} size="xs" />
-          <Text
-            variant="cardTitle"
-            className="flex-1 font-sans-bold text-on-surface"
-            numberOfLines={1}
-          >
-            {match.battingTeamName}
-          </Text>
+          <MarqueeText
+            text={match.battingTeamName}
+            align="left"
+            style={styles.teamName}
+            containerStyle={styles.teamNameShell}
+          />
         </View>
         <View className="items-end">
           <Text variant="section" className="font-sans-bold text-primary">
@@ -133,3 +136,16 @@ export function LiveMatchCard({ match, onPress }: LiveMatchCardProps): React.Rea
     </Card>
   );
 }
+
+const styles = StyleSheet.create({
+  teamName: {
+    fontFamily: 'Montserrat_700Bold',
+    fontSize: TYPE.cardTitle,
+    lineHeight: 22,
+    color: colors.text,
+  },
+  teamNameShell: {
+    flex: 1,
+    minWidth: 0,
+  },
+});

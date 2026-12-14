@@ -417,7 +417,11 @@ export function TournamentLocationField({
           }
         }}
         placeholder="Venue, city, coordinates, or Google Maps link"
-        leadingIcon={<Ionicons name="location-outline" size={20} color={FIELD_ORANGE} />}
+        leadingIcon={
+          <Text className="font-sans text-base" accessibilityElementsHidden>
+            📍
+          </Text>
+        }
         rightAccessory={
           inputBusy ? <ActivityIndicator size="small" color={FIELD_ORANGE} /> : null
         }

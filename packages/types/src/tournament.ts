@@ -297,6 +297,8 @@ export interface TournamentDetail extends TournamentSummary {
    */
   matchSchedulingFormat: MatchSchedulingFormat | null;
   groupCount: number;
+  /** Active (non-deleted) fixtures — locks Round Robin / Manual schedule format. */
+  activeMatchCount: number;
   /** Tennis only — configured knockout size; null until set. */
   knockoutTeamCount: number | null;
   /** True when a live KnockoutBracket row exists — locks knockoutTeamCount. */

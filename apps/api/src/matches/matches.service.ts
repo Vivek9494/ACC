@@ -8,7 +8,10 @@ import {
   MATCH_STATE_TRANSITIONS,
   MatchCardDisplayState,
   MatchSchedulingFormat,
+  effectiveMatchSchedulingFormat,
+  getScheduleEntry,
   isManualSchedulingOnly,
+  schedulingFormatConflictMessage,
   schedulingFormatForBallType,
   MatchSquadRole,
   MatchState,
@@ -76,6 +79,7 @@ import {
 } from '@acc/types';
 import {
   BadRequestException,
+  ConflictException,
   ForbiddenException,
   Injectable,
   Logger,
@@ -94,6 +98,7 @@ import {
   NotificationTrigger,
 } from '../notifications/notifications.service';
 import { PrismaService } from '../prisma/prisma.service';
+import { assertTournamentAllowsNewMatches } from '../tournaments/assert-tournament-not-ended-for-schedule';
 import { activeMatchFirstWhere } from './match-query';
 import { selectableUserWhere } from '../users/user-query';
 import { activeTeamWhere } from '../teams/team-query';
@@ -326,6 +331,11 @@ export class MatchesService {
     const backfill = options?.backfill === true;
     const tournament = await this.requireTournamentRecord(tournamentId);
 
+    // Historical backfill is allowed after the end date; live scheduling is not.
+    if (!backfill) {
+      assertTournamentAllowsNewMatches(tournament);
+    }
+
     if (backfill) {
       if (tournament.ballType !== BallType.Leather) {
         throw new BadRequestException({
@@ -388,6 +398,34 @@ export class MatchesService {
 
     const isLeatherBall = tournament.ballType === BallType.Leather;
     const isTennisBall = tournament.ballType === BallType.Tennis;
+
+    const [groupCount, activeMatchCount] = await Promise.all([
+      this.prisma.tournamentGroup.count({ where: { tournamentId } }),
+      this.prisma.match.count({ where: { tournamentId, isDeleted: false } }),
+    ]);
+    const scheduleEntry = getScheduleEntry({
+      ballType: tournament.ballType,
+      matchSchedulingFormat: effectiveMatchSchedulingFormat(
+        tournament.storedMatchSchedulingFormat,
+        groupCount,
+        tournament.ballType,
+      ),
+      activeMatchCount,
+      groupCount,
+    });
+    const requestedFormat = dto.schedulingFormat ?? null;
+    if (
+      !backfill &&
+      requestedFormat != null &&
+      scheduleEntry.kind === 'open_setup' &&
+      requestedFormat !== scheduleEntry.format
+    ) {
+      throw new ConflictException({
+        message: schedulingFormatConflictMessage(scheduleEntry.format),
+        error: 'SCHEDULING_FORMAT_LOCKED',
+      });
+    }
+
     const isRoundRobin =
       tournament.matchSchedulingFormat === MatchSchedulingFormat.RoundRobin;
 
@@ -567,6 +605,14 @@ export class MatchesService {
     const finalizeManualFormat =
       isManualSchedulingOnly(tournament.ballType) &&
       tournament.storedMatchSchedulingFormat !== MatchSchedulingFormat.Manual;
+    const finalizeRequestedFormat =
+      !backfill &&
+      !finalizeManualFormat &&
+      tournament.storedMatchSchedulingFormat == null &&
+      requestedFormat != null &&
+      (requestedFormat === MatchSchedulingFormat.RoundRobin ||
+        requestedFormat === MatchSchedulingFormat.Manual ||
+        requestedFormat === MatchSchedulingFormat.GroupStageKnockout);
     const matchDate = new Date(`${dto.matchDate}T00:00:00.000Z`);
     const startTime = new Date(dto.startTime);
 
@@ -606,6 +652,11 @@ export class MatchesService {
           await tx.tournament.update({
             where: { id: tournamentId },
             data: { matchSchedulingFormat: MatchSchedulingFormat.Manual },
+          });
+        } else if (finalizeRequestedFormat && requestedFormat) {
+          await tx.tournament.update({
+            where: { id: tournamentId },
+            data: { matchSchedulingFormat: requestedFormat },
           });
         }
         return created;
@@ -905,27 +956,56 @@ export class MatchesService {
     // admin can retry, rather than leaving players tied to a match that is gone.
     await this.suspensions.releaseDependentsOnMatchDeleted(matchId, actor.id);
 
-    await this.prisma.match.update({
-      where: { id: matchId },
-      data: {
-        isDeleted: true,
-        deletedAt,
-        deletedById: actor.id,
-      },
-    });
+    await this.prisma.$transaction(async (tx) => {
+      await tx.match.update({
+        where: { id: matchId },
+        data: {
+          isDeleted: true,
+          deletedAt,
+          deletedById: actor.id,
+        },
+      });
 
-    await this.audit.record({
-      action: 'MATCH_SOFT_DELETED',
-      actorUserId: actor.id,
-      targetEntityType: 'match',
-      targetEntityId: matchId,
-      before: beforeSnapshot,
-      after: {
-        isDeleted: true,
-        deletedAt: deletedAt.toISOString(),
-        deletedById: actor.id,
-        ...(scorecardSnapshot ? { scorecard: scorecardSnapshot } : {}),
-      },
+      const [remainingMatches, remainingGroups, tournament] = await Promise.all([
+        tx.match.count({
+          where: { tournamentId: existing.tournamentId, isDeleted: false },
+        }),
+        tx.tournamentGroup.count({ where: { tournamentId: existing.tournamentId } }),
+        tx.tournament.findUnique({
+          where: { id: existing.tournamentId },
+          select: { matchSchedulingFormat: true, ballType: true },
+        }),
+      ]);
+      const clearFormat =
+        remainingMatches === 0 &&
+        remainingGroups === 0 &&
+        tournament != null &&
+        !isManualSchedulingOnly(tournament.ballType as BallType) &&
+        tournament.matchSchedulingFormat != null;
+      if (clearFormat) {
+        await tx.tournament.update({
+          where: { id: existing.tournamentId },
+          data: { matchSchedulingFormat: null },
+        });
+      }
+
+      await this.audit.record(
+        {
+          action: 'MATCH_SOFT_DELETED',
+          actorUserId: actor.id,
+          targetEntityType: 'match',
+          targetEntityId: matchId,
+          before: beforeSnapshot,
+          after: {
+            isDeleted: true,
+            deletedAt: deletedAt.toISOString(),
+            deletedById: actor.id,
+            ...(scorecardSnapshot ? { scorecard: scorecardSnapshot } : {}),
+            ...(clearFormat ? { schedulingFormatCleared: true } : {}),
+          },
+        },
+        tx,
+      );
     });
 
     await this.statsInvalidation.invalidateMatchAggregates(matchId, existing.tournamentId);
@@ -2734,6 +2814,7 @@ export class MatchesService {
     latitude: number | null;
     longitude: number | null;
     timezone: string | null;
+    endAt: Date;
   }> {
     const tournament = await this.prisma.tournament.findUnique({
       where: { id: tournamentId },
@@ -2746,6 +2827,7 @@ export class MatchesService {
         latitude: true,
         longitude: true,
         timezone: true,
+        endAt: true,
         isDeleted: true,
       },
     });
@@ -2763,6 +2845,7 @@ export class MatchesService {
       latitude: tournament.latitude,
       longitude: tournament.longitude,
       timezone: tournament.timezone,
+      endAt: tournament.endAt,
     };
   }
 

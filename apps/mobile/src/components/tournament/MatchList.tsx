@@ -6,7 +6,6 @@ import {
   type BallType as BallTypeValue,
   type MatchListItem,
 } from '@acc/types';
-import { MaterialIcons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
 import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
@@ -23,8 +22,13 @@ import { MatchHomeAwayBadge } from '../match/MatchHomeAwayBadge';
 import { MatchCardDisplayBadge } from './MatchCardDisplayBadge';
 import { MatchDeletedBadge } from './MatchDeletedBadge';
 
+/** Shared with the score row so columns stay aligned under team names. */
 const LOGO_SIZE = 40;
 const CENTER_COL_WIDTH = 92;
+/** Gap between name and logo in each team block (and matching score-row spacers). */
+const TEAM_INNER_GAP = 8;
+const SCORE_ROW_GAP = 6;
+const RESULT_ROW_GAP = 10;
 const FALLBACK_BG = palette.navyTint;
 
 function teamInitials(name: string): string {
@@ -76,6 +80,36 @@ function MatchCardTeamLogo({
   );
 }
 
+/** "97/1 (12.3)" → primary + overs; non-score lines (e.g. Yet to Bat) keep overs null. */
+function splitMatchListScoreLine(scoreLine: string): { primary: string; overs: string | null } {
+  const match = /^(.*?)\s*\(([^)]+)\)$/.exec(scoreLine.trim());
+  if (match?.[1] && match[2]) {
+    return { primary: match[1].trim(), overs: match[2] };
+  }
+  return { primary: scoreLine.trim(), overs: null };
+}
+
+function TeamScoreText({
+  scoreLine,
+  align,
+}: {
+  scoreLine: string;
+  align: 'left' | 'right';
+}): React.ReactElement {
+  const { primary, overs } = splitMatchListScoreLine(scoreLine);
+  return (
+    <Text
+      numberOfLines={1}
+      adjustsFontSizeToFit
+      minimumFontScale={0.8}
+      style={[styles.scoreLine, { textAlign: align }]}
+    >
+      <Text style={styles.scorePrimary}>{primary}</Text>
+      {overs ? <Text style={styles.scoreOvers}>{` (${overs})`}</Text> : null}
+    </Text>
+  );
+}
+
 function TeamColumn({
   name,
   logoUrl,
@@ -96,7 +130,7 @@ function TeamColumn({
   );
 
   return (
-    <View className="min-w-0 flex-1 flex-row items-center gap-2">
+    <View style={styles.teamBlock}>
       {side === 'left' ? (
         <>
           {label}
@@ -112,6 +146,11 @@ function TeamColumn({
   );
 }
 
+/**
+ * Mirrors the team row so each score sits under its name column:
+ * name | gap | logo | row-gap | centre | row-gap | logo | gap | name
+ * → score | (gap+logo+row-gap) | centre | (row-gap+logo+gap) | score
+ */
 function TeamScoreRow({
   scoreA,
   scoreB,
@@ -120,29 +159,15 @@ function TeamScoreRow({
   scoreB: string | null;
 }): React.ReactElement {
   return (
-    <View className="flex-row items-start gap-2">
-      <View className="min-w-0 flex-1 items-center">
-        {scoreA ? (
-          <Text
-            variant="secondary"
-            className="text-center font-sans-semibold text-on-surface-variant"
-            numberOfLines={1}
-          >
-            {scoreA}
-          </Text>
-        ) : null}
+    <View style={styles.scoreRow}>
+      <View style={styles.scoreCol}>
+        {scoreA ? <TeamScoreText scoreLine={scoreA} align="right" /> : null}
       </View>
+      <View style={styles.scoreSideSpacer} />
       <View style={styles.centerSpacer} />
-      <View className="min-w-0 flex-1 items-center">
-        {scoreB ? (
-          <Text
-            variant="secondary"
-            className="text-center font-sans-semibold text-on-surface-variant"
-            numberOfLines={1}
-          >
-            {scoreB}
-          </Text>
-        ) : null}
+      <View style={styles.scoreSideSpacer} />
+      <View style={styles.scoreCol}>
+        {scoreB ? <TeamScoreText scoreLine={scoreB} align="left" /> : null}
       </View>
     </View>
   );
@@ -192,7 +217,9 @@ function MatchCenterColumn({
 function VenueRow({ venue }: { venue: string }): React.ReactElement {
   return (
     <View className="flex-row items-center gap-2">
-      <MaterialIcons name="location-on" size={18} color={colors.textMuted} />
+      <Text variant="secondary" accessibilityElementsHidden>
+        📍
+      </Text>
       <Text variant="secondary" className="flex-1 text-on-surface-variant" numberOfLines={2}>
         {venue}
       </Text>
@@ -226,17 +253,8 @@ function MatchListCard({
   const showVenueRow = isScheduled && Boolean(venue);
   const hasTeamScores = Boolean(match.teamA.scoreLine || match.teamB.scoreLine);
   const showResultSummary = isCompletedTerminal && Boolean(match.resultSummary);
-  /** Time + date in the centre only before the match starts (and cancelled). */
-  const showCenterSchedule =
-    !isDeleted &&
-    (match.displayState === MatchCardDisplayState.Scheduled ||
-      match.displayState === MatchCardDisplayState.Cancelled);
-
-  const bodyGap = showResultSummary
-    ? 'gap-2'
-    : hasTeamScores || showVenueRow
-      ? 'gap-6'
-      : 'gap-4';
+  /** Time + date in the centre for all non-deleted cards (same as Scheduled). */
+  const showCenterSchedule = !isDeleted;
 
   const onCardPress = isDeleted
     ? onPress
@@ -276,10 +294,11 @@ function MatchListCard({
       <Pressable
         accessibilityRole="button"
         onPress={onCardPress}
-        className={`${bodyGap} active:opacity-90`}
+        className="active:opacity-90"
+        style={styles.cardBody}
       >
-        <View className="gap-2">
-          <View className="flex-row items-center gap-2">
+        <View style={styles.teamsBlock}>
+          <View style={styles.teamRow}>
             <TeamColumn name={match.teamA.name} logoUrl={match.teamA.logoUrl} side="left" />
             {isDeleted ? (
               <View style={styles.centerSpacer} />
@@ -397,6 +416,24 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     backgroundColor: FALLBACK_BG,
   },
+  cardBody: {
+    gap: RESULT_ROW_GAP,
+  },
+  teamsBlock: {
+    gap: SCORE_ROW_GAP,
+  },
+  teamRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: TEAM_INNER_GAP,
+  },
+  teamBlock: {
+    flex: 1,
+    minWidth: 0,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: TEAM_INNER_GAP,
+  },
   centerCol: {
     width: CENTER_COL_WIDTH,
     alignItems: 'center',
@@ -405,6 +442,21 @@ const styles = StyleSheet.create({
   },
   centerSpacer: {
     width: CENTER_COL_WIDTH,
+  },
+  /**
+   * Covers: name↔logo gap + logo + team-row gap before/after centre.
+   * Keeps score columns the same width as the MarqueeText name columns.
+   */
+  scoreSideSpacer: {
+    width: LOGO_SIZE + TEAM_INNER_GAP * 2,
+  },
+  scoreRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  scoreCol: {
+    flex: 1,
+    minWidth: 0,
   },
   dateLabel: {
     letterSpacing: 0.5,
@@ -418,5 +470,20 @@ const styles = StyleSheet.create({
   teamNameShell: {
     flex: 1,
     minWidth: 0,
+  },
+  scoreLine: {
+    alignSelf: 'stretch',
+  },
+  scorePrimary: {
+    fontFamily: 'Montserrat_600SemiBold',
+    fontSize: TYPE.body,
+    lineHeight: 20,
+    color: '#01406D',
+  },
+  scoreOvers: {
+    fontFamily: 'Montserrat_400Regular',
+    fontSize: TYPE.body,
+    lineHeight: 20,
+    color: '#8FA6B8',
   },
 });

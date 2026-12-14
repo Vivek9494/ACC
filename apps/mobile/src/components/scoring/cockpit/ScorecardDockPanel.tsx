@@ -283,7 +283,7 @@ function partnershipBatterBalls(
 }
 
 const BATTER_A_COLOR = colors.primary;
-const BATTER_B_COLOR = colors.secondaryDark;
+const BATTER_B_COLOR = colors.secondary;
 const BATTER_COL_W = 150;
 
 /** Full-width row: 150px | flexible bar | 150px (flex — reliable on RN Web). */

@@ -53,7 +53,9 @@ export function CaptainUpcomingMatchCard({
         </View>
         {card.venue ? (
           <View className="flex-row items-center gap-2">
-            <MaterialIcons name="location-on" size={16} color={colors.textMuted} />
+            <Text className="font-sans text-sm" accessibilityElementsHidden>
+              📍
+            </Text>
             <Text className="font-sans text-sm text-on-surface-variant" numberOfLines={2}>
               {card.venue}
             </Text>

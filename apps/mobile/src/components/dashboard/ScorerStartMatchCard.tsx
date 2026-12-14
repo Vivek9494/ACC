@@ -3,9 +3,13 @@ import {
   scorerStartMatchDisabledHint,
   type ScorerStartableMatch,
 } from '@acc/types';
-import { View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+
+import { colors } from '@/theme/colors';
+import { TYPE } from '@/theme/typography';
 
 import { Button } from '../ui/Button';
+import { MarqueeText } from '../ui/MarqueeText';
 import { TeamAvatar } from '../ui/TeamAvatar';
 import { Text } from '../ui/Text';
 import { INPUT_SHADOW_STYLE } from '../ui/fieldStyles';
@@ -53,24 +57,22 @@ export function ScorerStartMatchCard({
       <View className="my-6 flex-row items-center">
         <View className="min-w-0 flex-1 items-center gap-2 px-2">
           <TeamAvatar name={match.teamA.name} logoUrl={match.teamA.logoUrl} />
-          <Text
-            variant="cardTitle"
-            className="w-full text-center font-sans-semibold text-on-surface"
-            numberOfLines={2}
-          >
-            {match.teamA.name}
-          </Text>
+          <MarqueeText
+            text={match.teamA.name}
+            align="center"
+            style={styles.teamName}
+            containerStyle={styles.teamNameShell}
+          />
         </View>
         <Text className="shrink-0 px-2 font-sans-bold text-base text-primary">VS</Text>
         <View className="min-w-0 flex-1 items-center gap-2 px-2">
           <TeamAvatar name={match.teamB.name} logoUrl={match.teamB.logoUrl} />
-          <Text
-            variant="cardTitle"
-            className="w-full text-center font-sans-semibold text-on-surface"
-            numberOfLines={2}
-          >
-            {match.teamB.name}
-          </Text>
+          <MarqueeText
+            text={match.teamB.name}
+            align="center"
+            style={styles.teamName}
+            containerStyle={styles.teamNameShell}
+          />
         </View>
       </View>
 
@@ -87,3 +89,15 @@ export function ScorerStartMatchCard({
     </View>
   );
 }
+
+const styles = StyleSheet.create({
+  teamName: {
+    fontFamily: 'Montserrat_600SemiBold',
+    fontSize: TYPE.cardTitle,
+    lineHeight: 22,
+    color: colors.text,
+  },
+  teamNameShell: {
+    alignSelf: 'stretch',
+  },
+});

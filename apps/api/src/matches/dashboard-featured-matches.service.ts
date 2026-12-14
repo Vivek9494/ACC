@@ -23,6 +23,7 @@ import type { Match, Prisma } from '@prisma/client';
 
 import { PrismaService } from '../prisma/prisma.service';
 import { ScorecardReader } from '../scoring/scorecard-reader';
+import { MediaUrlResolver } from '../storage/media-url.resolver';
 import {
   activeTournamentRelationWhere,
   guestVisibleTournamentRelationWhere,
@@ -40,8 +41,8 @@ import {
 import { withDashboardMatchVisibility } from './match-visibility.utils';
 
 type MatchWithTeams = Match & {
-  homeTeam: { id: string; name: string } | null;
-  awayTeam: { id: string; name: string } | null;
+  homeTeam: { id: string; name: string; logoUrl: string | null } | null;
+  awayTeam: { id: string; name: string; logoUrl: string | null } | null;
   tournament: {
     name: string;
     oversPerInnings: number | null;
@@ -68,8 +69,8 @@ const COMPLETED_STATES: MatchState[] = [
 ];
 
 const FEATURED_MATCH_INCLUDE = {
-  homeTeam: { select: { id: true, name: true } },
-  awayTeam: { select: { id: true, name: true } },
+  homeTeam: { select: { id: true, name: true, logoUrl: true } },
+  awayTeam: { select: { id: true, name: true, logoUrl: true } },
   tournament: {
     select: {
       name: true,
@@ -93,6 +94,7 @@ export class DashboardFeaturedMatchesService {
     private readonly scorecardReader: ScorecardReader,
     private readonly leatherVisibility: LeatherTournamentVisibilityService,
     private readonly participation: TournamentParticipationService,
+    private readonly mediaUrls: MediaUrlResolver,
   ) {}
 
   /**
@@ -229,17 +231,21 @@ export class DashboardFeaturedMatchesService {
 
     const homeName = match.homeTeam?.name ?? 'TBD';
     const awayName = match.awayTeam?.name ?? match.externalOpponentName ?? 'TBD';
+    const [homeLogo, awayLogo] = await this.mediaUrls.resolveReadUrls([
+      match.homeTeam?.logoUrl ?? null,
+      match.awayTeam?.logoUrl ?? null,
+    ]);
 
     let teamA: MatchSummaryTeamView = {
       name: homeName,
-      logoUrl: null,
+      logoUrl: homeLogo ?? null,
       score: null,
       overs: null,
       isWinner: false,
     };
     let teamB: MatchSummaryTeamView = {
       name: awayName,
-      logoUrl: null,
+      logoUrl: awayLogo ?? null,
       score: null,
       overs: null,
       isWinner: false,
@@ -265,14 +271,14 @@ export class DashboardFeaturedMatchesService {
 
         teamA = {
           name: homeName,
-          logoUrl: null,
+          logoUrl: homeLogo ?? null,
           score: homeAgg.score,
           overs: homeAgg.overs,
           isWinner: homeWinner,
         };
         teamB = {
           name: awayName,
-          logoUrl: null,
+          logoUrl: awayLogo ?? null,
           score: awayAgg.score,
           overs: awayAgg.overs,
           isWinner: awayWinner,

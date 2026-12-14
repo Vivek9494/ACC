@@ -51,9 +51,6 @@ export function FeePaidPlayerCard({ entry }: FeePaidPlayerCardProps): React.Reac
           </Text>
         ) : null}
       </View>
-      <View className="rounded-full bg-teal px-3 py-1">
-        <Text className="font-sans-semibold text-xs text-text">Paid</Text>
-      </View>
     </View>
   );
 }

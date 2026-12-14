@@ -94,6 +94,7 @@ export * from './tournament-field-limits';
 export * from './tournament-dates';
 export * from './tournament-dashboard';
 export * from './tournament-display-status';
+export * from './tournament-ended';
 export * from './tournament-registration';
 export * from './tournament-type-definition';
 export * from './player-mom-stats';

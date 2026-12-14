@@ -1,4 +1,3 @@
-import { Ionicons } from '@expo/vector-icons';
 import DateTimePicker, {
   type DateTimePickerEvent,
 } from '@react-native-community/datetimepicker';
@@ -8,7 +7,6 @@ import { Platform, Pressable, View } from 'react-native';
 import { DateTimePickerSheet } from './DateTimePickerSheet';
 import {
   FIELD_CONTROL_MIN_HEIGHT_CLASS,
-  FIELD_ORANGE,
   FIELD_VALUE_TEXT_CLASS,
   INPUT_SHADOW_STYLE,
   INPUT_TEXT_STYLE,
@@ -112,7 +110,9 @@ export function TimeField({
         style={INPUT_SHADOW_STYLE}
       >
         <View className="absolute inset-y-0 left-5 justify-center">
-          <Ionicons name="time-outline" size={20} color={FIELD_ORANGE} />
+          <Text className="font-sans text-base" accessibilityElementsHidden>
+            🕐
+          </Text>
         </View>
         <Text
           className={`${FIELD_VALUE_TEXT_CLASS} ${parsed ? 'text-text' : 'text-text-muted'}`}

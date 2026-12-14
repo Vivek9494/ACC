@@ -119,6 +119,10 @@ export default function TournamentDetailScreen(): React.ReactElement {
   const [verifyQueueChecked, setVerifyQueueChecked] = useState(false);
   const [detailHeaderHeight, setDetailHeaderHeight] = useState(0);
   const [tabsStuck, setTabsStuck] = useState(false);
+  /** Matches tab filter/sort — lifted so tab switches within this tournament keep them. */
+  const [matchesTeamId, setMatchesTeamId] = useState<string | null>(null);
+  const [matchesSortAscending, setMatchesSortAscending] = useState(true);
+  const scrollRef = useRef<ScrollView>(null);
 
   /** Silent vs first load — must not put `tournament` in effect deps (re-fetch loop). */
   const hasLoadedRef = useRef(false);
@@ -143,6 +147,8 @@ export default function TournamentDetailScreen(): React.ReactElement {
     hasLoadedRef.current = false;
     loadedTournamentIdRef.current = null;
     setUnavailable(false);
+    setMatchesTeamId(null);
+    setMatchesSortAscending(true);
   }, [id]);
 
   const load = useCallback(async (options?: { silent?: boolean }) => {
@@ -557,6 +563,7 @@ export default function TournamentDetailScreen(): React.ReactElement {
         <ScreenHeader onBack={handleBack} />
 
         <ScrollView
+          ref={scrollRef}
           contentContainerClassName={showRoleTabBar ? 'pb-36' : 'pb-28'}
           showsVerticalScrollIndicator={false}
           stickyHeaderIndices={[1]}
@@ -740,7 +747,6 @@ export default function TournamentDetailScreen(): React.ReactElement {
                 active={tab === TOURNAMENT_DETAIL_TAB.TournamentMatches}
                 teamCount={tournament.teamCount}
                 ballType={tournament.ballType}
-                teams={tournament.teams}
                 groups={tournament.groups}
                 tournamentType={tournament.type}
                 canScheduleMatches={tournament.canScheduleMatches}
@@ -749,6 +755,23 @@ export default function TournamentDetailScreen(): React.ReactElement {
                 hasKnockoutBracket={tournament.hasKnockoutBracket}
                 canGenerateKnockout={tournament.canGenerateKnockout}
                 tournamentName={tournament.name}
+                endAt={tournament.endAt}
+                timezone={tournament.timezone}
+                teams={tournament.teams.map((team) => ({
+                  id: team.id,
+                  name: team.name,
+                  logoUrl: team.logoUrl,
+                }))}
+                selectedTeamId={matchesTeamId}
+                onSelectedTeamIdChange={setMatchesTeamId}
+                sortAscending={matchesSortAscending}
+                onSortAscendingChange={setMatchesSortAscending}
+                onScrollListToTop={() => {
+                  scrollRef.current?.scrollTo({
+                    y: Math.max(0, detailHeaderHeight),
+                    animated: true,
+                  });
+                }}
                 viewerRegistrationStatus={
                   registrationChecked ? (myRegistration?.status ?? null) : null
                 }

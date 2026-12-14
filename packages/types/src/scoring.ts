@@ -593,6 +593,24 @@ export interface ScorecardResponse {
   boundaryHighlights?: DeliveryHighlightMarker[];
 }
 
+/** True when any innings has recorded deliveries / batter balls / runs / wickets. */
+export function scorecardHasRecordedPlay(
+  card: Pick<ScorecardResponse, 'innings'> | null | undefined,
+): boolean {
+  if (!card?.innings.length) {
+    return false;
+  }
+  return card.innings.some((inn) => {
+    if (inn.legalBalls > 0 || inn.runs > 0 || inn.wickets > 0) {
+      return true;
+    }
+    if (inn.timeline.length > 0) {
+      return true;
+    }
+    return inn.batters.some((batter) => batter.balls > 0);
+  });
+}
+
 /** Which crease slot the scorer is filling on the Select Batsman screen. */
 export const BatsmanPickerRole = {
   Striker: 'STRIKER',

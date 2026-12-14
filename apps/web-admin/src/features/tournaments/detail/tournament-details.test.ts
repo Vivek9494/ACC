@@ -60,6 +60,7 @@ function detail(overrides: Partial<TournamentDetail> = {}): TournamentDetail {
     registrationIsOpen: true,
     matchSchedulingFormat: null,
     groupCount: 0,
+    activeMatchCount: 0,
     knockoutTeamCount: null,
     hasKnockoutBracket: false,
     canGenerateKnockout: false,

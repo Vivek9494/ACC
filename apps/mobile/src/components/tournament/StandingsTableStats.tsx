@@ -187,12 +187,14 @@ function StandingsPinnedTeamDataCell({
       className={`justify-center px-3 ${showBottomDivider ? 'border-b border-separator' : ''}`}
       style={{ height, width: STANDINGS_PINNED_TEAM_COL_WIDTH }}
     >
-      <MarqueeText
-        text={name}
-        style={standingsNameStyles.teamName}
-        containerStyle={standingsNameStyles.teamNameShell}
-        align="left"
-      />
+      <View style={standingsNameStyles.nameClip}>
+        <MarqueeText
+          text={name}
+          style={standingsNameStyles.teamName}
+          containerStyle={standingsNameStyles.teamNameShell}
+          align="left"
+        />
+      </View>
       {groupLabel ? (
         <Text className="font-sans text-caption text-on-surface-variant" numberOfLines={1}>
           {groupLabel}
@@ -337,14 +339,21 @@ export function StandingsStatsDataRow({
 }
 
 const standingsNameStyles = StyleSheet.create({
+  nameClip: {
+    width: '100%',
+    minWidth: 0,
+    overflow: 'hidden',
+  },
   teamName: {
-    fontFamily: 'Montserrat_700Bold',
+    fontFamily: 'Montserrat_400Regular',
     fontSize: TYPE.secondary,
     lineHeight: 20,
     color: colors.text,
   },
+  /** Bound width so overflow is detected and the marquee can scroll. */
   teamNameShell: {
-    flex: 1,
+    width: '100%',
     minWidth: 0,
+    alignSelf: 'stretch',
   },
 });

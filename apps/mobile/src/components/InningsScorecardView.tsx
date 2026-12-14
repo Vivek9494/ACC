@@ -27,9 +27,9 @@ import {
 } from './scorecardTableWidths';
 import { BowlerFiguresScrollTable } from './scoring/BowlerFiguresScrollTable';
 import { BallByBallCollapsibleSection } from './scoring/BallByBallCollapsibleSection';
+import { ScorecardPrimaryGradientCard } from './scoring/ScorecardPrimaryGradientCard';
 import {
   INNINGS_SCORECARD_TABLE_TYPE,
-  SCORECARD_WICKET_EVENT_CARD,
   SCORECARD_WICKET_EVENT_DETAIL,
   SCORECARD_WICKET_EVENT_HEADLINE,
 } from './scoring/liveScoringScorecardTypography';
@@ -485,23 +485,24 @@ function BattingTable({
       })}
 
       <View className="rounded-control bg-surface-container-low px-2 py-2.5">
-        <View className="flex-row items-center justify-between">
-          <Text className="min-w-0 flex-1 pr-3 font-sans text-sm text-on-surface-variant" numberOfLines={2}>
+        <View className="flex-row items-center justify-between gap-3">
+          <Text
+            className="min-w-0 flex-1 font-sans text-sm text-on-surface-variant"
+            numberOfLines={1}
+          >
             {extrasLabel}
           </Text>
-          <BattingSummaryValues>
-            <Text className="text-right font-sans-semibold text-sm text-on-surface">
-              {innings.extras.total}
-            </Text>
-          </BattingSummaryValues>
+          <Text className="shrink-0 font-sans-semibold text-sm text-on-surface">
+            {innings.extras.total}
+          </Text>
         </View>
       </View>
 
-      <View className="rounded-control bg-surface-container-low px-2 py-2.5">
+      <ScorecardPrimaryGradientCard>
         <View className="flex-row items-center justify-between">
-          <Text className="font-sans-bold text-sm text-on-surface">TOTAL</Text>
+          <Text className="font-sans-bold text-sm text-primary">TOTAL</Text>
           <BattingSummaryValues>
-            <Text className="text-right font-sans-bold text-base text-on-surface">
+            <Text className="text-right font-sans-bold text-base text-primary">
               {innings.runs}/{innings.wickets}
             </Text>
             {chaseFirstInns != null ? (
@@ -514,7 +515,7 @@ function BattingTable({
             </Text>
           </BattingSummaryValues>
         </View>
-      </View>
+      </ScorecardPrimaryGradientCard>
     </SectionCard>
   );
 }
@@ -563,14 +564,14 @@ function FallOfWicketsSection({
     <SectionCard title="Fall of Wickets">
       <View className="gap-2">
         {innings.fallOfWickets.map((fow) => (
-          <View key={fow.wicketNumber} className={SCORECARD_WICKET_EVENT_CARD}>
+          <ScorecardPrimaryGradientCard key={fow.wicketNumber}>
             <Text className={SCORECARD_WICKET_EVENT_HEADLINE}>
               {formatFallOfWicketHeadline(fow)}
             </Text>
             <Text className={SCORECARD_WICKET_EVENT_DETAIL}>
               {formatFallOfWicketDetail(fow, nameOf)}
             </Text>
-          </View>
+          </ScorecardPrimaryGradientCard>
         ))}
       </View>
     </SectionCard>
@@ -602,7 +603,7 @@ function PartnershipContributionBar({
       ) : null}
       {rightRuns > 0 ? (
         <View
-          className="bg-secondary-900"
+          className="bg-secondary"
           style={{
             flex: rightRuns,
             minWidth: leftRuns > 0 ? 2 : undefined,
@@ -648,14 +649,14 @@ function PartnershipRow({
   return (
     <View className="gap-1.5">
       <View className="flex-row items-center">
-        <Text className="min-w-0 flex-1 font-sans text-sm text-on-surface" numberOfLines={1}>
+        <Text className="min-w-0 flex-1 font-sans text-sm text-primary" numberOfLines={1}>
           {leftId ? `${nameOf(leftId)} (${leftRuns})` : ''}
         </Text>
-        <Text className="shrink-0 px-1.5 text-center font-sans-bold text-sm text-primary">
+        <Text className="shrink-0 px-1.5 text-center font-sans-bold text-sm text-on-surface">
           {stand.runs} ({stand.balls})
         </Text>
         <Text
-          className="min-w-0 flex-1 text-right font-sans text-sm text-on-surface"
+          className="min-w-0 flex-1 text-right font-sans text-sm text-secondary"
           numberOfLines={1}
         >
           {rightId ? `${nameOf(rightId)} (${rightRuns})` : ''}

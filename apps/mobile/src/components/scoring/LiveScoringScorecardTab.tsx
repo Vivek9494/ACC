@@ -24,12 +24,12 @@ import {
 } from '../../lib/scorecardInningsTabs';
 import { DroppedCatchCardSection } from './DroppedCatchCardSection';
 import { BallByBallCollapsibleSection } from './BallByBallCollapsibleSection';
+import { ScorecardPrimaryGradientCard } from './ScorecardPrimaryGradientCard';
 import { InningsTabs } from '../InningsTabs';
 import { BowlerFiguresScrollTable } from './BowlerFiguresScrollTable';
 import { DetailedBattingScrollTable } from './DetailedBattingScrollTable';
 import {
   LIVE_SCORECARD_TYPE,
-  SCORECARD_WICKET_EVENT_CARD,
   SCORECARD_WICKET_EVENT_DETAIL,
   SCORECARD_WICKET_EVENT_HEADLINE,
 } from './liveScoringScorecardTypography';
@@ -96,11 +96,11 @@ function InningsTotalCard({
   innings: InningsScorecard;
 }): React.ReactElement {
   return (
-    <ScorecardSection>
+    <ScorecardPrimaryGradientCard style={INPUT_SHADOW_STYLE}>
       <View className="flex-row items-center justify-between gap-3">
-        <Text className={LIVE_SCORECARD_TYPE.bodyBold}>TOTAL</Text>
+        <Text className={LIVE_SCORECARD_TYPE.bodyPrimary}>TOTAL</Text>
         <View className="shrink-0 flex-row items-baseline gap-2">
-          <Text className={`${LIVE_SCORECARD_TYPE.statBold} text-on-surface`}>
+          <Text className={`${LIVE_SCORECARD_TYPE.statBold} text-primary`}>
             {formatInningsTotalScore(
               innings.runs,
               innings.wickets,
@@ -110,7 +110,7 @@ function InningsTotalCard({
           <Text className={LIVE_SCORECARD_TYPE.bodyMuted}>({innings.oversText})</Text>
         </View>
       </View>
-    </ScorecardSection>
+    </ScorecardPrimaryGradientCard>
   );
 }
 
@@ -207,7 +207,7 @@ function PartnershipContributionBar({
       ) : null}
       {rightRuns > 0 ? (
         <View
-          className="bg-secondary-900"
+          className="bg-secondary"
           style={{
             flex: rightRuns,
             minWidth: leftRuns > 0 ? 2 : undefined,
@@ -233,14 +233,17 @@ function PartnershipRow({
   return (
     <View className="gap-1.5">
       <View className="flex-row items-center">
-        <Text className={`min-w-0 flex-1 ${LIVE_SCORECARD_TYPE.body}`} numberOfLines={1}>
+        <Text
+          className={`min-w-0 flex-1 ${LIVE_SCORECARD_TYPE.body} text-primary`}
+          numberOfLines={1}
+        >
           {leftId ? `${nameOf(leftId)} (${leftRuns})` : ''}
         </Text>
-        <Text className={`shrink-0 px-1.5 text-center ${LIVE_SCORECARD_TYPE.bodyPrimary}`}>
+        <Text className={`shrink-0 px-1.5 text-center ${LIVE_SCORECARD_TYPE.bodyBold}`}>
           {stand.runs} ({stand.balls})
         </Text>
         <Text
-          className={`min-w-0 flex-1 text-right ${LIVE_SCORECARD_TYPE.body}`}
+          className={`min-w-0 flex-1 text-right ${LIVE_SCORECARD_TYPE.body} text-secondary`}
           numberOfLines={1}
         >
           {rightId ? `(${rightRuns}) ${nameOf(rightId)}` : ''}
@@ -317,14 +320,14 @@ function FallOfWicketsList({
     <ScorecardSection title="Fall of wickets">
       <View className="gap-2">
         {innings.fallOfWickets.map((fow) => (
-          <View key={fow.wicketNumber} className={SCORECARD_WICKET_EVENT_CARD}>
+          <ScorecardPrimaryGradientCard key={fow.wicketNumber}>
             <Text className={SCORECARD_WICKET_EVENT_HEADLINE}>
               {formatFallOfWicketHeadline(fow)}
             </Text>
             <Text className={SCORECARD_WICKET_EVENT_DETAIL}>
               {formatFallOfWicketDetail(fow, nameOf)}
             </Text>
-          </View>
+          </ScorecardPrimaryGradientCard>
         ))}
       </View>
     </ScorecardSection>

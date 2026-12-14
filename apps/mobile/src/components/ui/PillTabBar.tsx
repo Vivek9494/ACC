@@ -37,6 +37,7 @@ export function PillTabBar<T extends string>({
 }: PillTabBarProps<T>): React.ReactElement {
   const pills = options.map((option) => {
     const active = value === option.value;
+    const equal = layout === 'equal';
     return (
       <Pressable
         key={option.value}
@@ -44,9 +45,12 @@ export function PillTabBar<T extends string>({
         accessibilityRole="tab"
         accessibilityState={{ selected: active }}
         className={`${PILL_TAB_CHIP_BASE_CLASS} ${
-          layout === 'equal' ? 'min-w-0 flex-1' : 'shrink-0'
+          equal ? 'min-w-0 flex-1' : 'shrink-0'
         } ${active ? PILL_TAB_CHIP_ACTIVE_CLASS : PILL_TAB_CHIP_INACTIVE_CLASS}`}
-        style={active ? PRIMARY_CHIP_GLOW : undefined}
+        style={[
+          equal ? { flex: 1, minWidth: 0 } : null,
+          active ? PRIMARY_CHIP_GLOW : null,
+        ]}
       >
         {active ? <AccentGradientFill /> : null}
         <Text
@@ -80,7 +84,7 @@ export function PillTabBar<T extends string>({
     <View
       accessibilityRole="tablist"
       accessibilityLabel={accessibilityLabel}
-      className="flex-row gap-2"
+      className="w-full flex-row gap-2"
     >
       {pills}
     </View>
