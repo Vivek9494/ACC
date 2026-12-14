@@ -16,6 +16,8 @@ export const palette = {
   /** Deeper teal — Home MoM card gradient end. */
   tealDeep: '#008A91',
   tealTint: '#DFF6F6',
+  /** Stroke on light-secondary tint surfaces (secondary-200). */
+  tealBorder: '#B3E6E8',
   tealText: '#00858A',
   navy: '#01406D',
   navySecondary: '#4F7393',
@@ -67,6 +69,9 @@ export const matchDetailsCardGlow = {
 /** RN 0.76+ / web equivalent of {@link matchDetailsCardGlow}. */
 export const matchDetailsCardGlowBoxShadow =
   '0px 10px 24px -12px rgba(255, 122, 15, 0.28)';
+
+/** Home Upcoming cards (even index) / light-secondary surfaces — vertical teal tint. */
+export const lightSecondaryCardGradient = ['#F2FCFC', '#D2F1F2'] as const;
 
 /**
  * Soft teal glow under the Home MoM card (iOS/Android shadow props).

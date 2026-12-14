@@ -36,7 +36,8 @@ export function PlayerCareerStatsContent({
       {hideBallTypeLabel ? null : <PlayerProfileBallTypeLabel label={ballTypeLabel} />}
       <PlayerProfileCareerStatsGrid career={career} showStumpingsCard={showStumpingsCard} />
       {afterStatsGrid ? <View className="mt-3">{afterStatsGrid}</View> : null}
-      <View className="mt-8">
+      {/* 20px above By Tournaments / By Year (from MoM card / afterStatsGrid). */}
+      <View className="mt-5">
         <PlayerProfilePeriodSection byYear={byYear} byTournament={byTournament} />
       </View>
     </View>

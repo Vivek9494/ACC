@@ -152,35 +152,44 @@ export default function TournamentDetailScreen(): React.ReactElement {
   }, [id]);
 
   const load = useCallback(async (options?: { silent?: boolean }) => {
+    const silent = options?.silent === true;
+
     if (!id) {
-      setError('Tournament not found.');
-      setUnavailable(false);
-      setLoading(false);
+      // Silent refresh must not wipe a loaded detail if params briefly glitch.
+      if (!silent) {
+        setError('Tournament not found.');
+        setUnavailable(false);
+        setLoading(false);
+      }
       return;
     }
 
     const tournamentId = Array.isArray(id) ? id[0] : id;
     if (!tournamentId) {
-      setError('Tournament not found.');
-      setUnavailable(false);
-      setLoading(false);
+      if (!silent) {
+        setError('Tournament not found.');
+        setUnavailable(false);
+        setLoading(false);
+      }
       return;
     }
 
     // Wait for SecureStore → in-memory token hydration so Leather detail does not
     // briefly look like a guest ("Sign in to view this tournament").
     if (status === 'loading') {
-      if (!options?.silent) {
+      if (!silent) {
         setLoading(true);
       }
       return;
     }
 
-    if (!options?.silent) {
+    if (!silent) {
       setLoading(true);
     }
-    setError(null);
-    setUnavailable(false);
+    if (!silent) {
+      setError(null);
+      setUnavailable(false);
+    }
     const currentUser = userRef.current;
     try {
       let detail: TournamentDetail;
@@ -202,6 +211,7 @@ export default function TournamentDetailScreen(): React.ReactElement {
         detail = await getTournament(tournamentId);
       }
       setUnavailable(false);
+      setError(null);
       setTournament((previous) => {
         const prevKey = mediaUrlStorageKey(previous?.posterUrl);
         const nextKey = mediaUrlStorageKey(detail.posterUrl);
@@ -237,6 +247,10 @@ export default function TournamentDetailScreen(): React.ReactElement {
       setVerifyActionCount(verificationQueue?.actionCount ?? 0);
       setVerifyCanManage(verificationQueue?.canManage ?? false);
     } catch (err) {
+      // Keep showing the last good detail when a background refresh fails (e.g. tab switch).
+      if (silent && hasLoadedRef.current && loadedTournamentIdRef.current === tournamentId) {
+        return;
+      }
       setTournament(null);
       setMyRegistration(null);
       setVerifyActionCount(0);
@@ -258,7 +272,7 @@ export default function TournamentDetailScreen(): React.ReactElement {
         setError(err instanceof ApiRequestError ? err.message : 'Could not load tournament.');
       }
     } finally {
-      if (!options?.silent) {
+      if (!silent) {
         setLoading(false);
       }
       setRegistrationChecked(true);
@@ -757,6 +771,7 @@ export default function TournamentDetailScreen(): React.ReactElement {
                 tournamentName={tournament.name}
                 endAt={tournament.endAt}
                 timezone={tournament.timezone}
+                displayStatus={tournament.displayStatus}
                 teams={tournament.teams.map((team) => ({
                   id: team.id,
                   name: team.name,

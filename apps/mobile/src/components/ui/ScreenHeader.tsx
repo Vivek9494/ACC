@@ -1,4 +1,4 @@
-import { Ionicons } from '@expo/vector-icons';
+import { Ionicons, MaterialIcons } from '@expo/vector-icons';
 import type { ReactNode } from 'react';
 import { useRouter } from 'expo-router';
 import { Pressable, View } from 'react-native';
@@ -23,6 +23,10 @@ export interface ScreenHeaderProps {
   titlePlacement?: 'below' | 'inline';
   /** Optional action on the title row, right-aligned (e.g. add button / ⋮). */
   titleTrailing?: ReactNode;
+  /** When set, shows an info icon beside the below title. */
+  onTitleInfoPress?: () => void;
+  /** Accessibility label for the title info button. Defaults to “About {title}”. */
+  titleInfoAccessibilityLabel?: string;
   /** Optional helper line under the title. */
   subtitle?: string;
   /** Max lines for the below/inline title. Default 1. */
@@ -54,6 +58,8 @@ export function ScreenHeader({
   title,
   titlePlacement = 'below',
   titleTrailing,
+  onTitleInfoPress,
+  titleInfoAccessibilityLabel,
   subtitle,
   titleNumberOfLines = 1,
   accentTitle = false,
@@ -70,7 +76,9 @@ export function ScreenHeader({
   const showAuthenticatedChrome = showProfileMenu && isAuthenticated;
   const showGuestSignIn = showProfileMenu && !isAuthenticated;
   const inlineTitle = titlePlacement === 'inline' && Boolean(title);
-  const showBelowTitleRow = Boolean(titleTrailing || (title && titlePlacement === 'below'));
+  const showBelowTitleRow = Boolean(
+    titleTrailing || onTitleInfoPress || (title && titlePlacement === 'below'),
+  );
 
   function handleBack(): void {
     if (onBack) {
@@ -152,15 +160,28 @@ export function ScreenHeader({
       {showBelowTitleRow ? (
         <View className="flex-row flex-wrap items-center gap-x-3 gap-y-2">
           {title && titlePlacement === 'below' ? (
-            <Text
-              variant="screenTitle"
-              numberOfLines={titleNumberOfLines}
-              adjustsFontSizeToFit={titleNumberOfLines === 1}
-              minimumFontScale={0.85}
-              className={`min-w-[70%] max-w-full flex-1 ${titleClass}`}
-            >
-              {title}
-            </Text>
+            <View className="min-w-[70%] max-w-full flex-1 flex-row items-center gap-2">
+              <Text
+                variant="screenTitle"
+                numberOfLines={titleNumberOfLines}
+                adjustsFontSizeToFit={titleNumberOfLines === 1}
+                minimumFontScale={0.85}
+                className={`min-w-0 shrink ${titleClass}`}
+              >
+                {title}
+              </Text>
+              {onTitleInfoPress ? (
+                <Pressable
+                  onPress={onTitleInfoPress}
+                  accessibilityRole="button"
+                  accessibilityLabel={titleInfoAccessibilityLabel ?? `About ${title}`}
+                  hitSlop={8}
+                  className="h-8 w-8 shrink-0 items-center justify-center active:opacity-70"
+                >
+                  <MaterialIcons name="info-outline" size={20} color={FIELD_ORANGE} />
+                </Pressable>
+              ) : null}
+            </View>
           ) : titleTrailing ? (
             <View className="min-w-0 flex-1" />
           ) : null}

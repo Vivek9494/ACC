@@ -14,6 +14,9 @@ export const EMPTY_MATCHES_ILLUSTRATION =
 export const EMPTY_LEADERBOARD_ILLUSTRATION =
   require('../../../assets/illustrations/empty-leaderboard.png') as number;
 
+export const EMPTY_BIRTHDAYS_ILLUSTRATION =
+  require('../../../assets/illustrations/empty-birthdays.png') as number;
+
 /** Full-page / large empty state (120 × 120). */
 export const EMPTY_PLAYERS_ILLUSTRATION =
   require('../../../assets/illustrations/batsman.png') as number;

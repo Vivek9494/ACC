@@ -155,7 +155,7 @@ export function MyMatchesScreen(): React.ReactElement {
   if (loading && !loaded) {
     return (
       <View className="flex-1 bg-background">
-        <ScreenHeader showBack={false} title="My Matches" />
+        <ScreenHeader showBack={false} title="My Matches" titlePlacement="inline" />
         <View className="flex-1 items-center justify-center">
           <ActivityIndicator color={FIELD_ORANGE} />
         </View>
@@ -167,7 +167,7 @@ export function MyMatchesScreen(): React.ReactElement {
 
   return (
     <View className="flex-1 bg-background">
-      <ScreenHeader showBack={false} title="My Matches" />
+      <ScreenHeader showBack={false} title="My Matches" titlePlacement="inline" />
       <View className="gap-4 px-4 pt-2">
         {showBallTypeTabs ? (
           <View className="items-end">
@@ -185,8 +185,6 @@ export function MyMatchesScreen(): React.ReactElement {
 
         {matches.length > 0 ? (
           <Select
-            label="Filter by Tournament"
-            labelVariant="brand"
             placeholder="All Tournaments"
             value={tournamentFilter ?? 'all'}
             options={tournamentOptions}

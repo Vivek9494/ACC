@@ -59,8 +59,8 @@ export function MomCardSurface({
 const styles = StyleSheet.create({
   glowOuter: {
     borderRadius: radius,
-    // Scroll content is px-4 from the edge; glow needs room (shadowRadius 16 + offset 8).
-    marginHorizontal: 8,
+    // Scaffold/content `px-4` only → card width = screen − 32 (same as Tournament cards).
+    marginHorizontal: 0,
     marginTop: 16,
     marginBottom: 16,
   },

@@ -1,14 +1,11 @@
 import type { AdminUserDetail } from '@acc/types';
 import { useFocusEffect, useRouter, type Href } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
-import { ActivityIndicator, ScrollView, View } from 'react-native';
+import { ActivityIndicator, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { AdminUserProfileHeader } from './AdminUserProfileHeader';
-import { AdminUserProfileTab } from './AdminUserProfileTab';
-import { AdminUserStatsTab } from './AdminUserStatsTab';
+import { InningsTabs } from '../InningsTabs';
 import { ScreenHeader } from '../ui/ScreenHeader';
-import { PillTabBar } from '../ui/PillTabBar';
 import { Text } from '../ui/Text';
 import { FIELD_ORANGE } from '../ui/fieldStyles';
 import {
@@ -17,13 +14,13 @@ import {
   setRevealedTempPassword,
 } from '../../lib/admin-temp-password-session';
 import { ApiRequestError, generateAdminTemporaryPassword, getAdminUser } from '../../lib/api';
+import { AdminUserProfileHeader } from './AdminUserProfileHeader';
+import { AdminUserProfileTab } from './AdminUserProfileTab';
+import { AdminUserStatsTab } from './AdminUserStatsTab';
 
 type DetailTab = 'profile' | 'stats';
 
-const DETAIL_TABS = [
-  { value: 'profile' as const, label: 'Profile' },
-  { value: 'stats' as const, label: 'Stats' },
-];
+const DETAIL_TAB_LABELS = ['Profile', 'Stats'] as const;
 
 export interface AdminUserDetailViewProps {
   userId: string | undefined;
@@ -114,6 +111,8 @@ export function AdminUserDetailView({
       .finally(() => setRegeneratingTempPassword(false));
   }, [load, userId]);
 
+  const selectedIndex = activeTab === 'profile' ? 0 : 1;
+
   return (
     <SafeAreaView className="flex-1 bg-background" edges={['top']}>
       <ScreenHeader onBack={() => router.back()} />
@@ -131,7 +130,7 @@ export function AdminUserDetailView({
       ) : null}
 
       {!loading && user ? (
-        <ScrollView contentContainerClassName="gap-4 px-4 pb-10 pt-2">
+        <ScrollView contentContainerClassName="px-4 pb-10 pt-2">
           <AdminUserProfileHeader
             user={user}
             onEdit={
@@ -141,26 +140,41 @@ export function AdminUserDetailView({
             }
           />
 
-          <PillTabBar
-            options={DETAIL_TABS}
-            value={activeTab}
-            onChange={setActiveTab}
-            accessibilityLabel="User detail view"
-            layout="equal"
-          />
-
-          {activeTab === 'profile' ? (
-            <AdminUserProfileTab
-              user={user}
-              revealedTempPassword={manageUsers ? revealedTempPassword : null}
-              onRegenerateTempPassword={manageUsers ? onRegenerateTempPassword : undefined}
-              regeneratingTempPassword={regeneratingTempPassword}
-              regenerateTempPasswordError={regenerateTempPasswordError}
+          <View style={styles.tabsBlock}>
+            <InningsTabs
+              tabLabels={DETAIL_TAB_LABELS}
+              selectedIndex={selectedIndex}
+              onSelect={(index) => setActiveTab(index === 0 ? 'profile' : 'stats')}
+              size="scorecard"
+              accent="secondary"
             />
-          ) : null}
-          {activeTab === 'stats' && userId ? <AdminUserStatsTab userId={userId} /> : null}
+          </View>
+
+          <View style={styles.tabContent}>
+            {activeTab === 'profile' ? (
+              <AdminUserProfileTab
+                user={user}
+                revealedTempPassword={manageUsers ? revealedTempPassword : null}
+                onRegenerateTempPassword={manageUsers ? onRegenerateTempPassword : undefined}
+                regeneratingTempPassword={regeneratingTempPassword}
+                regenerateTempPasswordError={regenerateTempPasswordError}
+              />
+            ) : null}
+            {activeTab === 'stats' && userId ? <AdminUserStatsTab userId={userId} /> : null}
+          </View>
         </ScrollView>
       ) : null}
     </SafeAreaView>
   );
 }
+
+const styles = StyleSheet.create({
+  /** 20px above Profile / Stats tabs (from chips). */
+  tabsBlock: {
+    marginTop: 20,
+  },
+  /** 16px below tabs to content (InningsTabs already pads 12 for glow). */
+  tabContent: {
+    marginTop: 4,
+  },
+});

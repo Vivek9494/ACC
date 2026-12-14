@@ -10,7 +10,7 @@ import { ApiRequestError, getTournamentStats } from '../../lib/api';
 import { FIELD_ORANGE } from '../ui/fieldStyles';
 import { Select } from '../ui/Select';
 import { Text } from '../ui/Text';
-import { TournamentBoundaryLeaderboardSection } from './TournamentBoundaryLeaderboardSection';
+import { TournamentBoundaryLeaderboardTabs } from './TournamentBoundaryLeaderboardSection';
 import { TournamentStatsAggregateGrid } from './TournamentStatsAggregateGrid';
 
 export interface TournamentStatsTabProps {
@@ -25,6 +25,7 @@ export function TournamentStatsTab({
 }: TournamentStatsTabProps): React.ReactElement {
   const [stats, setStats] = useState<TournamentStatsView | null>(null);
   const [teamFilter, setTeamFilter] = useState<string | null>(null);
+  const [boundaryTab, setBoundaryTab] = useState(0);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -47,6 +48,10 @@ export function TournamentStatsTab({
     },
     [tournamentId],
   );
+
+  useEffect(() => {
+    setBoundaryTab(0);
+  }, [tournamentId]);
 
   useEffect(() => {
     if (active && tournamentId) {
@@ -134,15 +139,11 @@ export function TournamentStatsTab({
               }
             }
           />
-          <TournamentBoundaryLeaderboardSection
-            title="Most Sixes"
-            unitLabel="6s"
-            entries={stats?.mostSixes ?? []}
-          />
-          <TournamentBoundaryLeaderboardSection
-            title="Most Fours"
-            unitLabel="4s"
-            entries={stats?.mostFours ?? []}
+          <TournamentBoundaryLeaderboardTabs
+            selectedIndex={boundaryTab}
+            onSelect={setBoundaryTab}
+            mostSixes={stats?.mostSixes ?? []}
+            mostFours={stats?.mostFours ?? []}
           />
         </>
       ) : null}

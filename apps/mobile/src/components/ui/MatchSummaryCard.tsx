@@ -1,17 +1,26 @@
-import { StyleSheet, View } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import type { HomeAway } from '@acc/types';
-import { colors } from '@/theme/colors';
+import {
+  lightSecondaryCardGradient,
+  matchDetailsCardGradient,
+  palette,
+} from '@/theme/colors';
+import { radius } from '@/theme/radius';
 import { TYPE } from '@/theme/typography';
 
 import { MatchHomeAwayBadgeOrNull } from '../match/MatchHomeAwayBadge';
 import { Card } from './Card';
 import { MarqueeText } from './MarqueeText';
-import { StatusPill } from './StatusPill';
+import { StatusPill, type StatusPillTintTone } from './StatusPill';
 import { TeamAvatar } from './TeamAvatar';
 import { Text } from './Text';
 
 export type MatchSummaryCardStatus = 'UPCOMING' | 'LIVE' | 'COMPLETED';
+
+/** Light primary (orange) / light secondary (teal) tint for Home Upcoming cards. */
+export type MatchSummarySurfaceTint = StatusPillTintTone;
 
 export interface MatchSummaryTeamProps {
   name: string;
@@ -34,23 +43,46 @@ export interface MatchSummaryCardProps {
   homeAway?: HomeAway | null;
   /** Venue-local schedule line shown below the tournament name. */
   dateTimeLine?: string | null;
+  /**
+   * Home Upcoming alternating surfaces — light primary / light secondary.
+   * Omit for Live / Completed / default white cards.
+   */
+  surfaceTint?: MatchSummarySurfaceTint;
   onPress?: () => void;
+}
+
+function splitScheduleLine(line: string): { datePart: string; timePart: string | null } {
+  const sep = ' • ';
+  const index = line.indexOf(sep);
+  if (index < 0) {
+    return { datePart: line, timePart: null };
+  }
+  return {
+    datePart: line.slice(0, index),
+    timePart: line.slice(index + sep.length),
+  };
 }
 
 function TeamRow({
   team,
   showScore,
+  tinted,
 }: {
   team: MatchSummaryTeamProps;
   showScore: boolean;
+  tinted: boolean;
 }): React.ReactElement {
   const scoreVisible = showScore && team.score;
   const scoreClass = team.isWinner ? 'text-primary' : 'text-on-surface';
-  const nameColor = team.isWinner ? colors.primary : colors.text;
+  const nameColor = tinted
+    ? palette.navy
+    : team.isWinner
+      ? palette.orange
+      : palette.navy;
 
   return (
     <View className="flex-row items-center gap-3">
-      <TeamAvatar name={team.name} logoUrl={team.logoUrl} size="xs" />
+      <TeamAvatar name={team.name} logoUrl={team.logoUrl} size="xs" whiteRing={tinted} />
       <MarqueeText
         text={team.name}
         align="left"
@@ -76,7 +108,111 @@ function TeamRow({
   );
 }
 
-/** Featured match card with orange left accent (dashboard home screens). */
+function CardBody({
+  tournamentName,
+  teamA,
+  teamB,
+  status,
+  infoLine,
+  resultLine,
+  homeAway,
+  dateTimeLine,
+  surfaceTint,
+}: Omit<MatchSummaryCardProps, 'onPress'>): React.ReactElement {
+  const showScore = status !== 'UPCOMING';
+  const tinted = surfaceTint != null;
+  const timeColor =
+    surfaceTint === 'secondary' ? palette.tealText : palette.orangeText;
+  const footerLine =
+    status === 'LIVE' || status === 'UPCOMING'
+      ? infoLine
+      : status === 'COMPLETED'
+        ? resultLine
+        : null;
+  const schedule = dateTimeLine ? splitScheduleLine(dateTimeLine) : null;
+  const dividerColor =
+    surfaceTint === 'secondary' ? palette.tealBorder : palette.orangeBorder;
+
+  return (
+    <View className="gap-4">
+      <View className="gap-1">
+        <View className="flex-row items-start justify-between gap-2">
+          <Text
+            variant="secondary"
+            numberOfLines={1}
+            className={
+              tinted
+                ? 'flex-1 font-sans-medium'
+                : 'flex-1 font-sans-medium text-on-surface-variant'
+            }
+            style={tinted ? { color: palette.navySecondary } : undefined}
+          >
+            {tournamentName}
+          </Text>
+          <View className="shrink-0 flex-row items-center gap-1.5">
+            <MatchHomeAwayBadgeOrNull homeAway={homeAway} onTintTone={surfaceTint} />
+            {status === 'LIVE' ? <StatusPill variant="live" label="Live" /> : null}
+            {status === 'UPCOMING' ? (
+              <StatusPill
+                variant="upcoming"
+                label="Upcoming"
+                onTintTone={surfaceTint}
+              />
+            ) : null}
+          </View>
+        </View>
+        {schedule && tinted ? (
+          <Text variant="secondary" className="font-sans">
+            <Text
+              variant="secondary"
+              className="font-sans"
+              style={{ color: palette.navySecondary }}
+            >
+              {schedule.datePart}
+            </Text>
+            {schedule.timePart ? (
+              <Text variant="secondary" className="font-sans" style={{ color: timeColor }}>
+                {` • ${schedule.timePart}`}
+              </Text>
+            ) : null}
+          </Text>
+        ) : null}
+        {dateTimeLine && !tinted ? (
+          <Text variant="secondary" className="font-sans text-on-surface-variant">
+            {dateTimeLine}
+          </Text>
+        ) : null}
+      </View>
+
+      <TeamRow team={teamA} showScore={showScore} tinted={tinted} />
+
+      <View
+        className={tinted ? 'h-0.75' : 'h-0.75 bg-separator'}
+        style={tinted ? { backgroundColor: dividerColor, opacity: 0.55 } : undefined}
+      />
+
+      <TeamRow team={teamB} showScore={showScore} tinted={tinted} />
+
+      {footerLine ? (
+        <Text
+          variant="secondary"
+          className={
+            tinted
+              ? 'font-sans-semibold'
+              : `font-sans-semibold ${
+                  status === 'COMPLETED' ? 'text-primary-700' : 'text-tertiary'
+                }`
+          }
+          style={tinted ? { color: palette.navySecondary } : undefined}
+        >
+          {footerLine}
+        </Text>
+      ) : null}
+    </View>
+  );
+}
+
+/** Featured match card — white+accent by default; light tint surfaces for Home Upcoming. */
 export function MatchSummaryCard({
   tournamentName,
   teamA,
@@ -86,56 +222,57 @@ export function MatchSummaryCard({
   resultLine,
   homeAway,
   dateTimeLine,
+  surfaceTint,
   onPress,
 }: MatchSummaryCardProps): React.ReactElement {
-  const showScore = status !== 'UPCOMING';
-  const footerLine =
-    status === 'LIVE' || status === 'UPCOMING'
-      ? infoLine
-      : status === 'COMPLETED'
-        ? resultLine
-        : null;
+  const body = (
+    <CardBody
+      tournamentName={tournamentName}
+      teamA={teamA}
+      teamB={teamB}
+      status={status}
+      infoLine={infoLine}
+      resultLine={resultLine}
+      homeAway={homeAway}
+      dateTimeLine={dateTimeLine}
+      surfaceTint={surfaceTint}
+    />
+  );
+
+  if (surfaceTint) {
+    const isSecondary = surfaceTint === 'secondary';
+    const gradient = isSecondary ? lightSecondaryCardGradient : matchDetailsCardGradient;
+    const borderColor = isSecondary ? palette.tealBorder : palette.orangeBorder;
+
+    const tintedInner = (
+      <LinearGradient
+        colors={[...gradient]}
+        start={{ x: 0.5, y: 0 }}
+        end={{ x: 0.5, y: 1 }}
+        style={[styles.gradientInner, { borderColor }]}
+      >
+        {body}
+      </LinearGradient>
+    );
+
+    if (onPress) {
+      return (
+        <Pressable
+          accessibilityRole="button"
+          onPress={onPress}
+          style={styles.tintOuter}
+          className="active:opacity-90"
+        >
+          {tintedInner}
+        </Pressable>
+      );
+    }
+    return <View style={styles.tintOuter}>{tintedInner}</View>;
+  }
 
   return (
-    <Card accent onPress={onPress} className="gap-4 rounded-control">
-      <View className="gap-1">
-        <View className="flex-row items-start justify-between gap-2">
-          <Text
-            variant="secondary"
-            className="flex-1 font-sans-medium text-on-surface-variant"
-            numberOfLines={1}
-          >
-            {tournamentName}
-          </Text>
-          <View className="shrink-0 flex-row items-center gap-1.5">
-            <MatchHomeAwayBadgeOrNull homeAway={homeAway} />
-            {status === 'LIVE' ? <StatusPill variant="live" label="Live" /> : null}
-            {status === 'UPCOMING' ? <StatusPill variant="upcoming" label="Upcoming" /> : null}
-          </View>
-        </View>
-        {dateTimeLine ? (
-          <Text variant="secondary" className="font-sans text-on-surface-variant">
-            {dateTimeLine}
-          </Text>
-        ) : null}
-      </View>
-
-      <TeamRow team={teamA} showScore={showScore} />
-
-      <View className="h-0.75 bg-separator" />
-
-      <TeamRow team={teamB} showScore={showScore} />
-
-      {footerLine ? (
-        <Text
-          variant="secondary"
-          className={`font-sans-semibold ${
-            status === 'COMPLETED' ? 'text-primary-700' : 'text-tertiary'
-          }`}
-        >
-          {footerLine}
-        </Text>
-      ) : null}
+    <Card accent onPress={onPress} className="rounded-control">
+      {body}
     </Card>
   );
 }
@@ -149,5 +286,14 @@ const styles = StyleSheet.create({
   teamNameShell: {
     flex: 1,
     minWidth: 0,
+  },
+  tintOuter: {
+    borderRadius: radius,
+  },
+  gradientInner: {
+    borderRadius: radius,
+    borderWidth: 1,
+    overflow: 'hidden',
+    padding: 16,
   },
 });

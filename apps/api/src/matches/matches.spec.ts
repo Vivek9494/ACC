@@ -312,6 +312,35 @@ describe('MatchesService — tournament match list', () => {
     );
   });
 
+  it('lists matches for a cancelled tournament when the viewer is authenticated', async () => {
+    const { service, prisma } = buildService();
+    prisma.tournament.findUnique.mockResolvedValue({
+      id: 'tour-1',
+      type: TournamentType.ACC,
+      isDeleted: true,
+      provinceId: 'prov-1',
+    });
+    prisma.match.findMany.mockResolvedValue([]);
+
+    await expect(service.list('tour-1', undefined, actor)).resolves.toEqual([]);
+    expect(prisma.match.findMany).toHaveBeenCalled();
+  });
+
+  it('returns 404 for a cancelled tournament when the viewer is a guest', async () => {
+    const { service, prisma } = buildService();
+    prisma.tournament.findUnique.mockResolvedValue({
+      id: 'tour-1',
+      type: TournamentType.ACC,
+      isDeleted: true,
+      provinceId: 'prov-1',
+    });
+
+    await expect(service.list('tour-1', undefined, null)).rejects.toMatchObject({
+      response: { error: 'NOT_FOUND' },
+    });
+    expect(prisma.match.findMany).not.toHaveBeenCalled();
+  });
+
   it('includes soft-deleted matches for admin viewers with deleter attribution', async () => {
     const admin: AuthUser = { ...actor, role: 'ADMIN' as AuthUser['role'] };
     const { service, prisma } = buildService();

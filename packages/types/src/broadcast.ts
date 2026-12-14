@@ -88,6 +88,18 @@ export function formatBroadcastPostedLabel(
   return `Posted ${datePart} · ${timePart}`;
 }
 
+/** Announcement card meta — "Jul 14 · 9:13 PM" (venue-local). */
+export function formatBroadcastCardDate(
+  postedAtIso: string,
+  persistedTimezone: string | null | undefined = DEFAULT_VENUE_TIMEZONE,
+): string {
+  const timeZone = serverVenueTimezone(persistedTimezone);
+  const posted = DateTime.fromISO(postedAtIso, { zone: 'utc' }).setZone(timeZone);
+  const datePart = posted.toLocaleString({ month: 'short', day: 'numeric' });
+  const timePart = posted.toLocaleString(DateTime.TIME_SIMPLE);
+  return `${datePart} · ${timePart}`;
+}
+
 export const BROADCAST_VALIDATION_MESSAGES = {
   contentRequired: 'Enter a message and/or choose an image',
   textTooLong: `Message must be ${BROADCAST_TEXT_MAX_LENGTH} characters or fewer`,

@@ -3,6 +3,7 @@ import {
   MatchSchedulingFormat,
   MATCH_LIST_GROUP_FILTER,
   MATCH_SCHEDULING_FORMAT_LABELS,
+  TournamentDisplayStatus,
   UserRole,
   canViewAdminUsersDirectory,
   filterMatchList,
@@ -72,6 +73,8 @@ export interface TournamentMatchesTabProps {
   /** ISO UTC midnight for the last tournament calendar day — hides Schedule Matches after end-of-day. */
   endAt?: string;
   timezone?: string | null;
+  /** Soft-deleted / cancelled tournaments still open on detail — empty copy differs. */
+  displayStatus?: TournamentDetail['displayStatus'];
   /** Tournament teams for the Matches filter dropdown. */
   teams?: readonly { id: string; name: string; logoUrl: string | null }[];
   /** Lifted so filter/sort survive tab switches within this tournament. */
@@ -100,6 +103,7 @@ export function TournamentMatchesTab({
   tournamentName = '',
   endAt,
   timezone = null,
+  displayStatus,
   teams = [],
   selectedTeamId,
   onSelectedTeamIdChange,
@@ -112,7 +116,6 @@ export function TournamentMatchesTab({
   const { user } = useAuth();
 
   const [matches, setMatches] = useState<MatchListItem[]>([]);
-  const [loading, setLoading] = useState(false);
   const [loaded, setLoaded] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [noTeamsDialogVisible, setNoTeamsDialogVisible] = useState(false);
@@ -134,6 +137,7 @@ export function TournamentMatchesTab({
         : false,
     [endAt, endedOptions, timezone],
   );
+  const tournamentCancelled = displayStatus === TournamentDisplayStatus.Cancelled;
 
   const showGroupFilter =
     tournamentType != null &&
@@ -301,21 +305,30 @@ export function TournamentMatchesTab({
     );
   }
 
-  const loadMatches = useCallback(async (options?: { silent?: boolean }) => {
-    if (!options?.silent) {
-      setLoading(true);
-    }
+  const loadMatches = useCallback(async (_options?: { silent?: boolean }) => {
+    // `silent` kept for call-site clarity; we never swap empty/list for a spinner after
+    // the first load (avoids remounting the empty illustration).
     setError(null);
     try {
       setMatches(await listMatches(tournamentId));
     } catch (err) {
       setMatches([]);
-      setError(err instanceof ApiRequestError ? err.message : 'Could not load matches.');
+      // Older APIs 404'd cancelled tournament match lists while detail stayed open.
+      const cancelledListNotFound =
+        tournamentCancelled &&
+        err instanceof ApiRequestError &&
+        err.status === 404;
+      setError(
+        cancelledListNotFound
+          ? null
+          : err instanceof ApiRequestError
+            ? err.message
+            : 'Could not load matches.',
+      );
     } finally {
-      setLoading(false);
       setLoaded(true);
     }
-  }, [tournamentId]);
+  }, [tournamentCancelled, tournamentId]);
 
   useEffect(() => {
     if (!active) {
@@ -428,7 +441,9 @@ export function TournamentMatchesTab({
     setGroupFilter(value);
   }
 
-  if (loading && !loaded) {
+  // Wait for the first fetch before empty/list UI. Otherwise the empty illustration
+  // mounts briefly, then unmounts for the spinner, then remounts (visible flicker).
+  if (!loaded) {
     return (
       <View className="items-center py-16">
         <ActivityIndicator color={FIELD_ORANGE} />
@@ -521,9 +536,11 @@ export function TournamentMatchesTab({
             canSchedule={canSchedule}
             onSchedulePress={handleSchedulePress}
             message={
-              tournamentEnded
-                ? 'This tournament has ended.'
-                : undefined
+              tournamentCancelled
+                ? 'This tournament was cancelled.'
+                : tournamentEnded
+                  ? 'This tournament has ended.'
+                  : undefined
             }
           />
         </View>

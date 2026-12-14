@@ -8,19 +8,22 @@ import {
   formatPlayerProfileInteger,
   formatPlayerProfileStrikeRate,
 } from '@acc/types';
-import { useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { Pressable, StyleSheet, View } from 'react-native';
+import Animated, {
+  useAnimatedStyle,
+  useSharedValue,
+  withTiming,
+} from 'react-native-reanimated';
 
-import { SegmentedControl } from '../../ui/SegmentedControl';
+import { InningsTabs } from '../../InningsTabs';
 import { Text } from '../../ui/Text';
 import { FIELD_ORANGE } from '../../ui/fieldStyles';
 
 type PeriodTab = 'tournaments' | 'year';
 
-const PERIOD_TABS = [
-  { value: 'tournaments' as const, label: 'By Tournaments' },
-  { value: 'year' as const, label: 'By Year' },
-];
+const PERIOD_TAB_LABELS = ['By Tournaments', 'By Year'] as const;
+const LIST_CROSSFADE_MS = 200;
 
 const CARD_TITLE_TEXT = 'font-sans-bold text-base text-on-surface';
 const CARD_SUBLINE_TEXT = 'font-sans text-sm text-on-surface-variant';
@@ -130,13 +133,26 @@ export function PlayerProfilePeriodSection({
   const [selectedYear, setSelectedYear] = useState<number | null>(null);
   const [selectedTournamentId, setSelectedTournamentId] = useState<string | null>(null);
 
+  const selectedIndex = tab === 'tournaments' ? 0 : 1;
+  const listOpacity = useSharedValue(1);
+
+  useEffect(() => {
+    listOpacity.value = 0;
+    listOpacity.value = withTiming(1, { duration: LIST_CROSSFADE_MS });
+  }, [listOpacity, tab, selectedYear, selectedTournamentId]);
+
+  const listFadeStyle = useAnimatedStyle(() => ({
+    opacity: listOpacity.value,
+  }));
+
   const selectedYearRow = selectedYear != null ? byYear.find((row) => row.year === selectedYear) : null;
   const selectedTournamentRow =
     selectedTournamentId != null
       ? byTournament.find((row) => row.tournamentId === selectedTournamentId)
       : null;
 
-  function switchTab(next: PeriodTab): void {
+  function switchTab(index: number): void {
+    const next: PeriodTab = index === 0 ? 'tournaments' : 'year';
     setTab(next);
     setSelectedYear(null);
     setSelectedTournamentId(null);
@@ -144,80 +160,87 @@ export function PlayerProfilePeriodSection({
 
   return (
     <View className="mb-8">
-      <View className="mb-4 items-center">
-        <SegmentedControl
-          options={PERIOD_TABS}
-          value={tab}
-          onChange={switchTab}
-          accessibilityLabel="Stats period"
-          size="md"
-        />
-      </View>
+      <InningsTabs
+        tabLabels={PERIOD_TAB_LABELS}
+        selectedIndex={selectedIndex}
+        onSelect={switchTab}
+        size="scorecard"
+        accent="primary"
+      />
 
-      {tab === 'tournaments' ? (
-        selectedTournamentRow ? (
+      <Animated.View style={[styles.listBelowTabs, listFadeStyle]}>
+        {tab === 'tournaments' ? (
+          selectedTournamentRow ? (
+            <View>
+              <View className="mb-4 flex-row items-center justify-between">
+                <Text className="font-sans-bold text-lg text-on-surface">
+                  {selectedTournamentRow.tournamentName} Statistics
+                </Text>
+                <Pressable onPress={() => setSelectedTournamentId(null)}>
+                  <Text className="font-sans-semibold text-sm text-primary">Back</Text>
+                </Pressable>
+              </View>
+              <PeriodStatsGrid stats={selectedTournamentRow.stats} />
+            </View>
+          ) : (
+            <View className="gap-3">
+              {byTournament.length === 0 ? (
+                <Text className="font-sans text-sm text-on-surface-variant">
+                  No scored tournament appearances yet.
+                </Text>
+              ) : (
+                byTournament.map((row) => (
+                  <TournamentSummaryCard
+                    key={row.tournamentId}
+                    row={row}
+                    onViewDetails={() => setSelectedTournamentId(row.tournamentId)}
+                  />
+                ))
+              )}
+            </View>
+          )
+        ) : selectedYearRow ? (
           <View>
             <View className="mb-4 flex-row items-center justify-between">
               <Text className="font-sans-bold text-lg text-on-surface">
-                {selectedTournamentRow.tournamentName} Statistics
+                Year {selectedYearRow.year} Statistics
               </Text>
-              <Pressable onPress={() => setSelectedTournamentId(null)}>
+              <Pressable onPress={() => setSelectedYear(null)}>
                 <Text className="font-sans-semibold text-sm text-primary">Back</Text>
               </Pressable>
             </View>
-            <PeriodStatsGrid stats={selectedTournamentRow.stats} />
+            <PeriodStatsGrid stats={selectedYearRow.stats} />
           </View>
         ) : (
-          <View className="gap-3">
-            {byTournament.length === 0 ? (
+          <View className="flex-row flex-wrap gap-3">
+            {byYear.length === 0 ? (
               <Text className="font-sans text-sm text-on-surface-variant">
-                No scored tournament appearances yet.
+                No scored appearances yet.
               </Text>
             ) : (
-              byTournament.map((row) => (
-                <TournamentSummaryCard
-                  key={row.tournamentId}
-                  row={row}
-                  onViewDetails={() => setSelectedTournamentId(row.tournamentId)}
-                />
+              byYear.map((row) => (
+                <Pressable
+                  key={row.year}
+                  className="w-[48%] rounded-control border border-outline-variant/30 bg-surface-container-lowest p-4 active:border-primary"
+                  onPress={() => setSelectedYear(row.year)}
+                >
+                  <Text className={CARD_TITLE_TEXT}>{row.year}</Text>
+                  <Text className={`mt-1 ${CARD_SUBLINE_TEXT}`}>Click for details</Text>
+                </Pressable>
               ))
             )}
           </View>
-        )
-      ) : selectedYearRow ? (
-        <View>
-          <View className="mb-4 flex-row items-center justify-between">
-            <Text className="font-sans-bold text-lg text-on-surface">
-              Year {selectedYearRow.year} Statistics
-            </Text>
-            <Pressable onPress={() => setSelectedYear(null)}>
-              <Text className="font-sans-semibold text-sm text-primary">Back</Text>
-            </Pressable>
-          </View>
-          <PeriodStatsGrid stats={selectedYearRow.stats} />
-        </View>
-      ) : (
-        <View className="flex-row flex-wrap gap-3">
-          {byYear.length === 0 ? (
-            <Text className="font-sans text-sm text-on-surface-variant">
-              No scored appearances yet.
-            </Text>
-          ) : (
-            byYear.map((row) => (
-              <Pressable
-                key={row.year}
-                className="w-[48%] rounded-control border border-outline-variant/30 bg-surface-container-lowest p-4 active:border-primary"
-                onPress={() => setSelectedYear(row.year)}
-              >
-                <Text className={CARD_TITLE_TEXT}>{row.year}</Text>
-                <Text className={`mt-1 ${CARD_SUBLINE_TEXT}`}>Click for details</Text>
-              </Pressable>
-            ))
-          )}
-        </View>
-      )}
+        )}
+      </Animated.View>
     </View>
   );
 }
+
+const styles = StyleSheet.create({
+  /** 16px from tabs to the list (InningsTabs already pads for the teal glow). */
+  listBelowTabs: {
+    marginTop: 4,
+  },
+});
 
 export { FIELD_ORANGE };

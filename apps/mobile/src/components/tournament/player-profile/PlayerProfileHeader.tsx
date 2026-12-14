@@ -22,7 +22,7 @@ export interface PlayerProfileHeaderProps {
   centerRowTrailing?: ReactNode;
 }
 
-function ProfileBadge({
+export function ProfileBadge({
   icon,
   label,
   variant = 'default',

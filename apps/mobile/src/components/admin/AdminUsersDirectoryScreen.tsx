@@ -337,7 +337,7 @@ export function AdminUsersDirectoryScreen({
       <ScreenHeader
         showBack={false}
         title="Users"
-        subtitle="System-wide user directory"
+        titlePlacement="inline"
         titleTrailing={
           manageUsers && newUserHref ? (
             <CircularAddButton
@@ -352,7 +352,6 @@ export function AdminUsersDirectoryScreen({
           <View className="flex-row gap-3">
             <View className="min-w-0 flex-1">
               <Select
-                label="Province"
                 placeholder="All provinces"
                 value={provinceId ?? ALL_FILTER_VALUE}
                 options={provinceOptions}
@@ -366,7 +365,6 @@ export function AdminUsersDirectoryScreen({
             </View>
             <View className="min-w-0 flex-1">
               <Select
-                label="Center"
                 placeholder="All centers"
                 value={centerId ?? ALL_FILTER_VALUE}
                 options={centerOptions}

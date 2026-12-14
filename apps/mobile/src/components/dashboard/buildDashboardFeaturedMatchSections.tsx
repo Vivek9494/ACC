@@ -21,6 +21,7 @@ function titledMatchSection(
   title: string,
   entries: DashboardFeaturedMatchEntry[],
   onPress: (matchId: string) => void,
+  options?: { alternateSurfaces?: boolean },
 ): ReactNode {
   if (entries.length === 0) {
     return null;
@@ -31,7 +32,11 @@ function titledMatchSection(
       <Text variant="section" className="font-sans-bold text-on-surface">
         {title}
       </Text>
-      <DashboardFeaturedMatchList entries={entries} onPress={onPress} />
+      <DashboardFeaturedMatchList
+        entries={entries}
+        onPress={onPress}
+        alternateSurfaces={options?.alternateSurfaces}
+      />
     </View>
   );
 }
@@ -65,6 +70,7 @@ export function buildLiveUpcomingMatchSections(
       'Upcoming',
       upcomingMatches.map(captainFeaturedToEntry),
       pressFor(upcomingMatches),
+      { alternateSurfaces: true },
     ),
   ].filter((section) => section !== null);
 }

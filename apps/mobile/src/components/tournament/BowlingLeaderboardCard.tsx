@@ -1,10 +1,14 @@
 import { Ionicons } from '@expo/vector-icons';
 import { formatLeaderboardEconomy, type BowlingLeaderboardEntry } from '@acc/types';
 import { View } from 'react-native';
-import { colors } from '@/theme/colors';
 
-import { INPUT_SHADOW_STYLE } from '../ui/fieldStyles';
+import { colors, palette } from '@/theme/colors';
+
 import { Text } from '../ui/Text';
+import {
+  LEADERBOARD_TOP_RANK_ACCENT,
+  LeaderboardTopRankSurface,
+} from './LeaderboardTopRankSurface';
 import { PlayerAvatar } from './PlayerAvatar';
 
 export interface BowlingLeaderboardCardProps {
@@ -16,15 +20,12 @@ export function BowlingLeaderboardCard({ entry }: BowlingLeaderboardCardProps): 
   const isTopRank = entry.rank === 1;
   const displayName = `${entry.firstName} ${entry.lastName}`.trim();
 
-  return (
-    <View
-      className="relative overflow-hidden rounded-control border border-outline-variant bg-surface p-4"
-      style={isTopRank ? INPUT_SHADOW_STYLE : undefined}
-    >
+  const body = (
+    <>
       <View className="absolute right-2 top-2">
         <View
           className={`flex-row items-center gap-1 rounded-full px-3 py-1 ${
-            isTopRank ? 'bg-secondary-container' : 'bg-surface-container-high'
+            isTopRank ? 'bg-primary-container' : 'bg-surface-container-high'
           }`}
         >
           {!isTopRank ? (
@@ -36,9 +37,10 @@ export function BowlingLeaderboardCard({ entry }: BowlingLeaderboardCardProps): 
             />
           ) : null}
           <Text
-            className={`font-sans-semibold text-xs ${
-              isTopRank ? 'text-on-secondary-container' : 'text-on-surface-variant'
-            }`}
+            className="font-sans-semibold text-xs"
+            style={{
+              color: isTopRank ? LEADERBOARD_TOP_RANK_ACCENT : palette.navySecondary,
+            }}
           >
             #{entry.rank}
           </Text>
@@ -53,16 +55,32 @@ export function BowlingLeaderboardCard({ entry }: BowlingLeaderboardCardProps): 
           highlighted={isTopRank}
         />
         <View className="min-w-0 flex-1">
-          <Text className="font-sans-bold text-base text-on-surface" numberOfLines={1}>
+          <Text
+            className="font-sans-bold text-base"
+            style={{ color: palette.navy }}
+            numberOfLines={1}
+          >
             {displayName}
           </Text>
-          <Text className="font-sans text-sm text-on-surface-variant" numberOfLines={1}>
+          <Text
+            className="font-sans text-sm"
+            style={{ color: palette.navySecondary }}
+            numberOfLines={1}
+          >
             {entry.teamName}
           </Text>
         </View>
         <View className="items-end">
-          <Text className="font-sans-bold text-2xl text-primary">{entry.wickets}</Text>
-          <Text className="font-sans text-xs uppercase tracking-wide text-on-surface-variant">
+          <Text
+            className="font-sans-bold text-2xl"
+            style={{ color: isTopRank ? palette.navy : colors.primary }}
+          >
+            {entry.wickets}
+          </Text>
+          <Text
+            className="font-sans text-xs uppercase tracking-wide"
+            style={{ color: palette.navySecondary }}
+          >
             Wickets
           </Text>
         </View>
@@ -71,10 +89,24 @@ export function BowlingLeaderboardCard({ entry }: BowlingLeaderboardCardProps): 
       <View className="flex-row border-t border-surface-container pt-3">
         <StatCell label="Matches" value={String(entry.matches)} />
         <StatCell label="Inns" value={String(entry.innings)} />
-        <StatCell label="Wickets" value={String(entry.wickets)} highlight />
+        <StatCell
+          label="Wickets"
+          value={String(entry.wickets)}
+          highlight={!isTopRank}
+        />
         <StatCell label="Best" value={entry.bestBowling ?? '–'} />
         <StatCell label="Econ" value={formatLeaderboardEconomy(entry.economy)} />
       </View>
+    </>
+  );
+
+  if (isTopRank) {
+    return <LeaderboardTopRankSurface>{body}</LeaderboardTopRankSurface>;
+  }
+
+  return (
+    <View className="relative overflow-hidden rounded-control border border-outline-variant bg-surface p-4">
+      {body}
     </View>
   );
 }
@@ -90,9 +122,12 @@ function StatCell({
 }): React.ReactElement {
   return (
     <View className="flex-1">
-      <Text className="font-sans text-xs text-on-surface-variant">{label}</Text>
+      <Text className="font-sans text-xs" style={{ color: palette.navySecondary }}>
+        {label}
+      </Text>
       <Text
-        className={`font-sans-bold text-base ${highlight ? 'text-primary' : 'text-on-surface'}`}
+        className="font-sans-bold text-base"
+        style={{ color: highlight ? colors.primary : palette.navy }}
       >
         {value}
       </Text>

@@ -21,6 +21,10 @@ export interface PickedImageFile {
   name: string | null;
   mimeType: string | null;
   sizeBytes: number | null;
+  /** Pixel width from the picker when available (for aspect-correct previews). */
+  width?: number | null;
+  /** Pixel height from the picker when available (for aspect-correct previews). */
+  height?: number | null;
 }
 
 /** Picked image plus remote URL after upload or when loaded from the server. */
@@ -139,6 +143,8 @@ function normalizeAsset(asset: ImagePicker.ImagePickerAsset): PickedImageFile | 
     name: asset.fileName ?? null,
     mimeType: asset.mimeType ?? null,
     sizeBytes: asset.fileSize ?? null,
+    width: asset.width > 0 ? asset.width : null,
+    height: asset.height > 0 ? asset.height : null,
   };
 }
 

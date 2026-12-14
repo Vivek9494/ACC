@@ -45,3 +45,20 @@ export function assertTournamentActive(
     throw new NotFoundException({ message: 'Tournament not found', error: 'NOT_FOUND' });
   }
 }
+
+/**
+ * Read paths for a tournament that may already be cancelled (soft-deleted).
+ * Matches tournament detail: authenticated viewers may still open Matches / Points /
+ * Stats / Leaderboard; guests get 404 for cancelled tournaments.
+ */
+export function assertTournamentViewable(
+  tournament: ActiveTournamentRow | null,
+  viewer?: { id: string } | null,
+): asserts tournament is ActiveTournamentRow {
+  if (!tournament) {
+    throw new NotFoundException({ message: 'Tournament not found', error: 'NOT_FOUND' });
+  }
+  if (tournament.isDeleted && !viewer) {
+    throw new NotFoundException({ message: 'Tournament not found', error: 'NOT_FOUND' });
+  }
+}

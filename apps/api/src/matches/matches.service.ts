@@ -108,7 +108,10 @@ import { ScorecardReader } from '../scoring/scorecard-reader';
 import { ScoringService } from '../scoring/scoring.service';
 import { MediaUrlResolver } from '../storage/media-url.resolver';
 import { LiveService } from '../live/live.service';
-import { assertTournamentActive } from '../tournaments/tournament-query';
+import {
+  assertTournamentActive,
+  assertTournamentViewable,
+} from '../tournaments/tournament-query';
 import { TournamentScorersService } from '../tournaments/tournament-scorers.service';
 import { TennisMatchScoringAuthService } from '../tournaments/tennis-match-scoring-auth.service';
 import { TennisTournamentVisibilityService } from '../tournaments/tennis-tournament-visibility.service';
@@ -1047,7 +1050,8 @@ export class MatchesService {
       where: { id: tournamentId },
       select: { id: true, type: true, isDeleted: true, provinceId: true },
     });
-    assertTournamentActive(tournament);
+    // Cancelled tournaments stay readable on detail — match list must match that rule.
+    assertTournamentViewable(tournament, viewer);
     await this.participation.assertCanViewOrNotFound(viewer, tournament);
     await this.tennisVisibility.assertCanViewCenterLevelTournament(viewer, tournament, {
       allowUnauthenticated: true,

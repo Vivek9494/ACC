@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import Animated, {
   useAnimatedStyle,
@@ -11,6 +11,9 @@ import { TYPE } from '@/theme/typography';
 import { INNINGS_TAB_COUNT } from '../lib/scorecardInningsTabs';
 import { radius } from '../theme/radius';
 import {
+  ACCENT_GRADIENT,
+  PRIMARY_GLOW,
+  PRIMARY_GLOW_FILL,
   SECONDARY_GLOW,
   SECONDARY_GLOW_FILL,
   TEAL_GRADIENT,
@@ -18,6 +21,9 @@ import {
 import { MarqueeText } from './ui/MarqueeText';
 
 const CROSSFADE_MS = 200;
+const TAB_HEIGHT = 44;
+const LABEL_LINE_HEIGHT = 20;
+
 const INACTIVE_SHADOW = {
   shadowColor: '#01406D',
   shadowOffset: { width: 0, height: 4 },
@@ -26,12 +32,16 @@ const INACTIVE_SHADOW = {
   elevation: 2,
 } as const;
 
+export type InningsTabsAccent = 'primary' | 'secondary';
+
 export interface InningsTabsProps {
   tabLabels: readonly string[];
   selectedIndex: number;
   onSelect: (index: number) => void;
-  /** Larger labels for the Live Scoring Scorecard tab. */
+  /** Larger labels for the Live Scoring Scorecard tab / Stats period tabs. */
   size?: 'default' | 'scorecard';
+  /** Active chip colour — orange primary (Stats) or teal secondary (scorecard / Sixes|Fours). */
+  accent?: InningsTabsAccent;
 }
 
 function InningsTabChip({
@@ -39,11 +49,13 @@ function InningsTabChip({
   selected,
   onPress,
   size,
+  accent,
 }: {
   label: string;
   selected: boolean;
   onPress: () => void;
   size: 'default' | 'scorecard';
+  accent: InningsTabsAccent;
 }): React.ReactElement {
   const progress = useSharedValue(selected ? 1 : 0);
 
@@ -59,8 +71,11 @@ function InningsTabChip({
     opacity: progress.value,
   }));
 
-  const padStyle = size === 'scorecard' ? styles.padScorecard : styles.padDefault;
   const labelSize = size === 'scorecard' ? TYPE.body : TYPE.secondary;
+  const usePrimary = accent === 'primary';
+  const activeGlow = usePrimary ? PRIMARY_GLOW : SECONDARY_GLOW;
+  const activeGlowFill = usePrimary ? PRIMARY_GLOW_FILL : SECONDARY_GLOW_FILL;
+  const activeGradient = usePrimary ? ACCENT_GRADIENT : TEAL_GRADIENT;
 
   return (
     <Pressable
@@ -76,32 +91,36 @@ function InningsTabChip({
           pointerEvents="none"
           style={[styles.glowPlate, INACTIVE_SHADOW, inactiveLayerStyle, styles.inactivePlate]}
         />
-        {/* Active glow plate — SECONDARY_GLOW; opacity only, no shadow tween */}
+        {/* Active glow plate — opacity only, no shadow tween */}
         <Animated.View
           pointerEvents="none"
           style={[
             styles.glowPlate,
-            SECONDARY_GLOW,
-            { backgroundColor: SECONDARY_GLOW_FILL },
+            activeGlow,
+            { backgroundColor: activeGlowFill },
             activeLayerStyle,
           ]}
         />
 
-        <View style={[styles.chipInner, padStyle]}>
+        {/* Overflow-hidden face: gradient / fill only — never wraps the label. */}
+        <View style={styles.chipFace}>
           <Animated.View
             pointerEvents="none"
             style={[StyleSheet.absoluteFill, styles.inactiveFill, inactiveLayerStyle]}
           />
           <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, activeLayerStyle]}>
             <LinearGradient
-              colors={[...TEAL_GRADIENT]}
+              colors={[...activeGradient]}
               start={{ x: 0.5, y: 0 }}
               end={{ x: 0.5, y: 1 }}
               style={styles.gradientFill}
             />
           </Animated.View>
+        </View>
 
-          <View style={styles.labelStack} accessible={false}>
+        {/* Label sits above the clipped face so lineHeight / glyphs are never cut. */}
+        <View style={styles.labelOverlay} pointerEvents="none" accessible={false}>
+          <View style={styles.labelStack}>
             <Animated.View style={[styles.labelLayer, inactiveLayerStyle]}>
               <MarqueeText
                 text={label}
@@ -125,12 +144,13 @@ function InningsTabChip({
   );
 }
 
-/** Two equal-width innings tabs — batting team names; teal active / white inactive. */
+/** Two equal-width tabs — primary/secondary active / white inactive. */
 export function InningsTabs({
   tabLabels,
   selectedIndex,
   onSelect,
   size = 'default',
+  accent = 'secondary',
 }: InningsTabsProps): React.ReactElement {
   return (
     <View style={styles.row}>
@@ -141,6 +161,7 @@ export function InningsTabs({
           selected={idx === selectedIndex}
           onPress={() => onSelect(idx)}
           size={size}
+          accent={accent}
         />
       ))}
     </View>
@@ -151,7 +172,7 @@ const styles = StyleSheet.create({
   row: {
     width: '100%',
     flexDirection: 'row',
-    gap: 8,
+    gap: 12,
     // Room for teal glow below chips (shadowOffset 10 + radius ~11).
     paddingBottom: 12,
     overflow: 'visible',
@@ -159,8 +180,12 @@ const styles = StyleSheet.create({
   tabPressable: {
     flex: 1,
     minWidth: 0,
+    height: TAB_HEIGHT,
+    minHeight: TAB_HEIGHT,
   },
   chipShell: {
+    height: TAB_HEIGHT,
+    minHeight: TAB_HEIGHT,
     position: 'relative',
     overflow: 'visible',
   },
@@ -171,10 +196,10 @@ const styles = StyleSheet.create({
   inactivePlate: {
     backgroundColor: '#FFFFFF',
   },
-  chipInner: {
+  chipFace: {
+    ...StyleSheet.absoluteFillObject,
     borderRadius: radius,
     overflow: 'hidden',
-    justifyContent: 'center',
   },
   inactiveFill: {
     backgroundColor: '#FFFFFF',
@@ -185,18 +210,16 @@ const styles = StyleSheet.create({
   gradientFill: {
     ...StyleSheet.absoluteFillObject,
   },
-  padDefault: {
+  labelOverlay: {
+    ...StyleSheet.absoluteFillObject,
+    justifyContent: 'center',
+    alignItems: 'center',
     paddingHorizontal: 12,
-    paddingVertical: 8,
-    minHeight: 36,
-  },
-  padScorecard: {
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    minHeight: 40,
+    paddingVertical: 0,
   },
   labelStack: {
-    minHeight: 20,
+    width: '100%',
+    minHeight: LABEL_LINE_HEIGHT,
     justifyContent: 'center',
   },
   labelLayer: {
@@ -211,12 +234,14 @@ const styles = StyleSheet.create({
   },
   label: {
     fontFamily: 'Montserrat_500Medium',
-    lineHeight: 20,
+    lineHeight: LABEL_LINE_HEIGHT,
     textAlign: 'center',
+    ...(Platform.OS === 'android' ? { includeFontPadding: false } : null),
   },
   labelActive: {
     fontFamily: 'Montserrat_600SemiBold',
-    lineHeight: 20,
+    lineHeight: LABEL_LINE_HEIGHT,
     textAlign: 'center',
+    ...(Platform.OS === 'android' ? { includeFontPadding: false } : null),
   },
 });

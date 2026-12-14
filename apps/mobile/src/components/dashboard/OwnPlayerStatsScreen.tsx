@@ -1,13 +1,13 @@
 import { BallType, type OwnPlayerStatsView } from '@acc/types';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { ActivityIndicator, ScrollView, View } from 'react-native';
+import { ActivityIndicator, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ApiRequestError, getOwnPlayerStats } from '../../lib/api';
 import { PlayerMomStatsCard } from '../stats/PlayerMomStatsCard';
+import { StatsProfileHeader } from '../stats/StatsProfileHeader';
 import { PlayerCareerStatsContent } from '../tournament/player-profile/PlayerCareerStatsContent';
-import { PlayerProfileHeader } from '../tournament/player-profile/PlayerProfileHeader';
 import { FIELD_ORANGE } from '../ui/fieldStyles';
 import { BallTypeSwitch } from '../ui/BallTypeSwitch';
 import { ScreenHeader } from '../ui/ScreenHeader';
@@ -54,66 +54,81 @@ export function OwnPlayerStatsScreen(): React.ReactElement {
 
   return (
     <SafeAreaView className="flex-1 bg-background" edges={['top']}>
-      <ScreenHeader showBack={false} title="Stats" />
-      <ScrollView className="flex-1" contentContainerClassName="gap-4 px-4 pb-10 pt-2">
-        {stats ? <PlayerProfileHeader profile={stats} /> : null}
-
-        {showBallTypeSwitch ? (
-          <View className="-mt-6 -mb-2 items-end">
-            <BallTypeSwitch value={ballType} onChange={setBallType} />
-          </View>
+      <ScreenHeader showBack={false} title="My Stats" titlePlacement="inline" />
+      <ScrollView className="flex-1" contentContainerClassName="px-4 pb-10 pt-2">
+        {stats ? (
+          <StatsProfileHeader
+            firstName={stats.firstName}
+            lastName={stats.lastName}
+            profilePhotoUrl={stats.profilePhotoUrl}
+          />
         ) : null}
 
-        {loading ? (
-          <View className="items-center py-12">
-            <ActivityIndicator color={FIELD_ORANGE} />
-          </View>
-        ) : null}
+        <View style={stats ? styles.belowProfile : undefined} className="gap-2">
+          {showBallTypeSwitch ? (
+            <View className="items-end">
+              <BallTypeSwitch value={ballType} onChange={setBallType} />
+            </View>
+          ) : null}
 
-        {!loading && error ? (
-          <Text className="font-sans text-sm text-primary">{error}</Text>
-        ) : null}
+          {loading ? (
+            <View className="items-center py-12">
+              <ActivityIndicator color={FIELD_ORANGE} />
+            </View>
+          ) : null}
 
-        {!loading && stats && stats.career.matches === 0 ? (
-          <View className="mt-4 rounded-control border border-outline-variant bg-surface px-4 py-8">
-            <Text className="text-center font-sans text-base text-text-muted">
-              {emptyStatsMessage(ballType)}
-            </Text>
-          </View>
-        ) : null}
+          {!loading && error ? (
+            <Text className="font-sans text-sm text-primary">{error}</Text>
+          ) : null}
 
-        {!loading && stats && stats.career.matches === 0 ? (
-          <View className="mt-3">
-            <PlayerMomStatsCard
-              summary={stats.manOfTheMatch}
-              onPress={() =>
-                router.push(`/stats/man-of-the-match?ballType=${encodeURIComponent(ballType)}`)
-              }
-            />
-          </View>
-        ) : null}
+          {!loading && stats && stats.career.matches === 0 ? (
+            <View className="rounded-control border border-outline-variant bg-surface px-4 py-8">
+              <Text className="text-center font-sans text-base text-text-muted">
+                {emptyStatsMessage(ballType)}
+              </Text>
+            </View>
+          ) : null}
 
-        {!loading && stats && stats.career.matches > 0 ? (
-          <View className="mt-4">
-            <PlayerCareerStatsContent
-              ballTypeLabel={stats.ballTypeLabel}
-              career={stats.career}
-              byYear={stats.byYear}
-              byTournament={stats.byTournament}
-              showStumpingsCard={stats.showStumpingsCard}
-              hideBallTypeLabel
-              afterStatsGrid={
-                <PlayerMomStatsCard
-                  summary={stats.manOfTheMatch}
-                  onPress={() =>
-                    router.push(`/stats/man-of-the-match?ballType=${encodeURIComponent(ballType)}`)
-                  }
-                />
-              }
-            />
-          </View>
-        ) : null}
+          {!loading && stats && stats.career.matches === 0 ? (
+            <View>
+              <PlayerMomStatsCard
+                summary={stats.manOfTheMatch}
+                onPress={() =>
+                  router.push(`/stats/man-of-the-match?ballType=${encodeURIComponent(ballType)}`)
+                }
+              />
+            </View>
+          ) : null}
+
+          {!loading && stats && stats.career.matches > 0 ? (
+            <View>
+              <PlayerCareerStatsContent
+                ballTypeLabel={stats.ballTypeLabel}
+                career={stats.career}
+                byYear={stats.byYear}
+                byTournament={stats.byTournament}
+                showStumpingsCard={stats.showStumpingsCard}
+                hideBallTypeLabel
+                afterStatsGrid={
+                  <PlayerMomStatsCard
+                    summary={stats.manOfTheMatch}
+                    onPress={() =>
+                      router.push(`/stats/man-of-the-match?ballType=${encodeURIComponent(ballType)}`)
+                    }
+                  />
+                }
+              />
+            </View>
+          ) : null}
+        </View>
       </ScrollView>
     </SafeAreaView>
   );
 }
+
+const styles = StyleSheet.create({
+  /** Tight gap under the name before the ball-type switch / stats content. */
+  belowProfile: {
+    marginTop: 8,
+  },
+});

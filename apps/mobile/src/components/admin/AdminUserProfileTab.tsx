@@ -113,14 +113,12 @@ export function AdminUserProfileTab({
   regeneratingTempPassword = false,
   regenerateTempPasswordError = null,
 }: AdminUserProfileTabProps): React.ReactElement {
-  const fullName = `${user.firstName} ${user.lastName}`.trim();
   const showScopedRoles =
     user.platformRole !== UserRole.Player && user.roleAssignments.length > 0;
 
   return (
     <View className="gap-4">
       <ProfileSectionCard icon="person-outline" title="Personal Information">
-        <DetailRow label="Full Name" value={fullName} />
         <View className="gap-1">
           <Text className="font-sans-medium text-xs uppercase tracking-wider text-text-muted">
             Mobile

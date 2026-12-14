@@ -1,58 +1,11 @@
-import {
-  BroadcastDisplayStatus,
-  formatBroadcastPostedLabel,
-  type BroadcastHistoryEntry,
-} from '@acc/types';
+import { type BroadcastHistoryEntry } from '@acc/types';
 import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, View } from 'react-native';
 
-import { BroadcastImage } from '../dashboard/BroadcastImage';
-import { Card } from '../ui/Card';
+import { AnnouncementCard } from '../ui/AnnouncementCard';
 import { Text } from '../ui/Text';
 import { FIELD_ORANGE } from '../ui/fieldStyles';
 import { ApiRequestError, listBroadcastHistory } from '../../lib/api';
-
-const HISTORY_CARD_CLASS = 'gap-3 rounded-control border border-outline-variant';
-
-function BroadcastHistoryCard({ entry }: { entry: BroadcastHistoryEntry }): React.ReactElement {
-  const isActive = entry.status === BroadcastDisplayStatus.Active;
-
-  return (
-    <Card className={HISTORY_CARD_CLASS}>
-      <View className="flex-row items-start justify-between gap-3">
-        <View className="min-w-0 flex-1 gap-1">
-          <Text className="font-sans-semibold text-sm text-on-surface">{entry.postedByName}</Text>
-          <Text className="font-sans text-xs text-on-surface-variant">
-            {formatBroadcastPostedLabel(entry.postedAt)}
-          </Text>
-        </View>
-        <View
-          className={`rounded-full px-3 py-1 ${
-            isActive ? 'bg-primary-container' : 'bg-surface-container-high'
-          }`}
-        >
-          <Text
-            className={`font-sans-semibold text-caption uppercase tracking-wide ${
-              isActive ? 'text-primary' : 'text-on-surface-variant'
-            }`}
-          >
-            {isActive ? 'Active' : 'Expired'}
-          </Text>
-        </View>
-      </View>
-      {entry.text ? (
-        <Text className="font-sans text-sm leading-5 text-on-surface">{entry.text}</Text>
-      ) : null}
-      {entry.imageUrl?.trim() ? (
-        <BroadcastImage
-          imageUrl={entry.imageUrl}
-          height={96}
-          containerClassName="w-full rounded-control overflow-hidden"
-        />
-      ) : null}
-    </Card>
-  );
-}
 
 export interface BroadcastHistoryListProps {
   refreshKey?: number;
@@ -101,7 +54,7 @@ export function BroadcastHistoryList({ refreshKey = 0 }: BroadcastHistoryListPro
   }
 
   return (
-    <View className="gap-3 px-4 pb-8 pt-4">
+    <View className="gap-4 overflow-visible px-4 pb-8 pt-4">
       <Text className="font-sans-bold text-xs uppercase tracking-wider text-on-surface-variant">
         Past broadcasts
       </Text>
@@ -110,7 +63,15 @@ export function BroadcastHistoryList({ refreshKey = 0 }: BroadcastHistoryListPro
           No broadcasts posted yet.
         </Text>
       ) : (
-        entries.map((entry) => <BroadcastHistoryCard key={entry.id} entry={entry} />)
+        entries.map((entry) => (
+          <AnnouncementCard
+            key={entry.id}
+            title={entry.postedByName}
+            text={entry.text}
+            imageUrl={entry.imageUrl}
+            status={entry.status}
+          />
+        ))
       )}
     </View>
   );

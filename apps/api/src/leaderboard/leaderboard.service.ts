@@ -17,7 +17,7 @@ import { ScorecardReader } from '../scoring/scorecard-reader';
 import { SCORECARD_BUILD_CONCURRENCY } from '../stats/tournament-aggregates-cache.service';
 import { TournamentAggregatesCacheService } from '../stats/tournament-aggregates-cache.service';
 import { mapPool } from '../stats/map-pool';
-import { assertTournamentActive } from '../tournaments/tournament-query';
+import { assertTournamentViewable } from '../tournaments/tournament-query';
 import { TennisTournamentVisibilityService } from '../tournaments/tennis-tournament-visibility.service';
 import { TournamentParticipationService } from '../tournaments/tournament-participation.service';
 import { activeTeamWhere } from '../teams/team-query';
@@ -90,7 +90,7 @@ export class LeaderboardService {
     const tournament = await this.prisma.tournament.findUnique({
       where: { id: tournamentId },
     });
-    assertTournamentActive(tournament);
+    assertTournamentViewable(tournament, viewer);
     await this.participation.assertCanViewOrNotFound(viewer, tournament);
     await this.tennisVisibility.assertCanViewCenterLevelTournament(viewer, tournament, {
       allowUnauthenticated: true,
@@ -151,7 +151,7 @@ export class LeaderboardService {
     const tournament = await this.prisma.tournament.findUnique({
       where: { id: tournamentId },
     });
-    assertTournamentActive(tournament);
+    assertTournamentViewable(tournament, viewer);
     await this.participation.assertCanViewOrNotFound(viewer, tournament);
     await this.tennisVisibility.assertCanViewCenterLevelTournament(viewer, tournament, {
       allowUnauthenticated: true,

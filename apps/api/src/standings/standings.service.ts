@@ -24,7 +24,7 @@ import {
   TournamentAggregatesCacheService,
 } from '../stats/tournament-aggregates-cache.service';
 import { activeTeamWhere } from '../teams/team-query';
-import { assertTournamentActive } from '../tournaments/tournament-query';
+import { assertTournamentViewable } from '../tournaments/tournament-query';
 import { TennisTournamentVisibilityService } from '../tournaments/tennis-tournament-visibility.service';
 import { TournamentParticipationService } from '../tournaments/tournament-participation.service';
 import { computeStandings } from './standings.compute';
@@ -55,7 +55,7 @@ export class StandingsService {
     const tournamentMeta = await this.prisma.tournament.findUnique({
       where: { id: tournamentId },
     });
-    assertTournamentActive(tournamentMeta);
+    assertTournamentViewable(tournamentMeta, viewer);
     await this.participation.assertCanViewOrNotFound(viewer, tournamentMeta);
     await this.tennisVisibility.assertCanViewCenterLevelTournament(viewer, tournamentMeta, {
       allowUnauthenticated: true,
@@ -99,7 +99,7 @@ export class StandingsService {
         },
       },
     });
-    assertTournamentActive(tournament);
+    assertTournamentViewable(tournament, viewer);
 
     const isLeather = tournament.ballType === BallType.Leather;
     const showNetRunRate = showsNetRunRateForBallType(tournament.ballType as BallType);
