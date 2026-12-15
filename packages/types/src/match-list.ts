@@ -215,6 +215,10 @@ export interface MatchListItem {
   homeAway: HomeAway | null;
   /** Human result line, e.g. "Mumbai Mavericks won by 15 runs". Null until scoring finishes. */
   resultSummary: string | null;
+  /** Winning team id when decided; null for no-result / unfinished. */
+  winningTeamId: string | null;
+  /** True when the fixture ended as No Result (tie / abandoned with no winner). */
+  isNoResult: boolean;
   liveScore: MatchLiveScoreSummary | null;
   completedAt: string | null;
   /** True when the fixture was soft-deleted (admin-only on tournament Matches tab). */
@@ -293,6 +297,50 @@ export function deriveMatchCardDisplayState(state: MatchStateType): MatchCardDis
 
 export type MatchListSortDirection = 'asc' | 'desc';
 
+/** Matches tab sort modes (Sort Matches sheet). */
+export const MatchListSortMode = {
+  ByStatus: 'BY_STATUS',
+  ByDate: 'BY_DATE',
+  ByWinLoss: 'BY_WIN_LOSS',
+} as const;
+export type MatchListSortMode =
+  (typeof MatchListSortMode)[keyof typeof MatchListSortMode];
+
+export interface MatchListSortPreference {
+  mode: MatchListSortMode;
+  /** Used when {@link MatchListSortMode.ByDate}. */
+  dateDirection: MatchListSortDirection;
+}
+
+export const DEFAULT_MATCH_LIST_SORT: MatchListSortPreference = {
+  mode: MatchListSortMode.ByStatus,
+  dateDirection: 'asc',
+};
+
+export function isDefaultMatchListSort(sort: MatchListSortPreference): boolean {
+  return sort.mode === MatchListSortMode.ByStatus;
+}
+
+export function matchListSortAccessibilityLabel(sort: MatchListSortPreference): string {
+  if (sort.mode === MatchListSortMode.ByStatus) {
+    return 'By Match Status';
+  }
+  if (sort.mode === MatchListSortMode.ByWinLoss) {
+    return 'By Win/Loss';
+  }
+  return sort.dateDirection === 'asc' ? 'By Date, oldest first' : 'By Date, newest first';
+}
+
+export function matchListSortToastLabel(sort: MatchListSortPreference): string {
+  if (sort.mode === MatchListSortMode.ByStatus) {
+    return 'By Match Status';
+  }
+  if (sort.mode === MatchListSortMode.ByWinLoss) {
+    return 'By Win/Loss';
+  }
+  return sort.dateDirection === 'asc' ? 'Oldest first' : 'Newest first';
+}
+
 /**
  * Sort by match datetime; `id` breaks ties for stable ordering.
  * `asc` = oldest first (default); `desc` = newest first.
@@ -309,6 +357,109 @@ export function sortMatchesForDisplay(
     }
     return sign * a.id.localeCompare(b.id);
   });
+}
+
+/** Status group order for the default Matches tab sort. */
+function matchStatusSortRank(state: MatchStateType): number {
+  const bucket = deriveMatchCardDisplayState(state);
+  if (bucket === MatchCardDisplayState.Live) {
+    return 0;
+  }
+  if (bucket === MatchCardDisplayState.Scheduled) {
+    return 1;
+  }
+  if (bucket === MatchCardDisplayState.Completed) {
+    return 2;
+  }
+  return 3; // Cancelled
+}
+
+/**
+ * Default "By Match Status" order:
+ * Live (incl. Rain Interrupted) → Scheduled (incl. Delayed) → Completed → Cancelled.
+ * Live / Scheduled: soonest first. Completed / Cancelled: most recent first.
+ */
+export function sortMatchesByStatus(
+  matches: readonly MatchListItem[],
+): MatchListItem[] {
+  return [...matches].sort((a, b) => {
+    const rankDiff = matchStatusSortRank(a.state) - matchStatusSortRank(b.state);
+    if (rankDiff !== 0) {
+      return rankDiff;
+    }
+    const bucket = deriveMatchCardDisplayState(a.state);
+    const instantDiff = parseMatchSortInstant(a) - parseMatchSortInstant(b);
+    if (bucket === MatchCardDisplayState.Completed || bucket === MatchCardDisplayState.Cancelled) {
+      if (instantDiff !== 0) {
+        return -instantDiff; // most recent first
+      }
+    } else if (instantDiff !== 0) {
+      return instantDiff; // soonest / earliest first
+    }
+    return a.id.localeCompare(b.id);
+  });
+}
+
+/** Win/Loss buckets for a selected team. */
+function matchWinLossSortRank(
+  match: MatchListItem,
+  teamId: string,
+): number {
+  if (
+    match.state === MatchState.Completed ||
+    match.state === MatchState.ScorecardLocked ||
+    match.state === MatchState.NoResult
+  ) {
+    if (match.isNoResult || match.state === MatchState.NoResult || match.winningTeamId == null) {
+      return 2; // Ties / No result
+    }
+    if (match.winningTeamId === teamId) {
+      return 0; // Wins
+    }
+    return 1; // Losses
+  }
+  if (match.state === MatchState.Cancelled) {
+    return 3;
+  }
+  return 4; // Not yet played (Live / Scheduled / Delayed / …)
+}
+
+/**
+ * "By Win/Loss" for a selected team:
+ * Wins → Losses → Ties/No result → Cancelled → not yet played.
+ * Finished groups: most recent first. Not-yet-played: soonest first.
+ */
+export function sortMatchesByWinLoss(
+  matches: readonly MatchListItem[],
+  teamId: string,
+): MatchListItem[] {
+  return [...matches].sort((a, b) => {
+    const rankDiff = matchWinLossSortRank(a, teamId) - matchWinLossSortRank(b, teamId);
+    if (rankDiff !== 0) {
+      return rankDiff;
+    }
+    const aNotPlayed = matchWinLossSortRank(a, teamId) === 4;
+    const instantDiff = parseMatchSortInstant(a) - parseMatchSortInstant(b);
+    if (instantDiff !== 0) {
+      return aNotPlayed ? instantDiff : -instantDiff;
+    }
+    return a.id.localeCompare(b.id);
+  });
+}
+
+/** Apply the Matches tab sort preference (after team/group filters). */
+export function sortMatchesForTournamentTab(
+  matches: readonly MatchListItem[],
+  sort: MatchListSortPreference,
+  selectedTeamId: string | null,
+): MatchListItem[] {
+  if (sort.mode === MatchListSortMode.ByDate) {
+    return sortMatchesForDisplay(matches, sort.dateDirection);
+  }
+  if (sort.mode === MatchListSortMode.ByWinLoss && selectedTeamId != null) {
+    return sortMatchesByWinLoss(matches, selectedTeamId);
+  }
+  return sortMatchesByStatus(matches);
 }
 
 /** Assign display buckets and sort chronologically (date, then time). */

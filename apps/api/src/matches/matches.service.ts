@@ -1153,6 +1153,11 @@ export class MatchesService {
       groundLocation: row.groundLocation,
       homeAway: (row.homeAway as HomeAway | null) ?? null,
       resultSummary: this.buildListResultSummary(row, homeName, awayName, card),
+      winningTeamId: card?.result.winningTeamId ?? row.winningTeamId ?? null,
+      isNoResult:
+        Boolean(row.isNoResult) ||
+        Boolean(card?.result.isNoResult) ||
+        (row.state as MatchState) === MatchState.NoResult,
       liveScore,
       completedAt: row.completedAt?.toISOString() ?? null,
       isDeleted: row.isDeleted,

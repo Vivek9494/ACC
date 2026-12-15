@@ -16,6 +16,11 @@ export const DESTRUCTIVE_GLOW_FILL = '#CC3A3F';
 /** @deprecated Flat mid-red — prefer {@link DESTRUCTIVE_GRADIENT} / {@link DESTRUCTIVE_GLOW_FILL}. */
 export const DESTRUCTIVE_FILL = '#E5484D';
 
+/** Medium navy (~10% lighter toward white) — Assign Scorer / navy CTAs. */
+export const NAVY_GRADIENT = ['#4E83AB', '#39709A', '#2C6089'] as const;
+export const NAVY_GRADIENT_PRESSED = ['#39709A', '#2C6089', '#1F5079'] as const;
+export const NAVY_GLOW_FILL = '#2C6089';
+
 export type AccentGradientDirection = 'vertical' | 'horizontal' | 'diagonal';
 
 function gradientImage(
@@ -27,6 +32,7 @@ function gradientImage(
   if (pressed && stops === ACCENT_GRADIENT) colors = ACCENT_GRADIENT_PRESSED;
   if (pressed && stops === TEAL_GRADIENT) colors = TEAL_GRADIENT_PRESSED;
   if (pressed && stops === DESTRUCTIVE_GRADIENT) colors = DESTRUCTIVE_GRADIENT_PRESSED;
+  if (pressed && stops === NAVY_GRADIENT) colors = NAVY_GRADIENT_PRESSED;
   const axis =
     direction === 'horizontal'
       ? 'to right'
@@ -97,6 +103,22 @@ export const DESTRUCTIVE_GLOW = {
 
 export const DESTRUCTIVE_GLOW_PRESSED = {
   shadowColor: '#E5484D',
+  shadowOffset: { width: 0, height: 4 },
+  shadowOpacity: 0.3,
+  shadowRadius: 6,
+  elevation: 4,
+} as const;
+
+export const NAVY_GLOW = {
+  shadowColor: '#23608F',
+  shadowOffset: { width: 0, height: 10 },
+  shadowOpacity: 0.4,
+  shadowRadius: 11,
+  elevation: 8,
+} as const;
+
+export const NAVY_GLOW_PRESSED = {
+  shadowColor: '#23608F',
   shadowOffset: { width: 0, height: 4 },
   shadowOpacity: 0.3,
   shadowRadius: 6,

@@ -3,41 +3,92 @@ import {
   type ParticipationPollCardView,
   type PollVoteChoice as PollVoteChoiceType,
 } from '@acc/types';
-import { useRouter, type Href } from 'expo-router';
-import { useEffect, useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import {
+  LayoutAnimation,
+  Platform,
+  Pressable,
+  StyleSheet,
+  UIManager,
+  View,
+} from 'react-native';
 
-import { ApiRequestError, submitParticipationPollVote } from '../../lib/api';
+import { submitParticipationPollVote } from '../../lib/api';
+import { showAppToast } from '../../lib/app-toast';
 import { formatPollCloseLine } from '../../lib/venue-time';
+import { radius } from '../../theme/radius';
+import { TOURNAMENT_DETAILS_ACTIVE_SURFACE } from '../tournament/TournamentDetailTabBar';
 import { Button } from '../ui/Button';
+import { INPUT_SHADOW_STYLE } from '../ui/fieldStyles';
 import { Text } from '../ui/Text';
+
+const CORAL_ACCENT = TOURNAMENT_DETAILS_ACTIVE_SURFACE.accent;
+const META_ON_CORAL = 'rgba(255, 255, 255, 0.85)';
+
+if (
+  Platform.OS === 'android' &&
+  UIManager.setLayoutAnimationEnabledExperimental != null
+) {
+  UIManager.setLayoutAnimationEnabledExperimental(true);
+}
+
+function animateConfirmReveal(): void {
+  LayoutAnimation.configureNext({
+    duration: 200,
+    create: {
+      type: LayoutAnimation.Types.easeInEaseOut,
+      property: LayoutAnimation.Properties.opacity,
+    },
+    update: { type: LayoutAnimation.Types.easeInEaseOut },
+    delete: {
+      type: LayoutAnimation.Types.easeInEaseOut,
+      property: LayoutAnimation.Properties.opacity,
+    },
+  });
+}
 
 const CHOICE_LABEL: Record<PollVoteChoiceType, string> = {
   [PollVoteChoice.In]: "Yes, I'm IN",
   [PollVoteChoice.Out]: "No, I'm OUT",
 };
 
+const CHOICE_PREFIX: Record<PollVoteChoiceType, string> = {
+  [PollVoteChoice.In]: '✅',
+  [PollVoteChoice.Out]: '❌',
+};
+
 function ChoiceOption({
-  label,
+  choice,
   selected,
   disabled,
   onPress,
 }: {
-  label: string;
+  choice: PollVoteChoiceType;
   selected: boolean;
   disabled: boolean;
   onPress: () => void;
 }): React.ReactElement {
+  const label = selected
+    ? `${CHOICE_PREFIX[choice]} ${CHOICE_LABEL[choice]}`
+    : CHOICE_LABEL[choice];
+
   return (
     <Pressable
       onPress={onPress}
       disabled={disabled}
       accessibilityRole="button"
       accessibilityState={{ selected, disabled }}
-      className={`flex-1 rounded-control border px-3 py-3 ${ selected ? 'border-primary bg-primary-container' : 'border-outline-variant bg-surface' } ${disabled ? 'opacity-70' : 'active:opacity-90'}`}
+      style={[
+        styles.choice,
+        selected ? styles.choiceSelected : styles.choiceDefault,
+        disabled && styles.choiceDisabled,
+      ]}
     >
       <Text
-        className={`text-center font-sans-semibold text-sm ${ selected ? 'text-primary' : 'text-on-surface' }`}
+        style={[
+          styles.choiceLabel,
+          selected ? styles.choiceLabelSelected : styles.choiceLabelDefault,
+        ]}
       >
         {label}
       </Text>
@@ -48,129 +99,184 @@ function ChoiceOption({
 export interface ParticipationPollSectionProps {
   poll: ParticipationPollCardView;
   onPollUpdated: () => void;
-  /** When false, omit the View Poll link (parent places it below other actions). Default true. */
-  showViewPollLink?: boolean;
 }
 
-/** Inline poll voting UI — embedded in the captain upcoming match card. */
+/** Inline poll voting UI — embedded in the Home participation / upcoming match cards. */
 export function ParticipationPollSection({
   poll: initialPoll,
   onPollUpdated,
-  showViewPollLink = true,
 }: ParticipationPollSectionProps): React.ReactElement {
   const [poll, setPoll] = useState(initialPoll);
-  const [selected, setSelected] = useState<PollVoteChoiceType | null>(initialPoll.userVote);
-  const [editing, setEditing] = useState(initialPoll.userVote == null);
+  /** Pending tap selection; null means show the saved vote highlight only. */
+  const [pending, setPending] = useState<PollVoteChoiceType | null>(null);
   const [working, setWorking] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const router = useRouter();
+  const confirmVisibleRef = useRef(false);
 
   useEffect(() => {
     setPoll(initialPoll);
-    setSelected(initialPoll.userVote);
-    setEditing(initialPoll.userVote == null);
+    setPending(null);
   }, [initialPoll]);
 
-  const hasVote = poll.userVote != null;
-  const optionsEnabled = poll.isOpen && editing;
-  const showChoices = poll.isOpen && (!hasVote || editing);
-  const confirmEnabled = poll.isOpen && editing && selected != null;
-  const showConfirm = poll.isOpen && editing;
-  const showEdit = poll.isOpen && hasVote && !editing;
+  const savedVote = poll.userVote;
+  const highlighted = pending ?? savedVote;
+  const showConfirm =
+    poll.isOpen && pending != null && pending !== savedVote;
+  const optionsDisabled = !poll.isOpen || working;
 
-  async function handleConfirm(): Promise<void> {
-    if (!selected || !poll.isOpen) {
+  useEffect(() => {
+    if (confirmVisibleRef.current === showConfirm) {
       return;
     }
+    confirmVisibleRef.current = showConfirm;
+    animateConfirmReveal();
+  }, [showConfirm]);
+
+  function handleChoicePress(choice: PollVoteChoiceType): void {
+    if (!poll.isOpen || working) {
+      return;
+    }
+    if (choice === savedVote) {
+      setPending(null);
+      return;
+    }
+    setPending(choice);
+  }
+
+  async function handleConfirm(): Promise<void> {
+    if (!pending || !poll.isOpen || pending === savedVote) {
+      return;
+    }
+    const choice = pending;
     setWorking(true);
-    setError(null);
     try {
-      const updated = await submitParticipationPollVote(poll.pollId, { choice: selected });
+      const updated = await submitParticipationPollVote(poll.pollId, {
+        choice,
+      });
       setPoll(updated);
-      setSelected(updated.userVote);
-      setEditing(false);
+      setPending(null);
       onPollUpdated();
-    } catch (err) {
-      setError(err instanceof ApiRequestError ? err.message : 'Could not save your vote.');
+    } catch {
+      showAppToast("Couldn't save your response. Try again.");
     } finally {
       setWorking(false);
     }
   }
 
+  const confirmLabel =
+    pending === PollVoteChoice.Out ? 'Confirm OUT' : 'Confirm IN';
+
   return (
-    <View className="gap-3">
-      <Text className="font-sans-bold text-sm uppercase tracking-wider text-on-surface">
+    <View style={styles.root}>
+      <Text style={styles.title} numberOfLines={1}>
         Are you playing?
       </Text>
 
-      {showChoices ? (
-        <View className="flex-row gap-2">
-          <ChoiceOption
-            label={CHOICE_LABEL[PollVoteChoice.In]}
-            selected={selected === PollVoteChoice.In}
-            disabled={!optionsEnabled}
-            onPress={() => setSelected(PollVoteChoice.In)}
-          />
-          <ChoiceOption
-            label={CHOICE_LABEL[PollVoteChoice.Out]}
-            selected={selected === PollVoteChoice.Out}
-            disabled={!optionsEnabled}
-            onPress={() => setSelected(PollVoteChoice.Out)}
-          />
-        </View>
-      ) : (
-        <View className="rounded-control border border-outline-variant bg-surface-container-lowest px-4 py-3">
-          <Text className="font-sans-semibold text-sm text-primary">
-            {poll.userVote ? CHOICE_LABEL[poll.userVote] : '—'}
-          </Text>
-        </View>
-      )}
-
-      {!poll.isOpen ? (
-        <Text className="font-sans text-sm text-on-surface-variant">
-          Poll closed
-          {poll.closesAt
-            ? ` • closed ${formatPollCloseLine(poll.closesAt, poll.timezone, poll.timezoneFallback)}`
-            : ''}
-        </Text>
-      ) : poll.closesAt ? (
-        <Text className="font-sans text-sm text-on-surface-variant">
-          Closes {formatPollCloseLine(poll.closesAt, poll.timezone, poll.timezoneFallback)}
-        </Text>
-      ) : null}
-
-      {error ? <Text className="font-sans text-sm text-primary">{error}</Text> : null}
+      <View style={styles.choicesRow}>
+        <ChoiceOption
+          choice={PollVoteChoice.In}
+          selected={highlighted === PollVoteChoice.In}
+          disabled={optionsDisabled}
+          onPress={() => handleChoicePress(PollVoteChoice.In)}
+        />
+        <ChoiceOption
+          choice={PollVoteChoice.Out}
+          selected={highlighted === PollVoteChoice.Out}
+          disabled={optionsDisabled}
+          onPress={() => handleChoicePress(PollVoteChoice.Out)}
+        />
+      </View>
 
       {showConfirm ? (
-        <Button
-          label={working ? 'Saving…' : 'Confirm'}
-          disabled={!confirmEnabled || working}
-          onPress={() => void handleConfirm()}
-          className="w-full"
-        />
+        <View style={styles.confirmWrap}>
+          <Button
+            variant="secondary"
+            label={confirmLabel}
+            loading={working}
+            disabled={working}
+            onPress={() => void handleConfirm()}
+            fullWidth
+          />
+        </View>
       ) : null}
 
-      {showEdit ? (
-        <Button
-          label="Edit"
-          variant="secondary"
-          onPress={() => {
-            setEditing(true);
-            setSelected(poll.userVote);
-          }}
-          className="w-full"
-        />
-      ) : null}
-
-      {showViewPollLink ? (
-        <Pressable
-          onPress={() => router.push(`/participation-polls/${poll.pollId}/results` as Href)}
-          accessibilityRole="button"
-          className="items-center py-1 active:opacity-80"
-        >
-          <Text className="font-sans-semibold text-sm text-primary">View Poll</Text>
-        </Pressable>
+      {!poll.isOpen ? (
+        <Text style={styles.closedLine}>Poll closed</Text>
+      ) : poll.closesAt ? (
+        <Text style={styles.closesLine}>
+          Closes {formatPollCloseLine(poll.closesAt, poll.timezone, poll.timezoneFallback)}
+        </Text>
       ) : null}
     </View>
   );
 }
+
+const styles = StyleSheet.create({
+  root: {
+    gap: 0,
+    overflow: 'visible',
+  },
+  title: {
+    fontFamily: 'Montserrat_700Bold',
+    fontSize: 14,
+    lineHeight: 20,
+    letterSpacing: 0.6,
+    textTransform: 'uppercase',
+    color: '#FFFFFF',
+    marginBottom: 12,
+  },
+  choicesRow: {
+    flexDirection: 'row',
+    gap: 8,
+  },
+  choice: {
+    flex: 1,
+    borderRadius: radius,
+    paddingHorizontal: 12,
+    paddingVertical: 12,
+  },
+  choiceDefault: {
+    borderWidth: 0,
+    backgroundColor: '#FFFFFF',
+    ...INPUT_SHADOW_STYLE,
+  },
+  /** Shared selected chrome for IN and OUT (teal). */
+  choiceSelected: {
+    borderWidth: 1.5,
+    borderColor: '#01B4BA',
+    backgroundColor: '#DFF6F6',
+  },
+  choiceDisabled: {
+    opacity: 0.7,
+  },
+  choiceLabel: {
+    fontFamily: 'Montserrat_600SemiBold',
+    fontSize: 14,
+    lineHeight: 20,
+    textAlign: 'center',
+  },
+  choiceLabelDefault: {
+    color: CORAL_ACCENT,
+  },
+  choiceLabelSelected: {
+    color: '#00858A',
+  },
+  closesLine: {
+    fontFamily: 'Montserrat_600SemiBold',
+    fontSize: 14,
+    lineHeight: 20,
+    color: META_ON_CORAL,
+    marginTop: 12,
+  },
+  closedLine: {
+    fontFamily: 'Montserrat_400Regular',
+    fontSize: 14,
+    lineHeight: 20,
+    color: META_ON_CORAL,
+    marginTop: 12,
+  },
+  /** 12px below IN/OUT; overflow visible for teal glow. */
+  confirmWrap: {
+    marginTop: 12,
+    overflow: 'visible',
+  },
+});

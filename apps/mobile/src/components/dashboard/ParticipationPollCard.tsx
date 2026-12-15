@@ -1,11 +1,12 @@
 import type { ParticipationPollCardView } from '@acc/types';
-import { MaterialIcons } from '@expo/vector-icons';
 import { View } from 'react-native';
-import { colors } from '@/theme/colors';
 
+import { MatchPollCardSurface } from './MatchPollCardSurface';
 import { ParticipationPollSection } from './ParticipationPollSection';
-import { Card } from '../ui/Card';
+import { ViewPollBadge } from './ViewPollBadge';
 import { Text } from '../ui/Text';
+
+const META_ON_CORAL = 'rgba(255, 255, 255, 0.85)';
 
 export interface ParticipationPollCardProps {
   poll: ParticipationPollCardView;
@@ -18,35 +19,53 @@ export function ParticipationPollCard({
   onPollUpdated,
 }: ParticipationPollCardProps): React.ReactElement {
   return (
-    <Card accent className="gap-4 rounded-control">
+    <MatchPollCardSurface>
       <View className="gap-1">
-        <Text className="font-sans-bold text-xs uppercase tracking-wider text-primary">
+        <Text
+          className="font-sans-semibold text-xs uppercase tracking-wider"
+          style={{ color: META_ON_CORAL }}
+        >
           {poll.tournamentName}
         </Text>
         <View className="flex-row items-center gap-2">
-          <MaterialIcons name="event" size={16} color={colors.textMuted} />
-          <Text className="font-sans text-sm text-on-surface-variant">{poll.dateTimeLine}</Text>
+          <Text className="font-sans text-sm" accessibilityElementsHidden>
+            📅
+          </Text>
+          <Text
+            className="font-sans-semibold text-sm"
+            style={{ color: META_ON_CORAL }}
+          >
+            {poll.dateTimeLine}
+          </Text>
         </View>
         {poll.venue ? (
           <View className="flex-row items-start gap-2">
-            <MaterialIcons name="location-on" size={16} color={colors.textMuted} />
-            <Text className="min-w-0 flex-1 font-sans text-sm text-on-surface-variant">
+            <Text className="font-sans text-sm" accessibilityElementsHidden>
+              📍
+            </Text>
+            <Text
+              className="min-w-0 flex-1 font-sans-semibold text-sm"
+              style={{ color: META_ON_CORAL }}
+            >
               {poll.venue}
             </Text>
           </View>
         ) : null}
       </View>
 
-      <Text
-        className="font-sans-bold text-card-title text-on-surface"
-        numberOfLines={1}
-        adjustsFontSizeToFit
-        minimumFontScale={0.85}
-      >
-        {poll.matchTitle}
-      </Text>
+      <View className="flex-row items-center gap-3">
+        <Text
+          className="min-w-0 flex-1 font-sans-bold text-card-title text-white"
+          numberOfLines={1}
+          adjustsFontSizeToFit
+          minimumFontScale={0.85}
+        >
+          {poll.matchTitle}
+        </Text>
+        <ViewPollBadge pollId={poll.pollId} />
+      </View>
 
       <ParticipationPollSection poll={poll} onPollUpdated={onPollUpdated} />
-    </Card>
+    </MatchPollCardSurface>
   );
 }

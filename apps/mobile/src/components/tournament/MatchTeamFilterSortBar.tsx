@@ -1,5 +1,10 @@
-import { Ionicons } from '@expo/vector-icons';
+import { Ionicons, MaterialIcons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
+import {
+  isDefaultMatchListSort,
+  matchListSortAccessibilityLabel,
+  type MatchListSortPreference,
+} from '@acc/types';
 import { useEffect, useRef, useState, type ReactElement } from 'react';
 import {
   Animated,
@@ -19,6 +24,7 @@ import type { MatchTeamFilterOption } from './MatchTeamFilterSheet';
 
 const CONTROL_SIZE = 48;
 const LOGO_SIZE = 24;
+const SORT_DOT_SIZE = 8;
 
 function teamInitials(name: string): string {
   const parts = name.trim().split(/\s+/).filter(Boolean);
@@ -63,20 +69,20 @@ function ClosedTeamLogo({
 export interface MatchTeamFilterSortBarProps {
   teams: readonly MatchTeamFilterOption[];
   selectedTeamId: string | null;
-  sortAscending: boolean;
+  sort: MatchListSortPreference;
   onOpenTeamPicker: () => void;
-  onToggleSort: () => void;
-  /** Brief toast copy after a sort toggle; cleared by the parent after display. */
+  onOpenSort: () => void;
+  /** Brief toast copy after a sort change; cleared by the parent after display. */
   sortToast: string | null;
 }
 
-/** Closed team dropdown + date sort button for the Matches tab. */
+/** Closed team dropdown + sort button for the Matches tab. */
 export function MatchTeamFilterSortBar({
   teams,
   selectedTeamId,
-  sortAscending,
+  sort,
   onOpenTeamPicker,
-  onToggleSort,
+  onOpenSort,
   sortToast,
 }: MatchTeamFilterSortBarProps): ReactElement {
   const selectedTeam =
@@ -84,6 +90,7 @@ export function MatchTeamFilterSortBar({
   const label = selectedTeam?.name ?? 'All teams';
   const sortScale = useRef(new Animated.Value(1)).current;
   const toastOpacity = useRef(new Animated.Value(0)).current;
+  const showSortDot = !isDefaultMatchListSort(sort);
 
   useEffect(() => {
     if (!sortToast) {
@@ -104,12 +111,8 @@ export function MatchTeamFilterSortBar({
       Animated.timing(sortScale, { toValue: 1, duration: 100, useNativeDriver: true }),
     ]).start();
     void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => undefined);
-    onToggleSort();
+    onOpenSort();
   }
-
-  const sortA11y = sortAscending
-    ? 'Sort by date, currently oldest first'
-    : 'Sort by date, currently newest first';
 
   return (
     <View style={styles.wrap}>
@@ -136,13 +139,10 @@ export function MatchTeamFilterSortBar({
           onPress={handleSortPress}
           style={styles.sortButton}
           accessibilityRole="button"
-          accessibilityLabel={sortA11y}
+          accessibilityLabel={`Sort matches, currently ${matchListSortAccessibilityLabel(sort)}`}
         >
-          <Ionicons
-            name={sortAscending ? 'arrow-up' : 'arrow-down'}
-            size={20}
-            color={palette.orange}
-          />
+          <MaterialIcons name="sort" size={20} color={palette.orange} />
+          {showSortDot ? <View style={styles.sortDot} pointerEvents="none" /> : null}
         </Pressable>
       </Animated.View>
 
@@ -216,6 +216,15 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     ...INPUT_SHADOW_STYLE,
+  },
+  sortDot: {
+    position: 'absolute',
+    top: 6,
+    right: 6,
+    width: SORT_DOT_SIZE,
+    height: SORT_DOT_SIZE,
+    borderRadius: SORT_DOT_SIZE / 2,
+    backgroundColor: '#FF7A0F',
   },
   toast: {
     position: 'absolute',

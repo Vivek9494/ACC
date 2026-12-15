@@ -31,7 +31,7 @@ export interface ScreenHeaderProps {
   subtitle?: string;
   /** Max lines for the below/inline title. Default 1. */
   titleNumberOfLines?: number;
-  /** When true, title uses brand orange (e.g. Poll Results). */
+  /** When true, title uses brand orange instead of navy. */
   accentTitle?: boolean;
   /** When false, omits the back arrow (tab roots / auth). Default true. */
   showBack?: boolean;

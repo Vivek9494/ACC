@@ -2,9 +2,11 @@ import { Ionicons } from '@expo/vector-icons';
 import {
   type TournamentDetail,
   type RegistrationDetail,
+  type MatchListSortPreference,
   canShowTournamentFeesTracker,
   canShowRegistrationVerificationQueue,
   BallType,
+  DEFAULT_MATCH_LIST_SORT,
   TOURNAMENT_SCORER_COUNT,
   UserRole,
   formatTournamentFeeCad,
@@ -120,7 +122,9 @@ export default function TournamentDetailScreen(): React.ReactElement {
   const [tabsStuck, setTabsStuck] = useState(false);
   /** Matches tab filter/sort — lifted so tab switches within this tournament keep them. */
   const [matchesTeamId, setMatchesTeamId] = useState<string | null>(null);
-  const [matchesSortAscending, setMatchesSortAscending] = useState(true);
+  const [matchesSort, setMatchesSort] = useState<MatchListSortPreference>({
+    ...DEFAULT_MATCH_LIST_SORT,
+  });
   const scrollRef = useRef<ScrollView>(null);
 
   /** Silent vs first load — must not put `tournament` in effect deps (re-fetch loop). */
@@ -147,7 +151,7 @@ export default function TournamentDetailScreen(): React.ReactElement {
     loadedTournamentIdRef.current = null;
     setUnavailable(false);
     setMatchesTeamId(null);
-    setMatchesSortAscending(true);
+    setMatchesSort({ ...DEFAULT_MATCH_LIST_SORT });
   }, [id]);
 
   const load = useCallback(async (options?: { silent?: boolean }) => {
@@ -779,8 +783,8 @@ export default function TournamentDetailScreen(): React.ReactElement {
                 }))}
                 selectedTeamId={matchesTeamId}
                 onSelectedTeamIdChange={setMatchesTeamId}
-                sortAscending={matchesSortAscending}
-                onSortAscendingChange={setMatchesSortAscending}
+                sort={matchesSort}
+                onSortChange={setMatchesSort}
                 onScrollListToTop={() => {
                   scrollRef.current?.scrollTo({
                     y: Math.max(0, detailHeaderHeight),

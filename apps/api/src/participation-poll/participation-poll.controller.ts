@@ -1,4 +1,5 @@
 import type {
+  MovePollPendingToInResult,
   ParticipationPollCardView,
   ParticipationPollTallyView,
   PlayingXiConfirmFromPollView,
@@ -9,6 +10,7 @@ import { Body, Controller, Get, Param, Post, Query, Req, UseGuards } from '@nest
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import type { AuthenticatedRequest } from '../auth/jwt-auth.guard';
 import { ConfirmPollPlayingXiDto } from './dto/confirm-poll-playing-xi.dto';
+import { MovePollPendingToInDto } from './dto/move-poll-pending-to-in.dto';
 import { PlayingXiNoShowRecoveryDto } from './dto/playing-xi-no-show-recovery.dto';
 import { PlayingXiSwitchDto } from './dto/playing-xi-switch.dto';
 import { SubmitParticipationPollVoteDto } from './dto/submit-participation-poll-vote.dto';
@@ -43,6 +45,15 @@ export class ParticipationPollController {
     @Param('pollId') pollId: string,
   ): Promise<ParticipationPollTallyView> {
     return this.polls.getTally(req.user, pollId);
+  }
+
+  @Post(':pollId/responses/move-to-in')
+  movePendingToIn(
+    @Req() req: AuthenticatedRequest,
+    @Param('pollId') pollId: string,
+    @Body() dto: MovePollPendingToInDto,
+  ): Promise<MovePollPendingToInResult> {
+    return this.polls.movePendingToIn(req.user, pollId, dto.playerIds);
   }
 
   @Get(':pollId/playing-xi')

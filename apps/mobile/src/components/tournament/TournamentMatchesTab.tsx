@@ -6,16 +6,20 @@ import {
   TournamentDisplayStatus,
   UserRole,
   canViewAdminUsersDirectory,
+  DEFAULT_MATCH_LIST_SORT,
+  MatchListSortMode,
   filterMatchList,
   getScheduleEntry,
   isManualSchedulingOnly,
   isTournamentEnded,
   matchInvolvesTeam,
+  matchListSortToastLabel,
   shouldShowKnockoutBracketEntry,
-  sortMatchesForDisplay,
+  sortMatchesForTournamentTab,
   tournamentSupportsGroups,
   type GroupSummary,
   type MatchListItem,
+  type MatchListSortPreference,
   type MatchSchedulingFormat as MatchSchedulingFormatType,
   type RegistrationStatus,
   type TournamentDetail,
@@ -46,6 +50,10 @@ import { FIELD_ORANGE } from '../ui/fieldStyles';
 import { Select } from '../ui/Select';
 import { Text } from '../ui/Text';
 import { MatchList } from './MatchList';
+import {
+  MatchSortSheet,
+  type MatchSortSheetHandle,
+} from './MatchSortSheet';
 import { MatchTeamFilterSortBar } from './MatchTeamFilterSortBar';
 import {
   MatchTeamFilterSheet,
@@ -80,9 +88,9 @@ export interface TournamentMatchesTabProps {
   /** Lifted so filter/sort survive tab switches within this tournament. */
   selectedTeamId: string | null;
   onSelectedTeamIdChange: (teamId: string | null) => void;
-  sortAscending: boolean;
-  onSortAscendingChange: (ascending: boolean) => void;
-  /** Scroll the parent tournament detail ScrollView to the top (after sort toggle). */
+  sort: MatchListSortPreference;
+  onSortChange: (sort: MatchListSortPreference) => void;
+  /** Scroll the parent tournament detail ScrollView to the top (after sort change). */
   onScrollListToTop?: () => void;
   /** Viewer's registration in this tournament (`GET .../registrations/me`). */
   viewerRegistrationStatus?: RegistrationStatus | null;
@@ -107,8 +115,8 @@ export function TournamentMatchesTab({
   teams = [],
   selectedTeamId,
   onSelectedTeamIdChange,
-  sortAscending,
-  onSortAscendingChange,
+  sort,
+  onSortChange,
   onScrollListToTop,
   viewerRegistrationStatus = null,
 }: TournamentMatchesTabProps): React.ReactElement {
@@ -125,6 +133,7 @@ export function TournamentMatchesTab({
   const [sortToast, setSortToast] = useState<string | null>(null);
   const selectFormatSheetRef = useRef<SelectFormatSheetHandle>(null);
   const teamFilterSheetRef = useRef<MatchTeamFilterSheetHandle>(null);
+  const sortSheetRef = useRef<MatchSortSheetHandle>(null);
 
   const endedOptions = useMemo(
     () => ({ fallbackTimezone: getDeviceTimezone() }),
@@ -173,8 +182,8 @@ export function TournamentMatchesTab({
       teamId: selectedTeamId,
       groupFilter,
     });
-    return sortMatchesForDisplay(filtered, sortAscending ? 'asc' : 'desc');
-  }, [groupFilter, matches, selectedTeamId, sortAscending]);
+    return sortMatchesForTournamentTab(filtered, sort, selectedTeamId);
+  }, [groupFilter, matches, selectedTeamId, sort]);
 
   const hasMatches = matches.length > 0;
   const hasFilteredMatches = filteredMatches.length > 0;
@@ -198,11 +207,19 @@ export function TournamentMatchesTab({
     return null;
   }, [groupFilter, hasFilteredMatches, hasMatches, showTeamFilterEmpty]);
 
-  function handleToggleSort(): void {
-    const nextAscending = !sortAscending;
-    onSortAscendingChange(nextAscending);
-    setSortToast(nextAscending ? 'Oldest first' : 'Newest first');
+  function handleSortChange(next: MatchListSortPreference): void {
+    onSortChange(next);
+    setSortToast(matchListSortToastLabel(next));
     onScrollListToTop?.();
+  }
+
+  function handleTeamFilterChange(teamId: string | null): void {
+    onSelectedTeamIdChange(teamId);
+    if (teamId == null && sort.mode === MatchListSortMode.ByWinLoss) {
+      onSortChange({ ...DEFAULT_MATCH_LIST_SORT });
+      setSortToast('Sorted by match status');
+      onScrollListToTop?.();
+    }
   }
 
   useEffect(() => {
@@ -467,9 +484,9 @@ export function TournamentMatchesTab({
             <MatchTeamFilterSortBar
               teams={teamFilterOptions}
               selectedTeamId={selectedTeamId}
-              sortAscending={sortAscending}
+              sort={sort}
               onOpenTeamPicker={() => teamFilterSheetRef.current?.present()}
-              onToggleSort={handleToggleSort}
+              onOpenSort={() => sortSheetRef.current?.present()}
               sortToast={sortToast}
             />
           </View>
@@ -510,7 +527,7 @@ export function TournamentMatchesTab({
               description="Try another team."
               action={
                 <Pressable
-                  onPress={() => onSelectedTeamIdChange(null)}
+                  onPress={() => handleTeamFilterChange(null)}
                   accessibilityRole="link"
                   hitSlop={8}
                 >
@@ -570,7 +587,14 @@ export function TournamentMatchesTab({
         ref={teamFilterSheetRef}
         teams={teamFilterOptions}
         selectedTeamId={selectedTeamId}
-        onSelect={onSelectedTeamIdChange}
+        onSelect={handleTeamFilterChange}
+      />
+
+      <MatchSortSheet
+        ref={sortSheetRef}
+        value={sort}
+        teamSelected={selectedTeamId != null}
+        onChange={handleSortChange}
       />
 
       <GroupSetupRequiredDialog

@@ -17,6 +17,10 @@ import {
   DESTRUCTIVE_GLOW,
   DESTRUCTIVE_GLOW_FILL,
   DESTRUCTIVE_GLOW_PRESSED,
+  NAVY_GRADIENT,
+  NAVY_GLOW,
+  NAVY_GLOW_FILL,
+  NAVY_GLOW_PRESSED,
   PRIMARY_GLOW,
   PRIMARY_GLOW_FILL,
   PRIMARY_GLOW_PRESSED,
@@ -29,20 +33,38 @@ import {
 import { Text } from './Text';
 import { radius } from '../../theme/radius';
 
-export type ButtonVariant = 'primary' | 'secondary' | 'tertiary' | 'destructive' | 'amber' | 'outline';
+export type ButtonVariant =
+  | 'primary'
+  | 'secondary'
+  | 'tertiary'
+  | 'destructive'
+  | 'navy'
+  | 'amber'
+  | 'outline';
 /** @deprecated All buttons use the standard 44px height; this prop is ignored. */
 export type ButtonSize = 'sm' | 'md' | 'lg';
 
 type IoniconName = ComponentProps<typeof Ionicons>['name'];
 
-const VARIANT_SPINNER: Record<'primary' | 'secondary' | 'tertiary' | 'destructive', string> = {
+type ResolvedVariant = 'primary' | 'secondary' | 'tertiary' | 'destructive' | 'navy';
+
+const VARIANT_SPINNER: Record<ResolvedVariant, string> = {
   primary: '#FFFFFF',
   secondary: '#FFFFFF',
   tertiary: '#01406D',
   destructive: '#FFFFFF',
+  navy: '#FFFFFF',
 };
 
-function resolveVariant(variant: ButtonVariant): 'primary' | 'secondary' | 'tertiary' | 'destructive' {
+/** Disabled primary uses tertiary-style chrome; spinner stays navy when flat-white. */
+function spinnerColor(resolved: ResolvedVariant, disabledFlatWhite: boolean): string {
+  if (disabledFlatWhite) {
+    return '#01406D';
+  }
+  return VARIANT_SPINNER[resolved];
+}
+
+function resolveVariant(variant: ButtonVariant): ResolvedVariant {
   if (variant === 'amber') return 'primary';
   if (variant === 'outline') return 'tertiary';
   return variant;
@@ -109,6 +131,8 @@ export const Button = forwardRef<View, ButtonProps>(function Button(
   const teal = resolved === 'secondary';
   const tertiary = resolved === 'tertiary';
   const destructive = resolved === 'destructive';
+  const navy = resolved === 'navy';
+  const gradientVariant = orange || teal || destructive || navy;
 
   // Tertiary/outline fill must live in className: NativeWind can drop style()-only
   // backgrounds, and unlike primary/secondary there is no gradient overlay to cover it.
@@ -123,7 +147,7 @@ export const Button = forwardRef<View, ButtonProps>(function Button(
     .join(' ');
 
   const labelColor =
-    tertiary
+    tertiary || (orange && isDisabled && !loading)
       ? isDisabled && !loading
         ? '#8FA6B8'
         : '#01406D'
@@ -138,7 +162,8 @@ export const Button = forwardRef<View, ButtonProps>(function Button(
     color: labelColor,
   };
 
-  const iconColor = tertiary ? '#01406D' : '#FFFFFF';
+  const iconColor =
+    tertiary || (orange && isDisabled && !loading) ? '#01406D' : '#FFFFFF';
 
   return (
     <Pressable
@@ -152,11 +177,24 @@ export const Button = forwardRef<View, ButtonProps>(function Button(
       style={(state) => {
         const extra: StyleProp<ViewStyle> =
           typeof style === 'function' ? style(state) : style;
+        const flatExtra = extra != null ? StyleSheet.flatten(extra) : undefined;
+        /** Caller `style.backgroundColor` must win over variant disabled/glow fills. */
+        const extraBg = flatExtra?.backgroundColor;
         const pressed = state.pressed && !isDisabled;
         return [
-          orange && isDisabled && !loading ? { backgroundColor: '#FFD2AE' } : null,
-          teal && isDisabled && !loading ? { backgroundColor: '#A8E3E5' } : null,
-          destructive && isDisabled && !loading ? { backgroundColor: '#F5B8BA' } : null,
+          /** Disabled primary matches Cancel (tertiary): white fill + border. */
+          orange && isDisabled && !loading && extraBg == null
+            ? { backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#DCEBEE' }
+            : null,
+          teal && isDisabled && !loading && extraBg == null
+            ? { backgroundColor: '#A8E3E5' }
+            : null,
+          destructive && isDisabled && !loading && extraBg == null
+            ? { backgroundColor: '#F5B8BA' }
+            : null,
+          navy && isDisabled && !loading && extraBg == null
+            ? { backgroundColor: '#B4C9DA' }
+            : null,
           tertiary && isDisabled && !loading
             ? { backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#DCEBEE' }
             : null,
@@ -167,9 +205,16 @@ export const Button = forwardRef<View, ButtonProps>(function Button(
                 borderColor: '#DCEBEE',
               }
             : null,
-          orange && !isDisabled ? { backgroundColor: PRIMARY_GLOW_FILL } : null,
-          teal && !isDisabled ? { backgroundColor: SECONDARY_GLOW_FILL } : null,
-          destructive && !isDisabled ? { backgroundColor: DESTRUCTIVE_GLOW_FILL } : null,
+          orange && !isDisabled && extraBg == null
+            ? { backgroundColor: PRIMARY_GLOW_FILL }
+            : null,
+          teal && !isDisabled && extraBg == null
+            ? { backgroundColor: SECONDARY_GLOW_FILL }
+            : null,
+          destructive && !isDisabled && extraBg == null
+            ? { backgroundColor: DESTRUCTIVE_GLOW_FILL }
+            : null,
+          navy && !isDisabled && extraBg == null ? { backgroundColor: NAVY_GLOW_FILL } : null,
           orange && !isDisabled
             ? pressed
               ? [PRIMARY_GLOW_PRESSED, { transform: [{ scale: 0.98 }] }]
@@ -184,6 +229,11 @@ export const Button = forwardRef<View, ButtonProps>(function Button(
             ? pressed
               ? [DESTRUCTIVE_GLOW_PRESSED, { transform: [{ scale: 0.98 }] }]
               : DESTRUCTIVE_GLOW
+            : null,
+          navy && !isDisabled
+            ? pressed
+              ? [NAVY_GLOW_PRESSED, { transform: [{ scale: 0.98 }] }]
+              : NAVY_GLOW
             : null,
           tertiary && !isDisabled
             ? pressed
@@ -209,7 +259,7 @@ export const Button = forwardRef<View, ButtonProps>(function Button(
               ]}
             />
           ) : null}
-          {(orange || teal || destructive) && !(disabled && !loading) ? (
+          {gradientVariant && !(disabled && !loading) ? (
             <View pointerEvents="none" style={styles.gradientClip}>
               <AccentGradientFill
                 pressed={pressed && !isDisabled}
@@ -218,13 +268,17 @@ export const Button = forwardRef<View, ButtonProps>(function Button(
                     ? DESTRUCTIVE_GRADIENT
                     : teal
                       ? TEAL_GRADIENT
-                      : ACCENT_GRADIENT
+                      : navy
+                        ? NAVY_GRADIENT
+                        : ACCENT_GRADIENT
                 }
               />
             </View>
           ) : null}
           {loading ? (
-            <ActivityIndicator color={VARIANT_SPINNER[resolved]} />
+            <ActivityIndicator
+              color={spinnerColor(resolved, orange && isDisabled && !loading)}
+            />
           ) : (
             children ?? (
               <View style={styles.labelRow}>

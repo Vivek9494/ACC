@@ -107,6 +107,8 @@ import {
   type LateArrivalPenaltyActionResponse,
   type PlayingXiNoShowRecoveryRequest,
   type PlayingXiSwitchRequest,
+  type MovePollPendingToInRequest,
+  type MovePollPendingToInResult,
   type ParticipationPollCardView,
   type ParticipationPollTallyView,
   type PlayingXiConfirmFromPollView,
@@ -938,6 +940,19 @@ export function submitParticipationPollVote(
 
 export function getParticipationPollTally(pollId: string): Promise<ParticipationPollTallyView> {
   return apiFetch<ParticipationPollTallyView>(`/participation-polls/${pollId}/tally`);
+}
+
+export function movePollPendingToIn(
+  pollId: string,
+  body: MovePollPendingToInRequest,
+): Promise<MovePollPendingToInResult> {
+  return apiFetch<MovePollPendingToInResult>(
+    `/participation-polls/${pollId}/responses/move-to-in`,
+    {
+      method: 'POST',
+      body,
+    },
+  );
 }
 
 export function getPlayingXiConfirmFromPoll(

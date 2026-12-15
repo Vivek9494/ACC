@@ -68,6 +68,7 @@ const TAB_VISUALS: Record<TournamentDetailTab, TabVisual> = {
     activeBottom: '#F25C54',
     activeGlow: '0 10px 22px -8px rgba(242, 92, 84, 0.40)',
   },
+
   [TOURNAMENT_DETAIL_TAB.TournamentMatches]: {
     emoji: '🏏',
     inactiveColors: ['#FFF2E4', '#FFE3C8'],
@@ -142,6 +143,27 @@ const TAB_VISUALS: Record<TournamentDetailTab, TabVisual> = {
     activeGlow: '0 10px 22px -8px rgba(108, 92, 231, 0.40)',
   },
 };
+
+const DETAILS_TAB_VISUAL = TAB_VISUALS[TOURNAMENT_DETAIL_TAB.Details];
+
+/**
+ * Active Details-tab coral surface — shared by Home Match Poll card and the tab chip.
+ * Colours come from {@link TAB_VISUALS} Details entry (not re-typed).
+ */
+export const TOURNAMENT_DETAILS_ACTIVE_SURFACE = {
+  gradient: DETAILS_TAB_VISUAL.activeColors,
+  bottom: DETAILS_TAB_VISUAL.activeBottom,
+  glowBoxShadow: DETAILS_TAB_VISUAL.activeGlow,
+  /** Darker coral (Details inactive label) — left accent on coral cards. */
+  accent: DETAILS_TAB_VISUAL.inactiveLabel,
+  glow: {
+    shadowColor: DETAILS_TAB_VISUAL.activeBottom,
+    shadowOffset: { width: 0, height: 10 },
+    shadowOpacity: 0.4,
+    shadowRadius: 11,
+    elevation: 8,
+  },
+} as const;
 
 export interface TournamentDetailTabBarProps {
   tabs: readonly TournamentDetailTab[];

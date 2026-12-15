@@ -359,6 +359,7 @@ model User {
   lateArrivalPenaltiesCancelled LateArrivalPenalty[] @relation("PenaltyCancelledBy")
   lateArrivalPenaltyTransitions LateArrivalPenaltyTransition[]
   pollVotes       PollVote[]
+  pollVotesMarked PollVote[] @relation("PollVoteMarkedBy")
   skillVideos      PlayerSkillVideo[]
   fees            Fee[]
   squadEntries    MatchSquadPlayer[]
@@ -1406,6 +1407,20 @@ model AvailabilityPoll {
   @@index([teamId])
 }
 
+/// How a poll availability row was recorded (§9.7).
+enum PollVoteSource {
+  /// Player submitted their own IN/OUT vote while the poll was open.
+  VOTE
+  /// Captain / organizer marked the player IN after the poll closed.
+  MANUAL
+}
+
+/// Prior state when a captain/organizer manually marked a player IN after close.
+enum PollVotePreviousResponse {
+  PENDING
+  OUT
+}
+
 /// A player's Yes/No availability vote (§9.7).
 model PollVote {
   id          String           @id @default(uuid())
@@ -1415,8 +1430,17 @@ model PollVote {
   user        User             @relation(fields: [userId], references: [id])
   isAvailable Boolean
   votedAt     DateTime         @default(now())
+  /// VOTE = self-submitted; MANUAL = marked IN by captain/organizer after close.
+  source      PollVoteSource   @default(VOTE)
+  /// Actor who marked MANUAL IN; null for self-votes.
+  markedByUserId String?
+  markedBy    User?            @relation("PollVoteMarkedBy", fields: [markedByUserId], references: [id])
+  markedAt    DateTime?
+  /// What the player was before a MANUAL move to IN (Pending or OUT).
+  previousResponse PollVotePreviousResponse?
 
   @@unique([pollId, userId])
+  @@index([markedByUserId])
 }
 
 /// Player skill video for scouting / auction (§19). One per player per tournament.

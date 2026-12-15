@@ -32,8 +32,8 @@ import {
   EmptyState,
 } from '../ui/EmptyState';
 import { ScreenHeader } from '../ui/ScreenHeader';
+import { SegmentedTabs } from '../ui/SegmentedTabs';
 import { Text } from '../ui/Text';
-import { UnderlineTabBar } from '../ui/UnderlineTabBar';
 import { FIELD_ORANGE } from '../ui/fieldStyles';
 
 /** Player row chrome — must not change when selected; only the badge reflects selection. */
@@ -681,11 +681,11 @@ export function PlayingXiSelectionScreen({
 
   const viewingSavedSquad = selection?.hasSavedSquad === true && !editing;
   const showEditTabs = !viewingSavedSquad;
-  const tabs = viewingSavedSquad
+  const tabOptions = viewingSavedSquad
     ? null
     : ([
-        { key: 'in' as const, label: `IN (${selection?.inCount ?? 0})` },
-        { key: 'out' as const, label: `OUT (${selection?.outCount ?? 0})` },
+        { value: 'in' as const, label: `In (${selection?.inCount ?? 0})` },
+        { value: 'out' as const, label: `Out (${selection?.outCount ?? 0})` },
       ] as const);
 
   const sectionLabel =
@@ -695,7 +695,7 @@ export function PlayingXiSelectionScreen({
 
   return (
     <View className="flex-1 bg-background">
-      <ScreenHeader title="Confirmed List of Players" accentTitle />
+      <ScreenHeader title="Confirm Playing 11 Players" />
 
       {loading ? (
         <View className="flex-1 items-center justify-center">
@@ -705,16 +705,18 @@ export function PlayingXiSelectionScreen({
 
       {selection ? (
         <View className="flex-1">
-          {tabs ? (
-            <UnderlineTabBar
-              layout="spread"
-              options={tabs.map((tab) => ({ value: tab.key, label: tab.label }))}
-              value={activeTab === 'out' ? 'out' : 'in'}
-              onChange={setActiveTab}
-            />
+          {tabOptions ? (
+            <View className="overflow-visible px-4 pt-1 pb-2">
+              <SegmentedTabs
+                options={tabOptions}
+                value={activeTab === 'out' ? 'out' : 'in'}
+                onChange={setActiveTab}
+                accessibilityLabel="Playing 11 poll status"
+              />
+            </View>
           ) : null}
 
-          <View className="flex-row items-center justify-between px-4 pb-2 pt-4">
+          <View className="flex-row items-center justify-between px-4 pb-2 pt-2">
             <Text className="font-sans-bold text-xs tracking-wider text-on-surface-variant">
               {sectionLabel}
             </Text>

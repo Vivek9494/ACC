@@ -50,6 +50,21 @@ export interface ParticipationPollCardView {
   canViewPollResults: boolean;
 }
 
+/** How a poll availability row was recorded. */
+export const PollVoteSource = {
+  Vote: 'VOTE',
+  Manual: 'MANUAL',
+} as const;
+export type PollVoteSource = (typeof PollVoteSource)[keyof typeof PollVoteSource];
+
+/** Prior state when a captain/organizer manually marked a player IN after close. */
+export const PollVotePreviousResponse = {
+  Pending: 'PENDING',
+  Out: 'OUT',
+} as const;
+export type PollVotePreviousResponse =
+  (typeof PollVotePreviousResponse)[keyof typeof PollVotePreviousResponse];
+
 export interface PollTallyPlayerRow {
   userId: string;
   firstName: string;
@@ -63,6 +78,16 @@ export interface PollTallyPlayerRow {
   playerType?: RegistrationPlayerType | null;
   /** Locked Playing XI appearances this tournament (part-time leather only). */
   matchesPlayedCount?: number | null;
+  /**
+   * Display name of the captain/organizer who marked this player IN after close.
+   * Present only for MANUAL IN rows.
+   */
+  addedByName?: string | null;
+  /**
+   * What the player was before a MANUAL move to IN.
+   * UI: PENDING → "Added by …"; OUT → "Changed from OUT by …".
+   */
+  previousResponse?: PollVotePreviousResponse | null;
 }
 
 /** Section headings on the Poll Results screen. */
@@ -84,6 +109,10 @@ export interface ParticipationPollTallyView {
   teamName: string;
   /** IANA timezone for vote-time display; null when not resolved on the tournament. */
   timezone: string | null;
+  /** UTC instant when voting closes — used for the move-to-IN hint and gate. */
+  closesAt: string;
+  /** True when server time is at or after {@link closesAt}. */
+  isClosed: boolean;
   inCount: number;
   outCount: number;
   /** Zero when no roster members are awaiting a vote. */
@@ -93,10 +122,41 @@ export interface ParticipationPollTallyView {
   pending: PollTallyPlayerRow[];
   /** Whether {@link pending} is populated (full squad on leather polls). */
   canViewPending: boolean;
+  /**
+   * Viewer may move Pending/OUT → IN after close (Admin, Club Manager, or Captain/VC of this team).
+   * Timing is gated separately via {@link isClosed}.
+   */
+  canMovePendingToIn: boolean;
 }
 
 export interface SubmitParticipationPollVoteRequest {
   choice: PollVoteChoice;
+}
+
+/** Captain/organizer marks Pending or OUT players IN after the poll closes. */
+export interface MovePollPendingToInRequest {
+  playerIds: string[];
+}
+
+export interface MovePollPendingToInPlayerRef {
+  userId: string;
+  firstName: string;
+  lastName: string;
+  /** Prior state that was overridden (Pending = no vote; Out = voted OUT). */
+  previousResponse: PollVotePreviousResponse;
+}
+
+export interface MovePollPendingToInSkippedPlayer extends Omit<
+  MovePollPendingToInPlayerRef,
+  'previousResponse'
+> {
+  reason: 'ALREADY_IN' | 'NOT_ON_TEAM';
+}
+
+export interface MovePollPendingToInResult {
+  moved: MovePollPendingToInPlayerRef[];
+  skipped: MovePollPendingToInSkippedPlayer[];
+  tally: ParticipationPollTallyView;
 }
 
 /** Captain dashboard card after the poll closes (§9.7). */

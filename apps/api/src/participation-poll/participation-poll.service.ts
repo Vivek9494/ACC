@@ -4,6 +4,7 @@ import {
   computeParticipationPollOpensAt,
   formatMatchDateTimeLine,
   formatPollPlayerSkillLabel,
+  formatVenueDateTime,
   isParticipationPollOpen,
   isAttendanceMatchDay,
   BallType,
@@ -13,10 +14,13 @@ import {
   Permission,
   PLAYING_XI_SIZE,
   PollVoteChoice,
+  PollVotePreviousResponse,
+  PollVoteSource,
   serverVenueTimezone,
   type AuthUser,
   type CaptainPlayingXiCardView,
   type ConfirmPollPlayingXiRequest,
+  type MovePollPendingToInResult,
   type ParticipationPollCardView,
   type ParticipationPollTallyView,
   type PlayerRegistrationRole,
@@ -38,6 +42,7 @@ import {
 } from '@acc/types';
 import {
   BadRequestException,
+  ConflictException,
   ForbiddenException,
   Injectable,
   NotFoundException,
@@ -310,6 +315,161 @@ export class ParticipationPollService {
   }
 
   async getTally(actor: AuthUser, pollId: string): Promise<ParticipationPollTallyView> {
+    const poll = await this.loadPollWithVotes(pollId);
+    const canMove = await this.canMovePendingToIn(actor, poll.match, poll.teamId);
+    if (!canMove) {
+      await this.assertCanAccessPoll(actor, poll.match, poll.teamId);
+    }
+
+    return this.buildTallyView(poll, true, canMove);
+  }
+
+  /**
+   * After the poll closes, Admin / Club Manager / Captain / VC of this team may mark
+   * Pending or OUT roster players as IN (source MANUAL). Skips players already IN.
+   */
+  async movePendingToIn(
+    actor: AuthUser,
+    pollId: string,
+    playerIds: string[],
+  ): Promise<MovePollPendingToInResult> {
+    const uniqueIds = [...new Set(playerIds.filter((id) => id.trim().length > 0))];
+    const poll = await this.loadPollWithVotes(pollId);
+
+    await this.assertCanMovePendingToIn(actor, poll.match, poll.teamId);
+    this.assertPollClosedForMove(poll);
+
+    const roster = await this.prisma.teamMembership.findMany({
+      where: {
+        teamId: poll.teamId,
+        tournamentId: poll.match.tournamentId,
+        ...activeTeamMembershipWhere,
+      },
+      include: {
+        user: { select: { id: true, firstName: true, lastName: true } },
+      },
+    });
+    const rosterByUser = new Map(roster.map((row) => [row.userId, row.user]));
+    const voteByUser = new Map(poll.votes.map((vote) => [vote.userId, vote]));
+
+    const moved: MovePollPendingToInResult['moved'] = [];
+    const skipped: MovePollPendingToInResult['skipped'] = [];
+    const toApply: {
+      userId: string;
+      firstName: string;
+      lastName: string;
+      previousResponse: typeof PollVotePreviousResponse.Pending | typeof PollVotePreviousResponse.Out;
+      existingVoteId: string | null;
+    }[] = [];
+    const now = new Date();
+
+    for (const userId of uniqueIds) {
+      const rosterUser = rosterByUser.get(userId);
+      if (!rosterUser) {
+        skipped.push({
+          userId,
+          firstName: '',
+          lastName: '',
+          reason: 'NOT_ON_TEAM',
+        });
+        continue;
+      }
+      const existing = voteByUser.get(userId);
+      if (!existing) {
+        toApply.push({
+          userId,
+          firstName: rosterUser.firstName,
+          lastName: rosterUser.lastName,
+          previousResponse: PollVotePreviousResponse.Pending,
+          existingVoteId: null,
+        });
+        continue;
+      }
+      if (existing.isAvailable) {
+        skipped.push({
+          userId,
+          firstName: rosterUser.firstName,
+          lastName: rosterUser.lastName,
+          reason: 'ALREADY_IN',
+        });
+        continue;
+      }
+      toApply.push({
+        userId,
+        firstName: rosterUser.firstName,
+        lastName: rosterUser.lastName,
+        previousResponse: PollVotePreviousResponse.Out,
+        existingVoteId: existing.id,
+      });
+    }
+
+    if (toApply.length > 0) {
+      await this.prisma.$transaction(async (tx) => {
+        for (const row of toApply) {
+          if (row.existingVoteId) {
+            await tx.pollVote.update({
+              where: { id: row.existingVoteId },
+              data: {
+                isAvailable: true,
+                votedAt: now,
+                source: PollVoteSource.Manual,
+                markedByUserId: actor.id,
+                markedAt: now,
+                previousResponse: row.previousResponse,
+              },
+            });
+          } else {
+            await tx.pollVote.create({
+              data: {
+                pollId: poll.id,
+                userId: row.userId,
+                isAvailable: true,
+                votedAt: now,
+                source: PollVoteSource.Manual,
+                markedByUserId: actor.id,
+                markedAt: now,
+                previousResponse: row.previousResponse,
+              },
+            });
+          }
+          moved.push({
+            userId: row.userId,
+            firstName: row.firstName,
+            lastName: row.lastName,
+            previousResponse: row.previousResponse,
+          });
+        }
+        await this.audit.record(
+          {
+            action: 'POLL_PLAYERS_MOVED_TO_IN',
+            actorUserId: actor.id,
+            targetEntityType: AuditEntityType.ParticipationPoll,
+            targetEntityId: poll.id,
+            after: {
+              moved: moved.map((row) => ({
+                userId: row.userId,
+                previousResponse: row.previousResponse,
+              })),
+            },
+            details: {
+              matchId: poll.matchId,
+              teamId: poll.teamId,
+              skippedCount: skipped.length,
+            },
+          },
+          tx,
+        );
+      });
+    }
+
+    const refreshed = await this.loadPollWithVotes(pollId);
+    const canMove = await this.canMovePendingToIn(actor, refreshed.match, refreshed.teamId);
+    const tally = await this.buildTallyView(refreshed, true, canMove);
+
+    return { moved, skipped, tally };
+  }
+
+  private async loadPollWithVotes(pollId: string) {
     const poll = await this.prisma.availabilityPoll.findUnique({
       where: { id: pollId },
       include: {
@@ -318,6 +478,7 @@ export class ParticipationPollService {
         votes: {
           include: {
             user: { select: { id: true, firstName: true, lastName: true, profilePhotoUrl: true } },
+            markedBy: { select: { id: true, firstName: true, lastName: true } },
           },
         },
       },
@@ -325,10 +486,7 @@ export class ParticipationPollService {
     if (!poll) {
       throw new NotFoundException({ message: 'Poll not found', error: 'NOT_FOUND' });
     }
-
-    await this.assertCanAccessPoll(actor, poll.match, poll.teamId);
-
-    return this.buildTallyView(poll, true);
+    return poll;
   }
 
   private async buildTallyView(
@@ -336,21 +494,32 @@ export class ParticipationPollService {
       id: string;
       matchId: string;
       teamId: string;
+      closesAt: Date;
       match: PollMatchRow;
       team: { name: string };
       votes: {
+        id: string;
         userId: string;
         isAvailable: boolean;
         votedAt: Date;
+        source: string;
+        markedAt: Date | null;
+        previousResponse: string | null;
         user: {
           id: string;
           firstName: string;
           lastName: string;
           profilePhotoUrl: string | null;
         };
+        markedBy: {
+          id: string;
+          firstName: string;
+          lastName: string;
+        } | null;
       }[];
     },
     canViewPending: boolean,
+    canMovePendingToIn: boolean,
   ): Promise<ParticipationPollTallyView> {
     const roster = await this.prisma.teamMembership.findMany({
       where: {
@@ -388,7 +557,11 @@ export class ParticipationPollService {
         lastName: string;
         profilePhotoUrl: string | null;
       },
-      votedAt?: Date | null,
+      opts?: {
+        votedAt?: Date | null;
+        addedByName?: string | null;
+        previousResponse?: PollVotePreviousResponse | null;
+      },
     ): PollTallyPlayerRow => {
       const registration = registrationByUser.get(user.id);
       return {
@@ -396,7 +569,7 @@ export class ParticipationPollService {
         firstName: user.firstName,
         lastName: user.lastName,
         profilePhotoUrl: user.profilePhotoUrl,
-        votedAt: votedAt?.toISOString() ?? null,
+        votedAt: opts?.votedAt?.toISOString() ?? null,
         skillLabel: registration
           ? formatPollPlayerSkillLabel({
               battingPosition: registration.battingPosition,
@@ -405,6 +578,8 @@ export class ParticipationPollService {
               playerRole: registration.playerRole as PlayerRegistrationRole | null,
             })
           : null,
+        addedByName: opts?.addedByName ?? null,
+        previousResponse: opts?.previousResponse ?? null,
       };
     };
 
@@ -417,17 +592,40 @@ export class ParticipationPollService {
       if (!vote) {
         pendingRows.push(tallyRow(member.user));
       } else if (vote.isAvailable) {
-        inRows.push(tallyRow(member.user, vote.votedAt));
+        const isManual = vote.source === PollVoteSource.Manual;
+        const addedByName =
+          isManual && vote.markedBy
+            ? `${vote.markedBy.firstName} ${vote.markedBy.lastName}`.trim()
+            : null;
+        const previousResponse =
+          isManual &&
+          (vote.previousResponse === PollVotePreviousResponse.Pending ||
+            vote.previousResponse === PollVotePreviousResponse.Out)
+            ? vote.previousResponse
+            : isManual
+              ? PollVotePreviousResponse.Pending
+              : null;
+        inRows.push(
+          tallyRow(member.user, {
+            votedAt: isManual ? (vote.markedAt ?? vote.votedAt) : vote.votedAt,
+            addedByName,
+            previousResponse,
+          }),
+        );
       } else {
-        outRows.push(tallyRow(member.user, vote.votedAt));
+        outRows.push(tallyRow(member.user, { votedAt: vote.votedAt }));
       }
     }
+
+    const isClosed = Date.now() >= poll.closesAt.getTime();
 
     return {
       pollId: poll.id,
       matchId: poll.matchId,
       teamName: poll.team.name,
       timezone: poll.match.tournament.timezone,
+      closesAt: poll.closesAt.toISOString(),
+      isClosed,
       inCount: inRows.length,
       outCount: outRows.length,
       pendingCount: canViewPending ? pendingRows.length : 0,
@@ -435,6 +633,7 @@ export class ParticipationPollService {
       out: outRows,
       pending: canViewPending ? pendingRows : [],
       canViewPending,
+      canMovePendingToIn,
     };
   }
 
@@ -477,23 +676,10 @@ export class ParticipationPollService {
     const closesAt = computeParticipationPollClosesAt(match, scheduleZone);
     const poll = await this.ensurePoll(match, teamId, opensAt, closesAt);
 
-    const fullPoll = await this.prisma.availabilityPoll.findUnique({
-      where: { id: poll.id },
-      include: {
-        match: { include: POLL_MATCH_INCLUDE },
-        team: { select: { name: true } },
-        votes: {
-          include: {
-            user: { select: { id: true, firstName: true, lastName: true, profilePhotoUrl: true } },
-          },
-        },
-      },
-    });
-    if (!fullPoll) {
-      throw new NotFoundException({ message: 'Poll not found', error: 'NOT_FOUND' });
-    }
+    const fullPoll = await this.loadPollWithVotes(poll.id);
 
-    const tally = await this.buildTallyView(fullPoll, true);
+    const canMove = await this.canMovePendingToIn(actor, fullPoll.match, fullPoll.teamId);
+    const tally = await this.buildTallyView(fullPoll, true, canMove);
 
     const squad = await this.prisma.matchSquad.findUnique({
       where: { matchId_teamId: { matchId, teamId } },
@@ -1660,6 +1846,51 @@ export class ParticipationPollService {
         error: 'FORBIDDEN',
       });
     }
+  }
+
+  /** Admin, Club Manager, or Captain/VC of this poll's team. */
+  private async canMovePendingToIn(
+    actor: AuthUser,
+    match: PollMatchRow,
+    teamId: string,
+  ): Promise<boolean> {
+    if (canAssignTeamRoles(actor)) {
+      return true;
+    }
+    return isCaptainOrViceCaptain(this.prisma, actor.id, match.tournamentId, teamId);
+  }
+
+  private async assertCanMovePendingToIn(
+    actor: AuthUser,
+    match: PollMatchRow,
+    teamId: string,
+  ): Promise<void> {
+    if (await this.canMovePendingToIn(actor, match, teamId)) {
+      return;
+    }
+    throw new ForbiddenException({
+      message: 'You may only move Pending players to IN for a team you captain',
+      error: 'FORBIDDEN',
+    });
+  }
+
+  private assertPollClosedForMove(poll: {
+    closesAt: Date;
+    match: PollMatchRow;
+  }): void {
+    if (Date.now() >= poll.closesAt.getTime()) {
+      return;
+    }
+    const zone = serverVenueTimezone(poll.match.tournament.timezone);
+    const when = formatVenueDateTime(poll.closesAt, zone, {
+      includeWeekday: true,
+      includeTime: true,
+      includeZoneAbbrev: true,
+    });
+    throw new ConflictException({
+      message: `You can move players only after voting closes on ${when}.`,
+      error: 'POLL_NOT_CLOSED',
+    });
   }
 
   private async assertCanAccessPoll(

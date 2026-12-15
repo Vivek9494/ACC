@@ -149,6 +149,7 @@ export function AssignScorerDialog({
             <Button
               label={submitLabel}
               disabled={working || !selectedUserId}
+              loading={working}
               onPress={() => void handleSubmit()}
               className="flex-1"
             />
