@@ -50,7 +50,6 @@ import {
 } from '../../src/lib/tournament-display';
 import { TournamentGroupsTab } from '../../src/components/tournament/TournamentGroupsTab';
 import { TournamentDetailActionButtonGrid } from '../../src/components/tournament/TournamentDetailActionButtonGrid';
-import { RegistrationStatusIndicator } from '../../src/components/tournament/RegistrationStatusIndicator';
 import { TournamentLeaderboardTab } from '../../src/components/tournament/TournamentLeaderboardTab';
 import { TournamentStatsTab } from '../../src/components/tournament/TournamentStatsTab';
 import { TournamentMatchesTab } from '../../src/components/tournament/TournamentMatchesTab';
@@ -408,6 +407,7 @@ export default function TournamentDetailScreen(): React.ReactElement {
       items.push(
         <Button
           key="fees-tracker"
+          variant="secondary"
           className={gridButtonClass}
           label="Fees Tracker"
           onPress={() => router.push(tournamentSubpathHref(user, tournament.id, 'fees'))}
@@ -453,6 +453,7 @@ export default function TournamentDetailScreen(): React.ReactElement {
       items.push(
         <Button
           key="registered-players"
+          variant="secondary"
           className={gridButtonClass}
           label="Registered Players List"
           onPress={() =>
@@ -647,6 +648,9 @@ export default function TournamentDetailScreen(): React.ReactElement {
                       value={formatTournamentDateTimeLabel(tournament.registrationCloseAt)}
                     />
                     <TournamentRegistrationFeeRows tournament={tournament} />
+                    {registrationCta.kind === 'status' ? (
+                      <TournamentDetailInfoRow label="Status" value={registrationCta.label} />
+                    ) : null}
                   </TournamentDetailSectionCard>
                 ) : (
                   <TournamentDetailSectionCard
@@ -657,6 +661,9 @@ export default function TournamentDetailScreen(): React.ReactElement {
                       No registration window set
                     </Text>
                     <TournamentRegistrationFeeRows tournament={tournament} />
+                    {registrationCta.kind === 'status' ? (
+                      <TournamentDetailInfoRow label="Status" value={registrationCta.label} />
+                    ) : null}
                   </TournamentDetailSectionCard>
                 )}
 
@@ -729,13 +736,6 @@ export default function TournamentDetailScreen(): React.ReactElement {
                     }
                     className="mt-2 w-full"
                     label={registrationCta.label}
-                  />
-                ) : null}
-                {registrationCta.kind === 'status' ? (
-                  <RegistrationStatusIndicator
-                    className="mt-2"
-                    label={registrationCta.label}
-                    variant={registrationCta.variant}
                   />
                 ) : null}
                 {registrationCta.kind === 'disabled' ? (

@@ -6,6 +6,7 @@ import {
   filterManualMatchStatusOptionsForUser,
   getManualMatchStatusOptions,
   isExternalOpponentMatch,
+  isCaptainOrViceOfMatchTeam,
   MATCH_STATUS_DISPLAY_LABELS,
   MatchSchedulingFormat,
   MatchState,
@@ -134,6 +135,7 @@ export default function MatchDetailScreen(): React.ReactElement {
       user,
       tournamentCreatedByUserId: match.tournamentCreatedByUserId,
       isAssignedScorer,
+      match,
     });
   }, [isAssignedScorer, match, user]);
 
@@ -146,6 +148,7 @@ export default function MatchDetailScreen(): React.ReactElement {
       user,
       match.tournamentCreatedByUserId,
       isAssignedScorer,
+      match,
     );
   }, [isAssignedScorer, match, user]);
 
@@ -331,6 +334,7 @@ export default function MatchDetailScreen(): React.ReactElement {
     router,
     {
       canManage: canManageUpcomingMatchSchedule(user),
+      canCaptainManageScheduled: isCaptainOrViceOfMatchTeam(user, match),
       user,
       onDeleted: () => {
         invalidateMatchData();
@@ -445,6 +449,7 @@ export default function MatchDetailScreen(): React.ReactElement {
               <Button
                 onPress={() => router.push(`/matches/${match.id}/opponent-players`)}
                 fullWidth
+                variant={xiFinalization.awayTeamFinalized ? 'secondary' : 'primary'}
                 label={
                   xiFinalization.awayTeamFinalized
                     ? `Opponent Players (${PLAYING_XI_SIZE}/${PLAYING_XI_SIZE})`

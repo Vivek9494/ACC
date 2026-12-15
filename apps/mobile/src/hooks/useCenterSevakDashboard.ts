@@ -1,8 +1,14 @@
 import type { CenterSevakDashboard } from '@acc/types';
+import { useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 
 import { getCenterSevakDashboard } from '../lib/api';
+import {
+  subscribeHomeDashboardRefresh,
+  subscribePendingManOfMatchCleared,
+} from '../lib/dashboard-refresh';
 import { dashboardFetchError, logFetchError } from '../lib/fetch-error';
+import { subscribeMatchDataInvalidation } from '../lib/match-data-invalidation';
 
 export interface UseCenterSevakDashboardResult {
   dashboard: CenterSevakDashboard | null;
@@ -11,37 +17,57 @@ export interface UseCenterSevakDashboardResult {
   retry: () => void;
 }
 
-/** Fetches GET /center-sevak/dashboard on mount; exposes loading/error for DashboardScaffold. */
+/** Fetches GET /center-sevak/dashboard; refreshes on focus and MoM/match invalidation. */
 export function useCenterSevakDashboard(): UseCenterSevakDashboardResult {
   const [dashboard, setDashboard] = useState<CenterSevakDashboard | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const load = useCallback(() => {
-    let cancelled = false;
-    setIsLoading(true);
+  const fetchDashboard = useCallback(async (options?: { silent?: boolean }): Promise<void> => {
+    const silent = options?.silent === true;
+    if (!silent) {
+      setIsLoading(true);
+    }
     setError(null);
-    getCenterSevakDashboard()
-      .then((data) => {
-        if (!cancelled) setDashboard(data);
-      })
-      .catch((err: unknown) => {
-        logFetchError('Failed to load center sevak dashboard', err);
-        if (!cancelled) {
-          setError(dashboardFetchError(err));
-        }
-      })
-      .finally(() => {
-        if (!cancelled) setIsLoading(false);
-      });
-    return () => {
-      cancelled = true;
-    };
+    try {
+      const data = await getCenterSevakDashboard();
+      setDashboard(data);
+    } catch (err: unknown) {
+      logFetchError('Failed to load center sevak dashboard', err);
+      setError(dashboardFetchError(err));
+    } finally {
+      if (!silent) {
+        setIsLoading(false);
+      }
+    }
   }, []);
 
-  useEffect(() => {
-    return load();
-  }, [load]);
+  const silentRefresh = useCallback(() => {
+    void fetchDashboard({ silent: true });
+  }, [fetchDashboard]);
 
-  return { dashboard, isLoading, error, retry: load };
+  useFocusEffect(
+    useCallback(() => {
+      void fetchDashboard();
+    }, [fetchDashboard]),
+  );
+  useEffect(() => subscribeMatchDataInvalidation(silentRefresh), [silentRefresh]);
+  useEffect(
+    () => subscribeHomeDashboardRefresh(() => fetchDashboard({ silent: true })),
+    [fetchDashboard],
+  );
+  useEffect(
+    () =>
+      subscribePendingManOfMatchCleared((matchId) => {
+        setDashboard((prev) => {
+          if (!prev || prev.pendingManOfMatch?.matchId !== matchId) {
+            return prev;
+          }
+          return { ...prev, pendingManOfMatch: null };
+        });
+      }),
+    [],
+  );
+
+  return { dashboard, isLoading, error, retry: () => void fetchDashboard() };
 }

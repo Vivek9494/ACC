@@ -7,6 +7,13 @@ import { colors, palette } from '@/theme/colors';
 import { radius } from '@/theme/radius';
 import { TYPE } from '@/theme/typography';
 
+import {
+  AccentGradientFill,
+  SECONDARY_GLOW,
+  SECONDARY_GLOW_FILL,
+  SECONDARY_GLOW_PRESSED,
+  TEAL_GRADIENT,
+} from '../ui/AccentGradientFill';
 import { MarqueeText } from '../ui/MarqueeText';
 import { Text } from '../ui/Text';
 
@@ -14,7 +21,6 @@ const LOGO_SIZE = 36;
 const ROW_HEIGHT = 64;
 const FALLBACK_BG = palette.navyTint;
 const PRESSED_BG = '#FFF4EB';
-const CONFIRMED_TEXT = '#17804D';
 const STATUS_MUTED = palette.navySecondary;
 
 const ROW_SHADOW = {
@@ -87,6 +93,7 @@ export interface Playing11ConfirmRowProps {
 
 /**
  * White full-width Playing 11 confirm row inside the teal Match Detail card.
+ * Confirmed state uses secondary (teal) gradient + glow like {@link Button}.
  * Visual chrome only — caller owns navigation.
  */
 export function Playing11ConfirmRow({
@@ -103,7 +110,14 @@ export function Playing11ConfirmRow({
     <View
       style={[
         styles.shadowWrap,
-        Platform.OS === 'web' ? ROW_SHADOW : ROW_SHADOW_NATIVE,
+        confirmed
+          ? [
+              { backgroundColor: SECONDARY_GLOW_FILL },
+              pressed ? SECONDARY_GLOW_PRESSED : SECONDARY_GLOW,
+            ]
+          : Platform.OS === 'web'
+            ? ROW_SHADOW
+            : ROW_SHADOW_NATIVE,
         pressed ? styles.shadowWrapPressed : null,
       ]}
     >
@@ -113,14 +127,23 @@ export function Playing11ConfirmRow({
         onPressOut={() => setPressed(false)}
         accessibilityRole="button"
         accessibilityLabel={a11yLabel}
-        style={[styles.row, pressed ? styles.rowPressed : null]}
+        style={[
+          styles.row,
+          confirmed ? styles.rowConfirmed : null,
+          !confirmed && pressed ? styles.rowPressed : null,
+        ]}
       >
+        {confirmed ? (
+          <View pointerEvents="none" style={styles.gradientClip}>
+            <AccentGradientFill pressed={pressed} stops={TEAL_GRADIENT} />
+          </View>
+        ) : null}
         <RowLogo name={teamName} logoUrl={logoUrl} />
         <View style={styles.middle}>
           <Text
             style={[
               styles.statusLine,
-              { color: confirmed ? CONFIRMED_TEXT : STATUS_MUTED },
+              { color: confirmed ? '#FFFFFF' : STATUS_MUTED },
             ]}
             numberOfLines={1}
           >
@@ -129,14 +152,17 @@ export function Playing11ConfirmRow({
           <MarqueeText
             text={teamName}
             align="left"
-            style={styles.teamName}
+            style={[styles.teamName, confirmed ? styles.teamNameConfirmed : null]}
             containerStyle={styles.teamNameShell}
           />
         </View>
         {confirmed ? (
-          <Text style={styles.check} accessibilityElementsHidden>
-            ✅
-          </Text>
+          <Ionicons
+            name="checkmark-circle"
+            size={20}
+            color="#FFFFFF"
+            accessibilityElementsHidden
+          />
         ) : (
           <Ionicons
             name="chevron-forward"
@@ -167,9 +193,18 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
     paddingHorizontal: 16,
     gap: 12,
+    overflow: 'hidden',
+  },
+  rowConfirmed: {
+    backgroundColor: SECONDARY_GLOW_FILL,
   },
   rowPressed: {
     backgroundColor: PRESSED_BG,
+  },
+  gradientClip: {
+    ...StyleSheet.absoluteFillObject,
+    borderRadius: radius,
+    overflow: 'hidden',
   },
   logo: {
     width: LOGO_SIZE,
@@ -178,6 +213,7 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
     flexShrink: 0,
     backgroundColor: FALLBACK_BG,
+    zIndex: 1,
   },
   logoImage: {
     width: LOGO_SIZE,
@@ -196,6 +232,7 @@ const styles = StyleSheet.create({
     flexDirection: 'column',
     justifyContent: 'center',
     gap: 2,
+    zIndex: 1,
   },
   statusLine: {
     fontFamily: 'Montserrat_500Medium',
@@ -208,12 +245,10 @@ const styles = StyleSheet.create({
     lineHeight: 22,
     color: colors.primary,
   },
+  teamNameConfirmed: {
+    color: '#FFFFFF',
+  },
   teamNameShell: {
     alignSelf: 'stretch',
-  },
-  check: {
-    fontSize: 16,
-    lineHeight: 20,
-    flexShrink: 0,
   },
 });

@@ -55,7 +55,7 @@ export function buildPendingDutySections(
         title="Man of the Match — Required"
         actionLabel="Select Man of the Match"
         urgency={mom.overdue ? 'urgent' : 'normal'}
-        onAction={() => router.push(`/matches/${mom.matchId}/scorecard`)}
+        onAction={() => router.push(`/matches/${mom.matchId}/man-of-the-match`)}
         gradientColors={momCardGradient}
         titleClassName="font-sans-bold text-lg text-white"
       >

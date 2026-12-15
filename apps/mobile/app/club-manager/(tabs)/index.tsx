@@ -3,7 +3,7 @@ import {
   type CaptainScorerAssignmentMatch,
   type ScorerStartableMatch,
 } from '@acc/types';
-import { useRouter } from 'expo-router';
+import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { View } from 'react-native';
 
@@ -18,7 +18,12 @@ import { Text } from '../../../src/components/ui/Text';
 import { TournamentDashboardCard } from '../../../src/components/ui/TournamentDashboardCard';
 import { getClubManagerDashboard } from '../../../src/lib/api';
 import { prependBroadcastSection } from '../../../src/lib/dashboard-broadcast';
+import {
+  subscribeHomeDashboardRefresh,
+  subscribePendingManOfMatchCleared,
+} from '../../../src/lib/dashboard-refresh';
 import { dashboardFetchError, logFetchError } from '../../../src/lib/fetch-error';
+import { subscribeMatchDataInvalidation } from '../../../src/lib/match-data-invalidation';
 import { useActiveBroadcast } from '../../../src/hooks/useActiveBroadcast';
 
 export default function ClubManagerDashboardScreen(): React.ReactElement {
@@ -30,31 +35,49 @@ export default function ClubManagerDashboardScreen(): React.ReactElement {
   const [setupMatch, setSetupMatch] = useState<ScorerStartableMatch | null>(null);
   const { broadcast } = useActiveBroadcast(!loading && !error);
 
-  const load = useCallback(() => {
-    let cancelled = false;
-    setLoading(true);
+  const fetchDashboard = useCallback(async (options?: { silent?: boolean }): Promise<void> => {
+    const silent = options?.silent === true;
+    if (!silent) {
+      setLoading(true);
+    }
     setError(null);
-    getClubManagerDashboard()
-      .then((data) => {
-        if (!cancelled) setDashboard(data);
-      })
-      .catch((err: unknown) => {
-        logFetchError('Failed to load club manager dashboard', err);
-        if (!cancelled) {
-          setError(dashboardFetchError(err));
-        }
-      })
-      .finally(() => {
-        if (!cancelled) setLoading(false);
-      });
-    return () => {
-      cancelled = true;
-    };
+    try {
+      setDashboard(await getClubManagerDashboard());
+    } catch (err: unknown) {
+      logFetchError('Failed to load club manager dashboard', err);
+      setError(dashboardFetchError(err));
+    } finally {
+      if (!silent) {
+        setLoading(false);
+      }
+    }
   }, []);
 
-  useEffect(() => {
-    return load();
-  }, [load]);
+  useFocusEffect(
+    useCallback(() => {
+      void fetchDashboard();
+    }, [fetchDashboard]),
+  );
+  useEffect(
+    () => subscribeMatchDataInvalidation(() => void fetchDashboard({ silent: true })),
+    [fetchDashboard],
+  );
+  useEffect(
+    () => subscribeHomeDashboardRefresh(() => fetchDashboard({ silent: true })),
+    [fetchDashboard],
+  );
+  useEffect(
+    () =>
+      subscribePendingManOfMatchCleared((matchId) => {
+        setDashboard((prev) => {
+          if (!prev || prev.pendingManOfMatch?.matchId !== matchId) {
+            return prev;
+          }
+          return { ...prev, pendingManOfMatch: null };
+        });
+      }),
+    [],
+  );
 
   const sections = useMemo(() => {
     if (!dashboard) {
@@ -67,7 +90,7 @@ export default function ClubManagerDashboardScreen(): React.ReactElement {
         dashboard.upcomingMatchCard,
         dashboard.participationPoll,
         (match) => setAssignmentMatch(match),
-        load,
+        () => void fetchDashboard(),
       ),
       ...buildCaptainFeaturedMatchSections(
         dashboard.liveMatches,
@@ -90,7 +113,7 @@ export default function ClubManagerDashboardScreen(): React.ReactElement {
         </View>
       ) : null,
     ].filter((section) => section !== null);
-  }, [dashboard, load, router]);
+  }, [dashboard, fetchDashboard, router]);
 
   const sectionsWithBroadcast = useMemo(
     () => prependBroadcastSection(sections, broadcast),
@@ -103,7 +126,7 @@ export default function ClubManagerDashboardScreen(): React.ReactElement {
         headerFallbackName="Manager"
         isLoading={loading}
         error={error}
-        onRetry={load}
+        onRetry={() => void fetchDashboard()}
         sections={sectionsWithBroadcast}
       />
       <AssignScorerDialog
@@ -111,7 +134,7 @@ export default function ClubManagerDashboardScreen(): React.ReactElement {
         matchId={assignmentMatch?.matchId ?? null}
         assignedScorerUserId={assignmentMatch?.assignedScorer?.userId ?? null}
         onClose={() => setAssignmentMatch(null)}
-        onAssigned={load}
+        onAssigned={() => void fetchDashboard()}
       />
       <MatchSetupDialog
         visible={setupMatch !== null}

@@ -22,6 +22,7 @@ import { AuthProvider, useAuth } from '../src/lib/auth-context';
 import { GuestProvinceProvider } from '../src/lib/guest-province-context';
 import { GlobalAttendanceMonitor } from '../src/components/attendance/GlobalAttendanceMonitor';
 import { hasAscObsBridge } from '../src/lib/asc-broadcast-bridge';
+import { AppToastHost } from '../src/lib/app-toast';
 import { homeRouteForUser } from '../src/lib/home-route';
 // Geofence attendance: registers the background task at startup (see match-geofence-task.ts).
 import '../src/geofence/match-geofence-task';
@@ -186,6 +187,7 @@ export default function RootLayout(): React.ReactElement | null {
             <AuthProvider>
               <GuestProvinceProvider>
                 <RootNavigator />
+                <AppToastHost />
               </GuestProvinceProvider>
             </AuthProvider>
           </ThemeProvider>

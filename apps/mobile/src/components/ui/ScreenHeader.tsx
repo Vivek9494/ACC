@@ -164,9 +164,9 @@ export function ScreenHeader({
               <Text
                 variant="screenTitle"
                 numberOfLines={titleNumberOfLines}
-                adjustsFontSizeToFit={titleNumberOfLines === 1}
+                adjustsFontSizeToFit={titleNumberOfLines === 1 && !titleTrailing}
                 minimumFontScale={0.85}
-                className={`min-w-0 shrink ${titleClass}`}
+                className={`min-w-0 flex-1 ${titleClass}`}
               >
                 {title}
               </Text>

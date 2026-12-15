@@ -38,8 +38,8 @@ import { PlayerAvatar } from '../tournament/PlayerAvatar';
 import { Button } from '../ui/Button';
 import { Card } from '../ui/Card';
 import { ScreenHeader } from '../ui/ScreenHeader';
+import { SegmentedTabs } from '../ui/SegmentedTabs';
 import { Text } from '../ui/Text';
-import { UnderlineTabBar } from '../ui/UnderlineTabBar';
 import { FIELD_ORANGE } from '../ui/fieldStyles';
 
 type ConfirmPollTabKey = PollResultsTab | 'penalty';
@@ -78,23 +78,23 @@ function PollResultsTabBar({
   onChange: (tab: ConfirmPollTabKey) => void;
 }): React.ReactElement {
   const showPending = tally.canViewPending && tally.pendingCount > 0;
-  const tabs: { key: ConfirmPollTabKey; label: string }[] = [
-    { key: 'in', label: `IN (${tally.inCount})` },
-    { key: 'out', label: `OUT (${tally.outCount})` },
+  const tabs: { value: ConfirmPollTabKey; label: string }[] = [
+    { value: 'in', label: `In (${tally.inCount})` },
+    { value: 'out', label: `Out (${tally.outCount})` },
   ];
   if (showPending) {
-    tabs.push({ key: 'pending', label: `PENDING (${tally.pendingCount})` });
+    tabs.push({ value: 'pending', label: `Pending (${tally.pendingCount})` });
   }
   if (penaltyCount > 0) {
-    tabs.push({ key: 'penalty', label: `PENALTY (${penaltyCount})` });
+    tabs.push({ value: 'penalty', label: `Penalty (${penaltyCount})` });
   }
 
   return (
-    <UnderlineTabBar
-      layout="spread"
-      options={tabs.map((tab) => ({ value: tab.key, label: tab.label }))}
+    <SegmentedTabs
+      options={tabs}
       value={activeTab}
       onChange={onChange}
+      accessibilityLabel="Confirm Playing 11 status"
     />
   );
 }
@@ -528,15 +528,17 @@ export function PollPlayingXiConfirmScreen({
 
       {tally ? (
         <View className="flex-1">
-          <PollResultsTabBar
-            tally={tally}
-            penaltyCount={pendingSuspensions.length}
-            activeTab={activeTab}
-            onChange={setActiveTab}
-          />
+          <View className="overflow-visible px-5 pt-1 pb-4">
+            <PollResultsTabBar
+              tally={tally}
+              penaltyCount={pendingSuspensions.length}
+              activeTab={activeTab}
+              onChange={setActiveTab}
+            />
+          </View>
 
           {(sectionLabel || activeTab === 'penalty') && (
-            <View className="flex-row items-center justify-between px-4 pb-2 pt-4">
+            <View className="flex-row items-center justify-between px-4 pb-2">
               <Text className="font-sans-bold text-xs tracking-wider text-on-surface-variant">
                 {sectionLabel}
               </Text>

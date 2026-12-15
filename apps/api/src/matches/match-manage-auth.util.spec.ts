@@ -1,7 +1,12 @@
 import { MatchState, Permission, UserRole, type AuthUser } from '@acc/types';
 
-import { assertCanManageUpcomingMatch } from './match-manage-auth.util';
+import {
+  assertCanManageUpcomingMatch,
+  MATCH_EDIT_OWN_TEAM_FORBIDDEN_MESSAGE,
+  MATCH_EDIT_SCHEDULED_ONLY_MESSAGE,
+} from './match-manage-auth.util';
 import type { PermissionService } from '../authz/permission.service';
+import type { PrismaService } from '../prisma/prisma.service';
 
 const adminActor: AuthUser = {
   id: 'admin-1',
@@ -19,16 +24,49 @@ const adminActor: AuthUser = {
   teamLeadAssignments: [],
 };
 
+const captainActor: AuthUser = {
+  ...adminActor,
+  id: 'captain-1',
+  role: UserRole.Captain,
+  teamLeadAssignments: [
+    {
+      role: UserRole.Captain,
+      tournamentId: 'tour-1',
+      teamId: 'team-a',
+    },
+  ],
+};
+
 function allowAll(): PermissionService {
   return { check: jest.fn().mockResolvedValue(true) } as unknown as PermissionService;
 }
 
-function matchIn(state: MatchState, bracketId: string | null = null) {
-  return { id: 'match-1', tournamentId: 'tour-1', state, bracketId };
+function prismaWithCaptainLead(leads: boolean): PrismaService {
+  return {
+    roleAssignment: {
+      findFirst: jest.fn().mockResolvedValue(leads ? { id: 'ra-1' } : null),
+    },
+  } as unknown as PrismaService;
+}
+
+function matchIn(
+  state: MatchState,
+  bracketId: string | null = null,
+  homeTeamId: string | null = 'team-a',
+  awayTeamId: string | null = 'team-b',
+) {
+  return {
+    id: 'match-1',
+    tournamentId: 'tour-1',
+    state,
+    bracketId,
+    homeTeamId,
+    awayTeamId,
+  };
 }
 
 describe('assertCanManageUpcomingMatch', () => {
-  describe('delete eligibility by state', () => {
+  describe('delete eligibility by state (organizer)', () => {
     it.each([
       MatchState.Scheduled,
       MatchState.Delayed,
@@ -41,6 +79,7 @@ describe('assertCanManageUpcomingMatch', () => {
       await expect(
         assertCanManageUpcomingMatch(
           allowAll(),
+          prismaWithCaptainLead(false),
           adminActor,
           matchIn(state),
           Permission.DELETE_MATCH,
@@ -48,24 +87,24 @@ describe('assertCanManageUpcomingMatch', () => {
       ).resolves.toBeUndefined();
     });
 
-    it.each([
-      MatchState.Live,
-      MatchState.RainInterrupted,
-      MatchState.ScorecardLocked,
-    ])('blocks deleting a %s match', async (state) => {
-      await expect(
-        assertCanManageUpcomingMatch(
-          allowAll(),
-          adminActor,
-          matchIn(state),
-          Permission.DELETE_MATCH,
-        ),
-      ).rejects.toMatchObject({
-        response: {
-          message: 'Only upcoming, completed, no-result, or cancelled matches can be deleted',
-        },
-      });
-    });
+    it.each([MatchState.Live, MatchState.RainInterrupted, MatchState.ScorecardLocked])(
+      'blocks deleting a %s match',
+      async (state) => {
+        await expect(
+          assertCanManageUpcomingMatch(
+            allowAll(),
+            prismaWithCaptainLead(false),
+            adminActor,
+            matchIn(state),
+            Permission.DELETE_MATCH,
+          ),
+        ).rejects.toMatchObject({
+          response: {
+            message: 'Only upcoming, completed, no-result, or cancelled matches can be deleted',
+          },
+        });
+      },
+    );
   });
 
   describe('knockout matches', () => {
@@ -75,6 +114,7 @@ describe('assertCanManageUpcomingMatch', () => {
         await expect(
           assertCanManageUpcomingMatch(
             allowAll(),
+            prismaWithCaptainLead(false),
             adminActor,
             matchIn(state, 'bracket-1'),
             Permission.DELETE_MATCH,
@@ -89,6 +129,7 @@ describe('assertCanManageUpcomingMatch', () => {
       await expect(
         assertCanManageUpcomingMatch(
           allowAll(),
+          prismaWithCaptainLead(false),
           adminActor,
           matchIn(MatchState.Scheduled, 'bracket-1'),
           Permission.EDIT_MATCH,
@@ -104,6 +145,7 @@ describe('assertCanManageUpcomingMatch', () => {
         await expect(
           assertCanManageUpcomingMatch(
             allowAll(),
+            prismaWithCaptainLead(false),
             adminActor,
             matchIn(state),
             Permission.EDIT_MATCH,
@@ -115,7 +157,7 @@ describe('assertCanManageUpcomingMatch', () => {
     );
   });
 
-  it('rejects an actor without the permission even on an eligible match', async () => {
+  it('rejects an organizer without the permission even on an eligible match', async () => {
     const permissions = {
       check: jest.fn().mockResolvedValue(false),
     } as unknown as PermissionService;
@@ -123,12 +165,75 @@ describe('assertCanManageUpcomingMatch', () => {
     await expect(
       assertCanManageUpcomingMatch(
         permissions,
+        prismaWithCaptainLead(false),
         adminActor,
         matchIn(MatchState.Completed),
         Permission.DELETE_MATCH,
       ),
     ).rejects.toMatchObject({
       response: { message: 'You do not have permission to perform this action' },
+    });
+  });
+
+  describe('captain / vice-captain Scheduled-only path', () => {
+    it('allows editing a Scheduled match when the actor leads a match team', async () => {
+      await expect(
+        assertCanManageUpcomingMatch(
+          allowAll(),
+          prismaWithCaptainLead(true),
+          captainActor,
+          matchIn(MatchState.Scheduled),
+          Permission.EDIT_MATCH,
+        ),
+      ).resolves.toBeUndefined();
+    });
+
+    it.each([
+      MatchState.Delayed,
+      MatchState.Live,
+      MatchState.RainInterrupted,
+      MatchState.Completed,
+      MatchState.Cancelled,
+    ])('blocks captain editing a %s match', async (state) => {
+      await expect(
+        assertCanManageUpcomingMatch(
+          allowAll(),
+          prismaWithCaptainLead(true),
+          captainActor,
+          matchIn(state),
+          Permission.EDIT_MATCH,
+        ),
+      ).rejects.toMatchObject({
+        response: { message: MATCH_EDIT_SCHEDULED_ONLY_MESSAGE },
+      });
+    });
+
+    it('blocks captain deleting a Completed match even when organizers may', async () => {
+      await expect(
+        assertCanManageUpcomingMatch(
+          allowAll(),
+          prismaWithCaptainLead(true),
+          captainActor,
+          matchIn(MatchState.Completed),
+          Permission.DELETE_MATCH,
+        ),
+      ).rejects.toMatchObject({
+        response: { message: MATCH_EDIT_SCHEDULED_ONLY_MESSAGE },
+      });
+    });
+
+    it('rejects when the captain is not on either match team', async () => {
+      await expect(
+        assertCanManageUpcomingMatch(
+          allowAll(),
+          prismaWithCaptainLead(false),
+          captainActor,
+          matchIn(MatchState.Scheduled),
+          Permission.EDIT_MATCH,
+        ),
+      ).rejects.toMatchObject({
+        response: { message: MATCH_EDIT_OWN_TEAM_FORBIDDEN_MESSAGE },
+      });
     });
   });
 });

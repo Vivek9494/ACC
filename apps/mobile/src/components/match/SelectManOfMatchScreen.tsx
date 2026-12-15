@@ -15,7 +15,13 @@ import {
   getScorecard,
   selectManOfMatch,
 } from '../../lib/api';
+import { showAppToast } from '../../lib/app-toast';
 import { confirmActionAlert } from '../../lib/confirm-action-alert';
+import {
+  clearPendingManOfMatchReminder,
+  refreshHomeDashboards,
+} from '../../lib/dashboard-refresh';
+import { invalidateMatchData } from '../../lib/match-data-invalidation';
 import {
   buildManOfMatchCandidates,
   isManOfMatchApplicable,
@@ -112,6 +118,10 @@ export function SelectManOfMatchScreen({
         setSubmitting(true);
         try {
           await selectManOfMatch(matchId, { userId: selectedId });
+          clearPendingManOfMatchReminder(matchId);
+          invalidateMatchData();
+          await refreshHomeDashboards();
+          showAppToast('Man of the Match selected 🏆');
           router.back();
         } catch (err) {
           Alert.alert(

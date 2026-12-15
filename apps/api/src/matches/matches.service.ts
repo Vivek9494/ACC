@@ -74,6 +74,7 @@ import {
   type ExternalPlayerView,
   type RoundRobinMatchSetupContext,
   formatMatchResultNote,
+  MATCH_STATUS_OWN_TEAM_FORBIDDEN_MESSAGE,
   replaceGenericHomeAwayInResultNote,
   resolveMatchWinnerDisplayName,
 } from '@acc/types';
@@ -91,7 +92,10 @@ import { Prisma } from '@prisma/client';
 import { AuditService } from '../audit/audit.service';
 import { MatchScorerGrantService } from '../authz/match-scorer.service';
 import { PermissionService } from '../authz/permission.service';
-import { isCaptainOrViceCaptain } from '../authz/team-leader.util';
+import {
+  isCaptainOrViceCaptain,
+  isCaptainOrViceOfMatchTeam,
+} from '../authz/team-leader.util';
 import { NotificationAudienceService } from '../notifications/notification-audience.service';
 import {
   NotificationsService,
@@ -119,7 +123,10 @@ import { TournamentParticipationService } from '../tournaments/tournament-partic
 import { SuspensionService } from '../suspension/suspension.service';
 import { StatsInvalidationService } from '../stats/stats-invalidation.service';
 import { assertCanCreateMatchFixture } from './create-match-auth.util';
-import { assertCanManageUpcomingMatch } from './match-manage-auth.util';
+import {
+  assertCanManageUpcomingMatch,
+  MATCH_TEAMS_ORGANIZER_ONLY_MESSAGE,
+} from './match-manage-auth.util';
 import {
   deriveInningsTeamsFromToss,
 } from './match-start.utils';
@@ -777,16 +784,19 @@ export class MatchesService {
     }
   }
 
-  /** Edit an upcoming fixture (Admin / Club Manager only). */
+  /** Edit an upcoming fixture (Admin / Club Manager, or match-team captain/VC when Scheduled). */
   async update(actor: AuthUser, matchId: string, dto: UpdateMatchDto): Promise<MatchDetail> {
     const existing = await this.requireActiveMatchRow(matchId);
     await assertCanManageUpcomingMatch(
       this.permissions,
+      this.prisma,
       actor,
       {
         id: existing.id,
         tournamentId: existing.tournamentId,
         state: existing.state as MatchState,
+        homeTeamId: existing.homeTeamId,
+        awayTeamId: existing.awayTeamId,
       },
       Permission.EDIT_MATCH,
     );
@@ -798,17 +808,38 @@ export class MatchesService {
       existing,
     });
 
-    if (
-      existing.state !== MatchState.Scheduled &&
-      existing.state !== MatchState.Delayed &&
-      (fixture.homeTeamId !== existing.homeTeamId ||
-        fixture.awayTeamId !== existing.awayTeamId ||
-        (fixture.externalOpponentName ?? null) !== (existing.externalOpponentName ?? null))
-    ) {
-      throw new BadRequestException({
-        message: 'Teams cannot be changed after match setup has progressed',
-        error: 'TEAMS_LOCKED',
-      });
+    const isOrganizer =
+      actor.role === UserRole.Admin || actor.role === UserRole.ClubManager;
+    const normalizeOpponent = (value: string | null | undefined): string | null => {
+      const trimmed = value?.trim() ?? '';
+      return trimmed.length > 0 ? trimmed : null;
+    };
+    const teamsChanged =
+      fixture.homeTeamId !== existing.homeTeamId ||
+      fixture.awayTeamId !== existing.awayTeamId ||
+      normalizeOpponent(fixture.externalOpponentName) !==
+        normalizeOpponent(existing.externalOpponentName);
+    if (teamsChanged) {
+      if (!isOrganizer) {
+        throw new ForbiddenException({
+          message: MATCH_TEAMS_ORGANIZER_ONLY_MESSAGE,
+          error: 'TEAMS_LOCKED',
+        });
+      }
+      if (
+        existing.state !== MatchState.Scheduled &&
+        existing.state !== MatchState.Delayed
+      ) {
+        throw new BadRequestException({
+          message: 'Teams cannot be changed after match setup has progressed',
+          error: 'TEAMS_LOCKED',
+        });
+      }
+    } else if (!isOrganizer) {
+      // Captains may resubmit the same sides — keep stored team fields.
+      fixture.homeTeamId = existing.homeTeamId ?? fixture.homeTeamId;
+      fixture.awayTeamId = existing.awayTeamId;
+      fixture.externalOpponentName = existing.externalOpponentName;
     }
 
     const beforeSnapshot = this.fixtureAuditSnapshot(existing);
@@ -939,11 +970,14 @@ export class MatchesService {
     const existing = await this.requireActiveMatchRow(matchId);
     await assertCanManageUpcomingMatch(
       this.permissions,
+      this.prisma,
       actor,
       {
         id: existing.id,
         tournamentId: existing.tournamentId,
         state: existing.state as MatchState,
+        homeTeamId: existing.homeTeamId,
+        awayTeamId: existing.awayTeamId,
         bracketId: existing.bracketId,
       },
       Permission.DELETE_MATCH,
@@ -1230,14 +1264,22 @@ export class MatchesService {
       this.permissions.check(Permission.EDIT_MATCH, viewer, refs),
       this.permissions.check(Permission.DELETE_MATCH, viewer, refs),
     ]);
+    const isOrganizer =
+      viewer.role === UserRole.Admin || viewer.role === UserRole.ClubManager;
+    const isLiterallyScheduled = item.state === MatchState.Scheduled;
     return {
       canEdit:
         canEdit &&
         !item.isDeleted &&
-        item.displayState === MatchCardDisplayState.Scheduled,
-      // Delete also covers finished results, but never a knockout fixture.
+        (isOrganizer
+          ? item.displayState === MatchCardDisplayState.Scheduled
+          : isLiterallyScheduled),
+      // Organizers may delete finished/cancelled; captains only Scheduled. Never knockout.
       canDelete:
-        canDelete && !item.isDeleted && !isKnockout && isDeletableMatchState(item.state),
+        canDelete &&
+        !item.isDeleted &&
+        !isKnockout &&
+        (isOrganizer ? isDeletableMatchState(item.state) : isLiterallyScheduled),
     };
   }
 
@@ -2316,6 +2358,11 @@ export class MatchesService {
     const target = dto.status as ManualMatchStatusTarget;
     const activeGrant = await this.scorerGrants.getActiveGrant(matchId);
     const isAssignedScorer = activeGrant?.userId === actor.id;
+    const isMatchTeamCaptain = await isCaptainOrViceOfMatchTeam(this.prisma, actor.id, {
+      tournamentId: match.tournamentId,
+      homeTeamId: match.homeTeamId,
+      awayTeamId: match.awayTeamId,
+    });
 
     const blockers = getManualMatchStatusBlockers({
       currentState: current,
@@ -2324,8 +2371,20 @@ export class MatchesService {
       user: actor,
       tournamentCreatedByUserId: match.tournament.createdByUserId,
       isAssignedScorer,
+      isMatchTeamCaptain,
+      match: {
+        tournamentId: match.tournamentId,
+        homeTeamId: match.homeTeamId,
+        awayTeamId: match.awayTeamId,
+      },
     });
     if (blockers.length > 0) {
+      if (blockers[0] === MATCH_STATUS_OWN_TEAM_FORBIDDEN_MESSAGE) {
+        throw new ForbiddenException({
+          message: MATCH_STATUS_OWN_TEAM_FORBIDDEN_MESSAGE,
+          error: 'FORBIDDEN',
+        });
+      }
       throw new UnprocessableEntityException({
         message: blockers[0],
         error: 'INVALID_MANUAL_STATUS',

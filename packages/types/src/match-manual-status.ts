@@ -5,6 +5,14 @@
 
 import { type AuthUser, UserRole } from './auth';
 import { MatchState, type MatchState as MatchStateType } from './match';
+import {
+  isCaptainOrViceOfMatchTeam,
+  type MatchTeamSides,
+} from './team-access';
+
+/** 403 when a non–match-team actor tries a captain-only status path. */
+export const MATCH_STATUS_OWN_TEAM_FORBIDDEN_MESSAGE =
+  'You can only update matches of your own team.';
 
 /** Badge / sheet surface for the six displayed statuses. */
 export type MatchStatusDisplayKey =
@@ -169,22 +177,38 @@ export function canApplyScorerManualStatus(
   return Boolean(user && isAssignedScorer);
 }
 
+/** Organizer path or captain/VC of Team A / Team B in this match. */
+export function canApplyMatchTeamCaptainManualStatus(
+  user: AuthUser | null | undefined,
+  match: MatchTeamSides | null | undefined,
+): boolean {
+  if (!match) {
+    return false;
+  }
+  return isCaptainOrViceOfMatchTeam(user, match);
+}
+
 /** Options the current user is allowed to pick in the sheet. */
 export function filterManualMatchStatusOptionsForUser(
   options: ManualMatchStatusOption[],
   user: AuthUser | null | undefined,
   tournamentCreatedByUserId: string | null | undefined,
   isAssignedScorer: boolean,
+  match?: MatchTeamSides | null,
 ): ManualMatchStatusOption[] {
   const organizerOk = canApplyOrganizerManualStatus(user, tournamentCreatedByUserId);
-  const scorerOk = canApplyScorerManualStatus(user, tournamentCreatedByUserId, isAssignedScorer);
+  const matchCaptainOk = canApplyMatchTeamCaptainManualStatus(user, match);
+  const scorerOk =
+    canApplyScorerManualStatus(user, tournamentCreatedByUserId, isAssignedScorer) ||
+    matchCaptainOk;
+  const delayCancelOk = organizerOk || matchCaptainOk;
   return options.filter((opt) => {
     if (
       opt.status === MatchState.Delayed ||
       opt.status === MatchState.Scheduled ||
       opt.status === MatchState.Cancelled
     ) {
-      return organizerOk;
+      return delayCancelOk;
     }
     return scorerOk;
   });
@@ -195,12 +219,14 @@ export function canShowUpdateMatchStatusButton(input: {
   user: AuthUser | null | undefined;
   tournamentCreatedByUserId: string | null | undefined;
   isAssignedScorer: boolean;
+  match?: MatchTeamSides | null;
 }): boolean {
   const options = filterManualMatchStatusOptionsForUser(
     getManualMatchStatusOptions(input.state),
     input.user,
     input.tournamentCreatedByUserId,
     input.isAssignedScorer,
+    input.match,
   );
   return options.length > 0;
 }
@@ -218,9 +244,19 @@ export function getManualMatchStatusBlockers(input: {
   user: AuthUser;
   tournamentCreatedByUserId: string | null | undefined;
   isAssignedScorer: boolean;
+  /** Prefer DB-resolved flag on the API; client may omit and use {@link match}. */
+  isMatchTeamCaptain?: boolean;
+  match?: MatchTeamSides | null;
 }): string[] {
-  const { currentState, targetStatus, reason, user, tournamentCreatedByUserId, isAssignedScorer } =
-    input;
+  const {
+    currentState,
+    targetStatus,
+    reason,
+    user,
+    tournamentCreatedByUserId,
+    isAssignedScorer,
+    match,
+  } = input;
   const reasons: string[] = [];
 
   if (currentState === targetStatus) {
@@ -229,18 +265,24 @@ export function getManualMatchStatusBlockers(input: {
   }
 
   const organizerOk = canApplyOrganizerManualStatus(user, tournamentCreatedByUserId);
-  const scorerOk = canApplyScorerManualStatus(user, tournamentCreatedByUserId, isAssignedScorer);
+  const matchCaptainOk =
+    input.isMatchTeamCaptain === true ||
+    canApplyMatchTeamCaptainManualStatus(user, match);
+  const scorerOk =
+    canApplyScorerManualStatus(user, tournamentCreatedByUserId, isAssignedScorer) ||
+    matchCaptainOk;
+  const delayCancelOk = organizerOk || matchCaptainOk;
 
   if (
     targetStatus === MatchState.Delayed ||
     targetStatus === MatchState.Scheduled ||
     targetStatus === MatchState.Cancelled
   ) {
-    if (!organizerOk) {
-      reasons.push('You do not have permission to update this match status.');
+    if (!delayCancelOk) {
+      reasons.push(MATCH_STATUS_OWN_TEAM_FORBIDDEN_MESSAGE);
     }
   } else if (!scorerOk) {
-    reasons.push('You do not have permission to update this match status.');
+    reasons.push(MATCH_STATUS_OWN_TEAM_FORBIDDEN_MESSAGE);
   }
 
   if (targetStatus === MatchState.Delayed && currentState !== MatchState.Scheduled) {

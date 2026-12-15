@@ -60,9 +60,10 @@ const styles = StyleSheet.create({
   glowOuter: {
     borderRadius: radius,
     // Scaffold/content `px-4` only → card width = screen − 32 (same as Tournament cards).
+    // No vertical margins — Home uses scaffold `gap-6` (24px) between sections.
     marginHorizontal: 0,
-    marginTop: 16,
-    marginBottom: 16,
+    marginTop: 0,
+    marginBottom: 0,
   },
   glowOuterFlushTop: {
     marginTop: 0,

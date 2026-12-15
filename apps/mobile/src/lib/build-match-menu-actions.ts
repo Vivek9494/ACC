@@ -1,15 +1,17 @@
 import {
   MatchCardDisplayState,
   MatchSchedulingFormat,
+  MatchState,
   deriveMatchCardDisplayState,
   isDeletableMatchState,
   isScoredMatchState,
   type AuthUser,
-  type MatchState,
+  type MatchState as MatchStateType,
 } from '@acc/types';
 import type { Router } from 'expo-router';
 import { Alert } from 'react-native';
 
+import { showAppToast } from './app-toast';
 import { ApiRequestError, deleteMatch } from './api';
 import { confirmDestructiveDeleteAlert } from './confirm-destructive-delete';
 import { tournamentSubpathHref } from './tournament-detail-route';
@@ -18,7 +20,7 @@ import type { OverflowMenuAction } from '../components/ui/OverflowMenu';
 /** Fields needed for Edit / Delete on list cards or Match Details. */
 export type MatchMenuSource = {
   id: string;
-  state: MatchState;
+  state: MatchStateType;
   displayState?: MatchCardDisplayState;
   canEdit?: boolean;
   canDelete?: boolean;
@@ -32,22 +34,42 @@ export function buildMatchMenuActions(
   router: Router,
   options?: {
     onDeleted?: () => void;
+    /** Admin / Club Manager — full upcoming edit + deletable-state delete. */
     canManage?: boolean;
+    /**
+     * Captain / VC of a team in this match — Edit + Delete only while
+     * {@link MatchState.Scheduled}.
+     */
+    canCaptainManageScheduled?: boolean;
     user?: AuthUser | null;
   },
 ): OverflowMenuAction[] {
-  if (!options?.canManage || match.isDeleted) {
+  if (match.isDeleted) {
     return [];
   }
+
+  const isOrganizer = options?.canManage === true;
+  const isCaptainScheduled =
+    options?.canCaptainManageScheduled === true && match.state === MatchState.Scheduled;
+
+  if (!isOrganizer && !isCaptainScheduled) {
+    return [];
+  }
+
   const actions: OverflowMenuAction[] = [];
   const displayState =
     match.displayState ?? deriveMatchCardDisplayState(match.state);
 
-  if (displayState === MatchCardDisplayState.Scheduled && match.canEdit !== false) {
+  const showEdit = isOrganizer
+    ? displayState === MatchCardDisplayState.Scheduled && match.canEdit !== false
+    : match.canEdit !== false;
+
+  if (showEdit) {
     actions.push({
       key: 'edit-match',
       label: 'Edit',
       icon: 'create-outline',
+      secondary: true,
       onPress: () => {
         router.push(
           tournamentSubpathHref(options.user ?? null, tournamentId, 'match-setup', {
@@ -59,7 +81,11 @@ export function buildMatchMenuActions(
     });
   }
 
-  if (isDeletableMatchState(match.state) && match.canDelete !== false) {
+  const showDelete = isOrganizer
+    ? isDeletableMatchState(match.state) && match.canDelete !== false
+    : match.canDelete !== false;
+
+  if (showDelete) {
     actions.push({
       key: 'delete-match',
       label: 'Delete',
@@ -70,10 +96,11 @@ export function buildMatchMenuActions(
           title: 'Delete this match?',
           message: isScoredMatchState(match.state)
             ? "This match has a full scorecard. Deleting it removes its runs, wickets and result from player career stats, leaderboards and the points table — including other teams' net run rate. The record is kept and stays visible to Admins."
-            : 'It will be removed from match lists. The record is kept and stays visible to Admins.',
+            : "This can't be undone.",
           onConfirm: async () => {
             try {
               await deleteMatch(match.id);
+              showAppToast('Match deleted');
               options?.onDeleted?.();
             } catch (err: unknown) {
               Alert.alert(

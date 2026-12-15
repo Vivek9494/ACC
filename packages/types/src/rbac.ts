@@ -274,11 +274,14 @@ export const PERMISSION_MATRIX: Record<Permission, PermissionRule> = {
     ],
   },
   [Permission.EDIT_MATCH]: {
-    // Admin / Club Manager may edit upcoming fixtures only (enforced in service).
-    grants: [{ subject: R.Admin }, { subject: R.ClubManager }],
+    // Admin / Club Manager: upcoming fixtures (service). Captain / VC of a match
+    // team: Scheduled only (OwnTeam via match home/away — enforced in service).
+    grants: [{ subject: R.Admin }, { subject: R.ClubManager }, ...captainAndDeputy()],
   },
   [Permission.DELETE_MATCH]: {
-    grants: [{ subject: R.Admin }, { subject: R.ClubManager }],
+    // Admin / Club Manager: upcoming / finished / cancelled (service). Captain /
+    // VC of a match team: Scheduled only (OwnTeam — enforced in service).
+    grants: [{ subject: R.Admin }, { subject: R.ClubManager }, ...captainAndDeputy()],
   },
   [Permission.BUILD_CUSTOM_FORM]: {
     grants: [{ subject: R.Admin }],

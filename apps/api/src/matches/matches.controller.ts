@@ -94,9 +94,8 @@ export class MatchesController {
     return this.matches.list(tournamentId, teamId?.trim() || undefined, viewer);
   }
 
+  /** Authz in MatchesService.assertCanManageUpcomingMatch (organizer or match-team captain). */
   @Patch('matches/:matchId')
-  @RequirePermission(Permission.EDIT_MATCH)
-  @UseGuards(PermissionGuard)
   update(
     @CurrentUser() user: AuthUser,
     @Param('matchId') matchId: string,
@@ -127,10 +126,9 @@ export class MatchesController {
     return this.matches.updateYoutubeUrl(user, matchId, dto.youtubeUrl);
   }
 
+  /** Authz in MatchesService.assertCanManageUpcomingMatch (organizer or match-team captain). */
   @Delete('matches/:matchId')
   @HttpCode(HttpStatus.NO_CONTENT)
-  @RequirePermission(Permission.DELETE_MATCH)
-  @UseGuards(PermissionGuard)
   async remove(
     @CurrentUser() user: AuthUser,
     @Param('matchId') matchId: string,

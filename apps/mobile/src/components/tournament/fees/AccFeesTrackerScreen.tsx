@@ -17,11 +17,11 @@ import { ActivityIndicator, Alert, FlatList, SectionList, View } from 'react-nat
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ApiRequestError, getTournamentFeesTracker, markTournamentFeePaid } from '../../../lib/api';
-import { Button } from '../../ui/Button';
 import { EmptyState } from '../../ui/EmptyState';
 import { ErrorState } from '../../ui/ErrorState';
 import { RainbowChipTabBar } from '../../ui/RainbowChipTabBar';
 import { ScreenHeader } from '../../ui/ScreenHeader';
+import { SegmentedTabs } from '../../ui/SegmentedTabs';
 import { Select } from '../../ui/Select';
 import { FIELD_ORANGE } from '../../ui/fieldStyles';
 import { Text } from '../../ui/Text';
@@ -245,27 +245,12 @@ export function AccFeesTrackerScreen({ tournamentId }: AccFeesTrackerScreenProps
           />
         ) : null}
 
-        <View
-          accessibilityRole="tablist"
+        <SegmentedTabs
+          options={tabOptions}
+          value={tab}
+          onChange={setTab}
           accessibilityLabel="Fees tracker status"
-          className="w-full flex-row gap-3"
-        >
-          {tabOptions.map((option) => {
-            const selected = tab === option.value;
-            return (
-              <View key={option.value} className="min-w-0 flex-1">
-                <Button
-                  variant={selected ? 'primary' : 'outline'}
-                  label={option.label}
-                  fullWidth
-                  accessibilityRole="tab"
-                  accessibilityState={{ selected }}
-                  onPress={() => setTab(option.value)}
-                />
-              </View>
-            );
-          })}
-        </View>
+        />
 
         {showTeamTabs && teamTabOptions.length > 0 ? (
           <RainbowChipTabBar

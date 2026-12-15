@@ -237,8 +237,10 @@ export const Button = forwardRef<View, ButtonProps>(function Button(
                   <Text
                     variant="button"
                     className={`font-sans-semibold ${textClassName ?? ''}`.trim()}
-                    style={labelStyle}
+                    style={[labelStyle, { flexShrink: 1 }]}
                     numberOfLines={1}
+                    adjustsFontSizeToFit
+                    minimumFontScale={0.85}
                   >
                     {label}
                   </Text>

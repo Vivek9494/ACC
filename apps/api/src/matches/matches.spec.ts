@@ -905,11 +905,38 @@ describe('MatchesService — manual Match Status card', () => {
   it('rejects players updating Delayed', async () => {
     const { service, prisma } = buildService();
     prisma.match.findUnique.mockResolvedValue(matchRow({ state: MatchState.Scheduled }));
+    prisma.roleAssignment.findFirst.mockResolvedValue(null);
 
     await expect(
       service.updateManualStatus(actor, 'match-1', { status: MatchState.Delayed }),
     ).rejects.toMatchObject({
-      response: { message: 'You do not have permission to update this match status.' },
+      response: { message: 'You can only update matches of your own team.' },
+    });
+  });
+
+  it('allows match-team captain Scheduled → Delayed', async () => {
+    const { service, prisma } = buildService();
+    jest.spyOn(service, 'getDetail').mockResolvedValue({} as never);
+    prisma.match.findUnique.mockResolvedValue(matchRow({ state: MatchState.Scheduled }));
+    prisma.roleAssignment.findFirst.mockResolvedValue({ id: 'ra-1' });
+    prisma.match.update.mockResolvedValue({});
+
+    const captain: AuthUser = {
+      ...actor,
+      id: 'captain-1',
+      role: UserRole.Captain,
+      teamLeadAssignments: [
+        { role: UserRole.Captain, tournamentId: 'tour-1', teamId: 'team-H' },
+      ],
+    };
+
+    await service.updateManualStatus(captain, 'match-1', { status: MatchState.Delayed });
+    expect(prisma.match.update).toHaveBeenCalledWith({
+      where: { id: 'match-1' },
+      data: expect.objectContaining({
+        state: MatchState.Delayed,
+        statusUpdatedByUserId: 'captain-1',
+      }),
     });
   });
 });

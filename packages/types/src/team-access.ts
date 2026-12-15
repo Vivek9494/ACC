@@ -120,13 +120,21 @@ export function isPlayingXiOrganizer(user: AuthUser | null | undefined): boolean
   return canAssignTeamRoles(user);
 }
 
+/** Match sides used by {@link isCaptainOrViceOfMatchTeam}. */
+export type MatchTeamSides = {
+  tournamentId: string;
+  homeTeamId: string | null;
+  awayTeamId: string | null;
+};
+
 /**
- * Captain/VC of home or away in this match (§13.1 client gate — same `RoleAssignment` rows as
- * Playing 11 own-team checks). Excludes Club Manager fallback; use API eligibility for that.
+ * True when the user is Captain or Vice-Captain of Team A or Team B in this match
+ * (per-team `teamLeadAssignments` / RoleAssignment — not a global CAPTAIN role alone).
+ * Shared by mobile, web-admin, and API authz helpers.
  */
-export function isMatchTeamCaptainOrViceCaptain(
+export function isCaptainOrViceOfMatchTeam(
   user: AuthUser | null | undefined,
-  match: { tournamentId: string; homeTeamId: string | null; awayTeamId: string | null },
+  match: MatchTeamSides,
 ): boolean {
   if (!user) {
     return false;
@@ -135,12 +143,20 @@ export function isMatchTeamCaptainOrViceCaptain(
   return teamIds.some((teamId) => isCaptainOrViceCaptain(user, match.tournamentId, teamId));
 }
 
+/** @deprecated Prefer {@link isCaptainOrViceOfMatchTeam}. */
+export function isMatchTeamCaptainOrViceCaptain(
+  user: AuthUser | null | undefined,
+  match: MatchTeamSides,
+): boolean {
+  return isCaptainOrViceOfMatchTeam(user, match);
+}
+
 /**
  * Captain/VC of either team in the match, or Club Manager — see all dropped catches on the live scoring screen.
  */
 export function canViewLiveScoringDroppedCatchCard(
   user: AuthUser | null | undefined,
-  match: { tournamentId: string; homeTeamId: string | null; awayTeamId: string | null },
+  match: MatchTeamSides,
 ): boolean {
   if (!user) {
     return false;
@@ -148,5 +164,5 @@ export function canViewLiveScoringDroppedCatchCard(
   if (user.role === UserRole.ClubManager) {
     return true;
   }
-  return isMatchTeamCaptainOrViceCaptain(user, match);
+  return isCaptainOrViceOfMatchTeam(user, match);
 }

@@ -1,5 +1,5 @@
 import type { AdminOverview, ScorerStartableMatch } from '@acc/types';
-import { useRouter } from 'expo-router';
+import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { View } from 'react-native';
 
@@ -13,7 +13,12 @@ import { Card } from '../../../src/components/ui/Card';
 import { Text } from '../../../src/components/ui/Text';
 import { getAdminOverview } from '../../../src/lib/api';
 import { prependBroadcastSection } from '../../../src/lib/dashboard-broadcast';
+import {
+  subscribeHomeDashboardRefresh,
+  subscribePendingManOfMatchCleared,
+} from '../../../src/lib/dashboard-refresh';
 import { dashboardFetchError, logFetchError } from '../../../src/lib/fetch-error';
+import { subscribeMatchDataInvalidation } from '../../../src/lib/match-data-invalidation';
 import { useActiveBroadcast } from '../../../src/hooks/useActiveBroadcast';
 
 /** Two caption lines (12/16) so 1- and 2-line labels share the same number baseline. */
@@ -48,31 +53,49 @@ export default function AdminDashboardScreen(): React.ReactElement {
   const [setupMatch, setSetupMatch] = useState<ScorerStartableMatch | null>(null);
   const { broadcast } = useActiveBroadcast(!loading && !error);
 
-  const load = useCallback(() => {
-    let cancelled = false;
-    setLoading(true);
+  const fetchOverview = useCallback(async (options?: { silent?: boolean }): Promise<void> => {
+    const silent = options?.silent === true;
+    if (!silent) {
+      setLoading(true);
+    }
     setError(null);
-    getAdminOverview()
-      .then((stats) => {
-        if (!cancelled) setOverview(stats);
-      })
-      .catch((err: unknown) => {
-        logFetchError('Failed to load admin dashboard', err);
-        if (!cancelled) {
-          setError(dashboardFetchError(err));
-        }
-      })
-      .finally(() => {
-        if (!cancelled) setLoading(false);
-      });
-    return () => {
-      cancelled = true;
-    };
+    try {
+      setOverview(await getAdminOverview());
+    } catch (err: unknown) {
+      logFetchError('Failed to load admin dashboard', err);
+      setError(dashboardFetchError(err));
+    } finally {
+      if (!silent) {
+        setLoading(false);
+      }
+    }
   }, []);
 
-  useEffect(() => {
-    return load();
-  }, [load]);
+  useFocusEffect(
+    useCallback(() => {
+      void fetchOverview();
+    }, [fetchOverview]),
+  );
+  useEffect(
+    () => subscribeMatchDataInvalidation(() => void fetchOverview({ silent: true })),
+    [fetchOverview],
+  );
+  useEffect(
+    () => subscribeHomeDashboardRefresh(() => fetchOverview({ silent: true })),
+    [fetchOverview],
+  );
+  useEffect(
+    () =>
+      subscribePendingManOfMatchCleared((matchId) => {
+        setOverview((prev) => {
+          if (!prev || prev.pendingManOfMatch?.matchId !== matchId) {
+            return prev;
+          }
+          return { ...prev, pendingManOfMatch: null };
+        });
+      }),
+    [],
+  );
 
   const sections = useMemo(() => {
     if (!overview) {
@@ -115,7 +138,7 @@ export default function AdminDashboardScreen(): React.ReactElement {
         headerFallbackName="Admin"
         isLoading={loading}
         error={error}
-        onRetry={load}
+        onRetry={() => void fetchOverview()}
         sections={sectionsWithBroadcast}
       />
       <MatchSetupDialog

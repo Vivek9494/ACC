@@ -1,4 +1,4 @@
-import { Ionicons, MaterialIcons } from '@expo/vector-icons';
+import { MaterialIcons } from '@expo/vector-icons';
 import {
   BallType,
   CitySelection,
@@ -22,11 +22,8 @@ import { LeatherRegisteredPlayerListCard } from '../../../../src/components/tour
 import { RegisteredPlayerListCard } from '../../../../src/components/tournament/RegisteredPlayerListCard';
 import { RegisteredPlayerRegistrationDetailsModal } from '../../../../src/components/tournament/RegisteredPlayerRegistrationDetailsModal';
 import { SkillVideoPlayerModal } from '../../../../src/components/tournament/SkillVideoPlayerModal';
-import {
-  AccentGradientFill,
-  PRIMARY_GLOW_COMPACT,
-} from '../../../../src/components/ui/AccentGradientFill';
 import { Button } from '../../../../src/components/ui/Button';
+import { CircularAddButton } from '../../../../src/components/ui/CircularAddButton';
 import { ScreenHeader } from '../../../../src/components/ui/ScreenHeader';
 import { KeyboardAwareFormContainer } from '../../../../src/components/ui/KeyboardAwareFormScrollView';
 import {
@@ -383,39 +380,54 @@ export default function VerifiedRegisteredPlayersScreen(): React.ReactElement {
           loading ? 'Registered Players' : `Registered Players (${registeredCount})`
         }
         onBack={() => router.back()}
-        titleTrailing={
-          <View className="flex-row items-center gap-2">
-            <Pressable
-              onPress={toggleFiltersPanel}
-              accessibilityRole="button"
-              accessibilityLabel={
-                filtersOpen ? 'Hide player filters' : 'Show player filters'
-              }
-              accessibilityState={{ expanded: filtersOpen }}
-              hitSlop={8}
-              className="h-9 w-9 items-center justify-center active:opacity-70"
-            >
-              <MaterialIcons
-                name="filter-list"
-                size={24}
-                color={hasAppliedFilters || filtersOpen ? FIELD_ORANGE : FIELD_MUTED}
-              />
-            </Pressable>
-            {canLateRegister ? (
-              <Pressable
-                onPress={openLateRegister}
-                accessibilityRole="button"
-                accessibilityLabel="Add player"
-                className="h-[52px] w-[52px] items-center justify-center overflow-hidden rounded-full active:opacity-90"
-                style={PRIMARY_GLOW_COMPACT}
-              >
-                <AccentGradientFill />
-                <Ionicons name="add" size={22} color="#FFFFFF" />
-              </Pressable>
-            ) : null}
-          </View>
-        }
       />
+      <View className="flex-row items-center gap-3 px-4 pb-2">
+        <View className="min-w-0 flex-1">
+          <TextInput
+            placeholder="Search by name or center…"
+            value={appliedFilters.search}
+            onChangeText={(text) => {
+              setDraftFilters((current) => ({ ...current, search: text }));
+              setAppliedFilters((current) => ({ ...current, search: text }));
+            }}
+            autoCapitalize="none"
+            autoCorrect={false}
+            returnKeyType="search"
+            containerClassName="mb-0"
+            rightAccessory={
+              showCenterFilter ? (
+                <Pressable
+                  onPress={toggleFiltersPanel}
+                  accessibilityRole="button"
+                  accessibilityLabel={
+                    filtersOpen ? 'Hide player filters' : 'Show player filters'
+                  }
+                  accessibilityState={{ expanded: filtersOpen }}
+                  hitSlop={8}
+                  className="h-9 w-9 items-center justify-center active:opacity-70"
+                >
+                  <MaterialIcons
+                    name="filter-list"
+                    size={22}
+                    color={
+                      appliedFilters.centerId != null || filtersOpen
+                        ? FIELD_ORANGE
+                        : FIELD_MUTED
+                    }
+                  />
+                </Pressable>
+              ) : undefined
+            }
+          />
+        </View>
+        {canLateRegister ? (
+          <CircularAddButton
+            shape="square"
+            accessibilityLabel="Add player"
+            onPress={openLateRegister}
+          />
+        ) : null}
+      </View>
 
       {loading ? (
         <View className="flex-1 items-center justify-center">
@@ -432,34 +444,21 @@ export default function VerifiedRegisteredPlayersScreen(): React.ReactElement {
       {!loading && !error ? (
         <KeyboardAwareFormContainer>
           <View className="gap-4 px-4 pb-2">
-          {filtersOpen ? (
+          {filtersOpen && showCenterFilter ? (
             <View className="gap-3 rounded-control border border-outline-variant bg-surface-container-lowest p-3">
-              <TextInput
-                placeholder="Search by name or center…"
-                value={draftFilters.search}
-                onChangeText={(text) =>
-                  setDraftFilters((current) => ({ ...current, search: text }))
+              <Select
+                placeholder="All centers"
+                value={draftFilters.centerId ?? ALL_CENTER_VALUE}
+                options={centerOptions}
+                onChange={(value) =>
+                  setDraftFilters((current) => ({
+                    ...current,
+                    centerId: value === ALL_CENTER_VALUE ? null : value,
+                  }))
                 }
-                autoCapitalize="none"
-                autoCorrect={false}
-                returnKeyType="search"
+                emptyMessage="No centers for this tournament"
                 containerClassName="mb-0"
               />
-              {showCenterFilter ? (
-                <Select
-                  placeholder="All centers"
-                  value={draftFilters.centerId ?? ALL_CENTER_VALUE}
-                  options={centerOptions}
-                  onChange={(value) =>
-                    setDraftFilters((current) => ({
-                      ...current,
-                      centerId: value === ALL_CENTER_VALUE ? null : value,
-                    }))
-                  }
-                  emptyMessage="No centers for this tournament"
-                  containerClassName="mb-0"
-                />
-              ) : null}
               <View className="flex-row gap-3">
                 <View className="min-w-0 flex-1">
                   <Button

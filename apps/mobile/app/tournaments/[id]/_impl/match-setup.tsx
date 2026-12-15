@@ -95,6 +95,7 @@ import { formatTournamentMatchDay, sortTournamentDates } from '../../../../src/l
 import { parseIsoDateLocal } from '../../../../src/lib/tournament-datetime';
 import { useAuth } from '../../../../src/lib/auth-context';
 import {
+  canManageUpcomingMatchSchedule,
   canScheduleTournamentMatchesAsOrganizer,
 } from '../../../../src/lib/can-schedule-matches';
 import { TOURNAMENT_DETAIL_TAB } from '../../../../src/lib/tournament-detail-tabs';
@@ -260,6 +261,10 @@ export default function MatchSetupScreen(): React.ReactElement {
         isLeatherBall &&
         !canScheduleTournamentMatchesAsOrganizer(user),
     ) && (tournament?.viewerLeaderTeamIds?.length ?? 0) > 0;
+  /** Captains/VCs may edit schedule fields but cannot change Team A / Team B. */
+  const teamsReadOnly =
+    isCaptainOnlyScheduler ||
+    (isEditMode && !canManageUpcomingMatchSchedule(user));
   const captainTeamIds = useMemo(
     () => tournament?.viewerLeaderTeamIds ?? [],
     [tournament?.viewerLeaderTeamIds],
@@ -792,9 +797,9 @@ export default function MatchSetupScreen(): React.ReactElement {
             placeholder="Select Team A"
             value={teamAId}
             options={teamAOptions}
-            disabled={isCaptainOnlyScheduler}
+            disabled={teamsReadOnly}
             onChange={(value) => {
-              if (isCaptainOnlyScheduler) {
+              if (teamsReadOnly) {
                 return;
               }
               setTeamAId(value);
@@ -816,6 +821,9 @@ export default function MatchSetupScreen(): React.ReactElement {
                 <Checkbox
                   checked={opponentIsAccTeam}
                   onChange={(checked) => {
+                    if (teamsReadOnly) {
+                      return;
+                    }
                     animateOpponentBoxLayout();
                     setOpponentIsAccTeam(checked);
                     if (checked) {
@@ -840,7 +848,11 @@ export default function MatchSetupScreen(): React.ReactElement {
                     placeholder="Select Team B"
                     value={teamBId}
                     options={teamBOptions}
+                    disabled={teamsReadOnly}
                     onChange={(value) => {
+                      if (teamsReadOnly) {
+                        return;
+                      }
                       setTeamBId(value);
                       clearField('teamBId');
                     }}
@@ -855,6 +867,7 @@ export default function MatchSetupScreen(): React.ReactElement {
                   label="Enter Team B name"
                   placeholder="Enter Team B name"
                   value={teamBExternalName}
+                  editable={!teamsReadOnly}
                   onChangeText={(value) => {
                     setTeamBExternalName(value);
                     clearField('externalOpponentName');
@@ -869,7 +882,11 @@ export default function MatchSetupScreen(): React.ReactElement {
               placeholder="Select Team B"
               value={teamBId}
               options={teamBOptions}
+              disabled={teamsReadOnly}
               onChange={(value) => {
+                if (teamsReadOnly) {
+                  return;
+                }
                 setTeamBId(value);
                 clearField('teamBId');
               }}

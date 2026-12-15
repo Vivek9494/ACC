@@ -1,4 +1,4 @@
-import { UserRole } from '@acc/types';
+import { UserRole, type MatchTeamSides } from '@acc/types';
 import type { PrismaService } from '../prisma/prisma.service';
 
 const TEAM_LEADER_ROLES = [UserRole.Captain, UserRole.ViceCaptain] as const;
@@ -21,6 +21,33 @@ export async function isCaptainOrViceCaptain(
       userId,
       teamId,
       tournamentId,
+      role: { in: [...TEAM_LEADER_ROLES] },
+    },
+    select: { id: true },
+  });
+  return assignment != null;
+}
+
+/**
+ * Prisma check: user is Captain or Vice-Captain of Team A or Team B in this match.
+ * Server source of truth — do not rely on JWT `teamLeadAssignments` alone.
+ */
+export async function isCaptainOrViceOfMatchTeam(
+  prisma: PrismaService,
+  userId: string,
+  match: MatchTeamSides,
+): Promise<boolean> {
+  const teamIds = [match.homeTeamId, match.awayTeamId].filter(
+    (teamId): teamId is string => Boolean(teamId),
+  );
+  if (teamIds.length === 0) {
+    return false;
+  }
+  const assignment = await prisma.roleAssignment.findFirst({
+    where: {
+      userId,
+      tournamentId: match.tournamentId,
+      teamId: { in: teamIds },
       role: { in: [...TEAM_LEADER_ROLES] },
     },
     select: { id: true },

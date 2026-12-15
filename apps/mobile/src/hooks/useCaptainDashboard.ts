@@ -5,6 +5,10 @@ import { useCallback, useEffect, useState } from 'react';
 import { getCaptainDashboard } from '../lib/api';
 import { useAuth } from '../lib/auth-context';
 import { canUseCaptainDashboard } from '../lib/captain-dashboard-access';
+import {
+  subscribeHomeDashboardRefresh,
+  subscribePendingManOfMatchCleared,
+} from '../lib/dashboard-refresh';
 import { dashboardFetchError, logFetchError } from '../lib/fetch-error';
 import { subscribeMatchDataInvalidation } from '../lib/match-data-invalidation';
 import { useUserScorerAssignedListener } from '../lib/user-socket';
@@ -23,41 +27,63 @@ export function useCaptainDashboard(): UseCaptainDashboardResult {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const load = useCallback(() => {
-    let cancelled = false;
+  const fetchDashboard = useCallback(
+    async (options?: { silent?: boolean }): Promise<void> => {
+      const silent = options?.silent === true;
 
-    if (status !== 'authenticated' || !canUseCaptainDashboard(user)) {
-      setDashboard(null);
+      if (status !== 'authenticated' || !canUseCaptainDashboard(user)) {
+        setDashboard(null);
+        setError(null);
+        setIsLoading(false);
+        return;
+      }
+
+      if (!silent) {
+        setIsLoading(true);
+      }
       setError(null);
-      setIsLoading(false);
-      return () => {
-        cancelled = true;
-      };
-    }
-
-    setIsLoading(true);
-    setError(null);
-    getCaptainDashboard()
-      .then((data) => {
-        if (!cancelled) setDashboard(data);
-      })
-      .catch((err: unknown) => {
+      try {
+        const data = await getCaptainDashboard();
+        setDashboard(data);
+      } catch (err: unknown) {
         logFetchError('Failed to load captain dashboard', err);
-        if (!cancelled) {
-          setError(dashboardFetchError(err));
+        setError(dashboardFetchError(err));
+      } finally {
+        if (!silent) {
+          setIsLoading(false);
         }
-      })
-      .finally(() => {
-        if (!cancelled) setIsLoading(false);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [status, user]);
+      }
+    },
+    [status, user],
+  );
 
-  useFocusEffect(load);
-  useUserScorerAssignedListener(load);
-  useEffect(() => subscribeMatchDataInvalidation(load), [load]);
+  const silentRefresh = useCallback(() => {
+    void fetchDashboard({ silent: true });
+  }, [fetchDashboard]);
 
-  return { dashboard, isLoading, error, retry: load };
+  useFocusEffect(
+    useCallback(() => {
+      void fetchDashboard();
+    }, [fetchDashboard]),
+  );
+  useUserScorerAssignedListener(silentRefresh);
+  useEffect(() => subscribeMatchDataInvalidation(silentRefresh), [silentRefresh]);
+  useEffect(
+    () => subscribeHomeDashboardRefresh(() => fetchDashboard({ silent: true })),
+    [fetchDashboard],
+  );
+  useEffect(
+    () =>
+      subscribePendingManOfMatchCleared((matchId) => {
+        setDashboard((prev) => {
+          if (!prev || prev.pendingManOfMatch?.matchId !== matchId) {
+            return prev;
+          }
+          return { ...prev, pendingManOfMatch: null };
+        });
+      }),
+    [],
+  );
+
+  return { dashboard, isLoading, error, retry: () => void fetchDashboard() };
 }
