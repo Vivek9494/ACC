@@ -13,6 +13,7 @@ import {
 import { useAuth } from '../../lib/auth-context';
 import { resolveMediaDisplayUrl } from '../../lib/media-url';
 import { confirmActionAlert } from '../../lib/confirm-action-alert';
+import { useSafeNavigate } from '../../lib/use-safe-navigate';
 import { colors } from '@/theme/colors';
 import {
   HEADER_PROFILE_AVATAR_INITIAL_CLASS,
@@ -55,6 +56,7 @@ function MenuItem({ label, icon, onPress, destructive = false }: MenuItemProps):
 /** Profile avatar with anchored dropdown (Profile, Change Password, Settings, Logout). */
 export function ProfileMenu(): React.ReactElement {
   const router = useRouter();
+  const { safePush } = useSafeNavigate();
   const { user, signOut } = useAuth();
   const anchorRef = useRef<View>(null);
   const [open, setOpen] = useState(false);
@@ -80,18 +82,18 @@ export function ProfileMenu(): React.ReactElement {
 
   const onProfile = useCallback(() => {
     close();
-    router.push('/edit-profile');
-  }, [close, router]);
+    safePush('/edit-profile');
+  }, [close, safePush]);
 
   const onChangePassword = useCallback(() => {
     close();
-    router.push('/change-password');
-  }, [close, router]);
+    safePush('/change-password');
+  }, [close, safePush]);
 
   const onSettings = useCallback(() => {
     close();
-    router.push('/admin/settings');
-  }, [close, router]);
+    safePush('/admin/settings');
+  }, [close, safePush]);
 
   const onLogout = useCallback(() => {
     close();

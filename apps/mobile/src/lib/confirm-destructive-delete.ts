@@ -1,4 +1,4 @@
-import { Alert, Platform } from 'react-native';
+import { openConfirmSheet } from '../components/ui/ConfirmSheetProvider';
 
 export interface ConfirmDestructiveDeleteOptions {
   title: string;
@@ -6,30 +6,20 @@ export interface ConfirmDestructiveDeleteOptions {
   onConfirm: () => void | Promise<void>;
 }
 
-/** Destructive delete confirmation — native Alert on iOS/Android; `window.confirm` on web. */
+/**
+ * Destructive delete confirmation — shared ConfirmSheet (Cancel + red Delete).
+ * Requires ConfirmSheetProvider under BottomSheetModalProvider.
+ */
 export function confirmDestructiveDeleteAlert({
   title,
   message,
   onConfirm,
 }: ConfirmDestructiveDeleteOptions): void {
-  if (Platform.OS === 'web') {
-    const ok =
-      typeof window !== 'undefined' &&
-      window.confirm(`${title}\n\n${message}`);
-    if (ok) {
-      void Promise.resolve(onConfirm());
-    }
-    return;
-  }
-
-  Alert.alert(title, message, [
-    { text: 'Cancel', style: 'cancel' },
-    {
-      text: 'Delete',
-      style: 'destructive',
-      onPress: () => {
-        void Promise.resolve(onConfirm());
-      },
-    },
-  ]);
+  openConfirmSheet({
+    title,
+    message,
+    confirmLabel: 'Delete',
+    confirmVariant: 'destructive',
+    onConfirm,
+  });
 }

@@ -29,7 +29,7 @@ describe('TournamentTypeDefinitionsService', () => {
       deleteMany: jest.Mock;
       createMany: jest.Mock;
     };
-    tournament: { findMany: jest.Mock };
+    tournament: { findMany: jest.Mock; count: jest.Mock };
     tournamentCenter: {
       deleteMany: jest.Mock;
       createMany: jest.Mock;
@@ -53,7 +53,10 @@ describe('TournamentTypeDefinitionsService', () => {
         deleteMany: jest.fn().mockResolvedValue({ count: 0 }),
         createMany: jest.fn().mockResolvedValue({ count: 0 }),
       },
-      tournament: { findMany: jest.fn().mockResolvedValue([]) },
+      tournament: {
+        findMany: jest.fn().mockResolvedValue([]),
+        count: jest.fn().mockResolvedValue(0),
+      },
       tournamentCenter: {
         deleteMany: jest.fn().mockResolvedValue({ count: 0 }),
         createMany: jest.fn().mockResolvedValue({ count: 0 }),
@@ -148,5 +151,60 @@ describe('TournamentTypeDefinitionsService', () => {
     await expect(service.findActiveAplForProvince('prov-1')).resolves.toEqual({
       centerIds: ['c1', 'c2'],
     });
+  });
+
+  it('softDelete blocks when APL tournaments use the type', async () => {
+    prisma.tournamentTypeDefinition.findFirst.mockResolvedValue({
+      id: 'def-apl',
+      code: 'APL',
+      name: 'APL',
+      provinceId: 'prov-1',
+      ballType: BallType.Tennis,
+      centerLinks: [{ centerId: 'c1', center: { id: 'c1', name: 'North' } }],
+      _count: { centerLinks: 1 },
+      province: { name: 'Ontario' },
+      createdAt: new Date(),
+      updatedAt: new Date(),
+      formatConfig: null,
+    });
+    prisma.tournament.count.mockResolvedValue(2);
+
+    await expect(service.softDelete(admin, 'def-apl')).rejects.toMatchObject({
+      response: {
+        message: "Can't delete — 2 tournaments use this type.",
+      },
+    });
+    expect(prisma.tournamentTypeDefinition.update).not.toHaveBeenCalled();
+  });
+
+  it('softDelete soft-deletes unused non-APL types', async () => {
+    prisma.tournamentTypeDefinition.findFirst.mockResolvedValue({
+      id: 'def-apll',
+      code: 'APLL',
+      name: 'APLL',
+      provinceId: 'prov-1',
+      ballType: BallType.Tennis,
+      centerLinks: [
+        { centerId: 'c1', center: { id: 'c1', name: 'North' } },
+        { centerId: 'c2', center: { id: 'c2', name: 'South' } },
+      ],
+      _count: { centerLinks: 2 },
+      province: { name: 'Ontario' },
+      createdAt: new Date(),
+      updatedAt: new Date(),
+      formatConfig: null,
+    });
+    prisma.tournament.findMany.mockResolvedValue([
+      { centerLinks: [{ centerId: 'c9' }] },
+    ]);
+    prisma.tournamentTypeDefinition.update.mockResolvedValue({});
+
+    await service.softDelete(admin, 'def-apll');
+
+    expect(prisma.tournamentTypeDefinition.update).toHaveBeenCalledWith({
+      where: { id: 'def-apll' },
+      data: { isDeleted: true, deletedAt: expect.any(Date) },
+    });
+    expect(audit.record).toHaveBeenCalled();
   });
 });

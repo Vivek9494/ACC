@@ -9,10 +9,9 @@ import {
   type MatchState as MatchStateType,
 } from '@acc/types';
 import type { Router } from 'expo-router';
-import { Alert } from 'react-native';
 
 import { showAppToast } from './app-toast';
-import { ApiRequestError, deleteMatch } from './api';
+import { deleteMatch } from './api';
 import { confirmDestructiveDeleteAlert } from './confirm-destructive-delete';
 import { tournamentSubpathHref } from './tournament-detail-route';
 import type { OverflowMenuAction } from '../components/ui/OverflowMenu';
@@ -98,18 +97,9 @@ export function buildMatchMenuActions(
             ? "This match has a full scorecard. Deleting it removes its runs, wickets and result from player career stats, leaderboards and the points table — including other teams' net run rate. The record is kept and stays visible to Admins."
             : "This can't be undone.",
           onConfirm: async () => {
-            try {
-              await deleteMatch(match.id);
-              showAppToast('Match deleted');
-              options?.onDeleted?.();
-            } catch (err: unknown) {
-              Alert.alert(
-                'Could not delete match',
-                err instanceof ApiRequestError
-                  ? err.message
-                  : 'You do not have permission to delete this match.',
-              );
-            }
+            await deleteMatch(match.id);
+            showAppToast('Match deleted');
+            options?.onDeleted?.();
           },
         });
       },

@@ -18,6 +18,8 @@ export interface AdminUserListCardProps {
   showRowActions?: boolean;
   /** Opens the user-edit page; the Edit action is hidden when omitted. */
   onEdit?: () => void;
+  /** Admin Assign a Role sheet; hidden when omitted (own user / non-admin). */
+  onAssignRole?: () => void;
   onToggleStatus: () => void;
   onDelete: () => void;
   /** Unlock password-reset lock — only shown when {@link AdminUserSummary.isLocked}. */
@@ -30,6 +32,7 @@ export function AdminUserListCard({
   onPress,
   showRowActions = true,
   onEdit,
+  onAssignRole,
   onToggleStatus,
   onDelete,
   onUnlock,
@@ -43,6 +46,16 @@ export function AdminUserListCard({
             icon: 'pencil',
             secondary: true,
             onPress: onEdit,
+          } satisfies OverflowMenuAction,
+        ]
+      : []),
+    ...(onAssignRole
+      ? [
+          {
+            key: 'assign-role',
+            label: 'Assign a Role',
+            emoji: '🛡️',
+            onPress: onAssignRole,
           } satisfies OverflowMenuAction,
         ]
       : []),
@@ -116,6 +129,7 @@ export function AdminUserListCard({
               actions={menuActions}
               accessibilityLabel="User actions"
               iconColor={colors.primary}
+              triggerVariant="plain"
             />
           </View>
         ) : null}

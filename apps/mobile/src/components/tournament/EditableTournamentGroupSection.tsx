@@ -143,17 +143,9 @@ export function EditableTournamentGroupSection({
       title: 'Delete group?',
       message: `Remove "${group.name}" from this tournament? Teams in this group will become unassigned.`,
       onConfirm: async () => {
-        try {
-          await deleteGroup(tournamentId, group.id);
-          await onGroupsChanged();
-          onEditEnd();
-        } catch (err) {
-          const message =
-            err instanceof ApiRequestError
-              ? err.message
-              : groupDeleteBlockedMessage(group);
-          Alert.alert('Could not delete group', message);
-        }
+        await deleteGroup(tournamentId, group.id);
+        await onGroupsChanged();
+        onEditEnd();
       },
     });
   }

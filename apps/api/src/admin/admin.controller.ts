@@ -37,6 +37,7 @@ import { GetAdminUserStatsDto } from './dto/get-admin-user-stats.dto';
 import { ListAdminUsersDto } from './dto/list-admin-users.dto';
 import { CreateAdminUserDto } from './dto/create-admin-user.dto';
 import { UpdateAdminUserDto } from './dto/update-admin-user.dto';
+import { UpdateAdminUserRoleDto } from './dto/update-admin-user-role.dto';
 import { UpdateAdminUserStatusDto } from './dto/update-admin-user-status.dto';
 import {
   PasswordResetOtpByDayQueryDto,
@@ -135,6 +136,17 @@ export class AdminController {
     @Body() dto: UpdateAdminUserDto,
   ): Promise<AdminUserDetail> {
     return this.admin.updateUser(user, userId, dto);
+  }
+
+  @Patch('users/:userId/role')
+  @UseGuards(PermissionGuard)
+  @RequirePermission(Permission.MANAGE_ADMIN_USERS)
+  updateUserRole(
+    @CurrentUser() user: AuthUser,
+    @Param('userId') userId: string,
+    @Body() dto: UpdateAdminUserRoleDto,
+  ): Promise<AdminUserDetail> {
+    return this.admin.updateUserRole(user, userId, dto.platformRole);
   }
 
   @Patch('users/:userId/status')

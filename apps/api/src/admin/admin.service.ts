@@ -380,7 +380,14 @@ export class AdminService {
 
     const dateOfBirth = new Date(dto.dateOfBirth);
     const mobileChanged = normalizedMobile !== existing.mobileNumber;
-    const roleChanged = dto.platformRole !== existing.role;
+    const nextRole = dto.platformRole ?? existing.role;
+    const roleChanged = nextRole !== existing.role;
+    if (roleChanged && actor.id === userId) {
+      throw new BadRequestException({
+        message: 'You cannot change your own platform role.',
+        error: 'CANNOT_CHANGE_OWN_ROLE',
+      });
+    }
     const email = dto.email?.trim() ?? '';
 
     await this.prisma.$transaction(async (tx) => {
@@ -395,7 +402,7 @@ export class AdminService {
           dateOfBirth,
           jerseyNumber: dto.jerseyNumber,
           jerseyName: dto.jerseyName ?? null,
-          role: dto.platformRole,
+          ...(dto.platformRole !== undefined ? { role: dto.platformRole } : {}),
           ...(mobileChanged || roleChanged ? { tokenVersion: { increment: 1 } } : {}),
         },
       });
@@ -427,7 +434,7 @@ export class AdminService {
         });
       }
 
-      await syncCenterSevakRoleAssignment(tx, userId, dto.platformRole, dto.centerId);
+      await syncCenterSevakRoleAssignment(tx, userId, nextRole, dto.centerId);
 
       if (mobileChanged) {
         await this.audit.record(
@@ -453,7 +460,7 @@ export class AdminService {
             targetEntityType: AuditEntityType.User,
             targetEntityId: userId,
             before: { platformRole: existing.role },
-            after: { platformRole: dto.platformRole },
+            after: { platformRole: nextRole },
             details: {
               centerId: dto.centerId,
               sessionsInvalidated: true,
@@ -519,7 +526,61 @@ export class AdminService {
             dateOfBirth: dto.dateOfBirth,
             jerseyNumber: dto.jerseyNumber,
             jerseyName: dto.jerseyName ?? null,
-            platformRole: dto.platformRole,
+            platformRole: nextRole,
+          },
+        },
+        tx,
+      );
+    });
+
+    return this.getUser(userId);
+  }
+
+  /** Admin Assign a Role sheet — updates platform role only; bumps tokenVersion. */
+  async updateUserRole(
+    actor: AuthUser,
+    userId: string,
+    platformRole: UserRole,
+  ): Promise<AdminUserDetail> {
+    if (actor.id === userId) {
+      throw new BadRequestException({
+        message: 'You cannot change your own platform role.',
+        error: 'CANNOT_CHANGE_OWN_ROLE',
+      });
+    }
+
+    const existing = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: { id: true, deletedAt: true, role: true, centerId: true },
+    });
+    if (!existing || existing.deletedAt) {
+      throw new NotFoundException('User not found.');
+    }
+    if (existing.role === platformRole) {
+      return this.getUser(userId);
+    }
+
+    await this.prisma.$transaction(async (tx) => {
+      await tx.user.update({
+        where: { id: userId },
+        data: {
+          role: platformRole,
+          tokenVersion: { increment: 1 },
+        },
+      });
+      await syncCenterSevakRoleAssignment(tx, userId, platformRole, existing.centerId);
+      await this.audit.record(
+        {
+          action: 'USER_ROLE_CHANGED',
+          actorUserId: actor.id,
+          targetUserId: userId,
+          targetEntityType: AuditEntityType.User,
+          targetEntityId: userId,
+          before: { platformRole: existing.role },
+          after: { platformRole },
+          details: {
+            centerId: existing.centerId,
+            sessionsInvalidated: true,
           },
         },
         tx,

@@ -1,13 +1,10 @@
 import {
-  ADMIN_ASSIGNABLE_ROLES,
-  ADMIN_USER_ROLE_LABELS,
   REGISTRATION_RATING_OPTIONS,
   SIGNUP_NAME_MAX_LENGTH,
   formatSignupMobileInput,
   formatSignupNameInput,
   profileMobileDisplay,
   type AdminUserDetail,
-  UserRole,
   type UpdateAdminUserRequest,
 } from '@acc/types';
 import { useLocalSearchParams, useRouter } from 'expo-router';
@@ -17,6 +14,7 @@ import {
   Alert,
   type LayoutChangeEvent,
   ScrollView,
+  useWindowDimensions,
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -48,11 +46,6 @@ function ratingOptions(): SelectOption[] {
   }));
 }
 
-const ROLE_OPTIONS: SelectOption[] = ADMIN_ASSIGNABLE_ROLES.map((role) => ({
-  value: role,
-  label: ADMIN_USER_ROLE_LABELS[role],
-}));
-
 function FormSection({
   title,
   children,
@@ -70,9 +63,13 @@ function FormSection({
   );
 }
 
+const RATINGS_STACK_BELOW_WIDTH = 340;
+
 export default function AdminUserEditScreen(): React.ReactElement {
   const router = useRouter();
   const { userId } = useLocalSearchParams<{ userId: string }>();
+  const { width: windowWidth } = useWindowDimensions();
+  const stackSkillRatings = windowWidth < RATINGS_STACK_BELOW_WIDTH;
   const scrollRef = useRef<ScrollView>(null);
   const fieldOffsets = useRef<Partial<Record<AdminUserFieldKey, number>>>({});
 
@@ -90,7 +87,6 @@ export default function AdminUserEditScreen(): React.ReactElement {
   const [dateOfBirth, setDateOfBirth] = useState('');
   const [jerseyNumber, setJerseyNumber] = useState('');
   const [jerseyName, setJerseyName] = useState('');
-  const [platformRole, setPlatformRole] = useState<string>(UserRole.Player);
   const [battingRating, setBattingRating] = useState<string | null>(null);
   const [bowlingRating, setBowlingRating] = useState<string | null>(null);
   const [fieldingRating, setFieldingRating] = useState<string | null>(null);
@@ -150,7 +146,6 @@ export default function AdminUserEditScreen(): React.ReactElement {
     setDateOfBirth(user.dateOfBirth);
     setJerseyNumber(String(user.jerseyNumber));
     setJerseyName(user.jerseyName ?? '');
-    setPlatformRole(user.platformRole);
     setBattingRating(user.battingRating === null ? null : String(user.battingRating));
     setBowlingRating(user.bowlingRating === null ? null : String(user.bowlingRating));
     setFieldingRating(user.fieldingRating === null ? null : String(user.fieldingRating));
@@ -219,7 +214,6 @@ export default function AdminUserEditScreen(): React.ReactElement {
       dateOfBirth,
       jerseyNumber: Number(jerseyNumber),
       jerseyName: jerseyName.trim() || null,
-      platformRole: platformRole as UpdateAdminUserRequest['platformRole'],
       battingRating: battingRating === null ? null : Number(battingRating),
       bowlingRating: bowlingRating === null ? null : Number(bowlingRating),
       fieldingRating: fieldingRating === null ? null : Number(fieldingRating),
@@ -377,38 +371,38 @@ export default function AdminUserEditScreen(): React.ReactElement {
                 error={fieldErrors.dateOfBirth}
               />,
             )}
-            {fieldWrap(
-              'jerseyNumber',
-              <TextInput
-                label="Jersey number"
-                value={jerseyNumber}
-                onChangeText={(value) => {
-                  setJerseyNumber(value);
-                  clearFieldError('jerseyNumber');
-                }}
-                keyboardType="number-pad"
-                error={fieldErrors.jerseyNumber}
-              />,
-            )}
-            {fieldWrap(
-              'jerseyName',
-              <TextInput
-                label="Jersey name"
-                value={jerseyName}
-                onChangeText={(value) => {
-                  setJerseyName(formatSignupNameInput(value));
-                  clearFieldError('jerseyName');
-                }}
-                maxLength={SIGNUP_NAME_MAX_LENGTH}
-                error={fieldErrors.jerseyName}
-              />,
-            )}
-            <Select
-              label="Role"
-              value={platformRole}
-              options={ROLE_OPTIONS}
-              onChange={setPlatformRole}
-            />
+            <View className="flex-row items-start gap-3">
+              {fieldWrap(
+                'jerseyNumber',
+                <TextInput
+                  label="Jersey number"
+                  value={jerseyNumber}
+                  onChangeText={(value) => {
+                    setJerseyNumber(value);
+                    clearFieldError('jerseyNumber');
+                  }}
+                  keyboardType="number-pad"
+                  className="text-center"
+                  style={{ textAlign: 'center' }}
+                  error={fieldErrors.jerseyNumber}
+                />,
+                'min-w-0 flex-1',
+              )}
+              {fieldWrap(
+                'jerseyName',
+                <TextInput
+                  label="Jersey name"
+                  value={jerseyName}
+                  onChangeText={(value) => {
+                    setJerseyName(formatSignupNameInput(value));
+                    clearFieldError('jerseyName');
+                  }}
+                  maxLength={SIGNUP_NAME_MAX_LENGTH}
+                  error={fieldErrors.jerseyName}
+                />,
+                'min-w-0 flex-[2]',
+              )}
+            </View>
           </View>
 
           <FormSection title="Skill ratings">
@@ -416,27 +410,39 @@ export default function AdminUserEditScreen(): React.ReactElement {
               <Text className="font-sans text-xs text-text-muted">
                 Applied to the user&apos;s most recent registration when one exists (0–10).
               </Text>
-              <Select
-                label="Batting"
-                value={battingRating ?? ''}
-                options={ratingOptions()}
-                onChange={setBattingRating}
-                placeholder="Not set"
-              />
-              <Select
-                label="Bowling"
-                value={bowlingRating ?? ''}
-                options={ratingOptions()}
-                onChange={setBowlingRating}
-                placeholder="Not set"
-              />
-              <Select
-                label="Fielding"
-                value={fieldingRating ?? ''}
-                options={ratingOptions()}
-                onChange={setFieldingRating}
-                placeholder="Not set"
-              />
+              <View
+                className={
+                  stackSkillRatings ? 'gap-4' : 'flex-row items-start gap-3'
+                }
+              >
+                <Select
+                  label="Batting"
+                  value={battingRating ?? ''}
+                  options={ratingOptions()}
+                  onChange={setBattingRating}
+                  placeholder="Not set"
+                  compact={!stackSkillRatings}
+                  containerClassName={stackSkillRatings ? undefined : 'min-w-0 flex-1'}
+                />
+                <Select
+                  label="Bowling"
+                  value={bowlingRating ?? ''}
+                  options={ratingOptions()}
+                  onChange={setBowlingRating}
+                  placeholder="Not set"
+                  compact={!stackSkillRatings}
+                  containerClassName={stackSkillRatings ? undefined : 'min-w-0 flex-1'}
+                />
+                <Select
+                  label="Fielding"
+                  value={fieldingRating ?? ''}
+                  options={ratingOptions()}
+                  onChange={setFieldingRating}
+                  placeholder="Not set"
+                  compact={!stackSkillRatings}
+                  containerClassName={stackSkillRatings ? undefined : 'min-w-0 flex-1'}
+                />
+              </View>
             </View>
           </FormSection>
 

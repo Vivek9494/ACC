@@ -55,6 +55,8 @@ export interface AppBottomSheetHandle {
 export interface AppBottomSheetProps {
   children: ReactNode;
   onDismiss?: () => void;
+  /** Fired when the sheet index changes (−1 = closed). */
+  onChange?: (index: number) => void;
   /** Fraction of window height for `maxDynamicContentSize`. Default 0.9. */
   maxDynamicContentSizeFraction?: number;
   /**
@@ -69,6 +71,10 @@ export interface AppBottomSheetProps {
   hapticOnPresent?: boolean;
   /** When false, dragging content doesn't move the sheet (handle still does). Default true. */
   enableContentPanningGesture?: boolean;
+  /** When false, the handle cannot dismiss by swipe. Default true. */
+  enablePanDownToClose?: boolean;
+  /** Backdrop tap behavior. Default `close`. Use `none` while a confirm is saving. */
+  backdropPressBehavior?: 'none' | 'close' | 'collapse';
   /**
    * When false, children are passed straight to BottomSheetModal (caller must
    * supply BottomSheetView / BottomSheetScrollView). Default true wraps in
@@ -78,6 +84,10 @@ export interface AppBottomSheetProps {
   wrapInBottomSheetView?: boolean;
   /** Override open/snap animation. Default spring. */
   animationConfigs?: WithSpringConfig | WithTimingConfig;
+  /** Keyboard avoidance for sheets with text inputs. */
+  keyboardBehavior?: 'interactive' | 'extend' | 'fillParent';
+  keyboardBlurBehavior?: 'none' | 'restore';
+  android_keyboardInputMode?: 'adjustResize' | 'adjustPan';
 }
 
 /** Total drag-handle height (paddingTop 8 + bar 5 + paddingBottom 4). */
@@ -92,9 +102,10 @@ export function AppBottomSheetDragHandle(): ReactElement {
   );
 }
 
-/** Navy #01406D @ 35% backdrop — tap closes. */
+/** Navy #01406D @ 35% backdrop — tap closes by default. */
 export function renderAppBottomSheetBackdrop(
   props: BottomSheetBackdropProps,
+  pressBehavior: 'none' | 'close' | 'collapse' = 'close',
 ): ReactElement {
   return (
     <BottomSheetBackdrop
@@ -102,7 +113,7 @@ export function renderAppBottomSheetBackdrop(
       appearsOnIndex={0}
       disappearsOnIndex={-1}
       opacity={0.35}
-      pressBehavior="close"
+      pressBehavior={pressBehavior}
       style={[props.style, styles.backdrop]}
     />
   );
@@ -117,14 +128,20 @@ export const AppBottomSheet = forwardRef<AppBottomSheetHandle, AppBottomSheetPro
     {
       children,
       onDismiss,
+      onChange,
       maxDynamicContentSizeFraction = 0.9,
       snapPoints: snapPointsProp,
       index = 0,
       footerComponent,
       hapticOnPresent = true,
       enableContentPanningGesture = true,
+      enablePanDownToClose = true,
+      backdropPressBehavior = 'close',
       wrapInBottomSheetView = true,
       animationConfigs = APP_BOTTOM_SHEET_OPEN_SPRING,
+      keyboardBehavior,
+      keyboardBlurBehavior,
+      android_keyboardInputMode,
     },
     ref,
   ): ReactElement {
@@ -162,6 +179,12 @@ export const AppBottomSheet = forwardRef<AppBottomSheetHandle, AppBottomSheetPro
       snapToIndex,
     ]);
 
+    const backdropComponent = useCallback(
+      (props: BottomSheetBackdropProps) =>
+        renderAppBottomSheetBackdrop(props, backdropPressBehavior),
+      [backdropPressBehavior],
+    );
+
     return (
       <BottomSheetModal
         ref={sheetRef}
@@ -169,16 +192,20 @@ export const AppBottomSheet = forwardRef<AppBottomSheetHandle, AppBottomSheetPro
         maxDynamicContentSize={useSnapPoints ? undefined : maxDynamicContentSize}
         snapPoints={snapPoints}
         index={index}
-        enablePanDownToClose
+        enablePanDownToClose={enablePanDownToClose}
         enableContentPanningGesture={enableContentPanningGesture}
-        backdropComponent={renderAppBottomSheetBackdrop}
+        backdropComponent={backdropComponent}
         footerComponent={footerComponent}
         onDismiss={onDismiss}
+        onChange={onChange}
         handleComponent={AppBottomSheetDragHandle}
         backgroundStyle={styles.sheetBg}
         style={styles.sheetShadow}
         animationConfigs={animationConfigs}
         bottomInset={0}
+        keyboardBehavior={keyboardBehavior}
+        keyboardBlurBehavior={keyboardBlurBehavior}
+        android_keyboardInputMode={android_keyboardInputMode}
       >
         {wrapInBottomSheetView ? (
           <BottomSheetView style={{ paddingBottom: Math.max(insets.bottom, 12) }}>

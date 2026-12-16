@@ -249,11 +249,6 @@ export function TeamDetailScreen({
               players: current.players.filter((row) => row.userId !== player.userId),
             };
           });
-        } catch (err) {
-          Alert.alert(
-            'Could not remove player',
-            err instanceof ApiRequestError ? err.message : 'Please try again.',
-          );
         } finally {
           setBusyUserId(null);
         }

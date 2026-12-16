@@ -302,6 +302,15 @@ export class TournamentTypeDefinitionsService {
 
   async softDelete(actor: AuthUser, id: string): Promise<void> {
     const existing = await this.requireActive(id);
+    const usageCount = await this.countTournamentsUsingType(existing);
+    if (usageCount > 0) {
+      throw new ConflictException({
+        message: `Can't delete — ${usageCount} tournaments use this type.`,
+        error: 'TOURNAMENT_TYPE_IN_USE',
+        references: { tournaments: usageCount },
+      });
+    }
+
     await this.prisma.$transaction(async (tx) => {
       await tx.tournamentTypeDefinition.update({
         where: { id },
@@ -318,6 +327,53 @@ export class TournamentTypeDefinitionsService {
         tx,
       );
     });
+  }
+
+  /**
+   * Tournaments do not store definitionId; usage is inferred from province + type
+   * (canonical APL) or matching participating center sets (other catalog types).
+   */
+  private async countTournamentsUsingType(existing: {
+    code: string;
+    provinceId: string;
+    ballType: string;
+    centerLinks: { centerId: string }[];
+  }): Promise<number> {
+    const ballType = existing.ballType as BallType;
+    const tournamentType =
+      ballType === BallType.Leather ? TournamentType.ACC : TournamentType.APL;
+
+    if (existing.code === APL_TOURNAMENT_TYPE_CODE || ballType === BallType.Leather) {
+      return this.prisma.tournament.count({
+        where: {
+          provinceId: existing.provinceId,
+          isDeleted: false,
+          type: tournamentType,
+          ballType,
+        },
+      });
+    }
+
+    const definitionCenters = new Set(existing.centerLinks.map((link) => link.centerId));
+    const candidates: { centerLinks: { centerId: string }[] }[] =
+      await this.prisma.tournament.findMany({
+        where: {
+          provinceId: existing.provinceId,
+          isDeleted: false,
+          type: tournamentType,
+          ballType,
+        },
+        select: {
+          centerLinks: { select: { centerId: true } },
+        },
+      });
+
+    return candidates.filter((row) => {
+      if (row.centerLinks.length !== definitionCenters.size) {
+        return false;
+      }
+      return row.centerLinks.every((link) => definitionCenters.has(link.centerId));
+    }).length;
   }
 
   private readonly detailInclude = {

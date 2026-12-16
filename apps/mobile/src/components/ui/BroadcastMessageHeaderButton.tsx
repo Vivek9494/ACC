@@ -1,8 +1,9 @@
 import { UserRole } from '@acc/types';
-import { useRouter, type Href } from 'expo-router';
+import type { Href } from 'expo-router';
 import { Platform, Pressable, Text as RNText } from 'react-native';
 
 import { useAuth } from '../../lib/auth-context';
+import { useSafeNavigate } from '../../lib/use-safe-navigate';
 
 function broadcastManagementHref(role: UserRole): Href | null {
   if (role === UserRole.Admin) {
@@ -29,10 +30,13 @@ export function BroadcastMessageHeaderButton({
   compact = false,
 }: BroadcastMessageHeaderButtonProps): React.ReactElement | null {
   const { user } = useAuth();
-  const router = useRouter();
-  const href = user ? broadcastManagementHref(user.role) : null;
+  const { safePush, isCurrentRoute } = useSafeNavigate();
+  const hrefPath: string | null = user
+    ? ((broadcastManagementHref(user.role) as string | null) ?? null)
+    : null;
+  const onBroadcastPage = hrefPath != null && isCurrentRoute(hrefPath);
 
-  if (!href) {
+  if (!hrefPath) {
     return null;
   }
 
@@ -40,11 +44,20 @@ export function BroadcastMessageHeaderButton({
 
   return (
     <Pressable
-      onPress={() => router.push(href)}
+      onPress={() => {
+        if (onBroadcastPage) {
+          return;
+        }
+        safePush(hrefPath);
+      }}
+      disabled={onBroadcastPage}
       accessibilityRole="button"
-      accessibilityLabel="Announcements"
+      accessibilityState={{ disabled: onBroadcastPage, selected: onBroadcastPage }}
+      accessibilityLabel={onBroadcastPage ? 'Announcements, current page' : 'Announcements'}
       hitSlop={{ top: 2, bottom: 2, left: 2, right: 2 }}
-      className={`${sizeClass} shrink-0 items-center justify-center rounded-full active:bg-press`}
+      className={`${sizeClass} shrink-0 items-center justify-center rounded-full ${
+        onBroadcastPage ? 'opacity-55' : 'active:bg-press'
+      }`}
     >
       <RNText
         allowFontScaling={false}

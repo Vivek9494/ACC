@@ -1185,7 +1185,7 @@ export class TournamentsService {
   /**
    * Browse tab — Tennis APL/CENTER visible to all (actions gated separately);
    * Leather by the same access rule as detail.
-   * Admin / Club Manager see all leather. Includes soft-deleted rows as cancelled.
+   * Admin / Club Manager see all leather. Soft-deleted (cancelled) rows only for Admin.
    * Non-admins are province-scoped (own province + participated tournaments).
    */
   async listBrowseEntries(
@@ -1197,10 +1197,14 @@ export class TournamentsService {
       ballType?: BallType | null;
     } = {},
   ): Promise<TournamentBrowseEntry[]> {
+    const includeCancelled = actor.role === UserRole.Admin;
     const provinceScope = await this.provinceListWhere(actor);
     const centerScope = this.tennisVisibility.centerTournamentListWhere(actor);
     const filterWhere = this.browseFilterWhere(actor, filters);
     const whereParts: Prisma.TournamentWhereInput[] = [];
+    if (!includeCancelled) {
+      whereParts.push(activeTournamentWhere);
+    }
     if (provinceScope) {
       whereParts.push(provinceScope);
     }
@@ -1218,7 +1222,7 @@ export class TournamentsService {
     });
 
     const visible = await this.filterLeatherVisibleTournaments(actor, rows, {
-      includeSoftDeleted: true,
+      includeSoftDeleted: includeCancelled,
     });
 
     return Promise.all(

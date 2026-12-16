@@ -42,6 +42,8 @@ export interface InningsTabsProps {
   size?: 'default' | 'scorecard';
   /** Active chip colour — orange primary (Stats) or teal secondary (scorecard / Sixes|Fours). */
   accent?: InningsTabsAccent;
+  /** Drop shadow / glow under chips. Off for flat Stats period tabs. Default true. */
+  showShadow?: boolean;
 }
 
 function InningsTabChip({
@@ -50,12 +52,14 @@ function InningsTabChip({
   onPress,
   size,
   accent,
+  showShadow,
 }: {
   label: string;
   selected: boolean;
   onPress: () => void;
   size: 'default' | 'scorecard';
   accent: InningsTabsAccent;
+  showShadow: boolean;
 }): React.ReactElement {
   const progress = useSharedValue(selected ? 1 : 0);
 
@@ -89,14 +93,19 @@ function InningsTabChip({
         {/* Inactive glow/plate — crossfades out when selected */}
         <Animated.View
           pointerEvents="none"
-          style={[styles.glowPlate, INACTIVE_SHADOW, inactiveLayerStyle, styles.inactivePlate]}
+          style={[
+            styles.glowPlate,
+            showShadow ? INACTIVE_SHADOW : null,
+            inactiveLayerStyle,
+            styles.inactivePlate,
+          ]}
         />
         {/* Active glow plate — opacity only, no shadow tween */}
         <Animated.View
           pointerEvents="none"
           style={[
             styles.glowPlate,
-            activeGlow,
+            showShadow ? activeGlow : null,
             { backgroundColor: activeGlowFill },
             activeLayerStyle,
           ]}
@@ -151,9 +160,10 @@ export function InningsTabs({
   onSelect,
   size = 'default',
   accent = 'secondary',
+  showShadow = true,
 }: InningsTabsProps): React.ReactElement {
   return (
-    <View style={styles.row}>
+    <View style={[styles.row, !showShadow ? styles.rowNoShadowPad : null]}>
       {Array.from({ length: INNINGS_TAB_COUNT }, (_, idx) => (
         <InningsTabChip
           key={idx}
@@ -162,6 +172,7 @@ export function InningsTabs({
           onPress={() => onSelect(idx)}
           size={size}
           accent={accent}
+          showShadow={showShadow}
         />
       ))}
     </View>
@@ -176,6 +187,9 @@ const styles = StyleSheet.create({
     // Room for teal glow below chips (shadowOffset 10 + radius ~11).
     paddingBottom: 12,
     overflow: 'visible',
+  },
+  rowNoShadowPad: {
+    paddingBottom: 0,
   },
   tabPressable: {
     flex: 1,

@@ -58,11 +58,13 @@ function BannerShimmer(): React.ReactElement {
           toValue: 0.85,
           duration: 700,
           useNativeDriver: true,
+          isInteraction: false,
         }),
         Animated.timing(opacity, {
           toValue: 0.45,
           duration: 700,
           useNativeDriver: true,
+          isInteraction: false,
         }),
       ]),
     );

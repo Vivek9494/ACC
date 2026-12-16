@@ -25,9 +25,13 @@ import {
 import { dashboardFetchError, logFetchError } from '../../../src/lib/fetch-error';
 import { subscribeMatchDataInvalidation } from '../../../src/lib/match-data-invalidation';
 import { useActiveBroadcast } from '../../../src/hooks/useActiveBroadcast';
+import { useAuth } from '../../../src/lib/auth-context';
+import { useTournamentDetailPress } from '../../../src/lib/use-safe-navigate';
 
 export default function ClubManagerDashboardScreen(): React.ReactElement {
   const router = useRouter();
+  const { user } = useAuth();
+  const onTournamentPress = useTournamentDetailPress(user);
   const [dashboard, setDashboard] = useState<ClubManagerDashboard | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -107,13 +111,13 @@ export default function ClubManagerDashboardScreen(): React.ReactElement {
             <TournamentDashboardCard
               key={tournament.id}
               tournament={tournament}
-              onPress={() => router.push(`/club-manager/tournament/${tournament.id}`)}
+              onPress={() => onTournamentPress(tournament.id)}
             />
           ))}
         </View>
       ) : null,
     ].filter((section) => section !== null);
-  }, [dashboard, fetchDashboard, router]);
+  }, [dashboard, fetchDashboard, onTournamentPress, router]);
 
   const sectionsWithBroadcast = useMemo(
     () => prependBroadcastSection(sections, broadcast),

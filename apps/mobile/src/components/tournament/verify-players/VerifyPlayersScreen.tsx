@@ -11,7 +11,7 @@ import {
 } from '@acc/types';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
-import { ActivityIndicator, Alert, FlatList, Pressable, View } from 'react-native';
+import { ActivityIndicator, FlatList, Pressable, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import {
@@ -26,6 +26,7 @@ import { useAuth } from '../../../lib/auth-context';
 import { tournamentSubpathHref } from '../../../lib/tournament-detail-route';
 import { EmptyState } from '../../ui/EmptyState';
 import { ErrorState } from '../../ui/ErrorState';
+import { openConfirmSheet } from '../../ui/ConfirmSheetProvider';
 import { PillTabBar } from '../../ui/PillTabBar';
 import { AccentGradientFill } from '../../ui/AccentGradientFill';
 import { ScreenHeader } from '../../ui/ScreenHeader';
@@ -153,55 +154,42 @@ export function VerifyPlayersScreen({ tournamentId }: VerifyPlayersScreenProps):
     if (!tournamentId || queue?.canManage !== true) {
       return;
     }
-    Alert.alert(
-      'Decline registration?',
-      `Mark ${row.firstName} ${row.lastName} as declined for this tournament?`,
-      [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Decline',
-          style: 'destructive',
-          onPress: () => {
-            setBusyId(row.id);
-            void declineRegistration(tournamentId, row.id)
-              .then(patchRegistrationStatus)
-              .catch((err: unknown) => {
-                setError(err instanceof ApiRequestError ? err.message : 'Could not decline player.');
-              })
-              .finally(() => setBusyId(null));
-          },
-        },
-      ],
-    );
+    openConfirmSheet({
+      title: 'Decline registration?',
+      message: `Mark ${row.firstName} ${row.lastName} as declined for this tournament?`,
+      confirmLabel: 'Decline',
+      confirmVariant: 'destructive',
+      onConfirm: async () => {
+        setBusyId(row.id);
+        try {
+          await declineRegistration(tournamentId, row.id).then(patchRegistrationStatus);
+        } finally {
+          setBusyId(null);
+        }
+      },
+    });
   }
 
   async function revert(row: RegistrationSummary): Promise<void> {
     if (!tournamentId || queue?.canManage !== true) {
       return;
     }
-    Alert.alert(
-      'Move back to pending?',
-      `Move ${row.firstName} ${row.lastName} back to the pending list so you can verify them again?`,
-      [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Move to pending',
-          onPress: () => {
-            setBusyId(row.id);
-            void revertRegistrationToWaitlist(tournamentId, row.id)
-              .then(patchRegistrationStatus)
-              .catch((err: unknown) => {
-                setError(
-                  err instanceof ApiRequestError
-                    ? err.message
-                    : 'Could not move player back to pending.',
-                );
-              })
-              .finally(() => setBusyId(null));
-          },
-        },
-      ],
-    );
+    openConfirmSheet({
+      title: 'Move back to pending?',
+      message: `Move ${row.firstName} ${row.lastName} back to the pending list so you can verify them again?`,
+      confirmLabel: 'Move to pending',
+      confirmVariant: 'secondary',
+      onConfirm: async () => {
+        setBusyId(row.id);
+        try {
+          await revertRegistrationToWaitlist(tournamentId, row.id).then(
+            patchRegistrationStatus,
+          );
+        } finally {
+          setBusyId(null);
+        }
+      },
+    });
   }
 
   function onLateRegisterPress(): void {

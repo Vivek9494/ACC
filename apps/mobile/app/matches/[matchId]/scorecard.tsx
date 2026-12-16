@@ -14,9 +14,10 @@ import {
 } from '@acc/types';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
-import { ActivityIndicator, Alert, ScrollView, View } from 'react-native';
+import { ActivityIndicator, ScrollView, View } from 'react-native';
 import { ScreenHeader } from '../../../src/components/ui/ScreenHeader';
 import { Button } from '../../../src/components/ui/Button';
+import { openConfirmSheet } from '../../../src/components/ui/ConfirmSheetProvider';
 import { CANCELLED_MATCH_ILLUSTRATION, EmptyState } from '../../../src/components/ui/EmptyState';
 import { ErrorState } from '../../../src/components/ui/ErrorState';
 import { Text } from '../../../src/components/ui/Text';
@@ -185,35 +186,25 @@ export default function ScorecardResultScreen(): React.ReactElement {
 
   function doConfirm(): void {
     const isAdminOverride = confirmEligibility?.confirmSide === ScorecardConfirmSide.Admin;
-    Alert.alert(
-      'Confirm scorecard?',
-      isAdminOverride
+    openConfirmSheet({
+      title: 'Confirm scorecard?',
+      message: isAdminOverride
         ? 'This will finalize the scorecard for both teams and lock it immediately.'
         : 'Confirm the scorecard for your team. Both teams must confirm (or an Admin/Club Manager may finalize outright) before the scorecard is locked.',
-      [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Confirm',
-          style: 'default',
-          onPress: () => {
-            setWorking(true);
-            void (async () => {
-              try {
-                const conf = await confirmScorecard(matchId, {
-                  expectedVersion: card?.version,
-                });
-                setConfirmation(conf);
-                await load();
-              } catch (err) {
-                setError(err instanceof ApiRequestError ? err.message : 'Confirmation failed.');
-              } finally {
-                setWorking(false);
-              }
-            })();
-          },
-        },
-      ],
-    );
+      confirmLabel: 'Confirm',
+      onConfirm: async () => {
+        setWorking(true);
+        try {
+          const conf = await confirmScorecard(matchId, {
+            expectedVersion: card?.version,
+          });
+          setConfirmation(conf);
+          await load();
+        } finally {
+          setWorking(false);
+        }
+      },
+    });
   }
 
   const showConfirmCard =

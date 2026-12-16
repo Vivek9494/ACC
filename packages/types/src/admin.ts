@@ -271,11 +271,20 @@ export interface UpdateAdminUserRequest {
   dateOfBirth: string;
   jerseyNumber: number;
   jerseyName?: string | null;
-  platformRole: UserRole;
+  /**
+   * When omitted, the existing platform role is left unchanged (role changes go
+   * through {@link UpdateAdminUserRoleRequest}).
+   */
+  platformRole?: UserRole;
   /** Applied to the user's most recent registration when present. */
   battingRating?: number | null;
   bowlingRating?: number | null;
   fieldingRating?: number | null;
+}
+
+/** Body for PATCH /admin/users/:id/role (Admin Assign a Role sheet). */
+export interface UpdateAdminUserRoleRequest {
+  platformRole: UserRole;
 }
 
 /** Body for POST /admin/users (admin creates a user account). */

@@ -1,12 +1,11 @@
 import {
   BallType,
   type CreateTournamentTypeDefinitionRequest,
-  type TournamentTypeDefinitionDetail,
   type UpdateTournamentTypeDefinitionRequest,
 } from '@acc/types';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, Alert, View } from 'react-native';
+import { ActivityIndicator, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Button } from '../../../src/components/ui/Button';
@@ -20,13 +19,11 @@ import { FIELD_ORANGE } from '../../../src/components/ui/fieldStyles';
 import {
   ApiRequestError,
   createTournamentTypeDefinition,
-  deleteTournamentTypeDefinition,
   getTournamentTypeDefinition,
   listCentersAdmin,
   listProvincesAdmin,
   updateTournamentTypeDefinition,
 } from '../../../src/lib/api';
-import { confirmDestructiveDeleteAlert } from '../../../src/lib/confirm-destructive-delete';
 
 const BALL_TYPE_OPTIONS = [
   { value: BallType.Tennis, label: 'Tennis Ball' },
@@ -47,7 +44,6 @@ export default function TournamentTypeDefinitionFormScreen(): React.ReactElement
   const [provinceId, setProvinceId] = useState<string | null>(null);
   const [ballType, setBallType] = useState<BallType>(BallType.Tennis);
   const [centerIds, setCenterIds] = useState<string[]>([]);
-  const [existing, setExisting] = useState<TournamentTypeDefinitionDetail | null>(null);
 
   const [provinceOptions, setProvinceOptions] = useState<{ value: string; label: string }[]>([]);
   const [centerOptions, setCenterOptions] = useState<{ value: string; label: string }[]>([]);
@@ -91,7 +87,6 @@ export default function TournamentTypeDefinitionFormScreen(): React.ReactElement
     setLoading(true);
     getTournamentTypeDefinition(id)
       .then((detail) => {
-        setExisting(detail);
         setName(detail.name);
         setProvinceId(detail.provinceId);
         setBallType(detail.ballType);
@@ -156,27 +151,6 @@ export default function TournamentTypeDefinitionFormScreen(): React.ReactElement
     }
   }
 
-  function requestDelete(): void {
-    if (!id || !existing) {
-      return;
-    }
-    confirmDestructiveDeleteAlert({
-      title: 'Delete tournament type?',
-      message: `Remove "${existing.name}"? Existing tournaments keep their linked centers.`,
-      onConfirm: async () => {
-        try {
-          await deleteTournamentTypeDefinition(id);
-          router.back();
-        } catch (err) {
-          Alert.alert(
-            'Could not delete',
-            err instanceof ApiRequestError ? err.message : 'Delete failed.',
-          );
-        }
-      },
-    });
-  }
-
   if (loading) {
     return (
       <SafeAreaView className="flex-1 items-center justify-center bg-background">
@@ -206,16 +180,6 @@ export default function TournamentTypeDefinitionFormScreen(): React.ReactElement
               disabled={saving}
               onPress={() => void onSubmit()}
             />
-            {isEdit ? (
-              <View className="mt-3">
-                <Button
-                  variant="destructive"
-                  label="Delete Tournament Type"
-                  className=""
-                  onPress={requestDelete}
-                />
-              </View>
-            ) : null}
           </SafeAreaView>
         }
       >

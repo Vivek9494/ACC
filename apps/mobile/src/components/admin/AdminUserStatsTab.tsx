@@ -1,27 +1,26 @@
 import { BallType, type AdminUserPlayerStatsView } from '@acc/types';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, View } from 'react-native';
 
 import { PlayerCareerStatsContent } from '../tournament/player-profile/PlayerCareerStatsContent';
+import { BallTypeSwitch } from '../ui/BallTypeSwitch';
+import {
+  EMPTY_PLAYERS_SMALL_ILLUSTRATION,
+  EmptyState,
+} from '../ui/EmptyState';
 import { FIELD_ORANGE } from '../ui/fieldStyles';
 import { Text } from '../ui/Text';
-import { UnderlineTabBar } from '../ui/UnderlineTabBar';
 import { ApiRequestError, getAdminUserStats } from '../../lib/api';
 
 export interface AdminUserStatsTabProps {
   userId: string;
 }
 
-const BALL_TYPE_TABS = [
-  { value: BallType.Leather, label: 'Leather' },
-  { value: BallType.Tennis, label: 'Tennis' },
-] as const;
-
 function emptyStatsMessage(ballType: typeof BallType.Leather | typeof BallType.Tennis): string {
   return ballType === BallType.Leather ? 'No Leather stats' : 'No Tennis stats';
 }
 
-/** Stats tab for admin user detail — ball-type sub-tabs + full career stats. */
+/** Stats tab for admin user detail — same ball switch as My Stats + career stats. */
 export function AdminUserStatsTab({ userId }: AdminUserStatsTabProps): React.ReactElement {
   const [ballType, setBallType] = useState<typeof BallType.Leather | typeof BallType.Tennis>(
     BallType.Leather,
@@ -55,24 +54,14 @@ export function AdminUserStatsTab({ userId }: AdminUserStatsTabProps): React.Rea
     load();
   }, [load]);
 
-  const ballTypeTabs = useMemo(() => {
-    // Only hide Leather once the API explicitly says false — not while undefined/loading.
-    if (stats?.hasLeatherParticipation === false) {
-      return BALL_TYPE_TABS.filter((tab) => tab.value !== BallType.Leather);
-    }
-    return [...BALL_TYPE_TABS];
-  }, [stats]);
+  const showBallTypeSwitch = stats?.hasLeatherParticipation !== false;
 
   return (
-    <View className="gap-4">
-      {ballTypeTabs.length > 1 ? (
-        <UnderlineTabBar
-          options={ballTypeTabs}
-          value={ballType}
-          onChange={setBallType}
-          accessibilityLabel="Ball type"
-          layout="spread"
-        />
+    <View className="gap-2">
+      {showBallTypeSwitch ? (
+        <View className="items-end">
+          <BallTypeSwitch value={ballType} onChange={setBallType} />
+        </View>
       ) : null}
 
       {loading ? (
@@ -86,11 +75,11 @@ export function AdminUserStatsTab({ userId }: AdminUserStatsTabProps): React.Rea
       ) : null}
 
       {!loading && stats && stats.career.matches === 0 ? (
-        <View className="rounded-control border border-outline-variant bg-surface px-4 py-8">
-          <Text className="text-center font-sans text-base text-text-muted">
-            {emptyStatsMessage(ballType)}
-          </Text>
-        </View>
+        <EmptyState
+          size="compact"
+          image={EMPTY_PLAYERS_SMALL_ILLUSTRATION}
+          title={emptyStatsMessage(ballType)}
+        />
       ) : null}
 
       {!loading && stats && stats.career.matches > 0 ? (

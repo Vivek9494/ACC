@@ -13,10 +13,11 @@ import {
 } from '@acc/types';
 import { useRouter } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, Alert, FlatList, SectionList, View } from 'react-native';
+import { ActivityIndicator, FlatList, SectionList, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ApiRequestError, getTournamentFeesTracker, markTournamentFeePaid } from '../../../lib/api';
+import { openConfirmSheet } from '../../ui/ConfirmSheetProvider';
 import { EmptyState } from '../../ui/EmptyState';
 import { ErrorState } from '../../ui/ErrorState';
 import { RainbowChipTabBar } from '../../ui/RainbowChipTabBar';
@@ -174,31 +175,25 @@ export function AccFeesTrackerScreen({ tournamentId }: AccFeesTrackerScreenProps
 
   function confirmPay(entry: TournamentFeeEntry): void {
     const playerName = `${entry.firstName} ${entry.lastName}`;
-    Alert.alert(
-      `Mark ${playerName}'s fee as paid?`,
-      formatFeeAmountCents(entry.amountCents),
-      [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Confirm',
-          onPress: () => {
-            setBusyId(entry.id);
-            void markTournamentFeePaid(tournamentId, entry.id)
-              .then((paid) => {
-                setTracker((current) =>
-                  current ? moveFeeTrackerEntryToPaid(current, paid) : current,
-                );
-                setTab('paid');
-                setError(null);
-              })
-              .catch((err: unknown) => {
-                setError(err instanceof ApiRequestError ? err.message : 'Could not record payment.');
-              })
-              .finally(() => setBusyId(null));
-          },
-        },
-      ],
-    );
+    openConfirmSheet({
+      title: `Mark ${playerName}'s fee as paid?`,
+      message: formatFeeAmountCents(entry.amountCents),
+      confirmLabel: 'Confirm',
+      confirmVariant: 'secondary',
+      onConfirm: async () => {
+        setBusyId(entry.id);
+        try {
+          const paid = await markTournamentFeePaid(tournamentId, entry.id);
+          setTracker((current) =>
+            current ? moveFeeTrackerEntryToPaid(current, paid) : current,
+          );
+          setTab('paid');
+          setError(null);
+        } finally {
+          setBusyId(null);
+        }
+      },
+    });
   }
 
   const showSectionHeaders =

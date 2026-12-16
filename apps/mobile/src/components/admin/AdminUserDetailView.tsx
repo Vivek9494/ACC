@@ -14,6 +14,7 @@ import {
   setRevealedTempPassword,
 } from '../../lib/admin-temp-password-session';
 import { ApiRequestError, generateAdminTemporaryPassword, getAdminUser } from '../../lib/api';
+import { useAuth } from '../../lib/auth-context';
 import { AdminUserProfileHeader } from './AdminUserProfileHeader';
 import { AdminUserProfileTab } from './AdminUserProfileTab';
 import { AdminUserStatsTab } from './AdminUserStatsTab';
@@ -36,6 +37,7 @@ export function AdminUserDetailView({
   editUserHref,
 }: AdminUserDetailViewProps): React.ReactElement {
   const router = useRouter();
+  const { user: authUser } = useAuth();
   const [user, setUser] = useState<AdminUserDetail | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -134,7 +136,7 @@ export function AdminUserDetailView({
           <AdminUserProfileHeader
             user={user}
             onEdit={
-              manageUsers && editUserHref
+              manageUsers && editUserHref && authUser?.id === user.id
                 ? () => router.push(editUserHref(user.id))
                 : undefined
             }

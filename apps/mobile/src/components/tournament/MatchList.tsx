@@ -14,6 +14,7 @@ import {
   formatMatchCardCenterSchedule,
   formatMatchListDeletedAttribution,
 } from '../../lib/match-display';
+import { useSafeNavigate } from '../../lib/use-safe-navigate';
 import { Button } from '../ui/Button';
 import { INPUT_SHADOW_STYLE } from '../ui/fieldStyles';
 import { MarqueeText } from '../ui/MarqueeText';
@@ -235,6 +236,7 @@ function MatchListCard({
   /** Leather only — Tennis uses one tournament-level ground. */
   showMatchVenue: boolean;
 }): React.ReactElement {
+  const { runGuarded } = useSafeNavigate();
   const isDeleted = match.isDeleted === true;
   const isLive = !isDeleted && match.displayState === MatchCardDisplayState.Live;
   const isCancelled = !isDeleted && match.displayState === MatchCardDisplayState.Cancelled;
@@ -253,13 +255,16 @@ function MatchListCard({
   /** Time + date in the centre for all non-deleted cards (same as Scheduled). */
   const showCenterSchedule = !isDeleted;
 
-  const onCardPress = isDeleted
+  const rawCardPress = isDeleted
     ? onPress
     : isLive
       ? onWatchLivePress
       : isCancelled || isCompletedTerminal
         ? onScorecardPress
         : onPress;
+  const onCardPress = (): void => {
+    runGuarded(rawCardPress);
+  };
 
   const shellClass = `rounded-control border border-outline-variant bg-surface p-2 ${
     isDeleted

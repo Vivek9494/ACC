@@ -11,10 +11,12 @@ import { useActiveBroadcast } from '../../../src/hooks/useActiveBroadcast';
 import { useAttendanceMonitor } from '../../../src/hooks/useAttendanceMonitor';
 import { prependBroadcastSection } from '../../../src/lib/dashboard-broadcast';
 import { useAuth } from '../../../src/lib/auth-context';
+import { useTournamentDetailPress } from '../../../src/lib/use-safe-navigate';
 
 export default function CaptainDashboardScreen(): React.ReactElement {
   const router = useRouter();
   const { user } = useAuth();
+  const onTournamentPress = useTournamentDetailPress(user);
   const { dashboard, isLoading, error, retry } = useCaptainDashboard();
   const { broadcast } = useActiveBroadcast(!isLoading && !error);
   useAttendanceMonitor(true);
@@ -31,10 +33,11 @@ export default function CaptainDashboardScreen(): React.ReactElement {
             (match) => setAssignmentMatch(match),
             retry,
             (match) => setSetupMatch(match),
+            onTournamentPress,
           )
         : [];
     return prependBroadcastSection(base, broadcast);
-  }, [broadcast, dashboard, router, retry, user]);
+  }, [broadcast, dashboard, onTournamentPress, router, retry, user]);
 
   return (
     <>

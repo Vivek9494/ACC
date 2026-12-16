@@ -5,8 +5,7 @@ import {
 } from '@acc/types';
 import { useRouter } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, Alert, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { ActivityIndicator, View } from 'react-native';import { SafeAreaView } from 'react-native-safe-area-context';
 
 import {
   ApiRequestError,
@@ -123,11 +122,6 @@ export function SelectManOfMatchScreen({
           await refreshHomeDashboards();
           showAppToast('Man of the Match selected 🏆');
           router.back();
-        } catch (err) {
-          Alert.alert(
-            'Could not award Man of the Match',
-            err instanceof ApiRequestError ? err.message : 'Please try again.',
-          );
         } finally {
           setSubmitting(false);
         }

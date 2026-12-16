@@ -17,7 +17,6 @@ import {
   handleScorerDashboardPress,
   scorerDashboardButtonLabel,
 } from '../../lib/scorer-dashboard';
-import { tournamentDetailHref } from '../../lib/tournament-detail-route';
 
 export function buildPlayerDashboardSections(
   dashboard: PlayerDashboard,
@@ -25,6 +24,7 @@ export function buildPlayerDashboardSections(
   user: AuthUser,
   onOpenMatchSetup?: (match: ScorerStartableMatch) => void,
   onParticipationPollUpdated?: () => void,
+  onTournamentPress?: (tournamentId: string) => void,
 ): ReactNode[] {
   return [
     dashboard.scorerMatch ? (
@@ -61,7 +61,7 @@ export function buildPlayerDashboardSections(
           <TournamentDashboardCard
             key={tournament.id}
             tournament={tournament}
-            onPress={() => router.push(tournamentDetailHref(user, tournament.id))}
+            onPress={() => onTournamentPress?.(tournament.id)}
           />
         ))}
       </View>

@@ -1,4 +1,3 @@
-import { useRouter } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import {
   AppState,
@@ -12,6 +11,7 @@ import {
 import { useAuth } from '../../lib/auth-context';
 import { resolveBirthdaysHref } from '../../lib/birthday-route';
 import { getBirthdayTodayCount } from '../../lib/api';
+import { useSafeNavigate } from '../../lib/use-safe-navigate';
 import { Text } from './Text';
 
 export interface BirthdayHeaderButtonProps {
@@ -35,19 +35,23 @@ export function BirthdayHeaderButton({
   compact = false,
 }: BirthdayHeaderButtonProps): React.ReactElement | null {
   const { user } = useAuth();
-  const router = useRouter();
-  const href = user ? resolveBirthdaysHref(user) : null;
+  const { safePush, isCurrentRoute } = useSafeNavigate();
+  // Cast: expo-router Href unions blow up TS2590 in ternary expressions.
+  const hrefPath: string | null = user
+    ? ((resolveBirthdaysHref(user) as string | null) ?? null)
+    : null;
   const [todayCount, setTodayCount] = useState(0);
+  const onBirthdaysPage = hrefPath != null && isCurrentRoute(hrefPath);
 
   const refreshTodayCount = useCallback(() => {
-    if (!href) {
+    if (!hrefPath) {
       setTodayCount(0);
       return;
     }
     void getBirthdayTodayCount()
       .then((result) => setTodayCount(result.count))
       .catch(() => setTodayCount(0));
-  }, [href]);
+  }, [hrefPath]);
 
   useEffect(() => {
     refreshTodayCount();
@@ -63,24 +67,35 @@ export function BirthdayHeaderButton({
     return () => subscription.remove();
   }, [refreshTodayCount]);
 
-  if (!href) {
+  if (!hrefPath) {
     return null;
   }
 
   const sizeClass = compact ? 'h-9 w-9' : 'h-10 w-10';
-  const showBadge = todayCount > 0;
+  const showBadge = todayCount > 0 && !onBirthdaysPage;
 
   return (
     <Pressable
-      onPress={() => router.push(href)}
+      onPress={() => {
+        if (onBirthdaysPage) {
+          return;
+        }
+        safePush(hrefPath);
+      }}
+      disabled={onBirthdaysPage}
       accessibilityRole="button"
+      accessibilityState={{ disabled: onBirthdaysPage, selected: onBirthdaysPage }}
       accessibilityLabel={
-        showBadge
-          ? `Birthdays, ${todayCount} today`
-          : 'Birthdays'
+        onBirthdaysPage
+          ? 'Birthdays, current page'
+          : showBadge
+            ? `Birthdays, ${todayCount} today`
+            : 'Birthdays'
       }
       hitSlop={{ top: 2, bottom: 2, left: 2, right: 2 }}
-      className={`${sizeClass} relative shrink-0 items-center justify-center rounded-full active:bg-press`}
+      className={`${sizeClass} relative shrink-0 items-center justify-center rounded-full ${
+        onBirthdaysPage ? 'opacity-55' : 'active:bg-press'
+      }`}
     >
       <RNText
         allowFontScaling={false}

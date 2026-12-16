@@ -166,6 +166,7 @@ export function PlayerProfilePeriodSection({
         onSelect={switchTab}
         size="scorecard"
         accent="primary"
+        showShadow={false}
       />
 
       <Animated.View style={[styles.listBelowTabs, listFadeStyle]}>
@@ -237,9 +238,9 @@ export function PlayerProfilePeriodSection({
 }
 
 const styles = StyleSheet.create({
-  /** 16px from tabs to the list (InningsTabs already pads for the teal glow). */
+  /** Gap from flat period tabs to the list. */
   listBelowTabs: {
-    marginTop: 4,
+    marginTop: 16,
   },
 });
 

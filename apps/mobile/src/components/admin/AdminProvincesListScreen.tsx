@@ -1,6 +1,6 @@
 import type { ProvinceDetail, TournamentTypeDefinitionSummary } from '@acc/types';
 import { useFocusEffect, useRouter } from 'expo-router';
-import { useCallback, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { ActivityIndicator, Alert, Pressable, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -11,16 +11,29 @@ import { FIELD_ORANGE } from '../ui/fieldStyles';
 import { Text } from '../ui/Text';
 import {
   ApiRequestError,
+  createProvince,
   deleteProvince,
+  deleteTournamentTypeDefinition,
   listProvincesAdmin,
   listTournamentTypeDefinitions,
+  updateProvince,
 } from '../../lib/api';
 import { confirmDestructiveDeleteAlert } from '../../lib/confirm-destructive-delete';
+import { NameFormSheet, type NameFormTarget } from './NameFormSheet';
+
+function sortProvincesByName(rows: ProvinceDetail[]): ProvinceDetail[] {
+  return [...rows].sort((a, b) =>
+    a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }),
+  );
+}
 
 export interface AdminProvincesListScreenProps {
   /** Tab root omits the stack back header; stack pushes show ScreenHeader. */
   variant?: 'tab' | 'stack';
 }
+
+const CARD_CLASS =
+  'flex-row items-center rounded-control border border-outline-variant bg-surface-container-lowest px-4 py-[14px]';
 
 /** Admin province + center directory list with edit/delete actions. */
 export function AdminProvincesListScreen({
@@ -31,6 +44,19 @@ export function AdminProvincesListScreen({
   const [tournamentTypes, setTournamentTypes] = useState<TournamentTypeDefinitionSummary[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [provinceForm, setProvinceForm] = useState<
+    null | { mode: 'add' } | { mode: 'edit'; province: ProvinceDetail }
+  >(null);
+
+  const provinceSheetTarget = useMemo((): NameFormTarget | null => {
+    if (provinceForm == null) {
+      return null;
+    }
+    if (provinceForm.mode === 'add') {
+      return { mode: 'add' };
+    }
+    return { mode: 'edit', initialName: provinceForm.province.name };
+  }, [provinceForm]);
 
   const load = useCallback(() => {
     setLoading(true);
@@ -57,15 +83,20 @@ export function AdminProvincesListScreen({
       title: 'Delete province?',
       message: `Permanently delete "${province.name}"? This only works when it has no centers.`,
       onConfirm: async () => {
-        try {
-          await deleteProvince(province.id);
-          load();
-        } catch (err) {
-          Alert.alert(
-            'Could not delete province',
-            err instanceof ApiRequestError ? err.message : 'Delete failed.',
-          );
-        }
+        await deleteProvince(province.id);
+        load();
+      },
+    });
+  }
+
+  function requestDeleteTournamentType(type: TournamentTypeDefinitionSummary): void {
+    confirmDestructiveDeleteAlert({
+      title: `Delete tournament type '${type.name}'?`,
+      message: `Permanently delete "${type.name}"?`,
+      onConfirm: async () => {
+        await deleteTournamentTypeDefinition(type.id);
+        load();
+        Alert.alert('Tournament type deleted', `"${type.name}" was removed.`);
       },
     });
   }
@@ -78,6 +109,7 @@ export function AdminProvincesListScreen({
         <ScreenHeader
           showBack={false}
           title="Geography"
+          titlePlacement="inline"
           subtitle="Provinces, centers, and tournament types"
         />
       )}
@@ -99,6 +131,7 @@ export function AdminProvincesListScreen({
                   Tournament Types
                 </Text>
                 <CircularAddButton
+                  shape="square"
                   accessibilityLabel="Add tournament type"
                   onPress={() => router.push('/admin/tournament-types/new')}
                 />
@@ -109,17 +142,36 @@ export function AdminProvincesListScreen({
                 </Text>
               ) : null}
               {tournamentTypes.map((type) => (
-                <Pressable
-                  key={type.id}
-                  className="gap-1 rounded-control border border-outline-variant bg-surface-container-lowest p-4"
-                  onPress={() => router.push(`/admin/tournament-types/${type.id}`)}
-                >
-                  <Text className="font-sans-bold text-lg text-on-surface">{type.name}</Text>
-                  <Text className="font-sans text-sm text-on-surface-variant">
-                    {type.provinceName} · {type.centerCount} center
-                    {type.centerCount === 1 ? '' : 's'}
-                  </Text>
-                </Pressable>
+                <View key={type.id} className={CARD_CLASS}>
+                  <View className="min-w-0 flex-1 gap-1">
+                    <Text className="font-sans-bold text-lg text-on-surface">{type.name}</Text>
+                    <Text className="font-sans text-sm text-on-surface-variant">
+                      {type.provinceName} · {type.centerCount} center
+                      {type.centerCount === 1 ? '' : 's'}
+                    </Text>
+                  </View>
+                  <OverflowMenu
+                    accessibilityLabel={`More options for ${type.name}`}
+                    iconColor={FIELD_ORANGE}
+                    triggerVariant="plain"
+                    actions={[
+                      {
+                        key: 'edit',
+                        label: 'Edit',
+                        icon: 'pencil',
+                        secondary: true,
+                        onPress: () => router.push(`/admin/tournament-types/${type.id}`),
+                      },
+                      {
+                        key: 'delete',
+                        label: 'Delete',
+                        icon: 'trash-outline',
+                        destructive: true,
+                        onPress: () => requestDeleteTournamentType(type),
+                      },
+                    ]}
+                  />
+                </View>
               ))}
             </View>
 
@@ -129,56 +181,86 @@ export function AdminProvincesListScreen({
                   Provinces
                 </Text>
                 <CircularAddButton
+                  shape="square"
                   accessibilityLabel="Add province"
-                  onPress={() => router.push('/admin/provinces/new')}
+                  onPress={() => setProvinceForm({ mode: 'add' })}
                 />
               </View>
               {provinces.map((province) => (
-                <View
-                  key={province.id}
-                  className="gap-1 rounded-control border border-outline-variant bg-surface-container-lowest p-4"
-                >
-                  <View className="flex-row items-center gap-2">
-                    <Pressable
-                      className="min-w-0 flex-1"
-                      onPress={() => router.push(`/admin/provinces/${province.id}`)}
-                    >
-                      <Text className="font-sans-bold text-lg text-on-surface">
-                        {province.name}
-                      </Text>
-                    </Pressable>
-                    <OverflowMenu
-                      accessibilityLabel={`More options for ${province.name}`}
-                      iconColor={FIELD_ORANGE}
-                      actions={[
-                        {
-                          key: 'edit',
-                          label: 'Edit',
-                          icon: 'pencil',
-                          secondary: true,
-                          onPress: () => router.push(`/admin/provinces/${province.id}/edit`),
-                        },
-                        {
-                          key: 'delete',
-                          label: 'Delete',
-                          icon: 'trash-outline',
-                          destructive: true,
-                          onPress: () => requestDeleteProvince(province),
-                        },
-                      ]}
-                    />
-                  </View>
-                  <Pressable onPress={() => router.push(`/admin/provinces/${province.id}`)}>
+                <View key={province.id} className={CARD_CLASS}>
+                  <Pressable
+                    className="min-w-0 flex-1 gap-1"
+                    onPress={() => router.push(`/admin/provinces/${province.id}`)}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Open ${province.name}`}
+                  >
+                    <Text className="font-sans-bold text-lg text-on-surface">
+                      {province.name}
+                    </Text>
                     <Text className="font-sans text-sm text-on-surface-variant">
                       {province.centerCount} center{province.centerCount === 1 ? '' : 's'}
                     </Text>
                   </Pressable>
+                  <OverflowMenu
+                    accessibilityLabel={`More options for ${province.name}`}
+                    iconColor={FIELD_ORANGE}
+                    triggerVariant="plain"
+                    actions={[
+                      {
+                        key: 'edit',
+                        label: 'Edit',
+                        icon: 'pencil',
+                        secondary: true,
+                        onPress: () => setProvinceForm({ mode: 'edit', province }),
+                      },
+                      {
+                        key: 'delete',
+                        label: 'Delete',
+                        icon: 'trash-outline',
+                        destructive: true,
+                        onPress: () => requestDeleteProvince(province),
+                      },
+                    ]}
+                  />
                 </View>
               ))}
             </View>
           </>
         )}
       </ScrollView>
+
+      <NameFormSheet
+        target={provinceSheetTarget}
+        entityLabel="Province"
+        placeholder="e.g. Ontario"
+        onDismiss={() => setProvinceForm(null)}
+        onSubmit={async (name) => {
+          const form = provinceForm;
+          if (!form) {
+            return;
+          }
+          const wasAdd = form.mode === 'add';
+          const saved = wasAdd
+            ? await createProvince({ name })
+            : await updateProvince(form.province.id, { name });
+          setProvinces((rows) => {
+            const exists = rows.some((row) => row.id === saved.id);
+            const next = exists
+              ? rows.map((row) => (row.id === saved.id ? saved : row))
+              : [...rows, saved];
+            return sortProvincesByName(next);
+          });
+          setTournamentTypes((rows) =>
+            rows.map((row) =>
+              row.provinceId === saved.id ? { ...row, provinceName: saved.name } : row,
+            ),
+          );
+          Alert.alert(
+            wasAdd ? 'Province added' : 'Province updated',
+            wasAdd ? `"${saved.name}" was added.` : `"${saved.name}" was saved.`,
+          );
+        }}
+      />
     </SafeAreaView>
   );
 }

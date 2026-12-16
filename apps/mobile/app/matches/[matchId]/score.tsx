@@ -559,6 +559,7 @@ export default function LiveScoringScreen(): React.ReactElement {
           await load();
         } catch (err) {
           reportWriteError(err, 'Could not start over.');
+          throw err;
         }
       },
     });

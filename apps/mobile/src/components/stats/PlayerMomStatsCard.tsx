@@ -37,11 +37,11 @@ function RecentFigures({ match }: { match: PlayerMomMatchSummary }): React.React
       <Text className="font-sans-semibold text-xs uppercase tracking-wider text-text-inverse/80">
         Most recent
       </Text>
-      <Text className="font-sans text-xs text-text-inverse/80" numberOfLines={2}>
+      <Text className="font-sans-semibold text-xs text-text-inverse/80" numberOfLines={2}>
         {formatMatchContextLine(match)}
       </Text>
       {lines.map((line) => (
-        <Text key={line} className="font-sans text-sm text-text-inverse">
+        <Text key={line} className="font-sans-semibold text-sm text-text-inverse">
           {line}
         </Text>
       ))}
@@ -60,15 +60,15 @@ export function PlayerMomStatsCard({ summary, onPress }: PlayerMomStatsCardProps
           <Text className="font-sans-semibold text-xs uppercase tracking-wider text-text-inverse/80">
             Man of the Match
           </Text>
-          <Text className="font-sans-bold text-3xl text-text-inverse">
+          <Text className="font-sans-semibold text-3xl text-text-inverse">
             {formatPlayerProfileInteger(summary.count)}
           </Text>
           {hasAwards ? (
-            <Text className="font-sans text-sm text-text-inverse/80">
+            <Text className="font-sans-semibold text-sm text-text-inverse/80">
               {summary.count === 1 ? 'award' : 'awards'}
             </Text>
           ) : (
-            <Text className="font-sans text-sm text-text-inverse/80">
+            <Text className="font-sans-semibold text-sm text-text-inverse/80">
               No Man of the Match awards yet
             </Text>
           )}

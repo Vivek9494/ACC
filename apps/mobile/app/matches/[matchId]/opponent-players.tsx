@@ -4,7 +4,6 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import {
   ActivityIndicator,
-  Alert,
   Keyboard,
   LayoutAnimation,
   Platform,
@@ -15,6 +14,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Button } from '../../../src/components/ui/Button';
+import { openConfirmSheet } from '../../../src/components/ui/ConfirmSheetProvider';
 import { KeyboardAwareFormScrollView } from '../../../src/components/ui/KeyboardAwareFormScrollView';
 import { ScreenHeader } from '../../../src/components/ui/ScreenHeader';
 import { TextInput } from '../../../src/components/ui/TextInput';
@@ -130,33 +130,29 @@ export default function OpponentPlayersScreen(): React.ReactElement {
   }
 
   function confirmRemove(player: ExternalPlayerView): void {
-    Alert.alert('Remove player?', player.name, [
-      { text: 'Cancel', style: 'cancel' },
-      {
-        text: 'Remove',
-        style: 'destructive',
-        onPress: () => {
-          if (!matchId) {
-            return;
+    if (!matchId) {
+      return;
+    }
+    const id = matchId;
+    openConfirmSheet({
+      title: 'Remove player?',
+      message: player.name,
+      confirmLabel: 'Remove',
+      confirmVariant: 'destructive',
+      onConfirm: async () => {
+        setRemovingId(player.id);
+        try {
+          const updated = await removeOpponentPlayer(id, player.id);
+          const next = [...updated.externalPlayers].sort((a, b) => a.slot - b.slot);
+          if (players.length >= PLAYING_XI_SIZE && next.length < PLAYING_XI_SIZE) {
+            animateRosterFieldChrome();
           }
-          setRemovingId(player.id);
-          void removeOpponentPlayer(matchId, player.id)
-            .then((updated) => {
-              const next = [...updated.externalPlayers].sort((a, b) => a.slot - b.slot);
-              if (players.length >= PLAYING_XI_SIZE && next.length < PLAYING_XI_SIZE) {
-                animateRosterFieldChrome();
-              }
-              setPlayers(next);
-            })
-            .catch((err: unknown) => {
-              setError(
-                err instanceof ApiRequestError ? err.message : 'Could not remove player.',
-              );
-            })
-            .finally(() => setRemovingId(null));
-        },
+          setPlayers(next);
+        } finally {
+          setRemovingId(null);
+        }
       },
-    ]);
+    });
   }
 
   return (

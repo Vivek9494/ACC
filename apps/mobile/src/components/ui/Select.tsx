@@ -54,6 +54,11 @@ export interface SelectProps {
   containerClassName?: string;
   /** Custom rich content for a menu option row; the field still shows `label`. */
   renderOptionLabel?: (option: SelectOption, active: boolean) => ReactNode;
+  /**
+   * Tighter horizontal padding (12) and 16px chevron — for side-by-side rating
+   * rows where values must stay fully visible.
+   */
+  compact?: boolean;
 }
 
 interface AnchorRect {
@@ -84,6 +89,7 @@ export function Select({
   searchPlaceholder = 'Search…',
   containerClassName,
   renderOptionLabel,
+  compact = false,
 }: SelectProps): React.ReactElement {
   const isElectronShell = hasAscObsBridge();
   const fieldRef = useRef<RNView>(null);
@@ -107,6 +113,11 @@ export function Select({
   }, [safeOptions, searchQuery, searchable]);
 
   let fieldClassName = mergeFieldClassName(undefined, { hasTrailingAccessory: true });
+  if (compact) {
+    fieldClassName = fieldClassName
+      .replace(/\bpx-\d+\b/g, 'px-3')
+      .replace(/\bpr-\d+\b/g, 'pr-10');
+  }
   if (error) {
     fieldClassName = applyFieldErrorBorder(fieldClassName);
   }
@@ -207,11 +218,17 @@ export function Select({
           >
             {displayText}
           </Text>
-          <View className="absolute bottom-0 right-4 top-0 justify-center">
+          <View
+            className={`absolute bottom-0 top-0 justify-center ${compact ? 'right-3' : 'right-4'}`}
+          >
             {showLoading ? (
               <ActivityIndicator size="small" color={FIELD_ORANGE} />
             ) : (
-              <Ionicons name="chevron-down" size={20} color={DEFAULT_PLACEHOLDER_COLOR} />
+              <Ionicons
+                name="chevron-down"
+                size={compact ? 16 : 20}
+                color={DEFAULT_PLACEHOLDER_COLOR}
+              />
             )}
           </View>
         </Pressable>

@@ -39,6 +39,7 @@ import {
   type CreateAdminUserRequest,
   type CreateAdminUserResponse,
   type UpdateAdminUserRequest,
+  type UpdateAdminUserRoleRequest,
   type UpdateAdminUserStatusRequest,
   type UpdateAdminUserStatusResponse,
   type CaptainDashboard,
@@ -877,6 +878,16 @@ export function updateAdminUser(
   body: UpdateAdminUserRequest,
 ): Promise<AdminUserDetail> {
   return apiFetch<AdminUserDetail>(`/admin/users/${encodeURIComponent(userId)}`, {
+    method: 'PATCH',
+    body,
+  });
+}
+
+export function updateAdminUserRole(
+  userId: string,
+  body: UpdateAdminUserRoleRequest,
+): Promise<AdminUserDetail> {
+  return apiFetch<AdminUserDetail>(`/admin/users/${encodeURIComponent(userId)}/role`, {
     method: 'PATCH',
     body,
   });

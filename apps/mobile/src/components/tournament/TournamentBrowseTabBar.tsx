@@ -11,39 +11,40 @@ import Animated, {
   withSequence,
   withTiming,
 } from 'react-native-reanimated';
+import type { TournamentBrowseSectionKey } from '@acc/types';
+import { TOURNAMENT_BROWSE_SECTION_LABELS } from '@acc/types';
 
 import { ACCENT_GRADIENT } from '../ui/AccentGradientFill';
 import { Text } from '../ui/Text';
 import { radius } from '../../theme/radius';
 
-export type TournamentBrowseTabKey = 'live' | 'completed' | 'cancelled';
+export type TournamentBrowseTabKey = TournamentBrowseSectionKey;
 
 export const TOURNAMENT_BROWSE_TABS: readonly TournamentBrowseTabKey[] = [
   'live',
+  'upcoming',
   'completed',
   'cancelled',
 ] as const;
 
-export const TOURNAMENT_BROWSE_TAB_LABELS: Record<TournamentBrowseTabKey, string> = {
-  live: 'Live',
-  completed: 'Completed',
-  cancelled: 'Cancelled',
-};
+export const TOURNAMENT_BROWSE_TAB_LABELS: Record<TournamentBrowseTabKey, string> =
+  TOURNAMENT_BROWSE_SECTION_LABELS;
 
 export interface TournamentBrowseTabBarProps {
+  /** Visible tabs for this user (1…4). Hidden entirely by the parent when length ≤ 1. */
+  tabs: readonly TournamentBrowseTabKey[];
   /** Settled tab — labels/a11y only; indicator is driven by {@link pagerProgress}. */
   activeTab: TournamentBrowseTabKey;
   counts: Record<TournamentBrowseTabKey, number>;
   /** Called on tap; parent should only scroll the pager (no mid-animation setState). */
   onTabPress: (tab: TournamentBrowseTabKey) => void;
-  /** Continuous 0…2 page progress from the pager scroll handler. */
+  /** Continuous 0…(n-1) page progress from the pager scroll handler. */
   pagerProgress: SharedValue<number>;
 }
 
 const TRACK_PAD = 4;
 const TAB_HEIGHT = 46;
 const PILL_RADIUS = 12;
-const TAB_COUNT = TOURNAMENT_BROWSE_TABS.length;
 const TRACK_GRADIENT = ['#0B4F82', '#01406D', '#013257'] as const;
 const LABEL_INACTIVE_OPACITY = 0.75;
 const PRESS_SCALE = 0.96;
@@ -55,16 +56,18 @@ export function fireTournamentBrowseTabHaptic(): void {
 }
 
 /**
- * Live · Completed · Cancelled segmented control.
+ * Live · Upcoming · Completed · Cancelled segmented control (variable visible set).
  * Active pill tracks the pager on the UI thread via Reanimated.
  */
 export function TournamentBrowseTabBar({
+  tabs,
   activeTab,
   counts,
   onTabPress,
   pagerProgress,
 }: TournamentBrowseTabBarProps): React.ReactElement {
   const [trackInnerWidth, setTrackInnerWidth] = useState(0);
+  const tabCount = tabs.length;
 
   const onTrackLayout = useCallback((event: LayoutChangeEvent) => {
     const next = event.nativeEvent.layout.width;
@@ -72,16 +75,18 @@ export function TournamentBrowseTabBar({
   }, []);
 
   const segmentWidth =
-    trackInnerWidth > 0 ? (trackInnerWidth - TRACK_PAD * 2) / TAB_COUNT : 0;
+    trackInnerWidth > 0 && tabCount > 0
+      ? (trackInnerWidth - TRACK_PAD * 2) / tabCount
+      : 0;
 
   const pillStyle = useAnimatedStyle(() => {
-    if (segmentWidth <= 0) {
+    if (segmentWidth <= 0 || tabCount <= 0) {
       return { opacity: 0, width: 0, transform: [{ translateX: 0 }] };
     }
     const x = interpolate(
       pagerProgress.value,
-      [0, 1, 2],
-      [0, segmentWidth, segmentWidth * 2],
+      [0, 1, 2, 3],
+      [0, segmentWidth, segmentWidth * 2, segmentWidth * 3],
       Extrapolation.CLAMP,
     );
     return {
@@ -89,7 +94,7 @@ export function TournamentBrowseTabBar({
       width: segmentWidth,
       transform: [{ translateX: x }],
     };
-  }, [segmentWidth]);
+  }, [segmentWidth, tabCount]);
 
   return (
     <View style={styles.wrap}>
@@ -108,7 +113,7 @@ export function TournamentBrowseTabBar({
             style={styles.activePillFill}
           />
         </Animated.View>
-        {TOURNAMENT_BROWSE_TABS.map((tab, index) => (
+        {tabs.map((tab, index) => (
           <BrowseTabSegment
             key={tab}
             tab={tab}
@@ -168,6 +173,23 @@ function BrowseTabSegment({
     onTabPress(tab);
   }, [onTabPress, pressScale, selected, tab]);
 
+  const inactiveBadgeStyle =
+    tab === 'live'
+      ? styles.badgeLive
+      : tab === 'upcoming'
+        ? styles.badgeUpcoming
+        : tab === 'completed'
+          ? styles.badgeCompleted
+          : styles.badgeCancelledInactive;
+  const inactiveBadgeTextStyle =
+    tab === 'live'
+      ? styles.badgeTextLive
+      : tab === 'upcoming'
+        ? styles.badgeTextUpcoming
+        : tab === 'completed'
+          ? styles.badgeTextCompleted
+          : styles.badgeTextCancelledInactive;
+
   return (
     <Pressable
       onPress={onPress}
@@ -186,28 +208,11 @@ function BrowseTabSegment({
           {TOURNAMENT_BROWSE_TAB_LABELS[tab]}
         </Text>
       </Animated.View>
-      <View
-        style={[
-          styles.badge,
-          selected
-            ? styles.badgeActive
-            : tab === 'live'
-              ? styles.badgeLive
-              : tab === 'completed'
-                ? styles.badgeCompleted
-                : styles.badgeCancelledInactive,
-        ]}
-      >
+      <View style={[styles.badge, selected ? styles.badgeActive : inactiveBadgeStyle]}>
         <Text
           style={[
             styles.badgeText,
-            selected
-              ? styles.badgeTextActive
-              : tab === 'live'
-                ? styles.badgeTextLive
-                : tab === 'completed'
-                  ? styles.badgeTextCompleted
-                  : styles.badgeTextCancelledInactive,
+            selected ? styles.badgeTextActive : inactiveBadgeTextStyle,
           ]}
         >
           {count}
@@ -295,6 +300,9 @@ const styles = StyleSheet.create({
   badgeLive: {
     backgroundColor: '#FFEEDF',
   },
+  badgeUpcoming: {
+    backgroundColor: '#E8F0F8',
+  },
   badgeCompleted: {
     backgroundColor: '#DFF6F6',
   },
@@ -312,6 +320,9 @@ const styles = StyleSheet.create({
   },
   badgeTextLive: {
     color: '#C85A00',
+  },
+  badgeTextUpcoming: {
+    color: '#01406D',
   },
   badgeTextCompleted: {
     color: '#00858A',

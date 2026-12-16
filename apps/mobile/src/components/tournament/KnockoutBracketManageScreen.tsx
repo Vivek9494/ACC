@@ -433,11 +433,6 @@ export function KnockoutBracketManageScreen({
             manualTeamIds ? { teamIds: manualTeamIds } : undefined,
           );
           setBracket(created);
-        } catch (err) {
-          Alert.alert(
-            'Could not generate bracket',
-            err instanceof ApiRequestError ? err.message : 'Please try again.',
-          );
         } finally {
           setGenerating(false);
         }

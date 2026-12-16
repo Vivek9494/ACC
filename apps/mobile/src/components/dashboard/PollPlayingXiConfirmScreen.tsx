@@ -18,7 +18,6 @@ import { useRouter } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
-  Alert,
   Modal,
   Pressable,
   ScrollView,
@@ -35,6 +34,7 @@ import {
   lockPlayingXi,
 } from '../../lib/api';
 import { showAppToast } from '../../lib/app-toast';
+import { openConfirmSheet } from '../ui/ConfirmSheetProvider';
 import {
   PLAYING_XI_FULL_TOAST,
   isPlayingXiSelectionValid,
@@ -408,64 +408,42 @@ export function PollPlayingXiConfirmScreen({
   }
 
   function confirmCarryForward(player: PollSuspensionPlayerRow): void {
-    Alert.alert(
-      'Carry suspension forward?',
-      `Carry ${player.firstName} ${player.lastName}'s suspension forward to the next match? They will play this match.`,
-      [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Confirm',
-          onPress: () => {
-            void (async () => {
-              setPenaltyWorking(true);
-              setError(null);
-              try {
-                await carryForwardSuspension(player.suspensionId);
-                await load();
-                setActiveTab('in');
-              } catch (err) {
-                setError(
-                  err instanceof ApiRequestError ? err.message : 'Could not carry forward suspension.',
-                );
-              } finally {
-                setPenaltyWorking(false);
-              }
-            })();
-          },
-        },
-      ],
-    );
+    openConfirmSheet({
+      title: 'Carry suspension forward?',
+      message: `Carry ${player.firstName} ${player.lastName}'s suspension forward to the next match? They will play this match.`,
+      confirmLabel: 'Confirm',
+      onConfirm: async () => {
+        setPenaltyWorking(true);
+        setError(null);
+        try {
+          await carryForwardSuspension(player.suspensionId);
+          await load();
+          setActiveTab('in');
+        } finally {
+          setPenaltyWorking(false);
+        }
+      },
+    });
   }
 
   function confirmCancelPenalty(player: PollSuspensionPlayerRow): void {
-    Alert.alert(
-      'Cancel suspension?',
-      `Cancel ${player.firstName} ${player.lastName}'s suspension? They will play this match and the penalty will be waived.`,
-      [
-        { text: 'Dismiss', style: 'cancel' },
-        {
-          text: 'Confirm',
-          style: 'destructive',
-          onPress: () => {
-            void (async () => {
-              setPenaltyWorking(true);
-              setError(null);
-              try {
-                await cancelSuspension(player.suspensionId);
-                await load();
-                setActiveTab('in');
-              } catch (err) {
-                setError(
-                  err instanceof ApiRequestError ? err.message : 'Could not cancel suspension.',
-                );
-              } finally {
-                setPenaltyWorking(false);
-              }
-            })();
-          },
-        },
-      ],
-    );
+    openConfirmSheet({
+      title: 'Cancel suspension?',
+      message: `Cancel ${player.firstName} ${player.lastName}'s suspension? They will play this match and the penalty will be waived.`,
+      confirmLabel: 'Confirm',
+      confirmVariant: 'destructive',
+      onConfirm: async () => {
+        setPenaltyWorking(true);
+        setError(null);
+        try {
+          await cancelSuspension(player.suspensionId);
+          await load();
+          setActiveTab('in');
+        } finally {
+          setPenaltyWorking(false);
+        }
+      },
+    });
   }
 
   async function submit(): Promise<void> {

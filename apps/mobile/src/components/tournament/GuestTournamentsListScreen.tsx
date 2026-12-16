@@ -7,7 +7,7 @@ import {
   type TournamentBrowseSectionKey,
   type TournamentSummary,
 } from '@acc/types';
-import { useFocusEffect, useRouter } from 'expo-router';
+import { useFocusEffect } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
 import { SectionList, View } from 'react-native';
 
@@ -21,6 +21,7 @@ import { TextInput } from '../ui/TextInput';
 import { TournamentDashboardCard } from '../ui/TournamentDashboardCard';
 import { ApiRequestError, listPublicTournaments } from '../../lib/api';
 import { useGuestProvince } from '../../lib/guest-province-context';
+import { useSafeNavigate } from '../../lib/use-safe-navigate';
 
 const EMPTY_PERMISSIONS = {
   canEdit: false,
@@ -61,7 +62,7 @@ function TournamentCardSkeleton(): React.ReactElement {
 
 /** Guest Tournaments tab — public list, search, grouped sections, province chip. */
 export function GuestTournamentsListScreen(): React.ReactElement {
-  const router = useRouter();
+  const { safePush } = useSafeNavigate();
   const { preference, status: provinceStatus, openPicker } = useGuestProvince();
   const provinceId = preference?.provinceId ?? null;
   const provinceReady = provinceStatus !== 'loading-preference' && preference !== undefined;
@@ -84,7 +85,8 @@ export function GuestTournamentsListScreen(): React.ReactElement {
   const visibleSections = useMemo(
     () =>
       TOURNAMENT_BROWSE_SECTION_ORDER.filter(
-        (key: TournamentBrowseSectionKey) => sections[key].length > 0,
+        (key: TournamentBrowseSectionKey) =>
+          key !== 'cancelled' && sections[key].length > 0,
       ),
     [sections],
   );
@@ -192,7 +194,19 @@ export function GuestTournamentsListScreen(): React.ReactElement {
             <View className="mb-3">
               <TournamentDashboardCard
                 tournament={tournament}
-                onPress={() => router.push(`/tournaments/${tournament.id}`)}
+                onPress={() => {
+                  const id = tournament.id?.trim();
+                  if (!id) {
+                    if (__DEV__) {
+                      console.warn('[GuestTournaments] Missing tournament id on card tap', tournament);
+                    }
+                    return;
+                  }
+                  if (__DEV__) {
+                    console.log('[GuestTournaments] card tap', { id, name: tournament.name });
+                  }
+                  safePush({ pathname: '/tournaments/[id]', params: { id } });
+                }}
               />
             </View>
           )}

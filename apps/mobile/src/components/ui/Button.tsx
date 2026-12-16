@@ -349,7 +349,8 @@ const styles = StyleSheet.create({
   },
   labelRow: {
     zIndex: 1,
-    flex: 1,
+    // Do not use flex:1 — in a flex-row parent (e.g. list cards) that collapses
+    // content-sized buttons to 0 width so numberOfLines={1} labels disappear.
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',

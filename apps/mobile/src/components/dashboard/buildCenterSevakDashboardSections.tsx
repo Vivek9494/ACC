@@ -14,7 +14,6 @@ import { buildTeamLeadPollSections } from './buildTeamLeadPollSections';
 import { YourPerformanceSection } from './YourPerformanceSection';
 import { Text } from '../ui/Text';
 import { TournamentDashboardCard } from '../ui/TournamentDashboardCard';
-import { tournamentDetailHref } from '../../lib/tournament-detail-route';
 
 export function buildCenterSevakDashboardSections(
   dashboard: CenterSevakDashboard,
@@ -24,6 +23,7 @@ export function buildCenterSevakDashboardSections(
   onParticipationPollUpdated?: () => void,
   onOpenScorerAssignment?: (match: CaptainScorerAssignmentMatch) => void,
   onOpenMatchSetup?: (match: ScorerStartableMatch) => void,
+  onTournamentPress?: (tournamentId: string) => void,
 ): ReactNode[] {
   return [
     ...buildPendingDutySections(dashboard, router, onOpenMatchSetup),
@@ -46,7 +46,7 @@ export function buildCenterSevakDashboardSections(
           <TournamentDashboardCard
             key={tournament.id}
             tournament={tournament}
-            onPress={() => router.push(tournamentDetailHref(user, tournament.id))}
+            onPress={() => onTournamentPress?.(tournament.id)}
           />
         ))}
       </View>

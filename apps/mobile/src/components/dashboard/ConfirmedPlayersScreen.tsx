@@ -25,6 +25,7 @@ import { canLockPlayingXiForTeam } from '../../lib/team-lead-access';
 import { PlayerAvatar } from '../tournament/PlayerAvatar';
 import { Button } from '../ui/Button';
 import { CARD_ELEVATION_STYLE } from '../ui/Card';
+import { ConfirmSheet, type ConfirmSheetRequest } from '../ui/ConfirmSheet';
 import {
   EMPTY_PLAYERS_SMALL_ILLUSTRATION,
   EmptyState,
@@ -355,57 +356,6 @@ function SwitchPlayerPickerModal({
   );
 }
 
-function PenaltyCancelConfirmModal({
-  visible,
-  player,
-  working,
-  errorMessage,
-  onCancel,
-  onConfirm,
-}: {
-  visible: boolean;
-  player: PollPenaltyServingPlayerRow | null;
-  working: boolean;
-  errorMessage: string | null;
-  onCancel: () => void;
-  onConfirm: () => void;
-}): React.ReactElement {
-  return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={onCancel}>
-      <Pressable className="flex-1 justify-center bg-scrim px-6" onPress={onCancel}>
-        <Pressable
-          className="rounded-control bg-surface p-5"
-          onPress={(event) => event.stopPropagation()}
-        >
-          <Text className="font-sans-bold text-lg text-on-surface">Cancel penalty?</Text>
-          <Text className="mt-2 font-sans text-sm leading-5 text-on-surface-variant">
-            {player
-              ? `Cancel ${player.firstName} ${player.lastName}'s penalty and add them to the Playing 11? Their suspension will be revoked.`
-              : 'Cancel this player\'s penalty and add them to the Playing 11? Their suspension will be revoked.'}
-          </Text>
-          {errorMessage ? (
-            <View className={`mt-3 ${ERROR_ALERT_SURFACE_CLASS}`}>
-              <Text className="font-sans text-sm text-primary">{errorMessage}</Text>
-            </View>
-          ) : null}
-          <View className="mt-5 flex-row gap-3">
-            <View className="flex-1">
-              <Button variant="tertiary" label="Dismiss" onPress={onCancel} disabled={working} />
-            </View>
-            <View className="flex-1">
-              <Button
-                label={working ? 'Switching…' : 'Confirm'}
-                onPress={onConfirm}
-                disabled={working}
-              />
-            </View>
-          </View>
-        </Pressable>
-      </Pressable>
-    </Modal>
-  );
-}
-
 export interface ConfirmedPlayersScreenProps {
   pollId: string;
 }
@@ -422,11 +372,7 @@ export function ConfirmedPlayersScreen({ pollId }: ConfirmedPlayersScreenProps):
   const [error, setError] = useState<string | null>(null);
   const [xiExpanded, setXiExpanded] = useState(false);
   const [switchTarget, setSwitchTarget] = useState<PollPlayingXiPlayerRow | null>(null);
-  const [penaltyConfirm, setPenaltyConfirm] = useState<{
-    replacedUserId: string;
-    replacement: PollPenaltyServingPlayerRow;
-  } | null>(null);
-  const [confirmError, setConfirmError] = useState<string | null>(null);
+  const [confirmRequest, setConfirmRequest] = useState<ConfirmSheetRequest | null>(null);
 
   const load = useCallback(async (opts?: { silent?: boolean }) => {
     if (!opts?.silent) {
@@ -508,7 +454,6 @@ export function ConfirmedPlayersScreen({ pollId }: ConfirmedPlayersScreenProps):
   ): Promise<void> {
     setWorking(true);
     setError(null);
-    setConfirmError(null);
     try {
       const updated = await applyPlayingXiSwitch(pollId, {
         replacedUserId,
@@ -517,15 +462,13 @@ export function ConfirmedPlayersScreen({ pollId }: ConfirmedPlayersScreenProps):
       });
       setSelection(updated);
       setSwitchTarget(null);
-      setPenaltyConfirm(null);
     } catch (err) {
-      const message =
-        err instanceof ApiRequestError ? err.message : 'Could not switch players.';
-      if (penaltyConfirm) {
-        setConfirmError(message);
-      } else {
-        setError(message);
+      if (!confirmPenaltyCancellation) {
+        setError(
+          err instanceof ApiRequestError ? err.message : 'Could not switch players.',
+        );
       }
+      throw err;
     } finally {
       setWorking(false);
     }
@@ -536,25 +479,21 @@ export function ConfirmedPlayersScreen({ pollId }: ConfirmedPlayersScreenProps):
       return;
     }
     if (candidate.kind === 'penalty') {
-      setPenaltyConfirm({
-        replacedUserId: switchTarget.userId,
-        replacement: candidate.player,
+      const replacedUserId = switchTarget.userId;
+      const replacement = candidate.player;
+      setConfirmRequest({
+        title: 'Cancel penalty?',
+        message: `Cancel ${replacement.firstName} ${replacement.lastName}'s penalty and add them to the Playing 11? Their suspension will be revoked.`,
+        confirmLabel: 'Confirm',
+        onConfirm: async () => {
+          await executeSwitch(replacedUserId, replacement.userId, true);
+        },
       });
-      setConfirmError(null);
       return;
     }
-    void executeSwitch(switchTarget.userId, candidate.player.userId);
-  }
-
-  function handlePenaltyConfirm(): void {
-    if (!penaltyConfirm) {
-      return;
-    }
-    void executeSwitch(
-      penaltyConfirm.replacedUserId,
-      penaltyConfirm.replacement.userId,
-      true,
-    );
+    void executeSwitch(switchTarget.userId, candidate.player.userId).catch(() => {
+      // Screen-level error already set in executeSwitch.
+    });
   }
 
   /**
@@ -711,7 +650,7 @@ export function ConfirmedPlayersScreen({ pollId }: ConfirmedPlayersScreenProps):
       ) : null}
 
       <SwitchPlayerPickerModal
-        visible={switchTarget != null && penaltyConfirm == null}
+        visible={switchTarget != null && confirmRequest == null}
         replacedPlayer={switchTarget}
         candidates={switchCandidates}
         working={working}
@@ -723,18 +662,9 @@ export function ConfirmedPlayersScreen({ pollId }: ConfirmedPlayersScreenProps):
         onSelect={handleCandidateSelect}
       />
 
-      <PenaltyCancelConfirmModal
-        visible={penaltyConfirm != null}
-        player={penaltyConfirm?.replacement ?? null}
-        working={working}
-        errorMessage={confirmError}
-        onCancel={() => {
-          if (!working) {
-            setPenaltyConfirm(null);
-            setConfirmError(null);
-          }
-        }}
-        onConfirm={handlePenaltyConfirm}
+      <ConfirmSheet
+        request={confirmRequest}
+        onDismiss={() => setConfirmRequest(null)}
       />
     </View>
   );

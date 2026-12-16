@@ -25,7 +25,11 @@ export const TOURNAMENT_BROWSE_SECTION_LABELS: Record<TournamentBrowseSectionKey
   cancelled: 'Cancelled',
 };
 
-export function classifyTournamentBrowseSection(
+/**
+ * Shared list/tab bucket for a browse row.
+ * Cancelled → cancelled; else venue-local calendar vs start/end (Upcoming / Live / Completed).
+ */
+export function getTournamentListBucket(
   entry: Pick<TournamentBrowseEntry, 'cancelled' | 'tournament'>,
 ): TournamentBrowseSectionKey {
   const displayStatus = resolveTournamentDisplayStatus(entry.tournament, {
@@ -41,6 +45,29 @@ export function classifyTournamentBrowseSection(
     return 'completed';
   }
   return 'upcoming';
+}
+
+/** @deprecated Prefer {@link getTournamentListBucket}. */
+export function classifyTournamentBrowseSection(
+  entry: Pick<TournamentBrowseEntry, 'cancelled' | 'tournament'>,
+): TournamentBrowseSectionKey {
+  return getTournamentListBucket(entry);
+}
+
+/**
+ * Tabs that should appear for this user, from unfiltered bucket counts.
+ * Order: Live → Upcoming → Completed → Cancelled (Admin only when count &gt; 0).
+ */
+export function visibleTournamentBrowseTabs(
+  counts: Readonly<Record<TournamentBrowseSectionKey, number>>,
+  options: { includeCancelled: boolean },
+): TournamentBrowseSectionKey[] {
+  return TOURNAMENT_BROWSE_SECTION_ORDER.filter((key) => {
+    if (key === 'cancelled' && !options.includeCancelled) {
+      return false;
+    }
+    return counts[key] > 0;
+  });
 }
 
 function compareIsoAsc(a: string, b: string): number {
@@ -63,7 +90,7 @@ export function groupTournamentBrowseEntries(
   };
 
   for (const entry of entries) {
-    groups[classifyTournamentBrowseSection(entry)].push(entry);
+    groups[getTournamentListBucket(entry)].push(entry);
   }
 
   groups.live.sort((a, b) => compareIsoDesc(a.tournament.startAt, b.tournament.startAt));

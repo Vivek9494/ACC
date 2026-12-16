@@ -1,4 +1,5 @@
 import {
+  ADMIN_USER_ROLE_LABELS,
   ADMIN_USERS_PAGE_SIZE,
   type AdminUserSummary,
   type AdminUsersPage,
@@ -17,6 +18,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AdminUserListCard } from './AdminUserListCard';
+import { AssignRoleSheet } from './AssignRoleSheet';
 import { CircularAddButton } from '../ui/CircularAddButton';
 import { KeyboardAwareFormContainer } from '../ui/KeyboardAwareFormScrollView';
 import { ScreenHeader } from '../ui/ScreenHeader';
@@ -35,6 +37,7 @@ import {
   unlockAdminAccount,
   updateAdminUserStatus,
 } from '../../lib/api';
+import { useAuth } from '../../lib/auth-context';
 import { confirmActionAlert } from '../../lib/confirm-action-alert';
 import { confirmDestructiveDeleteAlert } from '../../lib/confirm-destructive-delete';
 
@@ -73,8 +76,10 @@ export function AdminUsersDirectoryScreen({
   editUserHref,
 }: AdminUsersDirectoryScreenProps): React.ReactElement {
   const router = useRouter();
+  const { user: authUser } = useAuth();
   const [items, setItems] = useState<AdminUserSummary[]>([]);
   const [nextCursor, setNextCursor] = useState<string | null>(null);
+  const [assignRoleUser, setAssignRoleUser] = useState<AdminUserSummary | null>(null);
   const [search, setSearch] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
   const [provinceId, setProvinceId] = useState<string | null>(null);
@@ -268,6 +273,7 @@ export function AdminUsersDirectoryScreen({
     } catch (err) {
       console.error('Failed to update user status', err);
       setActionError("Couldn't update status. Please try again.");
+      throw err;
     }
   }
 
@@ -298,17 +304,10 @@ export function AdminUsersDirectoryScreen({
       message: 'This clears their password-reset lock so they can request a new OTP.',
       confirmLabel: 'Unlock',
       onConfirm: async () => {
-        try {
-          await unlockAdminAccount({ userId: user.id });
-          setItems((current) =>
-            current.map((row) => (row.id === user.id ? { ...row, isLocked: false } : row)),
-          );
-        } catch (err) {
-          Alert.alert(
-            'Could not unlock account',
-            err instanceof ApiRequestError ? err.message : 'Unlock failed.',
-          );
-        }
+        await unlockAdminAccount({ userId: user.id });
+        setItems((current) =>
+          current.map((row) => (row.id === user.id ? { ...row, isLocked: false } : row)),
+        );
       },
     });
   }
@@ -319,34 +318,15 @@ export function AdminUsersDirectoryScreen({
       title: `Delete ${displayName}?`,
       message: "This can't be undone.",
       onConfirm: async () => {
-        try {
-          await deleteAdminUser(user.id);
-          setItems((current) => current.filter((row) => row.id !== user.id));
-        } catch (err) {
-          Alert.alert(
-            'Could not delete user',
-            err instanceof ApiRequestError ? err.message : 'Delete failed.',
-          );
-        }
+        await deleteAdminUser(user.id);
+        setItems((current) => current.filter((row) => row.id !== user.id));
       },
     });
   }
 
   return (
     <SafeAreaView className="flex-1 bg-background" edges={['top']}>
-      <ScreenHeader
-        showBack={false}
-        title="Users"
-        titlePlacement="inline"
-        titleTrailing={
-          manageUsers && newUserHref ? (
-            <CircularAddButton
-              accessibilityLabel="Add user"
-              onPress={() => router.push(newUserHref)}
-            />
-          ) : undefined
-        }
-      />
+      <ScreenHeader showBack={false} title="Users" titlePlacement="inline" />
       <KeyboardAwareFormContainer>
         <View className="z-10 bg-background px-4 pb-4">
           <View className="flex-row gap-3">
@@ -382,15 +362,25 @@ export function AdminUsersDirectoryScreen({
               <Text className="font-sans-semibold text-sm text-primary">Clear filters</Text>
             </Pressable>
           ) : null}
-          <TextInput
-            containerClassName="mt-1"
-            placeholder="Search by name or mobile number…"
-            value={search}
-            onChangeText={setSearch}
-            autoCapitalize="none"
-            autoCorrect={false}
-            returnKeyType="search"
-          />
+          <View className="mt-1 flex-row items-center gap-3">
+            <View className="min-w-0 flex-1">
+              <TextInput
+                placeholder="Search by name or mobile number…"
+                value={search}
+                onChangeText={setSearch}
+                autoCapitalize="none"
+                autoCorrect={false}
+                returnKeyType="search"
+              />
+            </View>
+            {manageUsers && newUserHref ? (
+              <CircularAddButton
+                shape="square"
+                accessibilityLabel="Add user"
+                onPress={() => router.push(newUserHref)}
+              />
+            ) : null}
+          </View>
           {actionError ? (
             <Text className="mt-2 font-sans text-sm text-primary">{actionError}</Text>
           ) : null}
@@ -426,6 +416,11 @@ export function AdminUsersDirectoryScreen({
                     ? () => router.push(editUserHref(item.id))
                     : undefined
                 }
+                onAssignRole={
+                  manageUsers && authUser?.id !== item.id
+                    ? () => setAssignRoleUser(item)
+                    : undefined
+                }
                 onToggleStatus={() => requestToggleStatus(item)}
                 onDelete={() => requestDeleteUser(item)}
                 onUnlock={manageUsers ? () => requestUnlockUser(item) : undefined}
@@ -453,6 +448,21 @@ export function AdminUsersDirectoryScreen({
           />
         ) : null}
       </KeyboardAwareFormContainer>
+
+      <AssignRoleSheet
+        user={assignRoleUser}
+        onDismiss={() => setAssignRoleUser(null)}
+        onAssigned={(updated) => {
+          setAssignRoleUser(null);
+          setItems((rows) =>
+            rows.map((row) => (row.id === updated.id ? { ...row, ...updated } : row)),
+          );
+          Alert.alert(
+            'Role assigned',
+            `${updated.firstName} ${updated.lastName} is now ${ADMIN_USER_ROLE_LABELS[updated.platformRole]}.`,
+          );
+        }}
+      />
     </SafeAreaView>
   );
 }

@@ -9,7 +9,6 @@ import { useRouter } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
-  Alert,
   FlatList,
   Pressable,
   View,
@@ -21,6 +20,7 @@ import {
   addPlayersToTeam,
   listTeamAddPlayerCandidates,
 } from '../../lib/api';
+import { openConfirmSheet } from '../ui/ConfirmSheetProvider';
 import { PlayerAvatar } from '../tournament/PlayerAvatar';
 import { VerifyPlayerRatingsRow } from '../tournament/verify-players/VerifyPlayerRatingsRow';
 import { AccentGradientFill } from '../ui/AccentGradientFill';
@@ -205,6 +205,7 @@ export function TeamAddPlayersScreen({
       router.back();
     } catch (err) {
       setError(err instanceof ApiRequestError ? err.message : 'Could not add players.');
+      throw err;
     } finally {
       setSubmitting(false);
     }
@@ -216,14 +217,15 @@ export function TeamAddPlayersScreen({
       setError(TEAM_ROSTER_MESSAGES.selectAtLeastOne);
       return;
     }
-    Alert.alert(
-      TEAM_ROSTER_MESSAGES.addConfirmTitle,
-      TEAM_ROSTER_MESSAGES.addConfirmMessage(count, teamName),
-      [
-        { text: 'Cancel', style: 'cancel' },
-        { text: 'Add', onPress: () => void submitAdd() },
-      ],
-    );
+    openConfirmSheet({
+      title: TEAM_ROSTER_MESSAGES.addConfirmTitle,
+      message: TEAM_ROSTER_MESSAGES.addConfirmMessage(count, teamName),
+      confirmLabel: 'Add',
+      confirmVariant: 'secondary',
+      onConfirm: async () => {
+        await submitAdd();
+      },
+    });
   }
 
   const capHint =

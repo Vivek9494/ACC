@@ -1,6 +1,7 @@
 import {
   groupTournamentBrowseEntries,
   isProvinceExempt,
+  visibleTournamentBrowseTabs,
   type AuthUser,
   type CenterSummary,
   type ProvinceSummary,
@@ -8,7 +9,7 @@ import {
   type TournamentSummary,
 } from '@acc/types';
 import { MaterialIcons } from '@expo/vector-icons';
-import { useFocusEffect, useRouter, type Router } from 'expo-router';
+import { useFocusEffect } from 'expo-router';
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Alert,
@@ -57,6 +58,7 @@ import {
   shouldWarnMissingProvince,
 } from '../../lib/can-create-tournament';
 import { tournamentDetailHref, tournamentNewHref } from '../../lib/tournament-detail-route';
+import { useSafeNavigate } from '../../lib/use-safe-navigate';
 import { radius } from '../../theme/radius';
 import {
   fireTournamentBrowseTabHaptic,
@@ -99,6 +101,13 @@ function emptyCopy(tab: TournamentBrowseTabKey): {
       message: 'Live tournaments will show up here once they start.',
     };
   }
+  if (tab === 'upcoming') {
+    return {
+      icon: '📅',
+      title: 'No upcoming tournaments',
+      message: 'Tournaments that haven’t started yet will show up here.',
+    };
+  }
   if (tab === 'completed') {
     return {
       icon: '🏆',
@@ -109,6 +118,14 @@ function emptyCopy(tab: TournamentBrowseTabKey): {
     icon: '',
     title: 'No cancelled tournaments',
     message: "That's a good thing.",
+  };
+}
+
+function emptyAllTournamentsCopy(): { icon: string; title: string; message: string } {
+  return {
+    icon: '🏏',
+    title: 'No tournaments yet',
+    message: 'Tournaments in your scope will show up here.',
   };
 }
 
@@ -133,7 +150,6 @@ interface BrowseCardRowProps {
   tournament: TournamentSummary;
   cancelled: boolean;
   user: AuthUser | null;
-  router: Router;
   hardwareTexture: boolean;
 }
 
@@ -141,14 +157,25 @@ const BrowseCardRow = memo(function BrowseCardRow({
   tournament,
   cancelled,
   user,
-  router,
   hardwareTexture,
-}: BrowseCardRowProps): React.ReactElement {
+}: Omit<BrowseCardRowProps, 'router'>): React.ReactElement {
+  const { safePush } = useSafeNavigate();
   const onPress = useCallback(() => {
-    if (user) {
-      router.push(tournamentDetailHref(user, tournament.id));
+    if (!user) {
+      return;
     }
-  }, [router, tournament.id, user]);
+    const id = tournament.id?.trim();
+    if (!id) {
+      if (__DEV__) {
+        console.warn('[TournamentsList] Missing tournament id on card tap', tournament);
+      }
+      return;
+    }
+    if (__DEV__) {
+      console.log('[TournamentsList] card tap', { id, name: tournament.name });
+    }
+    safePush(tournamentDetailHref(user, id));
+  }, [safePush, tournament, user]);
 
   return (
     <View style={styles.cardWrap}>
@@ -176,9 +203,9 @@ interface TabPageProps {
   hasAppliedFilters: boolean;
   searchQuery: string;
   counts: Record<TournamentBrowseTabKey, number>;
+  visibleTabs: readonly TournamentBrowseTabKey[];
   allowCreate: boolean;
   user: AuthUser | null;
-  router: Router;
   activeIndexSV: SharedValue<number>;
   listScrollY: SharedValue<number>;
   onRefresh: () => void;
@@ -202,9 +229,9 @@ const TournamentBrowseTabPage = memo(function TournamentBrowseTabPage({
   hasAppliedFilters,
   searchQuery,
   counts,
+  visibleTabs,
   allowCreate,
   user,
-  router,
   activeIndexSV,
   listScrollY,
   onRefresh,
@@ -237,11 +264,10 @@ const TournamentBrowseTabPage = memo(function TournamentBrowseTabPage({
         tournament={item.tournament}
         cancelled={item.cancelled}
         user={user}
-        router={router}
         hardwareTexture={hardwareTexture}
       />
     ),
-    [hardwareTexture, router, user],
+    [hardwareTexture, user],
   );
 
   const keyExtractor = useCallback((item: TournamentBrowseEntry) => item.tournament.id, []);
@@ -256,16 +282,16 @@ const TournamentBrowseTabPage = memo(function TournamentBrowseTabPage({
   );
 
   const otherTab = useMemo(() => {
-    if (!hasSearchQuery) {
+    if (!hasSearchQuery && !hasAppliedFilters) {
       return null;
     }
-    for (const key of TOURNAMENT_BROWSE_TABS) {
+    for (const key of visibleTabs) {
       if (key !== tab && counts[key] > 0) {
         return { tab: key, count: counts[key] };
       }
     }
     return null;
-  }, [counts, hasSearchQuery, tab]);
+  }, [counts, hasAppliedFilters, hasSearchQuery, tab, visibleTabs]);
 
   const listEmpty = useMemo(() => {
     if (error) {
@@ -324,6 +350,7 @@ const TournamentBrowseTabPage = memo(function TournamentBrowseTabPage({
     otherTab,
     searchQuery,
     tab,
+    visibleTabs,
   ]);
 
   if (!visited) {
@@ -370,10 +397,10 @@ const TournamentBrowseTabPage = memo(function TournamentBrowseTabPage({
   );
 });
 
-/** Shared Tournaments tab — Live / Completed / Cancelled pages, permission-gated actions. */
+/** Shared Tournaments tab — Live / Upcoming / Completed / Cancelled (Admin) pages. */
 export function TournamentsListScreen(): React.ReactElement {
-  const router = useRouter();
   const { user, isAuthReady, userFromServer, whenAuthReady } = useAuth();
+  const { safePush: safePushCreate } = useSafeNavigate();
   const userRef = useRef(user);
   const authReadyRef = useRef(isAuthReady);
   const userFromServerRef = useRef(userFromServer);
@@ -400,43 +427,70 @@ export function TournamentsListScreen(): React.ReactElement {
   const [pagerDragging, setPagerDragging] = useState(false);
   const [visited, setVisited] = useState<Record<TournamentBrowseTabKey, boolean>>(() => {
     const initial = rememberedBrowseTab ?? 'live';
-    return { live: initial === 'live', completed: initial === 'completed', cancelled: initial === 'cancelled' };
+    return {
+      live: initial === 'live',
+      upcoming: initial === 'upcoming',
+      completed: initial === 'completed',
+      cancelled: initial === 'cancelled',
+    };
   });
 
   const pagerRef = useRef<Animated.ScrollView | null>(null);
   const listOffsets = useRef<Record<TournamentBrowseTabKey, number>>({
     live: 0,
+    upcoming: 0,
     completed: 0,
     cancelled: 0,
   });
+  const visibleTabsRef = useRef<readonly TournamentBrowseTabKey[]>(TOURNAMENT_BROWSE_TABS);
 
-  const pagerProgress = useSharedValue(TOURNAMENT_BROWSE_TABS.indexOf(activeTab));
+  const pagerProgress = useSharedValue(0);
   const pageWidthSV = useSharedValue(0);
   const listScrollY = useSharedValue(0);
   const searchHeightSV = useSharedValue(0);
-  const activeIndexSV = useSharedValue(TOURNAMENT_BROWSE_TABS.indexOf(activeTab));
+  const activeIndexSV = useSharedValue(0);
 
-  // Server already applied province/center/year/ballType; client only searches by name/scope.
+  // Unfiltered scope list drives which tabs exist; sheet filters + search only affect list content.
+  const scopeSections = useMemo(() => groupTournamentBrowseEntries(entries), [entries]);
+  const scopeCounts = useMemo(
+    () => ({
+      live: scopeSections.live.length,
+      upcoming: scopeSections.upcoming.length,
+      completed: scopeSections.completed.length,
+      cancelled: scopeSections.cancelled.length,
+    }),
+    [scopeSections],
+  );
+  const visibleTabs = useMemo(
+    () => visibleTournamentBrowseTabs(scopeCounts, { includeCancelled: isAdmin }),
+    [isAdmin, scopeCounts],
+  );
+  visibleTabsRef.current = visibleTabs;
+
+  const clientFilters = useMemo(
+    () => (isAdmin ? appliedFilters : { ...appliedFilters, provinceId: null }),
+    [appliedFilters, isAdmin],
+  );
   const filteredEntries = useMemo(
-    () => filterTournamentBrowseEntries(entries, search, EMPTY_TOURNAMENT_LIST_FILTERS),
-    [entries, search],
+    () => filterTournamentBrowseEntries(entries, search, clientFilters),
+    [clientFilters, entries, search],
   );
   const sections = useMemo(() => groupTournamentBrowseEntries(filteredEntries), [filteredEntries]);
 
-  const tabData = useMemo(() => {
-    const live = [...sections.live, ...sections.upcoming].sort((a, b) =>
-      b.tournament.startAt.localeCompare(a.tournament.startAt),
-    );
-    return {
-      live,
+  const tabData = useMemo(
+    () => ({
+      live: sections.live,
+      upcoming: sections.upcoming,
       completed: sections.completed,
       cancelled: sections.cancelled,
-    };
-  }, [sections]);
+    }),
+    [sections],
+  );
 
   const counts = useMemo(
     () => ({
       live: tabData.live.length,
+      upcoming: tabData.upcoming.length,
       completed: tabData.completed.length,
       cancelled: tabData.cancelled.length,
     }),
@@ -499,16 +553,12 @@ export function TournamentsListScreen(): React.ReactElement {
       setLoading(true);
     }
     try {
-      const browseFilters = isAdmin
-        ? appliedFilters
-        : { ...appliedFilters, provinceId: null };
-      const list = await listTournamentBrowseEntries(browseFilters);
+      // Fetch full visibility-scoped list (no sheet filters) so tabs stay stable while filtering.
+      const list = await listTournamentBrowseEntries();
       setEntries(list);
-      if (!tournamentListFilterHasValues(browseFilters)) {
-        setFilterYears(
-          [...new Set(list.map((entry) => entry.tournament.year))].sort((a, b) => b - a),
-        );
-      }
+      setFilterYears(
+        [...new Set(list.map((entry) => entry.tournament.year))].sort((a, b) => b - a),
+      );
       setError(null);
     } catch (err: unknown) {
       setError(err instanceof ApiRequestError ? err.message : 'Could not load tournaments.');
@@ -516,7 +566,7 @@ export function TournamentsListScreen(): React.ReactElement {
       setLoading(false);
       setRefreshing(false);
     }
-  }, [appliedFilters, isAdmin]);
+  }, []);
 
   useFocusEffect(
     useCallback(() => {
@@ -524,52 +574,72 @@ export function TournamentsListScreen(): React.ReactElement {
     }, [load]),
   );
 
-  // Default tab once — no bidirectional pager sync loop.
+  const applyTabSelection = useCallback(
+    (tab: TournamentBrowseTabKey, opts?: { haptic?: boolean; animatedScroll?: boolean }) => {
+      rememberedBrowseTab = tab;
+      const index = Math.max(0, visibleTabsRef.current.indexOf(tab));
+      activeIndexSV.value = index;
+      pagerProgress.value = index;
+      setActiveTab((prev) => {
+        if (opts?.haptic && prev !== tab) {
+          fireTournamentBrowseTabHaptic();
+        }
+        return tab;
+      });
+      setVisited((prev) => (prev[tab] ? prev : { ...prev, [tab]: true }));
+      listScrollY.value = listOffsets.current[tab];
+      const width = pageWidthSV.value || pageWidth;
+      if (width > 0) {
+        pagerRef.current?.scrollTo({
+          x: index * width,
+          animated: opts?.animatedScroll === true,
+        });
+      }
+    },
+    [activeIndexSV, listScrollY, pageWidth, pageWidthSV, pagerProgress],
+  );
+
+  // Default / recover selected tab when the visible set changes (no flash).
   useEffect(() => {
-    if (defaultTabReady || loading || error) {
+    if (loading || error) {
       return;
     }
-    const next: TournamentBrowseTabKey =
-      rememberedBrowseTab ?? (sections.live.length > 0 ? 'live' : 'completed');
-    rememberedBrowseTab = next;
-    setActiveTab(next);
-    activeIndexSV.value = TOURNAMENT_BROWSE_TABS.indexOf(next);
-    pagerProgress.value = TOURNAMENT_BROWSE_TABS.indexOf(next);
-    setVisited((prev) => ({ ...prev, [next]: true }));
-    setDefaultTabReady(true);
-    if (pageWidth > 0) {
-      const index = TOURNAMENT_BROWSE_TABS.indexOf(next);
-      pagerRef.current?.scrollTo({ x: index * pageWidth, animated: false });
+    if (visibleTabs.length === 0) {
+      setDefaultTabReady(true);
+      return;
+    }
+    const preferred =
+      rememberedBrowseTab != null && visibleTabs.includes(rememberedBrowseTab)
+        ? rememberedBrowseTab
+        : visibleTabs[0]!;
+    if (!defaultTabReady || !visibleTabs.includes(activeTab)) {
+      applyTabSelection(preferred, { animatedScroll: false });
+      setDefaultTabReady(true);
     }
   }, [
-    activeIndexSV,
+    activeTab,
+    applyTabSelection,
     defaultTabReady,
     error,
     loading,
-    pageWidth,
-    pagerProgress,
-    sections.live.length,
+    visibleTabs,
   ]);
 
-  const settleTab = useCallback((tab: TournamentBrowseTabKey) => {
-    rememberedBrowseTab = tab;
-    const index = TOURNAMENT_BROWSE_TABS.indexOf(tab);
-    activeIndexSV.value = index;
-    setActiveTab((prev) => {
-      if (prev !== tab) {
-        fireTournamentBrowseTabHaptic();
-      }
-      return tab;
-    });
-    setVisited((prev) => (prev[tab] ? prev : { ...prev, [tab]: true }));
-    listScrollY.value = listOffsets.current[tab];
-  }, [activeIndexSV, listScrollY]);
+  const settleTab = useCallback(
+    (tab: TournamentBrowseTabKey) => {
+      applyTabSelection(tab, { haptic: true, animatedScroll: false });
+    },
+    [applyTabSelection],
+  );
 
   const goToTab = useCallback(
     (tab: TournamentBrowseTabKey) => {
       // Mount the destination page before the scroll so it isn't empty mid-swipe.
       setVisited((prev) => (prev[tab] ? prev : { ...prev, [tab]: true }));
-      const index = TOURNAMENT_BROWSE_TABS.indexOf(tab);
+      const index = visibleTabsRef.current.indexOf(tab);
+      if (index < 0) {
+        return;
+      }
       const width = pageWidthSV.value || pageWidth;
       if (width > 0) {
         pagerRef.current?.scrollTo({ x: index * width, animated: true });
@@ -610,9 +680,9 @@ export function TournamentsListScreen(): React.ReactElement {
       if (!canCreateTournament(latest)) {
         return;
       }
-      router.push(tournamentNewHref(latest));
+      safePushCreate(tournamentNewHref(latest));
     })();
-  }, [router, whenAuthReady]);
+  }, [safePushCreate, whenAuthReady]);
 
   const recordOffset = useCallback((tab: TournamentBrowseTabKey, y: number) => {
     listOffsets.current[tab] = y;
@@ -678,11 +748,12 @@ export function TournamentsListScreen(): React.ReactElement {
   }, []);
 
   const prefetchNeighborTabs = useCallback((index: number) => {
+    const tabs = visibleTabsRef.current;
     setVisited((prev) => {
       let changed = false;
       const next = { ...prev };
       for (const i of [index - 1, index, index + 1]) {
-        const tab = TOURNAMENT_BROWSE_TABS[i];
+        const tab = tabs[i];
         if (tab && !next[tab]) {
           next[tab] = true;
           changed = true;
@@ -713,7 +784,7 @@ export function TournamentsListScreen(): React.ReactElement {
         return;
       }
       const index = Math.round(event.nativeEvent.contentOffset.x / width);
-      const tab = TOURNAMENT_BROWSE_TABS[index] ?? 'live';
+      const tab = visibleTabsRef.current[index] ?? visibleTabsRef.current[0] ?? 'live';
       settleTab(tab);
     },
     [pageWidth, pageWidthSV, settleTab],
@@ -724,11 +795,14 @@ export function TournamentsListScreen(): React.ReactElement {
     if (pageWidth <= 0) {
       return;
     }
-    const index = TOURNAMENT_BROWSE_TABS.indexOf(activeTab);
+    const index = Math.max(0, visibleTabsRef.current.indexOf(activeTab));
     pagerRef.current?.scrollTo({ x: index * pageWidth, animated: false });
     pagerProgress.value = index;
     // eslint-disable-next-line react-hooks/exhaustive-deps -- width-only snap
   }, [pageWidth]);
+
+  const showTabBar = !loading && !error && visibleTabs.length > 1;
+  const showGlobalEmpty = !loading && !error && entries.length === 0;
 
   const searchCollapseStyle = useAnimatedStyle(() => {
     const h = searchHeightSV.value;
@@ -849,20 +923,55 @@ export function TournamentsListScreen(): React.ReactElement {
             </View>
           ) : null}
 
-          <Animated.View style={[styles.tabChrome, tabChromeStyle]}>
-            <TournamentBrowseTabBar
-              activeTab={activeTab}
-              counts={counts}
-              pagerProgress={pagerProgress}
-              onTabPress={goToTab}
-            />
-          </Animated.View>
+          {showTabBar ? (
+            <Animated.View style={[styles.tabChrome, tabChromeStyle]}>
+              <TournamentBrowseTabBar
+                tabs={visibleTabs}
+                activeTab={activeTab}
+                counts={counts}
+                pagerProgress={pagerProgress}
+                onTabPress={goToTab}
+              />
+            </Animated.View>
+          ) : null}
 
-          {pageWidth > 0 ? (
+          {loading && entries.length === 0 ? (
+            <View style={{ paddingHorizontal: LIST_H_PAD }}>
+              <TournamentCardSkeleton />
+              <View style={{ height: 12 }} />
+              <TournamentCardSkeleton />
+            </View>
+          ) : error && entries.length === 0 ? (
+            <View className="px-4 pt-2">
+              <ErrorState message={error} onRetry={onRetry} />
+            </View>
+          ) : showGlobalEmpty ? (
+            <View style={styles.emptyWrap}>
+              {(() => {
+                const copy = emptyAllTournamentsCopy();
+                return (
+                  <>
+                    <Text style={styles.emptyIcon}>{copy.icon}</Text>
+                    <Text style={styles.emptyTitle}>{copy.title}</Text>
+                    <Text style={styles.emptyMessage}>{copy.message}</Text>
+                    {allowCreate ? (
+                      <Button
+                        label="Create Tournament"
+                        variant="secondary"
+                        className="mt-6 w-full max-w-xs"
+                        onPress={onCreate}
+                      />
+                    ) : null}
+                  </>
+                );
+              })()}
+            </View>
+          ) : pageWidth > 0 && visibleTabs.length > 0 ? (
             <Animated.ScrollView
               ref={pagerRef}
               horizontal
               pagingEnabled
+              scrollEnabled={visibleTabs.length > 1}
               bounces={false}
               decelerationRate="fast"
               showsHorizontalScrollIndicator={false}
@@ -872,14 +981,14 @@ export function TournamentsListScreen(): React.ReactElement {
               onMomentumScrollEnd={onPagerMomentumEnd}
               scrollEventThrottle={16}
             >
-              {TOURNAMENT_BROWSE_TABS.map((tab, tabIndex) => (
+              {visibleTabs.map((tab, tabIndex) => (
                 <TournamentBrowseTabPage
                   key={tab}
                   tab={tab}
                   tabIndex={tabIndex}
                   pageWidth={pageWidth}
                   data={tabData[tab]}
-                  visited={visited[tab]}
+                  visited={visited[tab] || visibleTabs.length === 1}
                   loading={loading}
                   refreshing={refreshing}
                   error={error}
@@ -888,9 +997,9 @@ export function TournamentsListScreen(): React.ReactElement {
                   hasAppliedFilters={hasAppliedFilters}
                   searchQuery={searchQuery}
                   counts={counts}
+                  visibleTabs={visibleTabs}
                   allowCreate={allowCreate}
                   user={user}
-                  router={router}
                   activeIndexSV={activeIndexSV}
                   listScrollY={listScrollY}
                   onRefresh={onRefresh}

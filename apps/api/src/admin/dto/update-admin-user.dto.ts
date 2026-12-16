@@ -78,8 +78,9 @@ export class UpdateAdminUserDto implements UpdateAdminUserRequest {
   @Matches(SIGNUP_NAME_REGEX)
   jerseyName?: string | null;
 
+  @IsOptional()
   @IsIn(ADMIN_ASSIGNABLE_ROLES)
-  platformRole!: UserRole;
+  platformRole?: UserRole;
 
   @IsOptional()
   @IsInt()

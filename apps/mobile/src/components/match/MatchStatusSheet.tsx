@@ -12,10 +12,11 @@ import {
   useState,
   type ReactElement,
 } from 'react';
-import { Alert, Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import { AppBottomSheet, type AppBottomSheetHandle } from '../ui/AppBottomSheet';
 import { Button } from '../ui/Button';
+import { openConfirmSheet } from '../ui/ConfirmSheetProvider';
 import { Text } from '../ui/Text';
 import { TextInput } from '../ui/TextInput';
 import { radius } from '../../theme/radius';
@@ -105,17 +106,19 @@ export const MatchStatusSheet = forwardRef<MatchStatusSheetHandle, MatchStatusSh
         setSheetError('Please enter a reason for cancelling.');
         return;
       }
-      Alert.alert('Cancel this match?', "This can't be undone.", [
-        { text: 'Keep Match', style: 'cancel' },
-        {
-          text: 'Cancel Match',
-          style: 'destructive',
-          onPress: () => {
-            void applyStatus(MatchState.Cancelled, trimmed);
-          },
+      openConfirmSheet({
+        title: 'Cancel this match?',
+        message: "This can't be undone.",
+        cancelLabel: 'Keep Match',
+        confirmLabel: 'Cancel Match',
+        confirmVariant: 'destructive',
+        onConfirm: async () => {
+          setSheetError(null);
+          await onSubmit({ status: MatchState.Cancelled, reason: trimmed });
+          sheetRef.current?.dismiss();
         },
-      ]);
-    }, [applyStatus, cancelReason]);
+      });
+    }, [cancelReason, onSubmit]);
 
     return (
       <AppBottomSheet ref={sheetRef} onDismiss={handleDismiss}>

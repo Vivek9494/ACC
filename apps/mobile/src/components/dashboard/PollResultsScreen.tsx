@@ -9,19 +9,16 @@ import {
 } from '@acc/types';
 import { MaterialIcons } from '@expo/vector-icons';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, Modal, Pressable, ScrollView, View } from 'react-native';
+import { ActivityIndicator, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import {
-  describeApiError,
-  getParticipationPollTally,
-  movePollPendingToIn,
-} from '../../lib/api';
+import { getParticipationPollTally, movePollPendingToIn } from '../../lib/api';
 import { showAppToast } from '../../lib/app-toast';
 import { formatPollCloseLine } from '../../lib/venue-time';
 import { PlayerAvatar } from '../tournament/PlayerAvatar';
 import { Button } from '../ui/Button';
 import { Card } from '../ui/Card';
+import { ConfirmSheet, type ConfirmSheetRequest } from '../ui/ConfirmSheet';
 import { ScreenHeader } from '../ui/ScreenHeader';
 import { NavyPillTabBar } from '../ui/NavyPillTabBar';
 import { Text } from '../ui/Text';
@@ -34,7 +31,14 @@ type MoveSourceTab = 'pending' | 'out';
 const POLL_PLAYER_CARD_CLASS =
   'flex-row items-center gap-3 rounded-control border border-outline-variant';
 
-const MOVE_BUTTON_STYLE = { height: 32, minHeight: 32, paddingHorizontal: 12 } as const;
+/** Compact secondary CTA — content width, not squeezed by the row. */
+const MOVE_BUTTON_STYLE = {
+  height: 36,
+  minHeight: 36,
+  paddingHorizontal: 14,
+  flexShrink: 0,
+  alignSelf: 'center' as const,
+};
 
 function playersForTab(tally: ParticipationPollTallyView, tab: PollTabKey): PollTallyPlayerRow[] {
   if (tab === 'in') return tally.in;
@@ -102,65 +106,20 @@ function PollResultsTabBar({
   );
 }
 
-function MoveConfirmModal({
-  visible,
-  title,
-  working,
-  onCancel,
-  onConfirm,
-}: {
-  visible: boolean;
-  title: string;
-  working: boolean;
-  onCancel: () => void;
-  onConfirm: () => void;
-}): React.ReactElement {
-  return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={onCancel}>
-      <Pressable className="flex-1 justify-center bg-scrim px-6" onPress={onCancel}>
-        <Pressable
-          className="rounded-control bg-surface p-5"
-          onPress={(event) => event.stopPropagation()}
-        >
-          <Text className="font-sans-bold text-lg text-on-surface">{title}</Text>
-          <View className="mt-5 flex-row gap-3">
-            <View className="flex-1">
-              <Button
-                variant="tertiary"
-                label="Cancel"
-                onPress={onCancel}
-                disabled={working}
-              />
-            </View>
-            <View className="flex-1">
-              <Button
-                variant="secondary"
-                label={working ? 'Moving…' : 'Move'}
-                onPress={onConfirm}
-                disabled={working}
-              />
-            </View>
-          </View>
-        </Pressable>
-      </Pressable>
-    </Modal>
-  );
-}
-
 function PollResultsPlayerCard({
   player,
   tab,
   timezone,
   showMoveButton,
   onMovePress,
-  moveDisabled,
+  moveLoading,
 }: {
   player: PollTallyPlayerRow;
   tab: PollTabKey;
   timezone: string | null;
   showMoveButton: boolean;
   onMovePress: () => void;
-  moveDisabled: boolean;
+  moveLoading: boolean;
 }): React.ReactElement {
   const voteTimeLabel =
     tab !== 'pending' && player.votedAt
@@ -177,13 +136,17 @@ function PollResultsPlayerCard({
         shape="square"
       />
       <View className="min-w-0 flex-1">
-        <Text className="font-sans-bold text-base text-on-surface">
+        <Text className="font-sans-bold text-base text-on-surface" numberOfLines={1}>
           {player.firstName} {player.lastName}
         </Text>
         {manualTag ? (
-          <Text style={{ fontSize: 13, color: '#8FA6B8' }}>{manualTag}</Text>
+          <Text style={{ fontSize: 13, color: '#8FA6B8' }} numberOfLines={1}>
+            {manualTag}
+          </Text>
         ) : voteTimeLabel ? (
-          <Text className="font-sans text-sm text-on-surface-variant">{voteTimeLabel}</Text>
+          <Text className="font-sans text-sm text-on-surface-variant" numberOfLines={1}>
+            {voteTimeLabel}
+          </Text>
         ) : null}
       </View>
       {showMoveButton ? (
@@ -191,9 +154,9 @@ function PollResultsPlayerCard({
           variant="secondary"
           label="Move to IN"
           onPress={onMovePress}
-          disabled={moveDisabled}
+          loading={moveLoading}
           style={MOVE_BUTTON_STYLE}
-          textClassName="text-[13px]"
+          textClassName="text-[14px] leading-5"
         />
       ) : (
         statusIcon(tab)
@@ -212,11 +175,8 @@ export function PollResultsScreen({ pollId }: PollResultsScreenProps): React.Rea
   const [activeTab, setActiveTab] = useState<PollTabKey>('in');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [moving, setMoving] = useState(false);
-  const [confirmTarget, setConfirmTarget] = useState<{
-    player: PollTallyPlayerRow;
-    source: MoveSourceTab;
-  } | null>(null);
+  const [movingUserId, setMovingUserId] = useState<string | null>(null);
+  const [confirmRequest, setConfirmRequest] = useState<ConfirmSheetRequest | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -278,28 +238,32 @@ export function PollResultsScreen({ pollId }: PollResultsScreenProps): React.Rea
     [],
   );
 
-  const runMove = useCallback(
-    async (playerId: string) => {
-      setMoving(true);
-      try {
-        const result = await movePollPendingToIn(pollId, { playerIds: [playerId] });
-        applyMoveResult(result);
-        setConfirmTarget(null);
-      } catch (err) {
-        showAppToast(describeApiError(err));
-        setConfirmTarget(null);
-      } finally {
-        setMoving(false);
-      }
+  const openMoveConfirm = useCallback(
+    (player: PollTallyPlayerRow, source: MoveSourceTab) => {
+      const name = playerDisplayName(player);
+      setConfirmRequest({
+        title: 'Move to IN',
+        message:
+          source === 'out'
+            ? `${name} said they're OUT. Move them to IN for this match?`
+            : `Move ${name} to IN for this match?`,
+        confirmLabel: 'Move',
+        confirmVariant: 'secondary',
+        onConfirm: async () => {
+          setMovingUserId(player.userId);
+          try {
+            const result = await movePollPendingToIn(pollId, {
+              playerIds: [player.userId],
+            });
+            applyMoveResult(result);
+          } finally {
+            setMovingUserId(null);
+          }
+        },
+      });
     },
     [applyMoveResult, pollId],
   );
-
-  const confirmTitle = confirmTarget
-    ? confirmTarget.source === 'out'
-      ? `${playerDisplayName(confirmTarget.player)} said they're OUT. Move them to IN?`
-      : `Move ${playerDisplayName(confirmTarget.player)} to IN?`
-    : '';
 
   return (
     <SafeAreaView className="flex-1 bg-background" edges={['top', 'left', 'right']}>
@@ -355,9 +319,9 @@ export function PollResultsScreen({ pollId }: PollResultsScreenProps): React.Rea
                   showMoveButton={showTabMoveControls}
                   onMovePress={() => {
                     if (!isMoveSourceTab(activeTab)) return;
-                    setConfirmTarget({ player, source: activeTab });
+                    openMoveConfirm(player, activeTab);
                   }}
-                  moveDisabled={moving}
+                  moveLoading={movingUserId === player.userId}
                 />
               ))
             )}
@@ -365,18 +329,9 @@ export function PollResultsScreen({ pollId }: PollResultsScreenProps): React.Rea
         </View>
       ) : null}
 
-      <MoveConfirmModal
-        visible={confirmTarget != null}
-        title={confirmTitle}
-        working={moving}
-        onCancel={() => {
-          if (!moving) setConfirmTarget(null);
-        }}
-        onConfirm={() => {
-          if (confirmTarget) {
-            void runMove(confirmTarget.player.userId);
-          }
-        }}
+      <ConfirmSheet
+        request={confirmRequest}
+        onDismiss={() => setConfirmRequest(null)}
       />
     </SafeAreaView>
   );

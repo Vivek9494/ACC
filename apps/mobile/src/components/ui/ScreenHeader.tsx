@@ -5,6 +5,7 @@ import { Pressable, View } from 'react-native';
 import { colors } from '@/theme/colors';
 
 import { useAuth } from '../../lib/auth-context';
+import { useSafeNavigate } from '../../lib/use-safe-navigate';
 import { ProfileMenu } from './ProfileMenu';
 import { BirthdayHeaderButton } from './BirthdayHeaderButton';
 import { BroadcastMessageHeaderButton } from './BroadcastMessageHeaderButton';
@@ -70,6 +71,7 @@ export function ScreenHeader({
   className,
 }: ScreenHeaderProps): React.ReactElement {
   const router = useRouter();
+  const { safePush } = useSafeNavigate();
   const { status } = useAuth();
   const isAuthenticated = status === 'authenticated';
   /** Guests never see ProfileMenu ("U" fallback); same sign-in control as GuestHeader. */
@@ -140,7 +142,7 @@ export function ScreenHeader({
             <ProfileMenu />
           ) : showGuestSignIn ? (
             <Pressable
-              onPress={() => router.push('/login')}
+              onPress={() => safePush('/login')}
               accessibilityRole="button"
               accessibilityLabel="Sign in or create account"
               className={`${iconButtonClass(compact)} shrink-0 bg-surface`}

@@ -9,7 +9,7 @@ export interface CircularAddButtonProps extends Omit<PressableProps, 'children'>
   accessibilityLabel?: string;
   iconSize?: number;
   className?: string;
-  /** `square` = Tournaments search row; `pill` / `circle` elsewhere. */
+  /** `square` = 44×44 list/section headers; `pill` / `circle` elsewhere. */
   shape?: CircularHeaderIconButtonShape;
 }
 

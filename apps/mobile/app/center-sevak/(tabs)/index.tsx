@@ -10,10 +10,12 @@ import { useCenterSevakDashboard } from '../../../src/hooks/useCenterSevakDashbo
 import { useActiveBroadcast } from '../../../src/hooks/useActiveBroadcast';
 import { prependBroadcastSection } from '../../../src/lib/dashboard-broadcast';
 import { useAuth } from '../../../src/lib/auth-context';
+import { useTournamentDetailPress } from '../../../src/lib/use-safe-navigate';
 
 export default function CenterSevakDashboardScreen(): React.ReactElement {
   const router = useRouter();
   const { user } = useAuth();
+  const onTournamentPress = useTournamentDetailPress(user);
   const { dashboard, isLoading, error, retry } = useCenterSevakDashboard();
   const { broadcast } = useActiveBroadcast(!isLoading && !error);
   const [assignmentMatch, setAssignmentMatch] = useState<CaptainScorerAssignmentMatch | null>(null);
@@ -30,10 +32,11 @@ export default function CenterSevakDashboardScreen(): React.ReactElement {
             retry,
             (match) => setAssignmentMatch(match),
             (match) => setSetupMatch(match),
+            onTournamentPress,
           )
         : [];
     return prependBroadcastSection(base, broadcast);
-  }, [broadcast, dashboard, router, retry, user]);
+  }, [broadcast, dashboard, onTournamentPress, router, retry, user]);
 
   return (
     <>

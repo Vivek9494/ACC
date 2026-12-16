@@ -2,7 +2,7 @@ import type { AuthUser, TournamentDashboardPermissions } from '@acc/types';
 import type { Router } from 'expo-router';
 import { Alert } from 'react-native';
 
-import { ApiRequestError, deleteTournament } from '../../lib/api';
+import { deleteTournament } from '../../lib/api';
 import { confirmDestructiveDeleteAlert } from '../../lib/confirm-destructive-delete';
 import { tournamentSubpathHref } from '../../lib/tournament-detail-route';
 import type { OverflowMenuAction } from '../ui/OverflowMenu';
@@ -58,18 +58,9 @@ export function buildTournamentMenuActions(
           title: 'Delete Tournament?',
           message: `Delete "${tournamentName}"?`,
           onConfirm: async () => {
-            try {
-              await deleteTournament(tournamentId);
-              options?.onDeleted?.();
-              Alert.alert('Tournament deleted', `"${tournamentName}" was removed.`);
-            } catch (err: unknown) {
-              Alert.alert(
-                'Could not delete tournament',
-                err instanceof ApiRequestError
-                  ? err.message
-                  : 'You do not have permission to delete this tournament.',
-              );
-            }
+            await deleteTournament(tournamentId);
+            options?.onDeleted?.();
+            Alert.alert('Tournament deleted', `"${tournamentName}" was removed.`);
           },
         });
       },

@@ -22,6 +22,7 @@ import { AuthProvider, useAuth } from '../src/lib/auth-context';
 import { GuestProvinceProvider } from '../src/lib/guest-province-context';
 import { GlobalAttendanceMonitor } from '../src/components/attendance/GlobalAttendanceMonitor';
 import { hasAscObsBridge } from '../src/lib/asc-broadcast-bridge';
+import { ConfirmSheetProvider } from '../src/components/ui/ConfirmSheetProvider';
 import { AppToastHost } from '../src/lib/app-toast';
 import { homeRouteForUser } from '../src/lib/home-route';
 // Geofence attendance: registers the background task at startup (see match-geofence-task.ts).
@@ -182,15 +183,17 @@ export default function RootLayout(): React.ReactElement | null {
     <GestureHandlerRootView style={{ flex: 1 }}>
       <SafeAreaProvider style={{ flex: 1, backgroundColor: colors.background }}>
         <BottomSheetModalProvider>
-          <ThemeProvider value={buildNavTheme()}>
-            <StatusBar style="dark" backgroundColor={colors.background} />
-            <AuthProvider>
-              <GuestProvinceProvider>
-                <RootNavigator />
-                <AppToastHost />
-              </GuestProvinceProvider>
-            </AuthProvider>
-          </ThemeProvider>
+          <ConfirmSheetProvider>
+            <ThemeProvider value={buildNavTheme()}>
+              <StatusBar style="dark" backgroundColor={colors.background} />
+              <AuthProvider>
+                <GuestProvinceProvider>
+                  <RootNavigator />
+                  <AppToastHost />
+                </GuestProvinceProvider>
+              </AuthProvider>
+            </ThemeProvider>
+          </ConfirmSheetProvider>
         </BottomSheetModalProvider>
       </SafeAreaProvider>
     </GestureHandlerRootView>

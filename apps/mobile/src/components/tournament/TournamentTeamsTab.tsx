@@ -6,7 +6,7 @@ import { Alert, View } from 'react-native';
 import { useAuth } from '../../lib/auth-context';
 import { canManageTournamentTeam } from '../../lib/can-manage-tournament-team';
 import { confirmDestructiveDeleteAlert } from '../../lib/confirm-destructive-delete';
-import { ApiRequestError, deleteTeam } from '../../lib/api';
+import { deleteTeam } from '../../lib/api';
 import { tournamentSubpathHref } from '../../lib/tournament-detail-route';
 import { EMPTY_MATCHES_ILLUSTRATION, EmptyState } from '../ui/EmptyState';
 import { Text } from '../ui/Text';
@@ -63,15 +63,8 @@ function TeamRow({
       title: TEAM_FORM_MESSAGES.delete.confirmTitle,
       message: TEAM_FORM_MESSAGES.delete.confirmMessage(team.name),
       onConfirm: async () => {
-        try {
-          await deleteTeam(tournamentId, team.id);
-          onTeamsChanged?.();
-        } catch (err) {
-          Alert.alert(
-            'Could not delete team',
-            err instanceof ApiRequestError ? err.message : 'Could not delete the team.',
-          );
-        }
+        await deleteTeam(tournamentId, team.id);
+        onTeamsChanged?.();
       },
     });
   }, [onTeamsChanged, team, tournamentId]);
