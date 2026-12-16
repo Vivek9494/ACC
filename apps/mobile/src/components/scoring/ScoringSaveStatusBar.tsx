@@ -1,76 +1,98 @@
 import type { ReactElement } from 'react';
-import { Pressable, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { Pressable, StyleSheet, Text as RNText, View } from 'react-native';
 
 import { Text } from '../ui/Text';
+import { radius } from '../../theme/radius';
 
 export type ScoringSaveStatus =
   | { kind: 'idle' }
   | { kind: 'saving'; label: string }
-  | { kind: 'saved'; label: string }
   | { kind: 'failed'; label: string; message: string };
+
+/** Show “Syncing…” only after the write has been pending this long. */
+const SYNCING_HINT_DELAY_MS = 2_500;
+
+const FAIL_FILL = '#FDE4E4';
+const FAIL_BORDER = '#F5B8BA';
+const FAIL_TEXT = '#C0393E';
+const SYNCING_TEXT = '#8FA6B8';
 
 export function ScoringSaveStatusBar({
   status,
   onRetry,
   onDiscard,
+  className,
 }: {
   status: ScoringSaveStatus;
   onRetry: () => void;
   onDiscard: () => void;
+  /** Optional layout classes when the banner is visible (e.g. cockpit margins). */
+  className?: string;
 }): ReactElement | null {
-  if (status.kind === 'idle') return null;
+  const [showSyncingHint, setShowSyncingHint] = useState(false);
 
-  if (status.kind === 'saving') {
-    return (
-      <View
-        className="rounded-control bg-surface-container-low px-3 py-1.5"
-        accessibilityRole="text"
-        accessibilityLiveRegion="polite"
-      >
-        <Text className="font-sans-semibold text-caption text-on-surface">
-          Saving {status.label}…
-        </Text>
-      </View>
-    );
+  useEffect(() => {
+    if (status.kind !== 'saving') {
+      setShowSyncingHint(false);
+      return;
+    }
+    setShowSyncingHint(false);
+    const timer = setTimeout(() => {
+      setShowSyncingHint(true);
+    }, SYNCING_HINT_DELAY_MS);
+    return () => clearTimeout(timer);
+  }, [status]);
+
+  if (status.kind === 'idle') {
+    return null;
   }
 
-  if (status.kind === 'saved') {
+  if (status.kind === 'saving') {
+    if (!showSyncingHint) {
+      return null;
+    }
     return (
       <View
-        className="rounded-control border border-teal bg-teal-100 px-3 py-1.5"
+        className={className}
         accessibilityRole="text"
         accessibilityLiveRegion="polite"
       >
-        <Text className="font-sans-semibold text-caption text-text">
-          Saved {status.label}
+        <Text className="font-sans text-caption" style={{ color: SYNCING_TEXT }}>
+          Syncing…
         </Text>
       </View>
     );
   }
 
   return (
-    <View className="gap-1.5 rounded-control bg-error-container px-3 py-2">
-      <Text className="font-sans-semibold text-caption text-error">
-        Not saved — {status.label}. {status.message}
-      </Text>
-      <View className="flex-row gap-2">
-        <Pressable
-          onPress={onRetry}
-          accessibilityRole="button"
-          accessibilityLabel="Retry save"
-          className="h-8 items-center justify-center rounded-control bg-primary px-3"
-        >
-          <Text className="font-sans-semibold text-caption text-text">Retry</Text>
-        </Pressable>
-        <Pressable
-          onPress={onDiscard}
-          accessibilityRole="button"
-          accessibilityLabel="Discard unsaved ball"
-          className="h-8 items-center justify-center rounded-control border border-secondary px-3"
-        >
-          <Text className="font-sans-semibold text-caption text-secondary">Discard</Text>
-        </Pressable>
-      </View>
-    </View>
+    <Pressable
+      onPress={onRetry}
+      accessibilityRole="button"
+      accessibilityLabel="Couldn't save the last ball. Tap to retry."
+      accessibilityHint="Long press to discard"
+      onLongPress={onDiscard}
+      className={className}
+      style={styles.failBanner}
+    >
+      <RNText style={styles.failText}>{"Couldn't save the last ball. Retrying…"}</RNText>
+    </Pressable>
   );
 }
+
+const styles = StyleSheet.create({
+  failBanner: {
+    borderRadius: radius,
+    backgroundColor: FAIL_FILL,
+    borderWidth: 1,
+    borderColor: FAIL_BORDER,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+  },
+  failText: {
+    fontFamily: 'Montserrat_600SemiBold',
+    fontSize: 12,
+    lineHeight: 16,
+    color: FAIL_TEXT,
+  },
+});

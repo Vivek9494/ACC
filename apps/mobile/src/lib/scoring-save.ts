@@ -1,7 +1,6 @@
 import { DeliveryType, type RecordDeliveryRequest } from '@acc/types';
 
 export const SCORING_WRITE_TIMEOUT_MESSAGE = 'Save timed out. Tap Retry.';
-export const SCORING_SAVED_FLASH_MS = 1_500;
 
 type DeliverySaveFields = Pick<
   RecordDeliveryRequest,

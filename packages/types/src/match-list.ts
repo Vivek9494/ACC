@@ -211,6 +211,9 @@ export interface MatchListItem {
   teamA: MatchListTeamView;
   teamB: MatchListTeamView;
   groundLocation: string | null;
+  /** Match ground geofence — used to open Maps from the list card. */
+  geofenceLat: number | null;
+  geofenceLng: number | null;
   /** ACC ground-setup responsibility (§27); null on older fixtures. */
   homeAway: HomeAway | null;
   /** Human result line, e.g. "Mumbai Mavericks won by 15 runs". Null until scoring finishes. */

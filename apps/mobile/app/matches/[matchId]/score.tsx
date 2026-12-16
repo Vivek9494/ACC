@@ -27,27 +27,55 @@ import {
   DEFAULT_OVERLAY_THEME,
 } from '@acc/types';
 import { useLocalSearchParams, useRouter, useFocusEffect } from 'expo-router';
+import * as Haptics from 'expo-haptics';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Platform, ScrollView, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { BonusRunsDialog } from '../../../src/components/scoring/BonusRunsDialog';
-import { CatchDropFielderPicker } from '../../../src/components/scoring/CatchDropFielderPicker';
+import {
+  BonusRunsDialog,
+  type BonusRunsDialogHandle,
+} from '../../../src/components/scoring/BonusRunsDialog';
+import {
+  CatchDropFielderPicker,
+  type CatchDropFielderPickerHandle,
+} from '../../../src/components/scoring/CatchDropFielderPicker';
 import { DroppedCatchCardSection } from '../../../src/components/scoring/DroppedCatchCardSection';
-import { MoreOptionsModal, type MoreOptionsAction } from '../../../src/components/scoring/MoreOptionsModal';
-import { PenaltyRunsDialog } from '../../../src/components/scoring/PenaltyRunsDialog';
-import { ShortRunDialog } from '../../../src/components/scoring/ShortRunDialog';
+import {
+  MoreOptionsModal,
+  type MoreOptionsAction,
+  type MoreOptionsModalHandle,
+} from '../../../src/components/scoring/MoreOptionsModal';
+import {
+  PenaltyRunsDialog,
+  type PenaltyRunsDialogHandle,
+} from '../../../src/components/scoring/PenaltyRunsDialog';
+import {
+  ShortRunDialog,
+  type ShortRunDialogHandle,
+} from '../../../src/components/scoring/ShortRunDialog';
 import {
   ChangeOversDialog,
   ChangeTargetBlockedDialog,
   ChangeTargetDialog,
   EndInningsConfirmDialog,
   ScoringNotAllowedDialog,
+  type ScoringSheetHandle,
 } from '../../../src/components/scoring/ScoringAdminDialogs';
-import { ByesDialog } from '../../../src/components/scoring/ByesDialog';
-import { LegByesDialog } from '../../../src/components/scoring/LegByesDialog';
-import { NoBallDialog, type NoBallSelection } from '../../../src/components/scoring/NoBallDialog';
-import { WideBallDialog } from '../../../src/components/scoring/WideBallDialog';
+import { ByesDialog, type ByesDialogHandle } from '../../../src/components/scoring/ByesDialog';
+import {
+  LegByesDialog,
+  type LegByesDialogHandle,
+} from '../../../src/components/scoring/LegByesDialog';
+import {
+  NoBallDialog,
+  type NoBallDialogHandle,
+  type NoBallSelection,
+} from '../../../src/components/scoring/NoBallDialog';
+import {
+  WideBallDialog,
+  type WideBallDialogHandle,
+} from '../../../src/components/scoring/WideBallDialog';
 import { LiveScoringHeader } from '../../../src/components/scoring/LiveScoringHeader';
 import { LiveScoringKeypad } from '../../../src/components/scoring/LiveScoringKeypad';
 import {
@@ -85,6 +113,7 @@ import {
   WicketFlowType,
   isBowlerCreditedStrikerOutFlow,
   type WicketDismissalResult,
+  type WicketDismissalSheetHandle,
 } from '../../../src/components/scoring/WicketDismissalSheet';
 import type { RunOutExtraOption } from '../../../src/components/scoring/RunOutDetailsDialog';
 import { Button } from '../../../src/components/ui/Button';
@@ -126,7 +155,6 @@ import { useDesktopLayout } from '../../../src/lib/desktop-layout';
 import { homeRouteForUser } from '../../../src/lib/home-route';
 import { useMatchScorerRevokeListener } from '../../../src/lib/live-socket';
 import {
-  SCORING_SAVED_FLASH_MS,
   SCORING_WRITE_TIMEOUT_MESSAGE,
   deliverySaveLabel,
 } from '../../../src/lib/scoring-save';
@@ -310,6 +338,7 @@ function applyBattingSlotPick(pick: ScoringPickResult, prev: BattingSlots): Batt
 export default function LiveScoringScreen(): React.ReactElement {
   const { matchId } = useLocalSearchParams<{ matchId: string }>();
   const router = useRouter();
+  const insets = useSafeAreaInsets();
   const { user, status: authStatus } = useAuth();
   const { isDesktop } = useDesktopLayout();
   const useCockpit = Platform.OS === 'web' && isDesktop;
@@ -334,20 +363,56 @@ export default function LiveScoringScreen(): React.ReactElement {
     batsman2Id: null,
   });
   const [bowlerId, setBowlerId] = useState<string | null>(null);
-  const [showWicket, setShowWicket] = useState(false);
+  /** While the wicket sheet is open it owns the next-batter step — skip auto-prompt. */
+  const wicketSheetOpenRef = useRef(false);
+  const wicketSheetRef = useRef<WicketDismissalSheetHandle>(null);
+  const [wicketSheetOpen, setWicketSheetOpen] = useState(false);
+  /** Bumps so the wicket sheet refreshes preloaded fielder / incoming lists. */
+  const [wicketPickerEpoch, setWicketPickerEpoch] = useState(0);
+
+  function openWicketSheet(): void {
+    wicketSheetOpenRef.current = true;
+    setWicketSheetOpen(true);
+    wicketSheetRef.current?.present();
+  }
+
+  function closeWicketSheetState(): void {
+    wicketSheetOpenRef.current = false;
+    setWicketSheetOpen(false);
+    // Do NOT auto-open Select Batsman here. After a wicket the sheet owns the
+    // next-batter step; abandoning it leaves the crease empty until the scorer
+    // taps the bat icon. Prompting from cardRef is also racy — setCard has not
+    // re-rendered yet, so the ref still looks like "needs incoming".
+  }
+  const bonusSheetRef = useRef<BonusRunsDialogHandle>(null);
   const [showBonus, setShowBonus] = useState(false);
+  const legByesSheetRef = useRef<LegByesDialogHandle>(null);
   const [showLegByes, setShowLegByes] = useState(false);
+  const byesSheetRef = useRef<ByesDialogHandle>(null);
   const [showByes, setShowByes] = useState(false);
+  const wideSheetRef = useRef<WideBallDialogHandle>(null);
   const [showWide, setShowWide] = useState(false);
+  const noBallSheetRef = useRef<NoBallDialogHandle>(null);
   const [showNoBall, setShowNoBall] = useState(false);
+  const catchDropSheetRef = useRef<CatchDropFielderPickerHandle>(null);
   const [showCatchDrop, setShowCatchDrop] = useState(false);
+  const moreSheetRef = useRef<MoreOptionsModalHandle>(null);
   const [showMore, setShowMore] = useState(false);
+  const shortRunSheetRef = useRef<ShortRunDialogHandle>(null);
+  const [showShortRun, setShowShortRun] = useState(false);
+  const penaltySheetRef = useRef<PenaltyRunsDialogHandle>(null);
+  const [showPenalty, setShowPenalty] = useState(false);
+  const changeTargetSheetRef = useRef<ScoringSheetHandle>(null);
+  const [showChangeTarget, setShowChangeTarget] = useState(false);
+  const changeOversSheetRef = useRef<ScoringSheetHandle>(null);
+  const [showChangeOvers, setShowChangeOvers] = useState(false);
+  const changeTargetBlockedSheetRef = useRef<ScoringSheetHandle>(null);
+  const [showChangeTargetBlocked, setShowChangeTargetBlocked] = useState(false);
+  const endInningsSheetRef = useRef<ScoringSheetHandle>(null);
+  const [showEndInningsConfirm, setShowEndInningsConfirm] = useState(false);
   const [showCockpitSettings, setShowCockpitSettings] = useState(false);
   const [showObsSettings, setShowObsSettings] = useState(false);
   const obsBridge = hasAscObsBridge() ? window.ascBroadcast?.obs : undefined;
-  const [moreAction, setMoreAction] = useState<MoreOptionsAction | null>(null);
-  const [showChangeTargetBlocked, setShowChangeTargetBlocked] = useState(false);
-  const [showEndInningsConfirm, setShowEndInningsConfirm] = useState(false);
   const [scoringBlockedOpen, setScoringBlockedOpen] = useState(false);
   const [scoringBlockedMessage, setScoringBlockedMessage] = useState(SCORING_NOT_ALLOWED_MESSAGE);
   /** Desktop end-of-over: hold 6th legal ball until Dialog 2 OK commits it. */
@@ -370,6 +435,8 @@ export default function LiveScoringScreen(): React.ReactElement {
   const endInningsPromptDismissedRef = useRef(false);
   const pendingBatsmanPickerRef = useRef(false);
   const pendingBowlerRef = useRef(false);
+  /** True while the wicket sheet's next-batter save is in flight. */
+  const incomingBatterSaveInFlightRef = useRef(false);
   /** Suppress auto incoming-batsman prompt after user backs out of the picker. */
   const batsmanAutoPromptSuppressedKeyRef = useRef<string | null>(null);
   /** Suppress auto bowler prompt after user backs out of picker at this legalBalls count. */
@@ -378,13 +445,6 @@ export default function LiveScoringScreen(): React.ReactElement {
   const cardRef = useRef<ScorecardResponse | null>(null);
   cardRef.current = card;
   const pendingWriteRef = useRef<PendingScoringWrite | null>(null);
-  const savedClearRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  useEffect(() => {
-    return () => {
-      if (savedClearRef.current) clearTimeout(savedClearRef.current);
-    };
-  }, []);
 
   const dismissScoringBlocked = useCallback(() => {
     setScoringBlockedOpen(false);
@@ -565,6 +625,7 @@ export default function LiveScoringScreen(): React.ReactElement {
     liveInnings: NonNullable<typeof inn> | null = inn,
   ): void {
     if (!matchId || !liveInnings?.inningsId || pendingBatsmanPickerRef.current) return;
+    if (wicketSheetOpenRef.current || incomingBatterSaveInFlightRef.current) return;
     if (!isMatchScoringAllowed(match)) {
       showScoringBlocked();
       return;
@@ -618,14 +679,6 @@ export default function LiveScoringScreen(): React.ReactElement {
         ...(incomingSlot ? { incomingSlot } : {}),
       },
     });
-  }
-
-  function promptIncomingIfNeeded(live: NonNullable<typeof inn>): void {
-    if (!needIncomingBatter(live) || pendingBatsmanPickerRef.current) return;
-    if (isPickerAutoPromptSuppressed(batsmanAutoPromptSuppressedKeyRef, incomingBatterAutoPromptKey(live))) {
-      return;
-    }
-    openBatsmanPicker('incoming', live);
   }
 
   function openBatsmanPickerFromBatIcon(): void {
@@ -708,6 +761,9 @@ export default function LiveScoringScreen(): React.ReactElement {
 
   function syncFromCard(updated: ScorecardResponse, opts: { promptBowlers?: boolean } = {}): void {
     const { promptBowlers = true } = opts;
+    // Keep the ref in sync immediately — callers (e.g. closeWicketSheetState)
+    // may read it before the next render applies setCard.
+    cardRef.current = updated;
     setCard(updated);
     const live = updated.innings.at(-1);
     if (!live) return;
@@ -724,7 +780,6 @@ export default function LiveScoringScreen(): React.ReactElement {
     if (promptBowlers && !needIncomingBatter(live)) {
       promptBowlerIfNeeded(live);
     }
-    promptIncomingIfNeeded(live);
   }
 
   function participantsBodyFromPick(
@@ -1073,21 +1128,8 @@ export default function LiveScoringScreen(): React.ReactElement {
     promptBowlerIfNeeded(inn);
   }, [loading, inn?.inningsId, inn?.legalBalls, inn?.closed, inn?.currentBowlerId, bowlerId, needsIncomingBatter]);
 
-  useEffect(() => {
-    if (loading || !inn?.inningsId || inn.closed) return;
-    if (battersReady) return;
-    if (!needIncomingBatter(inn) || pendingBatsmanPickerRef.current) return;
-    promptIncomingIfNeeded(inn);
-  }, [
-    loading,
-    inn?.inningsId,
-    inn?.legalBalls,
-    inn?.closed,
-    inn?.wickets,
-    battersReady,
-    strikerId,
-    nonStrikerId,
-  ]);
+  // No auto-navigate to Select Batsman for an empty crease after a wicket —
+  // the wicket sheet (or bat-icon tap) owns that. Openers use the batting cards.
   async function applyAdminMutation(action: () => Promise<ScorecardResponse>): Promise<void> {
     if (!matchId || !card) return;
     setWorking(true);
@@ -1110,26 +1152,48 @@ export default function LiveScoringScreen(): React.ReactElement {
 
   function closeMoreFlows(): void {
     setShowMore(false);
-    setMoreAction(null);
+    setShowShortRun(false);
+    setShowPenalty(false);
+    setShowChangeTarget(false);
+    setShowChangeOvers(false);
+    setShowChangeTargetBlocked(false);
   }
 
-  function backToMoreOptions(): void {
-    setMoreAction(null);
-    setShowMore(true);
-  }
-
+  /**
+   * Called from More's onDismiss after the sheet has fully closed — present the
+   * follow-up sheet so the hand-off is More slide-down → next slide-up.
+   * Defer one frame so gorhom can finish unmounting More before the next present.
+   */
   function handleMoreSelect(action: MoreOptionsAction): void {
     setShowMore(false);
-    if (action === 'CHANGE_TARGET' && !canChangeTarget) {
-      setShowChangeTargetBlocked(true);
-      return;
-    }
-    if (action === 'END_INNINGS') {
-      endInningsPromptDismissedRef.current = false;
-      setShowEndInningsConfirm(true);
-      return;
-    }
-    setMoreAction(action);
+    // Gorhom needs a beat after onDismiss before another modal present() sticks.
+    const presentNext = (): void => {
+      if (action === 'CHANGE_TARGET' && !canChangeTarget) {
+        changeTargetBlockedSheetRef.current?.present();
+        return;
+      }
+      if (action === 'END_INNINGS') {
+        endInningsPromptDismissedRef.current = false;
+        endInningsSheetRef.current?.present();
+        return;
+      }
+      if (action === 'SHORT_RUN') {
+        shortRunSheetRef.current?.present();
+        return;
+      }
+      if (action === 'PENALTY') {
+        penaltySheetRef.current?.present();
+        return;
+      }
+      if (action === 'CHANGE_TARGET') {
+        changeTargetSheetRef.current?.present();
+        return;
+      }
+      if (action === 'CHANGE_OVERS') {
+        changeOversSheetRef.current?.present();
+      }
+    };
+    setTimeout(presentNext, 50);
   }
 
   const inningsTransitionPending = useMemo(
@@ -1153,7 +1217,7 @@ export default function LiveScoringScreen(): React.ReactElement {
       !working &&
       !endInningsPromptDismissedRef.current
     ) {
-      setShowEndInningsConfirm(true);
+      endInningsSheetRef.current?.present();
     }
   }, [inningsTransitionPending, showEndInningsConfirm, working]);
 
@@ -1198,6 +1262,7 @@ export default function LiveScoringScreen(): React.ReactElement {
     if (!matchId || !card || !inningsId) return;
     setShowEndInningsConfirm(false);
     closeMoreFlows();
+    endInningsSheetRef.current?.dismiss();
     setWorking(true);
     setError(null);
     try {
@@ -1271,12 +1336,9 @@ export default function LiveScoringScreen(): React.ReactElement {
     }
   }
 
-  function markSaved(label: string): void {
-    if (savedClearRef.current) clearTimeout(savedClearRef.current);
-    setSaveStatus({ kind: 'saved', label });
-    savedClearRef.current = setTimeout(() => {
-      setSaveStatus((current) => (current.kind === 'saved' ? { kind: 'idle' } : current));
-    }, SCORING_SAVED_FLASH_MS);
+  function markSaved(): void {
+    setSaveStatus({ kind: 'idle' });
+    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => undefined);
   }
 
   function scheduleClipAfterDelivery(
@@ -1337,7 +1399,7 @@ export default function LiveScoringScreen(): React.ReactElement {
             });
       syncFromCard(updated, opts);
       pendingWriteRef.current = null;
-      markSaved(write.label);
+      markSaved();
       return updated;
     } catch (err) {
       if (err instanceof ApiRequestError && isScoringNotAllowedError(err)) {
@@ -1383,7 +1445,6 @@ export default function LiveScoringScreen(): React.ReactElement {
     const isCatchDrop = body.type === DeliveryType.CatchDrop;
     if (needsIncomingBatter) {
       setError('Select the incoming batter before scoring.');
-      openBatsmanPicker('incoming');
       return null;
     }
     if (!battersReady) {
@@ -1438,6 +1499,7 @@ export default function LiveScoringScreen(): React.ReactElement {
     });
     if (updated) {
       scheduleClipAfterDelivery(body, updated);
+      setWicketPickerEpoch((n) => n + 1);
     }
     return updated;
   }
@@ -1502,6 +1564,7 @@ export default function LiveScoringScreen(): React.ReactElement {
         bowlerId: nextBowlerId,
       });
       syncFromCard(afterBowler, { promptBowlers: false });
+      setWicketPickerEpoch((n) => n + 1);
       clearEndOverFlow();
     } catch (err) {
       reportWriteError(err, 'Could not end the over.');
@@ -1515,30 +1578,31 @@ export default function LiveScoringScreen(): React.ReactElement {
     }
   }
 
-  async function recordWicket(result: WicketDismissalResult): Promise<void> {
+  async function recordWicket(
+    result: WicketDismissalResult,
+  ): Promise<'need-incoming' | 'done'> {
     const promoteSurvivorToStriker =
       result.batsmenCrossed &&
       result.dismissalType === DismissalType.Caught &&
       result.dismissedId === strikerId &&
       nonStrikerId;
 
+    let updated: ScorecardResponse | null = null;
+
     if (result.flowType === WicketFlowType.Retired) {
       if (result.isRetiredHurt) {
-        await record({
+        updated = await record({
           type: DeliveryType.RetiredHurt,
           dismissal: { type: DismissalType.RetiredOut, dismissedId: result.dismissedId },
         });
       } else {
-        await record({
+        updated = await record({
           type: DeliveryType.RetiredOut,
           dismissal: { type: DismissalType.RetiredOut, dismissedId: result.dismissedId },
         });
       }
-      return;
-    }
-
-    if (result.flowType === WicketFlowType.Mankad) {
-      await record({
+    } else if (result.flowType === WicketFlowType.Mankad) {
+      updated = await record({
         type: DeliveryType.Mankad,
         dismissal: {
           type: DismissalType.RunOut,
@@ -1546,11 +1610,8 @@ export default function LiveScoringScreen(): React.ReactElement {
           fielderId: bowlerId,
         },
       });
-      return;
-    }
-
-    if (isBowlerCreditedStrikerOutFlow(result.flowType)) {
-      await record({
+    } else if (isBowlerCreditedStrikerOutFlow(result.flowType)) {
+      updated = await record({
         type: DeliveryType.Legal,
         runsBat: 0,
         dismissal: {
@@ -1559,11 +1620,8 @@ export default function LiveScoringScreen(): React.ReactElement {
           fielderId: null,
         },
       });
-      return;
-    }
-
-    if (result.dismissalType === DismissalType.Stumped) {
-      await record({
+    } else if (result.dismissalType === DismissalType.Stumped) {
+      updated = await record({
         type: result.stumpedOffWide ? DeliveryType.Wide : DeliveryType.Legal,
         runsBat: 0,
         ...(result.stumpedOffWide ? { extraRuns: 1 } : {}),
@@ -1573,33 +1631,81 @@ export default function LiveScoringScreen(): React.ReactElement {
           fielderId: result.fielderId,
         },
       });
-      return;
+    } else if (result.dismissalType === DismissalType.RunOut) {
+      updated = await record(buildRunOutDelivery(result));
+    } else {
+      updated = await record({
+        type: DeliveryType.Legal,
+        runsBat: result.runsBat,
+        dismissal: {
+          type: result.dismissalType,
+          dismissedId: result.dismissedId,
+          fielderId: result.fielderId,
+        },
+      });
+
+      if (promoteSurvivorToStriker && matchId && inn?.inningsId) {
+        const version = cardRef.current?.version;
+        if (version != null) {
+          updated = await applyMutation(() =>
+            setInningsParticipants(matchId, inn.inningsId!, {
+              strikerId: nonStrikerId,
+              expectedVersion: version,
+            }),
+          );
+        }
+      }
     }
 
-    if (result.dismissalType === DismissalType.RunOut) {
-      await record(buildRunOutDelivery(result));
-      return;
+    if (!updated) {
+      throw new Error('Could not record wicket.');
     }
+    const live = updated.innings.at(-1);
+    if (live && needIncomingBatter(live)) {
+      return 'need-incoming';
+    }
+    return 'done';
+  }
 
-    await record({
-      type: DeliveryType.Legal,
-      runsBat: result.runsBat,
-      dismissal: {
-        type: result.dismissalType,
-        dismissedId: result.dismissedId,
-        fielderId: result.fielderId,
-      },
-    });
-
-    if (promoteSurvivorToStriker && matchId && inn?.inningsId) {
-      const version = cardRef.current?.version;
-      if (version == null) return;
-      await applyMutation(() =>
-        setInningsParticipants(matchId, inn.inningsId!, {
-          strikerId: nonStrikerId,
-          expectedVersion: version,
-        }),
+  async function confirmIncomingFromWicketSheet(userId: string): Promise<void> {
+    const snapshot = cardRef.current;
+    const liveInnings = snapshot?.innings.at(-1);
+    const inningsId = liveInnings?.inningsId;
+    if (!matchId || !snapshot || !inningsId || !liveInnings) {
+      throw new Error('Match state is not ready.');
+    }
+    if (!isMatchScoringAllowed(match)) {
+      showScoringBlocked();
+      throw new Error(SCORING_NOT_ALLOWED_MESSAGE);
+    }
+    const incomingSlot: IncomingCreaseSlot = !liveInnings.currentStrikerId
+      ? 'striker'
+      : 'nonStriker';
+    const pick: ScoringPickResult = {
+      kind: 'batsman',
+      role: BatsmanPickerRole.Incoming,
+      userId,
+      incomingSlot,
+    };
+    incomingBatterSaveInFlightRef.current = true;
+    try {
+      setBattingSlots((prev) => applyBattingSlotPick(pick, prev));
+      if (incomingSlot === 'striker') {
+        setStrikerId(userId);
+      } else {
+        setNonStrikerId(userId);
+      }
+      // Await the write + apply fresh scorecard before the sheet closes so no
+      // navigation decision runs on the post-wicket "one crease empty" state.
+      const updated = await setInningsParticipants(
+        matchId,
+        inningsId,
+        participantsBodyFromPick(pick, snapshot.version),
       );
+      syncFromCard(updated, { promptBowlers: true });
+      setWicketPickerEpoch((value) => value + 1);
+    } finally {
+      incomingBatterSaveInFlightRef.current = false;
     }
   }
 
@@ -1717,7 +1823,7 @@ export default function LiveScoringScreen(): React.ReactElement {
                     : null;
 
   const dialogOpen =
-    showWicket ||
+    wicketSheetOpen ||
     showWide ||
     showNoBall ||
     showLegByes ||
@@ -1726,9 +1832,13 @@ export default function LiveScoringScreen(): React.ReactElement {
     showMore ||
     showCockpitSettings ||
     showCatchDrop ||
+    showShortRun ||
+    showPenalty ||
+    showChangeTarget ||
+    showChangeOvers ||
+    showChangeTargetBlocked ||
     showEndInningsConfirm ||
-    endOverStep != null ||
-    moreAction != null;
+    endOverStep != null;
 
   const cockpitHeaderTrailing =
     useCockpit && match ? (
@@ -1757,7 +1867,7 @@ export default function LiveScoringScreen(): React.ReactElement {
     ) : undefined;
 
   return (
-    <SafeAreaView className="flex-1 bg-background" edges={['top', 'bottom']}>
+    <SafeAreaView className="flex-1 bg-background" edges={['top']}>
       <ScreenHeader
         compact
         showProfileMenu={false}
@@ -1810,10 +1920,12 @@ export default function LiveScoringScreen(): React.ReactElement {
           onLegBye={(extraRuns) => {
             void record({ type: DeliveryType.LegBye, extraRuns });
           }}
-          onWicket={() => setShowWicket(true)}
-          onOpenCatchDrop={() => setShowCatchDrop(true)}
-          onOpenBonus={() => setShowBonus(true)}
-          onOpenMore={rainPaused ? () => undefined : () => setShowMore(true)}
+          onWicket={openWicketSheet}
+          onOpenCatchDrop={() => catchDropSheetRef.current?.present()}
+          onOpenBonus={() => bonusSheetRef.current?.present()}
+          onOpenMore={
+            rainPaused ? () => undefined : () => moreSheetRef.current?.present()
+          }
           onPenalty={() => handleMoreSelect('PENALTY')}
           onUndo={() => {
             if (!matchId || !cardRef.current?.innings.at(-1)?.inningsId) return;
@@ -1865,10 +1977,10 @@ export default function LiveScoringScreen(): React.ReactElement {
             )}
           </View>
         ) : (
-          <>
+          <View className="min-h-0 flex-1">
             <ScrollView
               className="min-h-0 flex-1"
-              contentContainerClassName="gap-2 px-4 pb-2 pt-1"
+              contentContainerStyle={{ gap: 10, paddingHorizontal: 16, paddingTop: 4, paddingBottom: 8 }}
               showsVerticalScrollIndicator={false}
               keyboardShouldPersistTaps="handled"
             >
@@ -1928,7 +2040,6 @@ export default function LiveScoringScreen(): React.ReactElement {
                 inningsBowlers={inn.bowlers}
                 needsIncomingBatter={needsIncomingBatter}
                 needsBowlerPick={needsBowlerForNewOver}
-                extras={inn.extras}
                 nameOf={nameOf}
                 onOpenBatsmanPicker={
                   rainPaused ? () => undefined : openBatsmanPickerFromBatIcon
@@ -2020,48 +2131,65 @@ export default function LiveScoringScreen(): React.ReactElement {
             </ScrollView>
 
             {scoringViewTab === 'live' ? (
-            <View className="flex-shrink-0 gap-1.5 px-4 pb-1 pt-1">
-              <ScoringSaveStatusBar
-                status={saveStatus}
-                onRetry={() => {
-                  void retryFailedWrite();
+              <View
+                className="flex-shrink-0 gap-1.5 px-4"
+                style={{
+                  paddingTop: 8,
+                  paddingBottom: Math.max(insets.bottom, 0) + 8,
                 }}
-                onDiscard={discardFailedWrite}
-              />
-              <LiveScoringKeypad
-                compact
-                disabled={keypadNotReady}
-                busy={keypadBusy}
-                timeline={inn.timeline}
-                pendingLabel={pendingBallLabel}
-                pendingFailed={pendingFailed}
-                onRuns={(runs, isBoundary) =>
-                  void record({ type: DeliveryType.Legal, runsBat: runs, isBoundary })
-                }
-                onWicket={() => setShowWicket(true)}
-                onWide={() => setShowWide(true)}
-                onNoBall={() => setShowNoBall(true)}
-                onLegBye={() => setShowLegByes(true)}
-                onBye={() => setShowByes(true)}
-                onBonus={() => setShowBonus(true)}
-                onUndo={() => {
-                  if (!matchId || !inn.inningsId) return;
-                  void applyScoringWrite({ kind: 'undo', label: 'Undo' });
-                }}
-                onMore={rainPaused ? () => undefined : () => setShowMore(true)}
-                onCatchDrop={rainPaused ? () => undefined : () => setShowCatchDrop(true)}
-              />
-            </View>
-            ) : null}
-          </>
+              >
+                <ScoringSaveStatusBar
+                  status={saveStatus}
+                  onRetry={() => {
+                    void retryFailedWrite();
+                  }}
+                  onDiscard={discardFailedWrite}
+                />
+                <LiveScoringKeypad
+                  compact
+                  disabled={keypadNotReady}
+                  busy={keypadBusy}
+                  timeline={inn.timeline}
+                  pendingLabel={pendingBallLabel}
+                  pendingFailed={pendingFailed}
+                  onRuns={(runs, isBoundary) =>
+                    void record({ type: DeliveryType.Legal, runsBat: runs, isBoundary })
+                  }
+                  onWicket={openWicketSheet}
+                  onWide={() => wideSheetRef.current?.present()}
+                  onNoBall={() => noBallSheetRef.current?.present()}
+                  onLegBye={() => legByesSheetRef.current?.present()}
+                  onBye={() => byesSheetRef.current?.present()}
+                  onBonus={() => bonusSheetRef.current?.present()}
+                  onUndo={() => {
+                    if (!matchId || !inn.inningsId) return;
+                    void applyScoringWrite({ kind: 'undo', label: 'Undo' });
+                  }}
+                  onMore={
+                    rainPaused ? () => undefined : () => moreSheetRef.current?.present()
+                  }
+                  onCatchDrop={
+                    rainPaused
+                      ? () => undefined
+                      : () => catchDropSheetRef.current?.present()
+                  }
+                />
+              </View>
+            ) : (
+              <View style={{ height: Math.max(insets.bottom, 0) + 8 }} />
+            )}
+          </View>
         )}
       </View>
       )}
 
       <CatchDropFielderPicker
-        visible={showCatchDrop}
+        ref={catchDropSheetRef}
         matchId={matchId ?? ''}
         inningsId={inn?.inningsId ?? ''}
+        bowlingSquad={bowlingSquad}
+        pickerEpoch={wicketPickerEpoch}
+        onOpen={() => setShowCatchDrop(true)}
         onCancel={() => setShowCatchDrop(false)}
         onConfirm={(fielderId) => {
           setShowCatchDrop(false);
@@ -2073,7 +2201,7 @@ export default function LiveScoringScreen(): React.ReactElement {
       />
 
       <WicketDismissalSheet
-        visible={showWicket}
+        ref={wicketSheetRef}
         matchId={matchId ?? ''}
         inningsId={inn?.inningsId ?? ''}
         freeHitActive={Boolean(inn?.freeHitNext)}
@@ -2083,15 +2211,19 @@ export default function LiveScoringScreen(): React.ReactElement {
         battingSquad={battingSquad}
         bowlingSquad={bowlingSquad}
         nameOf={nameOf}
-        onCancel={() => setShowWicket(false)}
-        onConfirm={(result) => {
-          setShowWicket(false);
-          void recordWicket(result);
+        pickerEpoch={wicketPickerEpoch}
+        onOpen={() => {
+          wicketSheetOpenRef.current = true;
+          setWicketSheetOpen(true);
         }}
+        onCancel={closeWicketSheetState}
+        onConfirmWicket={(result) => recordWicket(result)}
+        onConfirmIncoming={(userId) => confirmIncomingFromWicketSheet(userId)}
       />
 
       <ByesDialog
-        visible={showByes}
+        ref={byesSheetRef}
+        onOpen={() => setShowByes(true)}
         onCancel={() => setShowByes(false)}
         onSelect={(extraRuns) => {
           setShowByes(false);
@@ -2100,7 +2232,8 @@ export default function LiveScoringScreen(): React.ReactElement {
       />
 
       <WideBallDialog
-        visible={showWide}
+        ref={wideSheetRef}
+        onOpen={() => setShowWide(true)}
         onCancel={() => setShowWide(false)}
         onSelect={(ranPortion) => {
           setShowWide(false);
@@ -2109,7 +2242,8 @@ export default function LiveScoringScreen(): React.ReactElement {
       />
 
       <NoBallDialog
-        visible={showNoBall}
+        ref={noBallSheetRef}
+        onOpen={() => setShowNoBall(true)}
         onCancel={() => setShowNoBall(false)}
         onSelect={(selection) => {
           setShowNoBall(false);
@@ -2118,7 +2252,8 @@ export default function LiveScoringScreen(): React.ReactElement {
       />
 
       <LegByesDialog
-        visible={showLegByes}
+        ref={legByesSheetRef}
+        onOpen={() => setShowLegByes(true)}
         onCancel={() => setShowLegByes(false)}
         onSelect={(extraRuns) => {
           setShowLegByes(false);
@@ -2127,7 +2262,8 @@ export default function LiveScoringScreen(): React.ReactElement {
       />
 
       <BonusRunsDialog
-        visible={showBonus}
+        ref={bonusSheetRef}
+        onOpen={() => setShowBonus(true)}
         onCancel={() => setShowBonus(false)}
         onSelect={(extraRuns) => {
           setShowBonus(false);
@@ -2136,7 +2272,8 @@ export default function LiveScoringScreen(): React.ReactElement {
       />
 
       <MoreOptionsModal
-        visible={showMore}
+        ref={moreSheetRef}
+        onOpen={() => setShowMore(true)}
         onCancel={() => setShowMore(false)}
         onSelect={handleMoreSelect}
       />
@@ -2160,8 +2297,12 @@ export default function LiveScoringScreen(): React.ReactElement {
       />
 
       <ChangeTargetBlockedDialog
-        visible={showChangeTargetBlocked}
-        onClose={() => setShowChangeTargetBlocked(false)}
+        ref={changeTargetBlockedSheetRef}
+        onOpen={() => setShowChangeTargetBlocked(true)}
+        onClose={() => {
+          setShowChangeTargetBlocked(false);
+          closeMoreFlows();
+        }}
       />
 
       <ScoringNotAllowedDialog
@@ -2171,7 +2312,8 @@ export default function LiveScoringScreen(): React.ReactElement {
       />
 
       <EndInningsConfirmDialog
-        visible={showEndInningsConfirm}
+        ref={endInningsSheetRef}
+        onOpen={() => setShowEndInningsConfirm(true)}
         onCancel={cancelEndInningsConfirm}
         onConfirm={() => {
           void confirmEndInnings();
@@ -2179,8 +2321,9 @@ export default function LiveScoringScreen(): React.ReactElement {
       />
 
       <PenaltyRunsDialog
-        visible={moreAction === 'PENALTY'}
+        ref={penaltySheetRef}
         teamOptions={penaltyTeamOptions}
+        onOpen={() => setShowPenalty(true)}
         onCancel={closeMoreFlows}
         onConfirm={(teamId) => {
           closeMoreFlows();
@@ -2193,7 +2336,8 @@ export default function LiveScoringScreen(): React.ReactElement {
       />
 
       <ShortRunDialog
-        visible={moreAction === 'SHORT_RUN'}
+        ref={shortRunSheetRef}
+        onOpen={() => setShowShortRun(true)}
         onCancel={closeMoreFlows}
         onConfirm={({ runsRun, runsShort }) => {
           closeMoreFlows();
@@ -2206,8 +2350,9 @@ export default function LiveScoringScreen(): React.ReactElement {
       />
 
       <ChangeTargetDialog
-        visible={moreAction === 'CHANGE_TARGET'}
+        ref={changeTargetSheetRef}
         currentTarget={card?.effectiveTarget ?? inn?.target ?? null}
+        onOpen={() => setShowChangeTarget(true)}
         onCancel={closeMoreFlows}
         onConfirm={(target) => {
           if (!matchId || !card) return;
@@ -2223,14 +2368,15 @@ export default function LiveScoringScreen(): React.ReactElement {
       />
 
       <ChangeOversDialog
-        visible={moreAction === 'CHANGE_OVERS'}
+        ref={changeOversSheetRef}
         currentOvers={resolveOversAllotment(
           inn?.oversAllotted,
           card?.innings[0]?.oversAllotted,
           match?.oversPerInnings,
         )}
         legalBalls={inn?.legalBalls ?? 0}
-        onBack={backToMoreOptions}
+        onOpen={() => setShowChangeOvers(true)}
+        onCancel={closeMoreFlows}
         onConfirm={(oversAllotted) => {
           const inningsId = inn?.inningsId;
           if (!matchId || !card || !inningsId) return;

@@ -6,11 +6,16 @@ import {
   type LiveInningsRunStats,
   type MatchState,
 } from '@acc/types';
-import { View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
-import { MatchCardDisplayBadge } from '../tournament/MatchCardDisplayBadge';
 import { Text } from '../ui/Text';
-import { INPUT_SHADOW_STYLE } from '../ui/fieldStyles';
+import {
+  AccentGradientFill,
+  SECONDARY_GLOW,
+  SECONDARY_GLOW_FILL,
+  TEAL_GRADIENT,
+} from '../ui/AccentGradientFill';
+import { radius } from '../../theme/radius';
 
 export interface LiveScoringHeaderProps {
   /** Tournament display name — e.g. "APL 2026". Omitted when unavailable. */
@@ -21,7 +26,7 @@ export interface LiveScoringHeaderProps {
   matchTypeLabel: string;
   /** Match result line when decided — e.g. "Brantford Sharks won by 8 wickets". */
   resultLine?: string | null;
-  /** Machine match state — drives the status badge via shared list-card mapping. */
+  /** Kept for callers; LIVE badge removed (header already shows Live). */
   matchState: MatchState | string;
   innings: InningsScorecard | null;
   /** Resolved match allotment (`oversPerInnings` / innings `oversAllotted`). */
@@ -35,6 +40,10 @@ export interface LiveScoringHeaderProps {
   showRunStats?: boolean;
   compact?: boolean;
 }
+
+const WHITE_90 = 'rgba(255,255,255,0.9)';
+const WHITE_80 = 'rgba(255,255,255,0.8)';
+const WHITE_75 = 'rgba(255,255,255,0.75)';
 
 function StatsLine({
   stats,
@@ -50,32 +59,40 @@ function StatsLine({
   }
 
   const textClass = compact
-    ? 'font-sans text-sm text-on-surface-variant'
-    : 'font-sans text-base text-on-surface-variant';
+    ? 'font-sans-semibold text-sm'
+    : 'font-sans-semibold text-base';
   const targetLabel = formatLiveTargetLabel(stats.target, originalTarget);
 
   if (stats.isChase && !stats.ratesReady) {
     return (
-      <Text className={textClass}>
+      <Text className={textClass} style={{ color: WHITE_80 }}>
         Target:{' '}
-        <Text className="font-sans-semibold text-on-surface">{targetLabel}</Text>
+        <Text className="font-sans-semibold" style={{ color: '#FFFFFF' }}>
+          {targetLabel}
+        </Text>
       </Text>
     );
   }
 
   if (stats.isChase && stats.ratesReady) {
     return (
-      <Text className={`${textClass} flex-shrink`}>
+      <Text className={`${textClass} flex-shrink`} style={{ color: WHITE_80 }}>
         CRR:{' '}
-        <Text className="font-sans-semibold text-on-surface">{stats.crrText}</Text>
+        <Text className="font-sans-semibold" style={{ color: '#FFFFFF' }}>
+          {stats.crrText}
+        </Text>
         {' • '}
         Target:{' '}
-        <Text className="font-sans-semibold text-on-surface">{targetLabel}</Text>
+        <Text className="font-sans-semibold" style={{ color: '#FFFFFF' }}>
+          {targetLabel}
+        </Text>
         {stats.rrrText != null ? (
           <>
             {' • '}
             RRR:{' '}
-            <Text className="font-sans-semibold text-on-surface">{stats.rrrText}</Text>
+            <Text className="font-sans-semibold" style={{ color: '#FFFFFF' }}>
+              {stats.rrrText}
+            </Text>
           </>
         ) : null}
       </Text>
@@ -83,8 +100,11 @@ function StatsLine({
   }
 
   return (
-    <Text className={textClass}>
-      CRR: <Text className="font-sans-semibold text-on-surface">{stats.crrText}</Text>
+    <Text className={textClass} style={{ color: WHITE_80 }}>
+      CRR:{' '}
+      <Text className="font-sans-semibold" style={{ color: '#FFFFFF' }}>
+        {stats.crrText}
+      </Text>
     </Text>
   );
 }
@@ -97,35 +117,46 @@ function ProjectedScoreBox({
   compact: boolean;
 }): React.ReactElement {
   return (
-    <View className={`rounded-control bg-primary-container ${compact ? 'px-3 py-2' : 'p-4'}`}>
+    <View
+      className={`rounded-control ${compact ? 'px-3 py-2' : 'p-4'}`}
+      style={{ backgroundColor: 'rgba(255,255,255,0.15)' }}
+    >
       <Text
-        className={`font-sans-semibold uppercase tracking-wide text-on-primary-container/80 ${
+        className={`font-sans-semibold uppercase tracking-wide ${
           compact ? 'text-caption' : 'text-xs'
         }`}
+        style={{ color: WHITE_80 }}
       >
         Projected score
       </Text>
       <View className="mt-1 flex-row items-end justify-between gap-4">
         <View className="min-w-0 flex-1">
-          <Text className={`text-on-primary-container/90 ${compact ? 'text-caption' : 'text-sm'}`}>
+          <Text
+            className={`font-sans-semibold ${compact ? 'text-caption' : 'text-sm'}`}
+            style={{ color: WHITE_90 }}
+          >
             at current
           </Text>
           <Text
-            className={`font-sans-bold leading-none text-on-primary-container ${
-              compact ? 'text-2xl' : 'text-3xl'
-            }`}
+            className={`font-sans-semibold leading-none ${compact ? 'text-2xl' : 'text-3xl'}`}
+            style={{ color: '#FFFFFF' }}
           >
             {stats.projectedAtCurrent}
           </Text>
         </View>
-        <View className="min-w-0 flex-1 border-l border-on-primary-container/20 pl-4">
-          <Text className={`text-on-primary-container/90 ${compact ? 'text-caption' : 'text-sm'}`}>
+        <View
+          className="min-w-0 flex-1 pl-4"
+          style={{ borderLeftWidth: 1, borderLeftColor: 'rgba(255,255,255,0.25)' }}
+        >
+          <Text
+            className={`font-sans-semibold ${compact ? 'text-caption' : 'text-sm'}`}
+            style={{ color: WHITE_90 }}
+          >
             at {PROJECTED_SCORE_REFERENCE_RPO} RPO
           </Text>
           <Text
-            className={`font-sans-bold leading-none text-on-primary-container ${
-              compact ? 'text-2xl' : 'text-3xl'
-            }`}
+            className={`font-sans-semibold leading-none ${compact ? 'text-2xl' : 'text-3xl'}`}
+            style={{ color: '#FFFFFF' }}
           >
             {stats.projectedAtReferenceRpo}
           </Text>
@@ -144,15 +175,15 @@ function ChaseInfoBox({
 }): React.ReactElement {
   return (
     <View
-      className={`rounded-control bg-primary-container ${
-        compact ? 'px-3 py-2.5' : 'px-4 py-3.5'
-      }`}
+      className={`rounded-control ${compact ? 'px-3 py-2.5' : 'px-4 py-3.5'}`}
+      style={{ backgroundColor: 'rgba(255,255,255,0.15)' }}
     >
       {stats.chaseNeedsLine ? (
         <Text
-          className={`text-left font-sans-semibold text-on-primary-container ${
+          className={`text-left font-sans-semibold ${
             compact ? 'text-sm leading-5' : 'text-base leading-6'
           }`}
+          style={{ color: '#FFFFFF' }}
         >
           {stats.chaseNeedsLine}
         </Text>
@@ -161,7 +192,7 @@ function ChaseInfoBox({
   );
 }
 
-function TournamentMatchTypeLine({
+function TournamentAndMatchType({
   tournamentName,
   matchTypeLabel,
   compact,
@@ -177,33 +208,47 @@ function TournamentMatchTypeLine({
     return null;
   }
 
-  let line: React.ReactNode;
-  if (tournament && matchType) {
-    line = (
-      <>
-        <Text className="uppercase text-primary">{tournament}</Text>
-        <Text className="text-on-surface-variant">{` · ${matchType}`}</Text>
-      </>
-    );
-  } else if (tournament) {
-    line = <Text className="uppercase text-primary">{tournament}</Text>;
-  } else {
-    line = matchType;
-  }
+  const sizeClass = compact ? 'text-xs' : 'text-xs';
 
   return (
-    <Text
-      className={`font-sans-medium tracking-wide text-on-surface-variant text-xs ${
-        compact ? 'pr-16' : 'pr-24'
-      }`}
-    >
-      {line}
-    </Text>
+    <View className="gap-0.5">
+      {tournament ? (
+        <Text
+          className={`font-sans-semibold uppercase tracking-wide ${sizeClass}`}
+          style={{ color: WHITE_90 }}
+          numberOfLines={1}
+        >
+          {tournament}
+        </Text>
+      ) : null}
+      {matchType ? (
+        <Text
+          className={`font-sans-semibold tracking-wide ${sizeClass}`}
+          style={{ color: WHITE_75 }}
+          numberOfLines={1}
+        >
+          {matchType}
+        </Text>
+      ) : null}
+    </View>
   );
 }
 
-function MatchStatusBadge({ state }: { state: MatchState | string }): React.ReactElement {
-  return <MatchCardDisplayBadge state={state} />;
+function MatchResultLine({
+  resultLine,
+  compact,
+}: {
+  resultLine: string;
+  compact: boolean;
+}): React.ReactElement {
+  return (
+    <Text
+      className={`font-sans-semibold ${compact ? 'text-sm leading-5' : 'text-base leading-6'}`}
+      style={{ color: '#FFFFFF' }}
+    >
+      {resultLine}
+    </Text>
+  );
 }
 
 function showStatsLine(stats: LiveInningsRunStats): boolean {
@@ -252,31 +297,33 @@ function StatsPanel({
   );
 }
 
-function MatchResultLine({
-  resultLine,
+function ScoreCardShell({
   compact,
+  children,
 }: {
-  resultLine: string;
   compact: boolean;
+  children: React.ReactNode;
 }): React.ReactElement {
   return (
-    <Text
-      className={`font-sans-semibold text-primary ${
-        compact ? 'text-sm leading-5' : 'text-base leading-6'
-      }`}
-    >
-      {resultLine}
-    </Text>
+    <View style={[styles.glowOuter, SECONDARY_GLOW, { backgroundColor: SECONDARY_GLOW_FILL }]}>
+      <View
+        className={compact ? 'gap-1.5 px-3' : 'gap-3 p-5'}
+        style={[styles.gradientInner, compact ? styles.compactPad : null]}
+      >
+        <AccentGradientFill stops={TEAL_GRADIENT} direction="vertical" />
+        {children}
+      </View>
+    </View>
   );
 }
 
-/** Live score card — match stage, LIVE pill, derived score/overs, CRR, and projections/chase. */
+/** Live score card — teal gradient + glow, derived score/overs, CRR, and projections/chase. */
 export function LiveScoringHeader({
   tournamentName,
   teamsLabel,
   matchTypeLabel,
   resultLine,
-  matchState,
+  matchState: _matchState,
   innings,
   totalOvers,
   originalTarget = null,
@@ -290,86 +337,69 @@ export function LiveScoringHeader({
       ? deriveLiveInningsRunStats(innings, innings.oversAllotted ?? totalOvers)
       : null;
 
-  if (compact) {
-    return (
-      <View
-        className="gap-1.5 rounded-control border border-outline-variant bg-surface px-3 py-2"
-        style={INPUT_SHADOW_STYLE}
-      >
-        <TournamentMatchTypeLine
-          tournamentName={tournamentName}
-          matchTypeLabel={matchTypeLabel}
-          compact
-        />
-
-        <View className="flex-row items-start justify-between gap-2">
-          <View className="min-w-0 flex-1 gap-0.5">
-            <Text className="font-sans-semibold text-base text-on-surface" numberOfLines={2}>
-              {teamsLabel}
-            </Text>
-            <View className="mt-1 flex-row flex-wrap items-baseline gap-x-2 gap-y-0.5">
-              <Text className="font-sans-bold text-3xl text-on-surface">{scoreLine}</Text>
-              <Text className="font-sans-medium text-base text-on-surface-variant">
-                ({oversLine} Overs)
-              </Text>
-            </View>
-            {resultLine ? (
-              <View className="mt-1">
-                <MatchResultLine resultLine={resultLine} compact />
-              </View>
-            ) : null}
-            {stats ? (
-              <View className="mt-1 gap-2">
-                <StatsPanel stats={stats} originalTarget={originalTarget} compact />
-              </View>
-            ) : null}
-          </View>
-          <View className="items-end gap-1">
-            <MatchStatusBadge state={matchState} />
-            {innings?.freeHitNext ? (
-              <Text className="font-sans-semibold text-caption uppercase tracking-wide text-primary">
-                Free hit
-              </Text>
-            ) : null}
-          </View>
-        </View>
-      </View>
-    );
-  }
-
   return (
-    <View
-      className="relative gap-3 overflow-hidden rounded-control border border-outline-variant bg-surface p-5"
-      style={INPUT_SHADOW_STYLE}
-    >
-      <View className="absolute right-4 top-4">
-        <MatchStatusBadge state={matchState} />
-      </View>
-
-      <TournamentMatchTypeLine
+    <ScoreCardShell compact={compact}>
+      <TournamentAndMatchType
         tournamentName={tournamentName}
         matchTypeLabel={matchTypeLabel}
-        compact={false}
+        compact={compact}
       />
 
-      <Text className="pr-24 font-sans-semibold text-base text-on-surface">{teamsLabel}</Text>
+      <Text
+        className={`font-sans-semibold ${compact ? 'text-base' : 'text-base'}`}
+        style={{ color: '#FFFFFF' }}
+        numberOfLines={compact ? 2 : undefined}
+      >
+        {teamsLabel}
+      </Text>
 
-      <View className="flex-row flex-wrap items-baseline gap-2">
-        <Text className="font-sans-bold text-4xl text-on-surface">{scoreLine}</Text>
-        <Text className="font-sans text-lg text-on-surface-variant">({oversLine} Overs)</Text>
+      <View className={`flex-row flex-wrap items-baseline ${compact ? 'gap-x-2 gap-y-0.5' : 'gap-2'}`}>
+        <Text
+          className={`font-sans-semibold ${compact ? 'text-3xl' : 'text-4xl'}`}
+          style={{ color: '#FFFFFF' }}
+        >
+          {scoreLine}
+        </Text>
+        <Text
+          className={`font-sans-semibold ${compact ? 'text-base' : 'text-lg'}`}
+          style={{ color: WHITE_80 }}
+        >
+          ({oversLine} Overs)
+        </Text>
       </View>
 
-      {resultLine ? <MatchResultLine resultLine={resultLine} compact={false} /> : null}
+      {resultLine ? <MatchResultLine resultLine={resultLine} compact={compact} /> : null}
 
       {stats ? (
-        <StatsPanel stats={stats} originalTarget={originalTarget} compact={false} />
+        <View className={compact ? 'gap-2' : undefined}>
+          <StatsPanel stats={stats} originalTarget={originalTarget} compact={compact} />
+        </View>
       ) : null}
 
       {innings?.freeHitNext ? (
-        <Text className="font-sans-semibold text-sm uppercase tracking-wide text-primary">
-          Free hit next ball
+        <Text
+          className={`font-sans-semibold uppercase tracking-wide ${
+            compact ? 'text-caption' : 'text-sm'
+          }`}
+          style={{ color: '#FFFFFF' }}
+        >
+          {compact ? 'Free hit' : 'Free hit next ball'}
         </Text>
       ) : null}
-    </View>
+    </ScoreCardShell>
   );
 }
+
+const styles = StyleSheet.create({
+  glowOuter: {
+    borderRadius: radius,
+    marginBottom: 0,
+  },
+  gradientInner: {
+    borderRadius: radius,
+    overflow: 'hidden',
+  },
+  compactPad: {
+    paddingVertical: 14,
+  },
+});

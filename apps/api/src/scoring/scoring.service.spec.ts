@@ -650,6 +650,191 @@ describe('ScoringService — append-only persistence & derivation', () => {
     expect(afterUndo.innings[0]!.currentNonStrikerId).toBeNull();
   });
 
+  it('keeps the incoming batter when undoing a delivery after a wicket', async () => {
+    const { prisma, matches, deliveries } = makeDb();
+    seedMatch(matches);
+    const service = makeService(prisma);
+    await service.startInnings(scorer, 'match-1', { expectedVersion: 0 });
+    const inningsId = (await prisma.innings.findMany({ where: { matchId: 'match-1' } }))[0]!.id as string;
+    const version = (): number => matches.get('match-1')!.scorecardVersion as number;
+
+    await service.setInningsParticipants(scorer, 'match-1', inningsId, {
+      strikerId: 'A',
+      nonStrikerId: 'B',
+      bowlerId: 'X',
+      expectedVersion: version(),
+    });
+    await service.recordDelivery(scorer, 'match-1', inningsId, {
+      type: DeliveryType.Legal,
+      strikerId: 'A',
+      nonStrikerId: 'B',
+      bowlerId: 'X',
+      runsBat: 0,
+      dismissal: { type: DismissalType.Bowled, dismissedId: 'A' },
+      expectedVersion: version(),
+    });
+    await service.setInningsParticipants(scorer, 'match-1', inningsId, {
+      strikerId: 'C',
+      expectedVersion: version(),
+    });
+
+    const wicketRow = [...deliveries.values()].find(
+      (d) => d.inningsId === inningsId && d.dismissalType === DismissalType.Bowled,
+    );
+    expect(wicketRow?.incomingBatterUserId).toBe('C');
+
+    await service.recordDelivery(scorer, 'match-1', inningsId, {
+      type: DeliveryType.Wide,
+      strikerId: 'C',
+      nonStrikerId: 'B',
+      bowlerId: 'X',
+      extraRuns: 1,
+      expectedVersion: version(),
+    });
+
+    const afterWide = await service.getScorecard('match-1');
+    expect(afterWide.innings[0]!.runs).toBe(1);
+    expect(afterWide.innings[0]!.wickets).toBe(1);
+    expect(afterWide.innings[0]!.currentStrikerId).toBe('C');
+    expect(afterWide.innings[0]!.currentNonStrikerId).toBe('B');
+
+    const afterUndoWide = await service.undoLastDelivery(scorer, 'match-1', inningsId, {
+      expectedVersion: version(),
+    });
+    expect(afterUndoWide.innings[0]!.runs).toBe(0);
+    expect(afterUndoWide.innings[0]!.wickets).toBe(1);
+    expect(afterUndoWide.innings[0]!.legalBalls).toBe(1);
+    expect(afterUndoWide.innings[0]!.currentStrikerId).toBe('C');
+    expect(afterUndoWide.innings[0]!.currentNonStrikerId).toBe('B');
+    expect(afterUndoWide.innings[0]!.batters.find((b) => b.playerId === 'A')?.isOut).toBe(true);
+
+    const afterUndoWicket = await service.undoLastDelivery(scorer, 'match-1', inningsId, {
+      expectedVersion: version(),
+    });
+    expect(afterUndoWicket.innings[0]!.wickets).toBe(0);
+    expect(afterUndoWicket.innings[0]!.currentStrikerId).toBe('A');
+    expect(afterUndoWicket.innings[0]!.currentNonStrikerId).toBe('B');
+    expect(afterUndoWicket.innings[0]!.batters.find((b) => b.playerId === 'A')?.isOut ?? false).toBe(
+      false,
+    );
+  });
+
+  it('keeps the new bowler when undoing the first ball of a new over', async () => {
+    const { prisma, matches } = makeDb();
+    seedMatch(matches);
+    const service = makeService(prisma);
+    await service.startInnings(scorer, 'match-1', { expectedVersion: 0 });
+    const inningsId = (await prisma.innings.findMany({ where: { matchId: 'match-1' } }))[0]!.id as string;
+    const version = (): number => matches.get('match-1')!.scorecardVersion as number;
+
+    await service.setInningsParticipants(scorer, 'match-1', inningsId, {
+      strikerId: 'A',
+      nonStrikerId: 'B',
+      bowlerId: 'X',
+      expectedVersion: version(),
+    });
+    for (let i = 0; i < 6; i += 1) {
+      await service.recordDelivery(scorer, 'match-1', inningsId, {
+        type: DeliveryType.Legal,
+        strikerId: 'A',
+        nonStrikerId: 'B',
+        bowlerId: 'X',
+        runsBat: 0,
+        expectedVersion: version(),
+      });
+    }
+
+    const atBoundary = await service.getScorecard('match-1');
+    expect(atBoundary.innings[0]!.legalBalls).toBe(6);
+    expect(atBoundary.innings[0]!.currentBowlerId).toBeNull();
+
+    await service.setInningsParticipants(scorer, 'match-1', inningsId, {
+      bowlerId: 'Y',
+      expectedVersion: version(),
+    });
+    await service.recordDelivery(scorer, 'match-1', inningsId, {
+      type: DeliveryType.Legal,
+      strikerId: 'A',
+      nonStrikerId: 'B',
+      bowlerId: 'Y',
+      runsBat: 0,
+      expectedVersion: version(),
+    });
+
+    const afterUndo = await service.undoLastDelivery(scorer, 'match-1', inningsId, {
+      expectedVersion: version(),
+    });
+    expect(afterUndo.innings[0]!.legalBalls).toBe(6);
+    expect(afterUndo.innings[0]!.currentBowlerId).toBe('Y');
+  });
+
+  it('keeps incoming batter and new bowler when undoing first ball after last-ball wicket', async () => {
+    const { prisma, matches } = makeDb();
+    seedMatch(matches);
+    const service = makeService(prisma);
+    await service.startInnings(scorer, 'match-1', { expectedVersion: 0 });
+    const inningsId = (await prisma.innings.findMany({ where: { matchId: 'match-1' } }))[0]!.id as string;
+    const version = (): number => matches.get('match-1')!.scorecardVersion as number;
+
+    await service.setInningsParticipants(scorer, 'match-1', inningsId, {
+      strikerId: 'A',
+      nonStrikerId: 'B',
+      bowlerId: 'X',
+      expectedVersion: version(),
+    });
+    for (let i = 0; i < 5; i += 1) {
+      await service.recordDelivery(scorer, 'match-1', inningsId, {
+        type: DeliveryType.Legal,
+        strikerId: 'A',
+        nonStrikerId: 'B',
+        bowlerId: 'X',
+        runsBat: 0,
+        expectedVersion: version(),
+      });
+    }
+    await service.recordDelivery(scorer, 'match-1', inningsId, {
+      type: DeliveryType.Legal,
+      strikerId: 'A',
+      nonStrikerId: 'B',
+      bowlerId: 'X',
+      runsBat: 0,
+      dismissal: { type: DismissalType.Bowled, dismissedId: 'A' },
+      expectedVersion: version(),
+    });
+    await service.setInningsParticipants(scorer, 'match-1', inningsId, {
+      strikerId: 'C',
+      expectedVersion: version(),
+    });
+    await service.setInningsParticipants(scorer, 'match-1', inningsId, {
+      bowlerId: 'Y',
+      expectedVersion: version(),
+    });
+    // End-of-over wicket rotates strike: survivor B faces, C at non-strike.
+    const afterSetup = await service.getScorecard('match-1');
+    expect(afterSetup.innings[0]!.legalBalls).toBe(6);
+    expect(afterSetup.innings[0]!.currentStrikerId).toBe('B');
+    expect(afterSetup.innings[0]!.currentNonStrikerId).toBe('C');
+    expect(afterSetup.innings[0]!.currentBowlerId).toBe('Y');
+
+    await service.recordDelivery(scorer, 'match-1', inningsId, {
+      type: DeliveryType.Legal,
+      strikerId: 'B',
+      nonStrikerId: 'C',
+      bowlerId: 'Y',
+      runsBat: 1,
+      expectedVersion: version(),
+    });
+
+    const afterUndo = await service.undoLastDelivery(scorer, 'match-1', inningsId, {
+      expectedVersion: version(),
+    });
+    expect(afterUndo.innings[0]!.legalBalls).toBe(6);
+    expect(afterUndo.innings[0]!.wickets).toBe(1);
+    expect(afterUndo.innings[0]!.currentStrikerId).toBe('B');
+    expect(afterUndo.innings[0]!.currentNonStrikerId).toBe('C');
+    expect(afterUndo.innings[0]!.currentBowlerId).toBe('Y');
+  });
+
   it('rejects a non-run-out dismissal on a free hit', async () => {
     const { prisma, matches } = makeDb();
     seedMatch(matches);

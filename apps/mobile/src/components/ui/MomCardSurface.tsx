@@ -21,6 +21,11 @@ export interface MomCardSurfaceProps {
    * (e.g. Match Details → Playing 11 in a gapped ScrollView).
    */
   flushTop?: boolean;
+  /**
+   * When true, inner content is not clipped — needed so child PRIMARY_GLOW
+   * rows (e.g. Playing 11 confirmed) can cast a soft shadow outside the fill.
+   */
+  contentOverflowVisible?: boolean;
 }
 
 /**
@@ -35,6 +40,7 @@ export function MomCardSurface({
   children,
   contentClassName = 'gap-5',
   flushTop = false,
+  contentOverflowVisible = false,
 }: MomCardSurfaceProps): React.ReactElement {
   return (
     <View
@@ -47,9 +53,18 @@ export function MomCardSurface({
     >
       <View
         className={`rounded-control border border-transparent p-4 ${contentClassName}`.trim()}
-        style={styles.gradientInner}
+        style={[
+          styles.gradientInner,
+          contentOverflowVisible ? styles.gradientInnerOverflowVisible : null,
+        ]}
       >
-        <AccentGradientFill stops={momCardGradient} direction="diagonal" />
+        {contentOverflowVisible ? (
+          <View pointerEvents="none" style={styles.gradientClip}>
+            <AccentGradientFill stops={momCardGradient} direction="diagonal" />
+          </View>
+        ) : (
+          <AccentGradientFill stops={momCardGradient} direction="diagonal" />
+        )}
         {children}
       </View>
     </View>
@@ -69,6 +84,14 @@ const styles = StyleSheet.create({
     marginTop: 0,
   },
   gradientInner: {
+    borderRadius: radius,
+    overflow: 'hidden',
+  },
+  gradientInnerOverflowVisible: {
+    overflow: 'visible',
+  },
+  gradientClip: {
+    ...StyleSheet.absoluteFillObject,
     borderRadius: radius,
     overflow: 'hidden',
   },

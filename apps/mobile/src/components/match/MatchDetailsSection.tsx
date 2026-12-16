@@ -8,6 +8,7 @@ import {
   type MatchDetail,
 } from '@acc/types';
 import { Ionicons } from '@expo/vector-icons';
+import * as Haptics from 'expo-haptics';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Platform, Pressable, StyleSheet, View } from 'react-native';
 
@@ -22,7 +23,7 @@ import { radius } from '@/theme/radius';
 import { copyTextToClipboard } from '../../lib/copy-text';
 import {
   openableVenueFromMatch,
-  promptOpenVenueInMaps,
+  openVenueInMaps,
   venueLocationIsOpenable,
 } from '../../lib/open-tournament-venue';
 import { resolveVenueDisplayTimezone } from '../../lib/venue-time';
@@ -64,9 +65,14 @@ function VenueDetailRow({
       <Text className="font-sans text-sm text-on-surface-variant">Venue</Text>
       {openable ? (
         <Pressable
-          onPress={() => promptOpenVenueInMaps(location)}
+          onPress={() => {
+            if (Platform.OS === 'ios') {
+              void Haptics.selectionAsync().catch(() => undefined);
+            }
+            void openVenueInMaps(location);
+          }}
           accessibilityRole="link"
-          accessibilityLabel={`Open venue in maps: ${venue}`}
+          accessibilityLabel={`Open ground location: ${venue}`}
           className="active:opacity-80"
         >
           {content}

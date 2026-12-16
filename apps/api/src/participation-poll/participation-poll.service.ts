@@ -12,10 +12,15 @@ import {
   MatchSquadRole,
   MatchState,
   Permission,
+  MAX_SUBSTITUTES,
+  PLAYING_XI_EDITABLE_STATUSES,
+  isPlayingXiEditableStatus,
   PLAYING_XI_SIZE,
   PollVoteChoice,
   PollVotePreviousResponse,
   PollVoteSource,
+  playingXiExactSizeMessage,
+  playingXiSubstitutesMaxMessage,
   serverVenueTimezone,
   type AuthUser,
   type CaptainPlayingXiCardView,
@@ -66,12 +71,8 @@ const HIDDEN_MATCH_STATES: MatchState[] = [
   MatchState.NoResult,
 ];
 
-const PLAYING_XI_CARD_MATCH_STATES: MatchState[] = [
-  MatchState.Scheduled,
-  MatchState.Delayed,
-  MatchState.PlayingXiLocked,
-  MatchState.TossCompleted,
-];
+/** Dashboard cards + poll XI flows — same membership as {@link PLAYING_XI_EDITABLE_STATUSES}. */
+const PLAYING_XI_CARD_MATCH_STATES: MatchState[] = [...PLAYING_XI_EDITABLE_STATUSES];
 
 type PollMatchRow = Match & {
   homeTeam: { id: string; name: string } | null;
@@ -327,6 +328,7 @@ export class ParticipationPollService {
   /**
    * After the poll closes, Admin / Club Manager / Captain / VC of this team may mark
    * Pending or OUT roster players as IN (source MANUAL). Skips players already IN.
+   * Does not touch MatchSquad — moved players stay unselected for Playing 11.
    */
   async movePendingToIn(
     actor: AuthUser,
@@ -766,15 +768,26 @@ export class ParticipationPollService {
     });
     const punchedUserIds = new Set(punches.map((row) => row.userId));
 
-    const captainAssignment = await this.prisma.roleAssignment.findFirst({
-      where: {
-        teamId: poll.teamId,
-        tournamentId: poll.match.tournamentId,
-        role: UserRole.Captain,
-      },
-      select: { userId: true },
-    });
+    const [captainAssignment, viceCaptainAssignment] = await Promise.all([
+      this.prisma.roleAssignment.findFirst({
+        where: {
+          teamId: poll.teamId,
+          tournamentId: poll.match.tournamentId,
+          role: UserRole.Captain,
+        },
+        select: { userId: true },
+      }),
+      this.prisma.roleAssignment.findFirst({
+        where: {
+          teamId: poll.teamId,
+          tournamentId: poll.match.tournamentId,
+          role: UserRole.ViceCaptain,
+        },
+        select: { userId: true },
+      }),
+    ]);
     const captainUserId = captainAssignment?.userId ?? null;
+    const viceCaptainUserId = viceCaptainAssignment?.userId ?? null;
 
     const playingXi: PollPlayingXiPlayerRow[] = [];
     const substitutes: PollPlayingXiPlayerRow[] = [];
@@ -816,6 +829,7 @@ export class ParticipationPollService {
             player.role === MatchSquadRole.PlayingXi ? 'PLAYING_XI' : 'SUBSTITUTE',
           hasPunched: punchedUserIds.has(player.userId),
           isTeamCaptain: player.user.id === captainUserId,
+          isTeamViceCaptain: player.user.id === viceCaptainUserId,
           isWicketkeeper: registration?.fieldingPosition === 'Wicketkeeper',
         };
         if (player.role === MatchSquadRole.PlayingXi) {
@@ -956,11 +970,31 @@ export class ParticipationPollService {
           }))
       : [];
 
+    const homeName = poll.match.homeTeam?.name?.trim() || 'TBD';
+    const awayName =
+      poll.match.awayTeam?.name?.trim() ||
+      poll.match.externalOpponentName?.trim() ||
+      'TBD';
+    const matchState = poll.match.state as MatchState;
+    const mayEditRoles =
+      canAssignTeamRoles(actor) ||
+      (await isCaptainOrViceCaptain(
+        this.prisma,
+        actor.id,
+        poll.match.tournamentId,
+        poll.teamId,
+      ));
+    const canEditPlayingXi =
+      mayEditRoles && isPlayingXiEditableStatus(matchState);
+
     return {
       pollId: poll.id,
       matchId: poll.matchId,
       teamId: poll.teamId,
       teamName: poll.team.name,
+      matchTitle: `${homeName} vs ${awayName}`,
+      matchState,
+      canEditPlayingXi,
       inCount: votedInCount,
       outCount: outRows.length,
       in: confirmedInWithPunch,
@@ -1057,13 +1091,25 @@ export class ParticipationPollService {
 
     if (body.playingXi.length !== PLAYING_XI_SIZE) {
       throw new BadRequestException({
-        message: `Select exactly ${PLAYING_XI_SIZE} players for the Playing 11`,
+        message: playingXiExactSizeMessage(body.playingXi.length),
         error: 'INVALID_PLAYING_XI_SIZE',
+      });
+    }
+    if (body.substitutes.length > MAX_SUBSTITUTES) {
+      throw new BadRequestException({
+        message: playingXiSubstitutesMaxMessage(body.substitutes.length),
+        error: 'INVALID_SUBSTITUTES_SIZE',
       });
     }
 
     const penaltyServerUserIds = body.penaltyServerUserIds ?? [];
     const squadSelection = new Set([...body.playingXi, ...body.substitutes]);
+    if (squadSelection.size !== body.playingXi.length + body.substitutes.length) {
+      throw new BadRequestException({
+        message: 'A player may appear only once across the Playing 11 and substitutes',
+        error: 'DUPLICATE_SQUAD_PLAYER',
+      });
+    }
     const overlap = penaltyServerUserIds.filter((userId) => squadSelection.has(userId));
     if (overlap.length > 0) {
       throw new BadRequestException({

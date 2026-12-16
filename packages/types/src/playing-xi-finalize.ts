@@ -3,6 +3,7 @@ import {
   computeLiveStartAllowedAt,
   formatLiveStartAllowedAtLine,
   isLiveStartTimeWindowOpen,
+  startMatchAvailableCardMessage,
 } from './match-live-start';
 
 /** Per-team Playing XI finalization on a match squad row. */
@@ -197,9 +198,7 @@ export function scorerStartMatchDisabledHint(
   if (blockedReason !== 'TOO_EARLY') {
     return null;
   }
-  return startAllowedAtLine
-    ? `Available ${startAllowedAtLine} (30 min before start)`
-    : 'Available 30 minutes before scheduled start';
+  return startMatchAvailableCardMessage(startAllowedAtLine);
 }
 
 /** Pre-match states where Playing XI can be finalized or edited. */

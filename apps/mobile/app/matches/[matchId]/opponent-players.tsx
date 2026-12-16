@@ -2,7 +2,16 @@ import { PLAYING_XI_SIZE, type ExternalPlayerView } from '@acc/types';
 import { Ionicons } from '@expo/vector-icons';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, Alert, Pressable, View } from 'react-native';
+import {
+  ActivityIndicator,
+  Alert,
+  Keyboard,
+  LayoutAnimation,
+  Platform,
+  Pressable,
+  UIManager,
+  View,
+} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Button } from '../../../src/components/ui/Button';
@@ -15,6 +24,29 @@ import { addOpponentPlayer, ApiRequestError, getMatch, removeOpponentPlayer } fr
 import { useAuth } from '../../../src/lib/auth-context';
 import { tournamentDetailHref } from '../../../src/lib/tournament-detail-route';
 import { TOURNAMENT_DETAIL_TAB } from '../../../src/lib/tournament-detail-tabs';
+import { palette } from '../../../src/theme/colors';
+
+if (
+  Platform.OS === 'android' &&
+  UIManager.setLayoutAnimationEnabledExperimental != null
+) {
+  UIManager.setLayoutAnimationEnabledExperimental(true);
+}
+
+function animateRosterFieldChrome(): void {
+  LayoutAnimation.configureNext({
+    duration: 200,
+    create: {
+      type: LayoutAnimation.Types.easeInEaseOut,
+      property: LayoutAnimation.Properties.opacity,
+    },
+    update: { type: LayoutAnimation.Types.easeInEaseOut },
+    delete: {
+      type: LayoutAnimation.Types.easeInEaseOut,
+      property: LayoutAnimation.Properties.opacity,
+    },
+  });
+}
 
 /** Pre-match manual roster for an external opponent (ACC §9.5). */
 export default function OpponentPlayersScreen(): React.ReactElement {
@@ -69,7 +101,6 @@ export default function OpponentPlayersScreen(): React.ReactElement {
   }, [load]);
 
   const atCapacity = players.length >= PLAYING_XI_SIZE;
-  const countLabel = `${players.length}/${PLAYING_XI_SIZE}`;
 
   async function handleAdd(): Promise<void> {
     if (!matchId || atCapacity) {
@@ -84,7 +115,12 @@ export default function OpponentPlayersScreen(): React.ReactElement {
     setError(null);
     try {
       const created = await addOpponentPlayer(matchId, trimmed);
-      setPlayers((current) => [...current, created].sort((a, b) => a.slot - b.slot));
+      const nextPlayers = [...players, created].sort((a, b) => a.slot - b.slot);
+      if (nextPlayers.length >= PLAYING_XI_SIZE) {
+        Keyboard.dismiss();
+        animateRosterFieldChrome();
+      }
+      setPlayers(nextPlayers);
       setOpponentName('');
     } catch (err) {
       setError(err instanceof ApiRequestError ? err.message : 'Could not add player.');
@@ -106,7 +142,11 @@ export default function OpponentPlayersScreen(): React.ReactElement {
           setRemovingId(player.id);
           void removeOpponentPlayer(matchId, player.id)
             .then((updated) => {
-              setPlayers([...updated.externalPlayers].sort((a, b) => a.slot - b.slot));
+              const next = [...updated.externalPlayers].sort((a, b) => a.slot - b.slot);
+              if (players.length >= PLAYING_XI_SIZE && next.length < PLAYING_XI_SIZE) {
+                animateRosterFieldChrome();
+              }
+              setPlayers(next);
             })
             .catch((err: unknown) => {
               setError(
@@ -135,8 +175,7 @@ export default function OpponentPlayersScreen(): React.ReactElement {
         >
           <Text className="font-sans-semibold text-base text-on-surface">{externalTeamLabel}</Text>
           <Text className="font-sans text-sm text-on-surface-variant">
-            Add up to {PLAYING_XI_SIZE} opponent player names. {countLabel} added
-            {atCapacity ? ' — roster full.' : '.'}
+            Add up to {PLAYING_XI_SIZE} opponent player names.
           </Text>
 
           {error ? (
@@ -145,24 +184,39 @@ export default function OpponentPlayersScreen(): React.ReactElement {
             </View>
           ) : null}
 
-          <View className="gap-3">
-            <TextInput
-              label="Player name"
-              value={opponentName}
-              onChangeText={setOpponentName}
-              placeholder="Enter opponent player name"
-              editable={!atCapacity && !adding}
-            />
-            <Button
-              label={atCapacity ? `${PLAYING_XI_SIZE}/${PLAYING_XI_SIZE} added` : 'Add'}
-              onPress={() => void handleAdd()}
-              disabled={atCapacity || adding}
-              className="w-full"
-            />
-          </View>
+          {!atCapacity ? (
+            <View className="gap-3">
+              <TextInput
+                label="Player name"
+                value={opponentName}
+                onChangeText={setOpponentName}
+                placeholder="Enter opponent player name"
+                editable={!adding}
+              />
+              <Button
+                label="Add"
+                onPress={() => void handleAdd()}
+                disabled={adding}
+                className="w-full"
+              />
+            </View>
+          ) : null}
+
+          {atCapacity ? (
+            <Text
+              className="text-center font-sans-semibold text-base"
+              style={{ color: palette.tealText }}
+            >
+              ✅ Playing 11 added
+            </Text>
+          ) : (
+            <Text className="font-sans text-sm text-on-surface-variant">
+              {players.length}/{PLAYING_XI_SIZE} added
+            </Text>
+          )}
 
           {players.length > 0 ? (
-            <View className="mt-4 gap-2">
+            <View className="gap-2">
               {players.map((player) => (
                 <View
                   key={player.id}

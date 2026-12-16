@@ -20,15 +20,16 @@ import {
 } from '../../lib/api';
 import { EditPunchTimeDialog } from '../attendance/EditPunchTimeDialog';
 import { PlayerAvatar } from '../tournament/PlayerAvatar';
-import { Card } from '../ui/Card';
+import { CARD_ELEVATION_STYLE } from '../ui/Card';
+import { EditEmojiButton } from '../ui/EditEmojiButton';
 import { Text } from '../ui/Text';
 import { PillTabBar } from '../ui/PillTabBar';
 import { FIELD_ORANGE } from '../ui/fieldStyles';
 import { colors } from '@/theme/colors';
 
-/** Player row chrome — matches Confirmed List of Players (`PlayingXiSelectionScreen`). */
+/** Player row chrome — matches Confirmed Playing 11 (p-2 + sm avatar). */
 const PUNCH_TIME_PLAYER_CARD_CLASS =
-  'flex-row items-center gap-3 rounded-control border border-outline-variant';
+  'flex-row items-center gap-3 rounded-control border border-outline-variant bg-surface p-2';
 
 interface EditTarget {
   player: PunchTimePlayerRow;
@@ -71,7 +72,7 @@ function PlayerCard({
   subtitleClassName?: string;
 }): React.ReactElement {
   return (
-    <Card className={PUNCH_TIME_PLAYER_CARD_CLASS}>
+    <View className={PUNCH_TIME_PLAYER_CARD_CLASS} style={CARD_ELEVATION_STYLE}>
       <PlayerAvatar
         firstName={player.firstName}
         profilePhotoUrl={player.profilePhotoUrl}
@@ -89,7 +90,7 @@ function PlayerCard({
         </Text>
       </View>
       {trailing}
-    </Card>
+    </View>
   );
 }
 
@@ -251,15 +252,12 @@ export function PunchTimeScreen({
     if (readOnly) {
       return null;
     }
+    const playerName = `${player.firstName} ${player.lastName}`.trim();
     return (
-      <Pressable
+      <EditEmojiButton
         onPress={() => openEdit(player, title, canRevoke)}
-        accessibilityRole="button"
-        accessibilityLabel="Edit arrival time"
-        className="h-10 w-10 items-center justify-center active:opacity-70"
-      >
-        <MaterialIcons name="edit" size={22} color={FIELD_ORANGE} />
-      </Pressable>
+        accessibilityLabel={`Edit arrival time for ${playerName}`}
+      />
     );
   };
 

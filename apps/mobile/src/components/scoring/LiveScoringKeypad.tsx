@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import type { ComponentProps } from 'react';
-import { Pressable, View } from 'react-native';
+import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { colors } from '@/theme/colors';
 
 import { Text } from '../ui/Text';
@@ -15,11 +15,18 @@ import {
   SCORING_KEYPAD_WICKET_TEXT,
 } from './liveScoringKeypadTokens';
 import type { TimelineEntry } from '@acc/types';
+import { radius } from '../../theme/radius';
 
 type IoniconName = ComponentProps<typeof Ionicons>['name'];
 
 const GREY_BG = 'bg-surface';
 const GREY_TEXT = SCORING_KEYPAD_GREY_TEXT;
+const KEY_GAP = 6;
+const SHORT_SCREEN_MAX_HEIGHT = 750;
+const KEY_HEIGHT_DEFAULT = 42;
+const KEY_HEIGHT_SHORT = 38;
+const ICON_SIZE = 16;
+const ICON_LABEL_SIZE = 13;
 
 interface KeySpec {
   id: string;
@@ -57,21 +64,21 @@ function Key({
   spec,
   disabled,
   busy,
+  keyHeight,
   compact,
 }: {
   spec: KeySpec;
   disabled: boolean;
   busy: boolean;
+  keyHeight: number;
   compact: boolean;
 }): React.ReactElement {
   if (spec.spacer) {
-    return <View className={`${compact ? 'min-h-[48px]' : 'min-h-[72px]'} flex-1`} />;
+    return <View style={{ height: keyHeight, flex: 1 }} />;
   }
 
   const className = spec.className ?? GREY_BG;
   const textClassName = spec.textClassName ?? GREY_TEXT;
-  const minHeight = compact ? 'min-h-[48px]' : 'min-h-[72px]';
-  const padding = compact ? 'p-1.5' : 'p-3';
   const numberSize = compact ? 'text-xl' : 'text-2xl';
   const notReady = disabled && !busy;
 
@@ -79,12 +86,18 @@ function Key({
     <Pressable
       disabled={disabled || busy || !spec.onPress}
       onPress={spec.onPress}
-      className={`${minHeight} flex-1 items-center justify-center rounded-control ${padding} active:opacity-80 ${notReady ? 'disabled:opacity-40' : ''} ${className}`}
+      className={`flex-1 items-center justify-center active:opacity-80 ${notReady ? 'disabled:opacity-40' : ''} ${className}`}
+      style={{ height: keyHeight, borderRadius: radius }}
     >
       {spec.icon ? (
-        <View className="items-center gap-0.5">
-          <Ionicons name={spec.icon} size={compact ? 16 : 20} color={spec.iconColor ?? colors.text} />
-          <Text className={`font-sans-semibold text-caption ${textClassName}`}>{spec.label}</Text>
+        <View style={styles.iconLabel}>
+          <Ionicons name={spec.icon} size={ICON_SIZE} color={spec.iconColor ?? colors.text} />
+          <Text
+            className={`font-sans-semibold ${textClassName}`}
+            style={{ fontSize: ICON_LABEL_SIZE, lineHeight: ICON_LABEL_SIZE + 2 }}
+          >
+            {spec.label}
+          </Text>
         </View>
       ) : (
         <Text className={`font-sans-bold ${numberSize} ${textClassName}`}>{spec.label}</Text>
@@ -97,17 +110,26 @@ function KeyRow({
   keys,
   disabled,
   busy,
+  keyHeight,
   compact,
 }: {
   keys: KeySpec[];
   disabled: boolean;
   busy: boolean;
+  keyHeight: number;
   compact: boolean;
 }): React.ReactElement {
   return (
-    <View className={compact ? 'flex-row gap-1.5' : 'flex-row gap-2'}>
+    <View style={styles.keyRow}>
       {keys.map((spec) => (
-        <Key key={spec.id} spec={spec} disabled={disabled} busy={busy} compact={compact} />
+        <Key
+          key={spec.id}
+          spec={spec}
+          disabled={disabled}
+          busy={busy}
+          keyHeight={keyHeight}
+          compact={compact}
+        />
       ))}
     </View>
   );
@@ -132,6 +154,14 @@ export function LiveScoringKeypad({
   onMore,
   onCatchDrop,
 }: LiveScoringKeypadProps): React.ReactElement {
+  const { height: windowHeight } = useWindowDimensions();
+  const keyHeight =
+    compact && windowHeight < SHORT_SCREEN_MAX_HEIGHT
+      ? KEY_HEIGHT_SHORT
+      : compact
+        ? KEY_HEIGHT_DEFAULT
+        : 72;
+
   const rows: KeySpec[][] = [
     [
       { id: 'run-0', label: '0', onPress: () => onRuns(0, false) },
@@ -203,9 +233,7 @@ export function LiveScoringKeypad({
   ];
 
   return (
-    <View
-      className={compact ? 'gap-2' : 'gap-3'}
-    >
+    <View style={styles.root}>
       <RecentBallsStrip
         timeline={timeline}
         compact={compact}
@@ -213,13 +241,14 @@ export function LiveScoringKeypad({
         pendingFailed={pendingFailed}
       />
 
-      <View className={compact ? 'gap-1.5' : 'gap-2'}>
+      <View style={styles.keypad}>
         {rows.map((keys) => (
           <KeyRow
             key={keys.map((spec) => spec.id).join('-')}
             keys={keys}
             disabled={disabled}
             busy={busy}
+            keyHeight={keyHeight}
             compact={compact}
           />
         ))}
@@ -227,3 +256,20 @@ export function LiveScoringKeypad({
     </View>
   );
 }
+
+const styles = StyleSheet.create({
+  root: {
+    gap: KEY_GAP,
+  },
+  keypad: {
+    gap: KEY_GAP,
+  },
+  keyRow: {
+    flexDirection: 'row',
+    gap: KEY_GAP,
+  },
+  iconLabel: {
+    alignItems: 'center',
+    gap: 2,
+  },
+});

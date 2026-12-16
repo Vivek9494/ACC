@@ -5,6 +5,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { MatchPollCardSurface } from './MatchPollCardSurface';
 import { ParticipationPollSection } from './ParticipationPollSection';
 import { ViewPollBadge } from './ViewPollBadge';
+import { GroundLocationLink } from '../match/GroundLocationLink';
 import { Button } from '../ui/Button';
 import { Text } from '../ui/Text';
 
@@ -71,18 +72,14 @@ export function CaptainUpcomingMatchCard({
           </Text>
         </View>
         {card.venue ? (
-          <View className="flex-row items-center gap-2">
-            <Text className="font-sans text-sm" accessibilityElementsHidden>
-              📍
-            </Text>
-            <Text
-              className="font-sans-semibold text-sm"
-              style={{ color: META_ON_CORAL }}
-              numberOfLines={2}
-            >
-              {card.venue}
-            </Text>
-          </View>
+          <GroundLocationLink
+            location={{
+              address: card.venue,
+              latitude: null,
+              longitude: null,
+            }}
+            tone="onLightOrange"
+          />
         ) : null}
       </View>
 
@@ -118,7 +115,7 @@ export function CaptainUpcomingMatchCard({
                 variant="tertiary"
                 label={
                   card.playingXiEntry!.hasSavedSquad
-                    ? 'Confirmed Playing 11 Players'
+                    ? 'Confirmed Playing 11'
                     : 'Confirm Playing 11'
                 }
                 onPress={openPlayingXi}

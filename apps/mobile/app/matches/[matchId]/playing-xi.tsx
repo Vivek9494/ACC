@@ -3,12 +3,11 @@ import {
   MAX_SUBSTITUTES,
   PLAYING_XI_SIZE,
   REGISTRATION_PLAYER_TYPE_LABELS,
-  RegistrationPlayerType,
   type SquadCandidate,
 } from '@acc/types';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, View } from 'react-native';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { ActivityIndicator, Animated, Pressable, ScrollView, View } from 'react-native';
 import { PlayerAvatar } from '../../../src/components/tournament/PlayerAvatar';
 import { ScreenHeader } from '../../../src/components/ui/ScreenHeader';
 import { Button } from '../../../src/components/ui/Button';
@@ -22,6 +21,15 @@ import { FIELD_ORANGE } from '../../../src/components/ui/fieldStyles';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ApiRequestError, getMatch, getSquadCandidates, lockPlayingXi } from '../../../src/lib/api';
+import { showAppToast } from '../../../src/lib/app-toast';
+import {
+  PLAYING_XI_FULL_TOAST,
+  SUBSTITUTES_FULL_TOAST,
+  isPlayingXiSelectionValid,
+  playingXiConfirmDisabledLabel,
+  playingXiOverLimitNotice,
+  shakePlayingXiCounter,
+} from '../../../src/lib/playing-xi-limits';
 
 type Bucket = 'XI' | 'SUB' | 'IMP';
 
@@ -49,6 +57,8 @@ export default function PlayingXiScreen(): React.ReactElement {
   const [subs, setSubs] = useState<string[]>([]);
   const [impact, setImpact] = useState<string[]>([]);
   const [activeImpact, setActiveImpact] = useState<string | null>(null);
+  const xiShakeX = useRef(new Animated.Value(0)).current;
+  const subShakeX = useRef(new Animated.Value(0)).current;
 
   const load = useCallback(async () => {
     if (!matchId || !teamId) return;
@@ -107,11 +117,13 @@ export default function PlayingXiScreen(): React.ReactElement {
       return;
     }
     if (bucket === 'XI' && xi.length >= PLAYING_XI_SIZE) {
-      setError(`Playing 11 is full (${PLAYING_XI_SIZE}).`);
+      shakePlayingXiCounter(xiShakeX);
+      showAppToast(PLAYING_XI_FULL_TOAST);
       return;
     }
     if (bucket === 'SUB' && subs.length >= MAX_SUBSTITUTES) {
-      setError(`Only ${MAX_SUBSTITUTES} substitutes allowed.`);
+      shakePlayingXiCounter(subShakeX);
+      showAppToast(SUBSTITUTES_FULL_TOAST);
       return;
     }
     if (bucket === 'IMP' && impact.length >= MAX_IMPACT_CANDIDATES) {
@@ -129,8 +141,7 @@ export default function PlayingXiScreen(): React.ReactElement {
 
   async function submit(): Promise<void> {
     if (!matchId || !teamId) return;
-    if (xi.length !== PLAYING_XI_SIZE) {
-      setError(`Select exactly ${PLAYING_XI_SIZE} players for the Playing 11.`);
+    if (!isPlayingXiSelectionValid(xi.length, subs.length)) {
       return;
     }
     setSaving(true);
@@ -150,13 +161,53 @@ export default function PlayingXiScreen(): React.ReactElement {
     }
   }
 
-  const buckets: { key: Bucket; label: string; count: number; max: number }[] = [
-    { key: 'XI', label: 'Playing 11', count: xi.length, max: PLAYING_XI_SIZE },
-    { key: 'SUB', label: 'Substitutes', count: subs.length, max: MAX_SUBSTITUTES },
-    ...(impactEnabled
-      ? [{ key: 'IMP' as Bucket, label: 'Impact', count: impact.length, max: MAX_IMPACT_CANDIDATES }]
-      : []),
-  ];
+  const overLimitNotice = playingXiOverLimitNotice(xi.length, subs.length);
+  const canConfirm = isPlayingXiSelectionValid(xi.length, subs.length) && !saving;
+  const confirmLabel = saving
+    ? 'Confirming…'
+    : (playingXiConfirmDisabledLabel(xi.length, subs.length) ??
+      `Confirm Playing 11 (${xi.length}/${PLAYING_XI_SIZE})`);
+
+  const buckets: {
+    key: Bucket;
+    label: string;
+    count: number;
+    max: number;
+    shakeX?: Animated.Value;
+    over?: boolean;
+    complete?: boolean;
+  }[] = useMemo(
+    () => [
+      {
+        key: 'XI',
+        label: 'Playing 11',
+        count: xi.length,
+        max: PLAYING_XI_SIZE,
+        shakeX: xiShakeX,
+        over: xi.length > PLAYING_XI_SIZE,
+        complete: xi.length === PLAYING_XI_SIZE,
+      },
+      {
+        key: 'SUB',
+        label: 'Substitutes',
+        count: subs.length,
+        max: MAX_SUBSTITUTES,
+        shakeX: subShakeX,
+        over: subs.length > MAX_SUBSTITUTES,
+      },
+      ...(impactEnabled
+        ? [
+            {
+              key: 'IMP' as Bucket,
+              label: 'Impact',
+              count: impact.length,
+              max: MAX_IMPACT_CANDIDATES,
+            },
+          ]
+        : []),
+    ],
+    [impact.length, impactEnabled, subShakeX, subs.length, xi.length, xiShakeX],
+  );
 
   if (loading) {
     return (
@@ -187,15 +238,38 @@ export default function PlayingXiScreen(): React.ReactElement {
         <View className="mt-4 flex-row flex-wrap gap-2">
           {buckets.map((b) => {
             const active = bucket === b.key;
-            return (
+            const chip = (
               <Button
-                key={b.key}
                 onPress={() => setBucket(b.key)}
                 variant={active ? 'primary' : 'tertiary'}
-                className={`px-4 py-2 ${active ? 'border-primary' : 'bg-surface-container-lowest'}`}
-                textClassName={`font-sans text-sm ${active ? 'text-on-primary' : 'text-on-surface'}`}
+                className={`px-4 py-2 ${
+                  b.over
+                    ? 'border-[#F5B8BA] bg-[#FDE4E4]'
+                    : b.complete && !active
+                      ? 'border-[#B3E6E8] bg-[#DFF6F6]'
+                      : active
+                        ? 'border-primary'
+                        : 'bg-surface-container-lowest'
+                }`}
+                textClassName={`font-sans text-sm ${
+                  b.over
+                    ? 'text-[#C0393E]'
+                    : b.complete && !active
+                      ? 'text-[#00858A]'
+                      : active
+                        ? 'text-on-primary'
+                        : 'text-on-surface'
+                }`}
                 label={`${b.label} ${b.count}/${b.max}`}
               />
+            );
+            if (!b.shakeX) {
+              return <View key={b.key}>{chip}</View>;
+            }
+            return (
+              <Animated.View key={b.key} style={{ transform: [{ translateX: b.shakeX }] }}>
+                {chip}
+              </Animated.View>
             );
           })}
         </View>
@@ -209,6 +283,16 @@ export default function PlayingXiScreen(): React.ReactElement {
             : 'gap-3 px-6 py-4'
         }
       >
+        {overLimitNotice ? (
+          <View
+            className="rounded-control border px-4 py-3"
+            style={{ backgroundColor: '#FDE4E4', borderColor: '#F5B8BA' }}
+          >
+            <Text className="font-sans text-sm" style={{ color: '#C0393E' }}>
+              {overLimitNotice}
+            </Text>
+          </View>
+        ) : null}
         {error ? (
           <View className="rounded-control bg-primary-50 px-4 py-3">
             <Text className="font-sans text-sm text-primary">{error}</Text>
@@ -298,12 +382,12 @@ export default function PlayingXiScreen(): React.ReactElement {
 
       <View className="border-t border-outline-variant px-6 py-4">
         <Button
-          disabled={saving || xi.length !== PLAYING_XI_SIZE}
+          disabled={!canConfirm}
           onPress={() => void submit()}
           variant="secondary"
           className=""
           textClassName="text-base"
-          label={saving ? 'Confirming…' : `Confirm Playing 11 (${xi.length}/${PLAYING_XI_SIZE})`}
+          label={confirmLabel}
         />
       </View>
     </SafeAreaView>

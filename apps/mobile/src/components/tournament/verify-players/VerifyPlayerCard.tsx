@@ -3,6 +3,7 @@ import { RegistrationStatus, type RegistrationSummary } from '@acc/types';
 import { ActivityIndicator, Pressable, View } from 'react-native';
 import { colors } from '@/theme/colors';
 
+import { EditEmojiButton } from '../../ui/EditEmojiButton';
 import { FIELD_ORANGE, INPUT_SHADOW_STYLE } from '../../ui/fieldStyles';
 import { Text } from '../../ui/Text';
 import { PlayerAvatarWithStatus } from './PlayerAvatarWithStatus';
@@ -114,15 +115,11 @@ export function VerifyPlayerCard({
                   </Pressable>
                 ) : null}
                 {!isDeclined ? (
-                  <Pressable
+                  <EditEmojiButton
                     onPress={onEdit}
                     disabled={busy}
-                    accessibilityRole="button"
-                    accessibilityLabel="Edit ratings"
-                    className="h-9 w-9 items-center justify-center rounded-full bg-surface-container-high active:scale-90"
-                  >
-                    <Ionicons name="pencil" size={16} color={FIELD_ORANGE} />
-                  </Pressable>
+                    accessibilityLabel={`Edit ratings for ${row.firstName} ${row.lastName}`.trim()}
+                  />
                 ) : null}
               </View>
             ) : null}

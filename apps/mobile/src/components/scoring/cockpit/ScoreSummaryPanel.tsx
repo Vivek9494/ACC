@@ -37,7 +37,7 @@ import {
 export interface ScoreSummaryPanelProps {
   matchId: string;
   match: MatchDetail;
-  /** Null before toss / first innings — shows teams + Record Toss only. */
+  /** Null before toss / first innings — shows teams + Start Match only. */
   innings: InningsScorecard | null;
   battingTeamName: string;
   bowlingTeamName: string;
@@ -59,7 +59,7 @@ export interface ScoreSummaryPanelProps {
   pendingFailed?: boolean;
   /** Match result when decided — shown under Toss (same string as cockpit prompt). */
   resultLine?: string | null;
-  /** Reload match + scorecard after cockpit Record Toss succeeds. */
+  /** Reload match + scorecard after cockpit Match Setup (toss) succeeds. */
   onTossRecorded?: () => void | Promise<void>;
 }
 
@@ -415,9 +415,10 @@ export function ScoreSummaryPanel({
   const [recordTossOpen, setRecordTossOpen] = useState(false);
   const toss = formatMatchTossSummaryLine(match);
   const result = resultLine?.trim() || null;
-  const showRecordToss = !toss && Boolean(onTossRecorded);
+  const showStartMatch = !toss && Boolean(onTossRecorded);
   const teamAName = match.homeTeamName ?? battingTeamName;
   const teamBName = match.awayTeamName ?? match.externalOpponentName ?? bowlingTeamName;
+  const tossPendingMessage = 'Toss is recorded when the scorer taps Start Match.';
 
   if (!innings) {
     return (
@@ -427,11 +428,11 @@ export function ScoreSummaryPanel({
             {teamAName} vs {teamBName}
           </Text>
           <Text className="font-sans text-xs text-on-surface-variant">
-            Toss not recorded yet
+            {tossPendingMessage}
           </Text>
-          {showRecordToss ? (
+          {showStartMatch ? (
             <Button
-              label="Record Toss"
+              label="Start Match"
               onPress={() => setRecordTossOpen(true)}
               disabled={working}
               className="mt-1 h-10 self-start px-4"
@@ -491,13 +492,13 @@ export function ScoreSummaryPanel({
               Toss: {toss}
             </Text>
           ) : (
-            <Text className="mt-0.5 font-sans text-xs text-on-surface-variant" numberOfLines={1}>
-              Toss not recorded yet
+            <Text className="mt-0.5 font-sans text-xs text-on-surface-variant" numberOfLines={2}>
+              {tossPendingMessage}
             </Text>
           )}
-          {showRecordToss ? (
+          {showStartMatch ? (
             <Button
-              label="Record Toss"
+              label="Start Match"
               onPress={() => setRecordTossOpen(true)}
               disabled={working}
               className="mt-1.5 h-9 self-start px-3"

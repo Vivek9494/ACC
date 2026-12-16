@@ -1,112 +1,47 @@
-import { Ionicons } from '@expo/vector-icons';
-import { useEffect, useState } from 'react';
-import { Modal, Pressable, View } from 'react-native';
-
 import { STANDARD_MATCH_PENALTY_RUNS } from '@acc/types';
+import { forwardRef, useMemo, type ReactElement } from 'react';
 
-import { Button } from '../ui/Button';
-import { Text } from '../ui/Text';
-import { FIELD_ORANGE, INPUT_SHADOW_STYLE } from '../ui/fieldStyles';
+import { ExtrasSheet, type ExtrasSheetHandle } from './ExtrasSheet';
 
 export interface PenaltyTeamOption {
   teamId: string;
   label: string;
 }
 
+export type PenaltyRunsDialogHandle = ExtrasSheetHandle;
+
 export interface PenaltyRunsDialogProps {
-  visible: boolean;
   teamOptions: readonly PenaltyTeamOption[];
+  onOpen?: () => void;
   onCancel: () => void;
   onConfirm: (teamId: string) => void;
 }
 
-function TeamRow({
-  label,
-  selected,
-  onPress,
-}: {
-  label: string;
-  selected: boolean;
-  onPress: () => void;
-}): React.ReactElement {
-  return (
-    <Pressable
-      onPress={onPress}
-      className={`flex-row items-center justify-between rounded-control border px-3 py-3 active:opacity-80 ${ selected ? 'border-2 border-primary bg-primary-container' : 'border-outline-variant bg-surface' }`}
-      accessibilityRole="button"
-      accessibilityState={{ selected }}
-    >
-      <Text className="min-w-0 flex-1 font-sans-semibold text-base text-on-surface">{label}</Text>
-      {selected ? <Ionicons name="checkmark-circle" size={22} color={FIELD_ORANGE} /> : null}
-    </Pressable>
-  );
-}
-
 /** Standard 5-run penalty picker — More Options → Penalty (§12.1). */
-export function PenaltyRunsDialog({
-  visible,
-  teamOptions,
-  onCancel,
-  onConfirm,
-}: PenaltyRunsDialogProps): React.ReactElement {
-  const [teamId, setTeamId] = useState<string | null>(null);
+export const PenaltyRunsDialog = forwardRef<PenaltyRunsDialogHandle, PenaltyRunsDialogProps>(
+  function PenaltyRunsDialog({ teamOptions, onOpen, onCancel, onConfirm }, ref): ReactElement {
+    const options = useMemo(
+      () =>
+        teamOptions.map((team) => ({
+          label: team.label,
+          value: team.teamId,
+        })),
+      [teamOptions],
+    );
 
-  useEffect(() => {
-    if (visible) {
-      setTeamId(null);
-    }
-  }, [visible]);
-
-  const canConfirm = teamId != null;
-
-  return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={onCancel}>
-      <Pressable className="flex-1 items-center justify-center bg-scrim px-4" onPress={onCancel}>
-        <Pressable
-          className="w-full max-w-sm overflow-hidden rounded-control bg-surface"
-          style={INPUT_SHADOW_STYLE}
-          onPress={(event) => event.stopPropagation()}
-        >
-          <View className="flex-row items-center justify-between border-b border-outline-variant px-4 py-3">
-            <Text className="font-sans-bold text-lg text-on-surface">Penalty Runs</Text>
-            <Pressable
-              onPress={onCancel}
-              className="w-11 items-center justify-center rounded-full bg-[#F1F2F5] active:bg-press"
-              accessibilityRole="button"
-              accessibilityLabel="Close"
-            >
-              <Ionicons name="close" size={20} color="#111111" />
-            </Pressable>
-          </View>
-
-          <View className="gap-3 p-4">
-            <Text className="font-sans text-sm text-on-surface-variant">
-              Award {STANDARD_MATCH_PENALTY_RUNS} Penalty runs to?
-            </Text>
-
-            <View className="gap-2">
-              {teamOptions.map((team) => (
-                <TeamRow
-                  key={team.teamId}
-                  label={team.label}
-                  selected={teamId === team.teamId}
-                  onPress={() => setTeamId(team.teamId)}
-                />
-              ))}
-            </View>
-
-            <Button
-              label="Confirm Award"
-              disabled={!canConfirm}
-              onPress={() => {
-                if (teamId) onConfirm(teamId);
-              }}
-              className=""
-            />
-            <Button label="Cancel" variant="tertiary" onPress={onCancel} className="" />
-          </View>
-        </Pressable>
-      </Pressable>
-    </Modal>
-  );
-}
+    return (
+      <ExtrasSheet
+        ref={ref}
+        title="Penalty Runs"
+        subtitle={`Award ${STANDARD_MATCH_PENALTY_RUNS} Penalty runs to?`}
+        options={options}
+        columns={1}
+        selectionMode="confirm"
+        confirmLabel="Confirm Award"
+        onOpen={onOpen}
+        onCancel={onCancel}
+        onSelect={(value) => onConfirm(String(value))}
+      />
+    );
+  },
+);

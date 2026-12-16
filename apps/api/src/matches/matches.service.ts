@@ -52,6 +52,7 @@ import {
   isDateWithinLeatherSpan,
   isIsoDateOnly,
   isPreLiveMatchState,
+  isPlayingXiEditableStatus,
   isMatchDayTodayInZone,
   serverVenueTimezone,
   assertLiveStartAllowedOnSchedule,
@@ -63,7 +64,12 @@ import {
   validateMaxOversPerBowler,
   validatePowerplayOvers,
   normalizeTeamPairKey,
+  MAX_SUBSTITUTES,
+  PLAYING_XI_EDITABLE_STATUSES,
+  PLAYING_XI_CANT_CHANGE_AFTER_STARTED_MESSAGE,
   PLAYING_XI_SIZE,
+  playingXiExactSizeMessage,
+  playingXiSubstitutesMaxMessage,
   RegistrationPlayerType,
   ScorerRevokedReason,
   buildMatchPlayingXiFinalizationStatus,
@@ -137,12 +143,13 @@ import type { UpdateMatchDto } from './dto/update-match.dto';
 /** Suspension statuses that count as "currently suspended" (?10.2���?10.5). */
 const ACTIVE_SUSPENSION_STATUSES = ['PENDING', 'CARRIED_FORWARD'] as const;
 
-/** States in which a team's Playing 11 may be locked / re-locked (?5.2). */
-const XI_LOCKABLE_STATES: MatchState[] = [
+/** States in which a team's Playing 11 may be locked / re-locked (§5.2). */
+const XI_LOCKABLE_STATES: MatchState[] = [...PLAYING_XI_EDITABLE_STATUSES];
+
+/** Only these states may advance to PlayingXiLocked when both XIs finalize. */
+const XI_LOCK_TRANSITION_FROM_STATES: MatchState[] = [
   MatchState.Scheduled,
   MatchState.Delayed,
-  MatchState.PlayingXiLocked,
-  MatchState.TossCompleted,
 ];
 
 /** Maps a state-transition target to the permission that authorises it. */
@@ -1151,6 +1158,8 @@ export class MatchesService {
         scoreLine: teamBScoreLine,
       },
       groundLocation: row.groundLocation,
+      geofenceLat: row.geofenceLat ?? null,
+      geofenceLng: row.geofenceLng ?? null,
       homeAway: (row.homeAway as HomeAway | null) ?? null,
       resultSummary: this.buildListResultSummary(row, homeName, awayName, card),
       winningTeamId: card?.result.winningTeamId ?? row.winningTeamId ?? null,
@@ -1756,6 +1765,94 @@ export class MatchesService {
     return this.getDetail(matchId, actor);
   }
 
+  /**
+   * Playing 11 save/switch gate: editable status + no deliveries recorded.
+   * Throws 409 when the match has started scoring.
+   */
+  async assertPlayingXiEditableForSave(matchId: string): Promise<{
+    id: string;
+    state: string;
+    tournamentId: string;
+    homeTeamId: string | null;
+    awayTeamId: string | null;
+    externalOpponentName: string | null;
+    openingStrikerUserId: string | null;
+    openingNonStrikerUserId: string | null;
+    openingBowlerUserId: string | null;
+    tournament: { impactPlayerEnabled: boolean; type: string; ballType: string };
+  }> {
+    const match = await this.prisma.match.findFirst({
+      where: activeMatchFirstWhere(matchId),
+      select: {
+        id: true,
+        state: true,
+        tournamentId: true,
+        homeTeamId: true,
+        awayTeamId: true,
+        externalOpponentName: true,
+        openingStrikerUserId: true,
+        openingNonStrikerUserId: true,
+        openingBowlerUserId: true,
+        tournament: { select: { impactPlayerEnabled: true, type: true, ballType: true } },
+      },
+    });
+    if (!match) {
+      throw new NotFoundException({ message: 'Match not found', error: 'NOT_FOUND' });
+    }
+    if (!isPlayingXiEditableStatus(match.state as MatchState)) {
+      throw new ConflictException({
+        message: PLAYING_XI_CANT_CHANGE_AFTER_STARTED_MESSAGE,
+        error: 'PLAYING_XI_LOCKED_AFTER_START',
+      });
+    }
+    const deliveryCount = await this.prisma.delivery.count({
+      where: { innings: { matchId } },
+    });
+    if (deliveryCount > 0) {
+      throw new ConflictException({
+        message: PLAYING_XI_CANT_CHANGE_AFTER_STARTED_MESSAGE,
+        error: 'PLAYING_XI_LOCKED_AFTER_START',
+      });
+    }
+    return match;
+  }
+
+  /**
+   * After toss: refuse removing a selected opener/bowler from this team's Playing 11.
+   */
+  async assertTossOpenersRemainInPlayingXi(
+    match: {
+      openingStrikerUserId: string | null;
+      openingNonStrikerUserId: string | null;
+      openingBowlerUserId: string | null;
+    },
+    previousPlayingXiIds: ReadonlySet<string>,
+    nextPlayingXiIds: ReadonlySet<string>,
+  ): Promise<void> {
+    const protectedIds = [
+      match.openingStrikerUserId,
+      match.openingNonStrikerUserId,
+      match.openingBowlerUserId,
+    ].filter((id): id is string => Boolean(id));
+
+    for (const userId of protectedIds) {
+      if (!previousPlayingXiIds.has(userId) || nextPlayingXiIds.has(userId)) {
+        continue;
+      }
+      const user = await this.prisma.user.findUnique({
+        where: { id: userId },
+        select: { firstName: true, lastName: true },
+      });
+      const name = user
+        ? `${user.firstName} ${user.lastName}`.trim() || 'This player'
+        : 'This player';
+      throw new ConflictException({
+        message: `${name} is set as an opener/bowler for the first over. Change that in the toss/scoring setup first.`,
+        error: 'OPENING_PLAYER_REMOVED',
+      });
+    }
+  }
+
   /** Replace one Playing XI player before the match goes live (no-show recovery). */
   async replacePlayingXiPlayer(
     actor: AuthUser,
@@ -1771,13 +1868,7 @@ export class MatchesService {
       });
     }
 
-    const match = await this.requireMatch(matchId);
-    if (!XI_LOCKABLE_STATES.includes(match.state as MatchState)) {
-      throw new BadRequestException({
-        message: 'Playing 11 cannot be updated after the match goes live',
-        error: 'INVALID_MATCH_STATE',
-      });
-    }
+    const match = await this.assertPlayingXiEditableForSave(matchId);
     this.assertTeamInMatch(match, teamId);
 
     const membership = await this.prisma.teamMembership.findFirst({
@@ -1816,6 +1907,20 @@ export class MatchesService {
         error: 'PLAYER_NOT_IN_PLAYING_XI',
       });
     }
+
+    const previousPlayingXiIds = new Set(
+      squad.players
+        .filter((row) => row.role === MatchSquadRole.PlayingXi)
+        .map((row) => row.userId),
+    );
+    const nextPlayingXiIds = new Set(previousPlayingXiIds);
+    nextPlayingXiIds.delete(absentUserId);
+    nextPlayingXiIds.add(replacementUserId);
+    await this.assertTossOpenersRemainInPlayingXi(
+      match,
+      previousPlayingXiIds,
+      nextPlayingXiIds,
+    );
 
     const inRow = squad.players.find((row) => row.userId === replacementUserId);
 
@@ -1879,8 +1984,14 @@ export class MatchesService {
   ): Promise<void> {
     if (playingXi.length !== PLAYING_XI_SIZE) {
       throw new BadRequestException({
-        message: `Select exactly ${PLAYING_XI_SIZE} players for the Playing 11`,
+        message: playingXiExactSizeMessage(playingXi.length),
         error: 'INVALID_PLAYING_XI_SIZE',
+      });
+    }
+    if (substitutes.length > MAX_SUBSTITUTES) {
+      throw new BadRequestException({
+        message: playingXiSubstitutesMaxMessage(substitutes.length),
+        error: 'INVALID_SUBSTITUTES_SIZE',
       });
     }
 
@@ -1906,14 +2017,27 @@ export class MatchesService {
       substitutes,
     };
 
-    const match = await this.requireMatch(matchId);
-    if (!XI_LOCKABLE_STATES.includes(match.state as MatchState)) {
-      throw new BadRequestException({
-        message: `Playing 11 cannot be updated while the match is ${match.state}`,
-        error: 'INVALID_MATCH_STATE',
-      });
-    }
+    const match = await this.assertPlayingXiEditableForSave(matchId);
     this.assertTeamInMatch(match, teamId);
+
+    const existingSquad = await this.prisma.matchSquad.findUnique({
+      where: { matchId_teamId: { matchId, teamId } },
+      select: {
+        players: {
+          where: { role: MatchSquadRole.PlayingXi },
+          select: { userId: true },
+        },
+      },
+    });
+    const previousPlayingXiIds = new Set(
+      existingSquad?.players.map((row) => row.userId) ?? [],
+    );
+    await this.assertTossOpenersRemainInPlayingXi(
+      match,
+      previousPlayingXiIds,
+      new Set(playingXi),
+    );
+
     await this.suspensions.assertPlayingXiExcludesPendingSuspensions(
       matchId,
       teamId,
@@ -1979,9 +2103,10 @@ export class MatchesService {
           teamId: { in: participating },
         },
       });
+      // Re-confirming after PlayingXiLocked / TossCompleted must not change status.
       if (
         finalizedCount >= participating.length &&
-        XI_LOCKABLE_STATES.includes(match.state as MatchState)
+        XI_LOCK_TRANSITION_FROM_STATES.includes(match.state as MatchState)
       ) {
         await tx.match.update({
           where: { id: matchId },
@@ -3263,7 +3388,8 @@ export class MatchesService {
       externalOpponentName: string | null;
     },
   ): Promise<void> {
-    if (!XI_LOCKABLE_STATES.includes(match.state as MatchState)) {
+    // Edits while already PlayingXiLocked / TossCompleted must not change status.
+    if (!XI_LOCK_TRANSITION_FROM_STATES.includes(match.state as MatchState)) {
       return;
     }
 
@@ -3356,6 +3482,19 @@ export class MatchesService {
     },
     dto: LockPlayingXiDto,
   ): Promise<void> {
+    if (dto.playingXi.length !== PLAYING_XI_SIZE) {
+      throw new BadRequestException({
+        message: playingXiExactSizeMessage(dto.playingXi.length),
+        error: 'INVALID_PLAYING_XI_SIZE',
+      });
+    }
+    if (dto.substitutes.length > MAX_SUBSTITUTES) {
+      throw new BadRequestException({
+        message: playingXiSubstitutesMaxMessage(dto.substitutes.length),
+        error: 'INVALID_SUBSTITUTES_SIZE',
+      });
+    }
+
     const impactCandidates = dto.impactCandidates ?? [];
     const all = [...dto.playingXi, ...dto.substitutes, ...impactCandidates];
     if (new Set(all).size !== all.length) {

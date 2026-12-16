@@ -7,13 +7,6 @@ import { colors, palette } from '@/theme/colors';
 import { radius } from '@/theme/radius';
 import { TYPE } from '@/theme/typography';
 
-import {
-  AccentGradientFill,
-  SECONDARY_GLOW,
-  SECONDARY_GLOW_FILL,
-  SECONDARY_GLOW_PRESSED,
-  TEAL_GRADIENT,
-} from '../ui/AccentGradientFill';
 import { MarqueeText } from '../ui/MarqueeText';
 import { Text } from '../ui/Text';
 
@@ -89,35 +82,33 @@ export interface Playing11ConfirmRowProps {
   logoUrl?: string | null;
   confirmed: boolean;
   onPress: () => void;
+  /** Defaults to "Playing 11 confirmed". */
+  confirmedStatusLabel?: string;
+  /** Defaults to "Confirm Playing 11". */
+  unconfirmedStatusLabel?: string;
 }
 
 /**
- * White full-width Playing 11 confirm row inside the teal Match Detail card.
- * Confirmed state uses secondary (teal) gradient + glow like {@link Button}.
- * Visual chrome only — caller owns navigation.
+ * Playing 11 confirm row inside the teal Match Detail card.
+ * Confirmed and unconfirmed share a white surface; confirmed shows a teal check badge.
  */
 export function Playing11ConfirmRow({
   teamName,
   logoUrl = null,
   confirmed,
   onPress,
+  confirmedStatusLabel = 'Playing 11 confirmed',
+  unconfirmedStatusLabel = 'Confirm Playing 11',
 }: Playing11ConfirmRowProps): React.ReactElement {
   const [pressed, setPressed] = useState(false);
-  const statusLabel = confirmed ? 'Playing 11 confirmed' : 'Confirm Playing 11';
+  const statusLabel = confirmed ? confirmedStatusLabel : unconfirmedStatusLabel;
   const a11yLabel = `${statusLabel} · ${teamName}`;
 
   return (
     <View
       style={[
         styles.shadowWrap,
-        confirmed
-          ? [
-              { backgroundColor: SECONDARY_GLOW_FILL },
-              pressed ? SECONDARY_GLOW_PRESSED : SECONDARY_GLOW,
-            ]
-          : Platform.OS === 'web'
-            ? ROW_SHADOW
-            : ROW_SHADOW_NATIVE,
+        Platform.OS === 'web' ? ROW_SHADOW : ROW_SHADOW_NATIVE,
         pressed ? styles.shadowWrapPressed : null,
       ]}
     >
@@ -127,42 +118,24 @@ export function Playing11ConfirmRow({
         onPressOut={() => setPressed(false)}
         accessibilityRole="button"
         accessibilityLabel={a11yLabel}
-        style={[
-          styles.row,
-          confirmed ? styles.rowConfirmed : null,
-          !confirmed && pressed ? styles.rowPressed : null,
-        ]}
+        style={[styles.row, pressed ? styles.rowPressed : null]}
       >
-        {confirmed ? (
-          <View pointerEvents="none" style={styles.gradientClip}>
-            <AccentGradientFill pressed={pressed} stops={TEAL_GRADIENT} />
-          </View>
-        ) : null}
         <RowLogo name={teamName} logoUrl={logoUrl} />
         <View style={styles.middle}>
-          <Text
-            style={[
-              styles.statusLine,
-              { color: confirmed ? '#FFFFFF' : STATUS_MUTED },
-            ]}
-            numberOfLines={1}
-          >
+          <Text style={[styles.statusLine, { color: STATUS_MUTED }]} numberOfLines={1}>
             {statusLabel}
           </Text>
           <MarqueeText
             text={teamName}
             align="left"
-            style={[styles.teamName, confirmed ? styles.teamNameConfirmed : null]}
+            style={styles.teamName}
             containerStyle={styles.teamNameShell}
           />
         </View>
         {confirmed ? (
-          <Ionicons
-            name="checkmark-circle"
-            size={20}
-            color="#FFFFFF"
-            accessibilityElementsHidden
-          />
+          <View style={styles.checkBadge} accessibilityElementsHidden>
+            <Ionicons name="checkmark" size={14} color="#FFFFFF" />
+          </View>
         ) : (
           <Ionicons
             name="chevron-forward"
@@ -195,16 +168,8 @@ const styles = StyleSheet.create({
     gap: 12,
     overflow: 'hidden',
   },
-  rowConfirmed: {
-    backgroundColor: SECONDARY_GLOW_FILL,
-  },
   rowPressed: {
     backgroundColor: PRESSED_BG,
-  },
-  gradientClip: {
-    ...StyleSheet.absoluteFillObject,
-    borderRadius: radius,
-    overflow: 'hidden',
   },
   logo: {
     width: LOGO_SIZE,
@@ -216,12 +181,11 @@ const styles = StyleSheet.create({
     zIndex: 1,
   },
   logoImage: {
-    width: LOGO_SIZE,
-    height: LOGO_SIZE,
+    width: '100%',
+    height: '100%',
   },
   logoFallback: {
-    width: LOGO_SIZE,
-    height: LOGO_SIZE,
+    flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: FALLBACK_BG,
@@ -245,10 +209,17 @@ const styles = StyleSheet.create({
     lineHeight: 22,
     color: colors.primary,
   },
-  teamNameConfirmed: {
-    color: '#FFFFFF',
-  },
   teamNameShell: {
     alignSelf: 'stretch',
+  },
+  checkBadge: {
+    width: 22,
+    height: 22,
+    borderRadius: 11,
+    backgroundColor: colors.secondary,
+    alignItems: 'center',
+    justifyContent: 'center',
+    zIndex: 1,
+    flexShrink: 0,
   },
 });

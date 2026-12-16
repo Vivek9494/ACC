@@ -179,7 +179,7 @@ export interface ScoringCockpitProps {
   matchId: string;
   match: MatchDetail;
   card: ScorecardResponse | null;
-  /** Null before toss / first innings — cockpit still mounts for Record Toss + Squads. */
+  /** Null before toss / first innings — cockpit still mounts for Start Match + Squads. */
   innings: InningsScorecard | null;
   user: AuthUser | null | undefined;
   nameOf: (id: string | null) => string;
@@ -225,7 +225,7 @@ export interface ScoringCockpitProps {
     shotX: number | null,
     shotY: number | null,
   ) => void;
-  /** Reload after cockpit Record Toss (startScoring). */
+  /** Reload after cockpit Match Setup / startScoring. */
   onTossRecorded?: () => void | Promise<void>;
 }
 
@@ -308,15 +308,12 @@ export function ScoringCockpit({
               <Text className="font-sans text-caption text-primary">{error}</Text>
             </View>
           ) : null}
-          {saveStatus.kind !== 'idle' ? (
-            <View className="mx-2 mt-1">
-              <ScoringSaveStatusBar
-                status={saveStatus}
-                onRetry={onRetrySave ?? (() => {})}
-                onDiscard={onDiscardSave ?? (() => {})}
-              />
-            </View>
-          ) : null}
+          <ScoringSaveStatusBar
+            status={saveStatus}
+            onRetry={onRetrySave ?? (() => {})}
+            onDiscard={onDiscardSave ?? (() => {})}
+            className="mx-2 mt-1"
+          />
           {prompt ? (
             <View className="mx-2 mt-1 rounded-control border border-primary bg-primary-container px-3 py-1.5">
               <Text className="font-sans-semibold text-caption text-on-primary-container">

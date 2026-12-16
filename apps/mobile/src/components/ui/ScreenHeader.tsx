@@ -189,7 +189,7 @@ export function ScreenHeader({
         </View>
       ) : null}
       {subtitle ? (
-        <Text variant="secondary" className="font-sans text-on-surface-variant">
+        <Text className="font-sans text-sm text-text-muted" style={{ color: colors.textMuted }}>
           {subtitle}
         </Text>
       ) : null}

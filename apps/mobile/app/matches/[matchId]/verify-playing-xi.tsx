@@ -7,9 +7,10 @@ import {
   type SquadView,
 } from '@acc/types';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
+  Animated,
   Pressable,
   ScrollView,
   View,
@@ -28,7 +29,16 @@ import {
   getSquadCandidates,
   lockPlayingXi,
 } from '../../../src/lib/api';
+import { showAppToast } from '../../../src/lib/app-toast';
 import { useAuth } from '../../../src/lib/auth-context';
+import {
+  PLAYING_XI_FULL_TOAST,
+  SUBSTITUTES_FULL_TOAST,
+  isPlayingXiSelectionValid,
+  playingXiConfirmDisabledLabel,
+  playingXiOverLimitNotice,
+  shakePlayingXiCounter,
+} from '../../../src/lib/playing-xi-limits';
 import { tournamentDetailHref } from '../../../src/lib/tournament-detail-route';
 import { TOURNAMENT_DETAIL_TAB } from '../../../src/lib/tournament-detail-tabs';
 
@@ -39,19 +49,35 @@ function PlayingXiTabButton({
   active,
   label,
   onPress,
-  className,
+  tone = 'default',
 }: {
   active: boolean;
   label: string;
   onPress: () => void;
-  className?: string;
+  tone?: 'default' | 'complete' | 'over';
 }): React.ReactElement {
+  const toneClass =
+    tone === 'over'
+      ? 'border-[#F5B8BA] bg-[#FDE4E4]'
+      : tone === 'complete' && !active
+        ? 'border-[#B3E6E8] bg-[#DFF6F6]'
+        : active
+          ? 'border-primary'
+          : 'bg-surface-container-lowest';
+  const textClass =
+    tone === 'over'
+      ? 'text-[#C0393E]'
+      : tone === 'complete' && !active
+        ? 'text-[#00858A]'
+        : active
+          ? 'text-on-primary'
+          : 'text-on-surface';
   return (
     <Button
       onPress={onPress}
       variant={active ? 'primary' : 'tertiary'}
-      className={`px-4 py-2 ${active ? 'border-primary' : 'bg-surface-container-lowest'} ${className ?? ''}`}
-      textClassName={`font-sans text-sm ${active ? 'text-on-primary' : 'text-on-surface'}`}
+      className={`px-4 py-2 ${toneClass}`}
+      textClassName={`font-sans text-sm ${textClass}`}
       label={label}
     />
   );
@@ -106,6 +132,8 @@ function TeamPicker({
 }: TeamPickerProps): React.ReactElement {
   const [bucket, setBucket] = useState<Bucket>('XI');
   const [error, setError] = useState<string | null>(null);
+  const xiShakeX = useRef(new Animated.Value(0)).current;
+  const subShakeX = useRef(new Animated.Value(0)).current;
 
   function roleOf(userId: string): Bucket | null {
     if (draft.xi.includes(userId)) return 'XI';
@@ -138,11 +166,13 @@ function TeamPicker({
       return;
     }
     if (bucket === 'XI' && draft.xi.length >= PLAYING_XI_SIZE) {
-      setError(`Playing 11 is full (${PLAYING_XI_SIZE}).`);
+      shakePlayingXiCounter(xiShakeX);
+      showAppToast(PLAYING_XI_FULL_TOAST);
       return;
     }
     if (bucket === 'SUB' && draft.subs.length >= MAX_SUBSTITUTES) {
-      setError(`Only ${MAX_SUBSTITUTES} substitutes allowed.`);
+      shakePlayingXiCounter(subShakeX);
+      showAppToast(SUBSTITUTES_FULL_TOAST);
       return;
     }
     if (bucket === 'IMP' && draft.impact.length >= MAX_IMPACT_CANDIDATES) {
@@ -162,11 +192,43 @@ function TeamPicker({
     onDraftChange(next);
   }
 
-  const buckets: { key: Bucket; label: string; count: number; max: number }[] = [
-    { key: 'XI', label: 'Playing 11', count: draft.xi.length, max: PLAYING_XI_SIZE },
-    { key: 'SUB', label: 'Substitutes', count: draft.subs.length, max: MAX_SUBSTITUTES },
+  const overLimitNotice = playingXiOverLimitNotice(draft.xi.length, draft.subs.length);
+
+  const buckets: {
+    key: Bucket;
+    label: string;
+    count: number;
+    max: number;
+    shakeX?: Animated.Value;
+    over?: boolean;
+    complete?: boolean;
+  }[] = [
+    {
+      key: 'XI',
+      label: 'Playing 11',
+      count: draft.xi.length,
+      max: PLAYING_XI_SIZE,
+      shakeX: xiShakeX,
+      over: draft.xi.length > PLAYING_XI_SIZE,
+      complete: draft.xi.length === PLAYING_XI_SIZE,
+    },
+    {
+      key: 'SUB',
+      label: 'Substitutes',
+      count: draft.subs.length,
+      max: MAX_SUBSTITUTES,
+      shakeX: subShakeX,
+      over: draft.subs.length > MAX_SUBSTITUTES,
+    },
     ...(impactEnabled
-      ? [{ key: 'IMP' as Bucket, label: 'Impact', count: draft.impact.length, max: MAX_IMPACT_CANDIDATES }]
+      ? [
+          {
+            key: 'IMP' as Bucket,
+            label: 'Impact',
+            count: draft.impact.length,
+            max: MAX_IMPACT_CANDIDATES,
+          },
+        ]
       : []),
   ];
 
@@ -184,19 +246,37 @@ function TeamPicker({
         <View className="mt-4 flex-row flex-wrap gap-2">
           {buckets.map((item) => {
             const active = bucket === item.key;
-            return (
+            const chip = (
               <PlayingXiTabButton
-                key={item.key}
                 active={active}
                 onPress={() => setBucket(item.key)}
                 label={`${item.label} ${item.count}/${item.max}`}
+                tone={item.over ? 'over' : item.complete ? 'complete' : 'default'}
               />
+            );
+            if (!item.shakeX) {
+              return <View key={item.key}>{chip}</View>;
+            }
+            return (
+              <Animated.View key={item.key} style={{ transform: [{ translateX: item.shakeX }] }}>
+                {chip}
+              </Animated.View>
             );
           })}
         </View>
       </View>
 
       <ScrollView contentContainerClassName="gap-3 px-6 py-4">
+        {overLimitNotice ? (
+          <View
+            className="rounded-control border px-4 py-3"
+            style={{ backgroundColor: '#FDE4E4', borderColor: '#F5B8BA' }}
+          >
+            <Text className="font-sans text-sm" style={{ color: '#C0393E' }}>
+              {overLimitNotice}
+            </Text>
+          </View>
+        ) : null}
         {error ? (
           <View className="rounded-control bg-primary-50 px-4 py-3">
             <Text className="font-sans text-sm text-primary">{error}</Text>
@@ -332,13 +412,17 @@ export default function VerifyPlayingXiScreen(): React.ReactElement {
   }, [load]);
 
   const confirmDisabled = useMemo(() => {
-    return saving || draft.xi.length !== PLAYING_XI_SIZE;
-  }, [saving, draft.xi.length]);
+    return saving || !isPlayingXiSelectionValid(draft.xi.length, draft.subs.length);
+  }, [saving, draft.xi.length, draft.subs.length]);
+
+  const confirmLabel = saving
+    ? 'Confirming…'
+    : (playingXiConfirmDisabledLabel(draft.xi.length, draft.subs.length) ??
+      'Confirm Playing 11');
 
   async function confirm(): Promise<void> {
     if (!matchId || !teamId) return;
-    if (draft.xi.length !== PLAYING_XI_SIZE) {
-      setError(`Select exactly ${PLAYING_XI_SIZE} players for the Playing 11.`);
+    if (!isPlayingXiSelectionValid(draft.xi.length, draft.subs.length)) {
       return;
     }
     setSaving(true);
@@ -429,7 +513,7 @@ export default function VerifyPlayingXiScreen(): React.ReactElement {
           variant="secondary"
           className=""
           textClassName="text-base"
-          label={saving ? 'Confirming…' : 'Confirm Playing 11'}
+          label={confirmLabel}
         />
       </View>
     </SafeAreaView>

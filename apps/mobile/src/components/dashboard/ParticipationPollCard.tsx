@@ -4,6 +4,7 @@ import { View } from 'react-native';
 import { MatchPollCardSurface } from './MatchPollCardSurface';
 import { ParticipationPollSection } from './ParticipationPollSection';
 import { ViewPollBadge } from './ViewPollBadge';
+import { GroundLocationLink } from '../match/GroundLocationLink';
 import { Text } from '../ui/Text';
 
 const META_ON_CORAL = 'rgba(255, 255, 255, 0.85)';
@@ -39,17 +40,14 @@ export function ParticipationPollCard({
           </Text>
         </View>
         {poll.venue ? (
-          <View className="flex-row items-start gap-2">
-            <Text className="font-sans text-sm" accessibilityElementsHidden>
-              📍
-            </Text>
-            <Text
-              className="min-w-0 flex-1 font-sans-semibold text-sm"
-              style={{ color: META_ON_CORAL }}
-            >
-              {poll.venue}
-            </Text>
-          </View>
+          <GroundLocationLink
+            location={{
+              address: poll.venue,
+              latitude: null,
+              longitude: null,
+            }}
+            tone="onLightOrange"
+          />
         ) : null}
       </View>
 

@@ -1,17 +1,18 @@
-import { Ionicons } from '@expo/vector-icons';
-import { useEffect, useState } from 'react';
-import { Modal, Pressable, View } from 'react-native';
+import {
+  forwardRef,
+  useCallback,
+  useImperativeHandle,
+  useMemo,
+  useRef,
+  useState,
+  type ReactElement,
+} from 'react';
 
-import { Button } from '../ui/Button';
-import { Text } from '../ui/Text';
-import { FIELD_ORANGE, INPUT_SHADOW_STYLE } from '../ui/fieldStyles';
-import { SCORING_KEYPAD_GREY_BG } from './liveScoringKeypadTokens';
+import { ExtrasSheet, type ExtrasSheetHandle, type ExtrasSheetOption } from './ExtrasSheet';
+import { SegmentedTabs } from '../ui/SegmentedTabs';
 
 /** Off-the-bat runs on a no-ball (0 = plain Nb). */
-export const NO_BALL_OFF_BAT_VALUES: readonly (readonly number[])[] = [
-  [0, 1, 2],
-  [3, 4, 6],
-] as const;
+export const NO_BALL_OFF_BAT_VALUES: readonly number[] = [0, 1, 2, 3, 4, 6] as const;
 
 /** Completed leg-bye / bye runs on a no-ball. */
 export const NO_BALL_EXTRA_VALUES = [1, 2, 3, 4, 6] as const;
@@ -23,13 +24,21 @@ export type NoBallSelection =
   | { branch: 'LEG_BYE'; legByeRuns: number }
   | { branch: 'BYE'; byeRuns: number };
 
-type Step = 'main' | 'leg-byes' | 'byes';
+export type NoBallDialogHandle = ExtrasSheetHandle;
 
 export interface NoBallDialogProps {
-  visible: boolean;
+  onOpen?: () => void;
   onCancel: () => void;
   onSelect: (selection: NoBallSelection) => void;
 }
+
+type Tab = NoBallBranch;
+
+const TAB_OPTIONS = [
+  { value: 'OFF_BAT' as const, label: 'Off Bat' },
+  { value: 'LEG_BYE' as const, label: 'Leg Byes' },
+  { value: 'BYE' as const, label: 'Byes' },
+] as const;
 
 function formatOffBatLabel(runsBat: number): string {
   return runsBat === 0 ? 'Nb' : `Nb+${runsBat}`;
@@ -43,198 +52,81 @@ function formatByeLabel(runs: number): string {
   return `${runs}B NB`;
 }
 
-function OptionButton({
-  label,
-  highlighted,
-  onPress,
-  accessibilityLabel,
-}: {
-  label: string;
-  highlighted?: boolean;
-  onPress: () => void;
-  accessibilityLabel: string;
-}): React.ReactElement {
-  return (
-    <Pressable
-      onPress={onPress}
-      className={`min- flex-1 items-center justify-center rounded-control active:opacity-80 ${ highlighted ? 'border-2 border-primary bg-primary-container' : SCORING_KEYPAD_GREY_BG }`}
-      accessibilityRole="button"
-      accessibilityLabel={accessibilityLabel}
-    >
-      <Text className="font-sans-bold text-xl text-on-surface">{label}</Text>
-    </Pressable>
-  );
-}
+/** No-ball picker — ExtrasSheet + SegmentedTabs for off-bat / leg-byes / byes (§12.1). */
+export const NoBallDialog = forwardRef<NoBallDialogHandle, NoBallDialogProps>(
+  function NoBallDialog({ onOpen, onCancel, onSelect }, ref): ReactElement {
+    const sheetRef = useRef<ExtrasSheetHandle>(null);
+    const [tab, setTab] = useState<Tab>('OFF_BAT');
 
-function BranchButton({
-  label,
-  selected,
-  onPress,
-}: {
-  label: string;
-  selected: boolean;
-  onPress: () => void;
-}): React.ReactElement {
-  return (
-    <Pressable
-      onPress={onPress}
-      className={`min- flex-1 items-center justify-center rounded-control px-2 active:opacity-80 ${
-        selected ? 'border-2 border-primary bg-primary-container' : `${SCORING_KEYPAD_GREY_BG} border border-transparent`
-      }`}
-      accessibilityRole="button"
-      accessibilityState={{ selected }}
-    >
-      <Text className="text-center font-sans-semibold text-sm text-on-surface">{label}</Text>
-    </Pressable>
-  );
-}
+    useImperativeHandle(
+      ref,
+      () => ({
+        present: () => {
+          setTab('OFF_BAT');
+          sheetRef.current?.present();
+        },
+        dismiss: () => sheetRef.current?.dismiss(),
+      }),
+      [],
+    );
 
-/** No-ball picker — off-the-bat, leg-byes, or byes branches (§12.1). */
-export function NoBallDialog({
-  visible,
-  onCancel,
-  onSelect,
-}: NoBallDialogProps): React.ReactElement {
-  const [step, setStep] = useState<Step>('main');
+    const options: readonly ExtrasSheetOption<number>[] = useMemo(() => {
+      if (tab === 'OFF_BAT') {
+        return NO_BALL_OFF_BAT_VALUES.map((runsBat) => ({
+          label: formatOffBatLabel(runsBat),
+          value: runsBat,
+        }));
+      }
+      if (tab === 'LEG_BYE') {
+        return NO_BALL_EXTRA_VALUES.map((runs) => ({
+          label: formatLegByeLabel(runs),
+          value: runs,
+        }));
+      }
+      return NO_BALL_EXTRA_VALUES.map((runs) => ({
+        label: formatByeLabel(runs),
+        value: runs,
+      }));
+    }, [tab]);
 
-  useEffect(() => {
-    if (!visible) {
-      setStep('main');
-    }
-  }, [visible]);
+    const handleSelect = useCallback(
+      (value: number) => {
+        if (tab === 'OFF_BAT') {
+          onSelect({ branch: 'OFF_BAT', runsBat: value });
+          return;
+        }
+        if (tab === 'LEG_BYE') {
+          onSelect({ branch: 'LEG_BYE', legByeRuns: value });
+          return;
+        }
+        onSelect({ branch: 'BYE', byeRuns: value });
+      },
+      [onSelect, tab],
+    );
 
-  function close(): void {
-    onCancel();
-  }
+    const handleOpen = useCallback(() => {
+      setTab('OFF_BAT');
+      onOpen?.();
+    }, [onOpen]);
 
-  function pickOffBat(runsBat: number): void {
-    onSelect({ branch: 'OFF_BAT', runsBat });
-  }
-
-  function pickLegBye(legByeRuns: number): void {
-    onSelect({ branch: 'LEG_BYE', legByeRuns });
-  }
-
-  function pickBye(byeRuns: number): void {
-    onSelect({ branch: 'BYE', byeRuns });
-  }
-
-  const showBack = step !== 'main';
-
-  return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={close}>
-      <Pressable className="flex-1 items-center justify-center bg-scrim px-4" onPress={close}>
-        <Pressable
-          className="w-full max-w-sm overflow-hidden rounded-control bg-surface"
-          style={INPUT_SHADOW_STYLE}
-          onPress={(event) => event.stopPropagation()}
-        >
-          <View className="flex-row items-center gap-2 border-b border-outline-variant px-4 py-3">
-            {showBack ? (
-              <Pressable
-                onPress={() => setStep('main')}
-                className="h-9 w-9 items-center justify-center rounded-full active:bg-press"
-                accessibilityRole="button"
-                accessibilityLabel="Back"
-              >
-                <Ionicons name="arrow-back" size={22} color={FIELD_ORANGE} />
-              </Pressable>
-            ) : null}
-            <Text className="min-w-0 flex-1 font-sans-bold text-lg text-on-surface">NO BALL</Text>
-            <Pressable
-              onPress={close}
-              className="w-11 items-center justify-center rounded-full bg-[#F1F2F5] active:bg-press"
-              accessibilityRole="button"
-              accessibilityLabel="Close"
-            >
-              <Ionicons name="close" size={20} color="#111111" />
-            </Pressable>
-          </View>
-
-          <View className="gap-2 p-4">
-            {step === 'main' ? (
-              <>
-                {NO_BALL_OFF_BAT_VALUES.map((row) => (
-                  <View key={row.join(',')} className="flex-row gap-2">
-                    {row.map((runsBat) => (
-                      <OptionButton
-                        key={runsBat}
-                        label={formatOffBatLabel(runsBat)}
-                        highlighted={runsBat === 0}
-                        accessibilityLabel={formatOffBatLabel(runsBat)}
-                        onPress={() => pickOffBat(runsBat)}
-                      />
-                    ))}
-                  </View>
-                ))}
-
-                <View className="mt-1 flex-row gap-2">
-                  <BranchButton
-                    label="Leg Byes"
-                    selected={false}
-                    onPress={() => setStep('leg-byes')}
-                  />
-                  <BranchButton label="Byes" selected={false} onPress={() => setStep('byes')} />
-                </View>
-              </>
-            ) : null}
-
-            {step === 'leg-byes' ? (
-              <>
-                <View className="flex-row gap-2">
-                  <BranchButton label="Leg Byes" selected onPress={() => setStep('leg-byes')} />
-                  <BranchButton label="Byes" selected={false} onPress={() => setStep('byes')} />
-                </View>
-                <View className="flex-row flex-wrap gap-2">
-                  {NO_BALL_EXTRA_VALUES.map((runs) => (
-                    <Pressable
-                      key={runs}
-                      onPress={() => pickLegBye(runs)}
-                      className={`min- min-w-[30%] flex-1 items-center justify-center rounded-control ${SCORING_KEYPAD_GREY_BG} active:opacity-80`}
-                      accessibilityRole="button"
-                      accessibilityLabel={formatLegByeLabel(runs)}
-                    >
-                      <Text className="font-sans-bold text-lg text-on-surface">
-                        {formatLegByeLabel(runs)}
-                      </Text>
-                    </Pressable>
-                  ))}
-                </View>
-              </>
-            ) : null}
-
-            {step === 'byes' ? (
-              <>
-                <View className="flex-row gap-2">
-                  <BranchButton
-                    label="Leg Byes"
-                    selected={false}
-                    onPress={() => setStep('leg-byes')}
-                  />
-                  <BranchButton label="Byes" selected onPress={() => setStep('byes')} />
-                </View>
-                <View className="flex-row flex-wrap gap-2">
-                  {NO_BALL_EXTRA_VALUES.map((runs) => (
-                    <Pressable
-                      key={runs}
-                      onPress={() => pickBye(runs)}
-                      className={`min- min-w-[30%] flex-1 items-center justify-center rounded-control ${SCORING_KEYPAD_GREY_BG} active:opacity-80`}
-                      accessibilityRole="button"
-                      accessibilityLabel={formatByeLabel(runs)}
-                    >
-                      <Text className="font-sans-bold text-lg text-on-surface">
-                        {formatByeLabel(runs)}
-                      </Text>
-                    </Pressable>
-                  ))}
-                </View>
-              </>
-            ) : null}
-
-            <Button label="Cancel" variant="tertiary" onPress={close} className="mt-2" />
-          </View>
-        </Pressable>
-      </Pressable>
-    </Modal>
-  );
-}
+    return (
+      <ExtrasSheet
+        ref={sheetRef}
+        title="No Ball"
+        options={options}
+        selectionKey={tab}
+        onOpen={handleOpen}
+        onCancel={onCancel}
+        onSelect={(value) => handleSelect(Number(value))}
+        headerSlot={
+          <SegmentedTabs
+            options={TAB_OPTIONS}
+            value={tab}
+            onChange={setTab}
+            accessibilityLabel="No ball type"
+          />
+        }
+      />
+    );
+  },
+);

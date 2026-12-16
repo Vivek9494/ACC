@@ -1,15 +1,6 @@
-import { Ionicons } from '@expo/vector-icons';
-import type { ComponentProps } from 'react';
-import { Pressable, View } from 'react-native';
+import { forwardRef, type ReactElement } from 'react';
 
-import { colors } from '@/theme/colors';
-
-import { BottomSheet } from '../ui/BottomSheet';
-import { Button } from '../ui/Button';
-import { FIELD_ORANGE } from '../ui/fieldStyles';
-import { Text } from '../ui/Text';
-
-type IoniconName = ComponentProps<typeof Ionicons>['name'];
+import { ExtrasSheet, type ExtrasSheetHandle } from './ExtrasSheet';
 
 export type MoreOptionsAction =
   | 'END_INNINGS'
@@ -18,65 +9,45 @@ export type MoreOptionsAction =
   | 'CHANGE_OVERS'
   | 'SHORT_RUN';
 
+export type MoreOptionsModalHandle = ExtrasSheetHandle;
+
 export interface MoreOptionsModalProps {
-  visible: boolean;
+  onOpen?: () => void;
   onCancel: () => void;
   onSelect: (action: MoreOptionsAction) => void;
 }
 
-const ROWS: readonly { action: MoreOptionsAction; label: string; icon: IoniconName }[] = [
-  { action: 'SHORT_RUN', label: 'Short Run', icon: 'git-compare-outline' },
-  { action: 'END_INNINGS', label: 'End Inning', icon: 'flag-outline' },
-  { action: 'PENALTY', label: 'Penalty 5', icon: 'warning-outline' },
-  { action: 'CHANGE_TARGET', label: 'Change Target', icon: 'locate-outline' },
-  { action: 'CHANGE_OVERS', label: 'Change Overs', icon: 'time-outline' },
+/**
+ * Scoring actions first, then change actions, End Inning last.
+ * Full labels — 2-col grid; odd trailing option spans full width.
+ */
+const MORE_OPTIONS: readonly {
+  label: string;
+  value: MoreOptionsAction;
+  variant?: 'tertiary' | 'destructive';
+}[] = [
+  { value: 'SHORT_RUN', label: 'Short Run' },
+  { value: 'PENALTY', label: 'Penalty 5' },
+  { value: 'CHANGE_TARGET', label: 'Change Target' },
+  { value: 'CHANGE_OVERS', label: 'Change Overs' },
+  { value: 'END_INNINGS', label: 'End Inning', variant: 'destructive' },
 ] as const;
 
-function OptionRow({
-  label,
-  icon,
-  onPress,
-}: {
-  label: string;
-  icon: IoniconName;
-  onPress: () => void;
-}): React.ReactElement {
-  return (
-    <Pressable
-      onPress={onPress}
-      className="flex-row items-center gap-3 rounded-control border border-outline-variant px-3 py-3 active:bg-press"
-      accessibilityRole="button"
-    >
-      <Ionicons name={icon} size={22} color={FIELD_ORANGE} />
-      <Text className="flex-1 font-sans-semibold text-base text-on-surface">{label}</Text>
-      <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
-    </Pressable>
-  );
-}
-
-/** Scorer "More" menu — innings admin actions (§12.2). */
-export function MoreOptionsModal({
-  visible,
-  onCancel,
-  onSelect,
-}: MoreOptionsModalProps): React.ReactElement {
-  return (
-    <BottomSheet
-      visible={visible}
-      title="More Options"
-      onClose={onCancel}
-      footer={<Button label="Cancel" variant="tertiary" onPress={onCancel} className="" />}
-    >
-      <View className="gap-2">
-        {ROWS.map((row) => (
-          <OptionRow
-            key={row.action}
-            label={row.label}
-            icon={row.icon}
-            onPress={() => onSelect(row.action)}
-          />
-        ))}
-      </View>
-    </BottomSheet>
-  );
-}
+/** Scorer "More" menu — innings admin actions (§12.2) via ExtrasSheet. */
+export const MoreOptionsModal = forwardRef<MoreOptionsModalHandle, MoreOptionsModalProps>(
+  function MoreOptionsModal({ onOpen, onCancel, onSelect }, ref): ReactElement {
+    return (
+      <ExtrasSheet
+        ref={ref}
+        title="More Options"
+        options={MORE_OPTIONS}
+        columns={2}
+        oddLastFullWidth
+        wrapLabels
+        onOpen={onOpen}
+        onCancel={onCancel}
+        onSelect={(value) => onSelect(value as MoreOptionsAction)}
+      />
+    );
+  },
+);

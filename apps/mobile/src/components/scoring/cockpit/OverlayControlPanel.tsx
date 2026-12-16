@@ -1118,7 +1118,7 @@ export function OverlayControlPanel({
               }}
             >
               <Text className="font-sans text-caption text-on-surface-variant" numberOfLines={2}>
-                {tossLine ?? 'Toss not recorded yet'}
+                {tossLine ?? 'Toss is recorded when the scorer taps Start Match.'}
               </Text>
             </ControlTile>
 
@@ -1229,7 +1229,7 @@ export function OverlayControlPanel({
               }}
             >
               <Text className="font-sans text-caption text-on-surface-variant" numberOfLines={2}>
-                {tossLine ?? 'Toss not recorded yet'}
+                {tossLine ?? 'Toss is recorded when the scorer taps Start Match.'}
               </Text>
             </ControlTile>
           </View>

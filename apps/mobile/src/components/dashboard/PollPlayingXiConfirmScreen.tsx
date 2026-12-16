@@ -34,6 +34,12 @@ import {
   getPlayingXiConfirmFromPoll,
   lockPlayingXi,
 } from '../../lib/api';
+import { showAppToast } from '../../lib/app-toast';
+import {
+  PLAYING_XI_FULL_TOAST,
+  isPlayingXiSelectionValid,
+  playingXiConfirmDisabledLabel,
+} from '../../lib/playing-xi-limits';
 import { PlayerAvatar } from '../tournament/PlayerAvatar';
 import { Button } from '../ui/Button';
 import { Card } from '../ui/Card';
@@ -394,7 +400,7 @@ export function PollPlayingXiConfirmScreen({
         return current.filter((id) => id !== userId);
       }
       if (current.length >= PLAYING_XI_SIZE) {
-        setError(`Playing 11 is full (${PLAYING_XI_SIZE}).`);
+        showAppToast(PLAYING_XI_FULL_TOAST);
         return current;
       }
       return [...current, userId];
@@ -464,8 +470,7 @@ export function PollPlayingXiConfirmScreen({
 
   async function submit(): Promise<void> {
     if (!context) return;
-    if (selectedIds.length !== PLAYING_XI_SIZE) {
-      setError(`Select exactly ${PLAYING_XI_SIZE} players for the Playing 11.`);
+    if (!isPlayingXiSelectionValid(selectedIds.length, 0)) {
       return;
     }
 
@@ -690,7 +695,7 @@ export function PollPlayingXiConfirmScreen({
 
           <View className="border-t border-outline-variant px-4 py-4">
             <Button
-              disabled={saving || selectedIds.length !== PLAYING_XI_SIZE}
+              disabled={saving || !isPlayingXiSelectionValid(selectedIds.length, 0)}
               onPress={() => void submit()}
               variant="secondary"
               className=""
@@ -698,7 +703,8 @@ export function PollPlayingXiConfirmScreen({
               label={
                 saving
                   ? 'Confirming…'
-                  : `Confirm Playing 11 (${selectedIds.length}/${PLAYING_XI_SIZE})`
+                  : (playingXiConfirmDisabledLabel(selectedIds.length, 0) ??
+                    `Confirm Playing 11 (${selectedIds.length}/${PLAYING_XI_SIZE})`)
               }
             />
           </View>

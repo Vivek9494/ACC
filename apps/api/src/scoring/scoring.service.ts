@@ -320,7 +320,9 @@ export class ScoringService {
    * 1. If an incoming / crease batter selection is persisted, clear it. When that
    *    selection filled a crease opened by the last delivery (wicket / retired hurt),
    *    also void that delivery so the dismissed batter is restored in one undo.
-   * 2. Otherwise void the last live delivery; all figures re-derive from the log.
+   * 2. Otherwise void only the last live delivery. Crease assignments stamped on
+   *    earlier deliveries (incomingBatter*) and bowler selections that outlive the
+   *    voided ball are kept — the fold rebuilds state from the remaining log.
    */
   async undoLastDelivery(
     user: AuthUser,
@@ -403,11 +405,31 @@ export class ScoringService {
     }
 
     const last = live.at(-1)!;
+    const lastEvent = toScoringEvent(last);
+    // Voiding a wicket / retired-hurt restores the pair named on that delivery so
+    // the dismissed batter returns without a Select Batsman prompt — even when
+    // selected* were cleared by a later ball that was already undone.
+    const restoreCreaseFromVoided = deliveryVacatedCrease(lastEvent);
+    const creaseCols = restoreCreaseFromVoided
+      ? await this.participantColumns(matchId)
+      : null;
+
     const updated = await this.prisma.$transaction(async (tx) => {
       await tx.delivery.update({
         where: { id: last.id },
         data: { isVoided: true },
       });
+      if (creaseCols) {
+        await tx.innings.update({
+          where: { id: inningsId },
+          data: {
+            selectedStrikerUserId: creaseCols.userCol(lastEvent.strikerId),
+            selectedStrikerExternalId: creaseCols.extCol(lastEvent.strikerId),
+            selectedNonStrikerUserId: creaseCols.userCol(lastEvent.nonStrikerId),
+            selectedNonStrikerExternalId: creaseCols.extCol(lastEvent.nonStrikerId),
+          },
+        });
+      }
       await this.audit.record(
         {
           action: 'DELIVERY_UNDONE',
@@ -415,7 +437,12 @@ export class ScoringService {
           targetEntityType: 'delivery',
           targetEntityId: last.id,
           before: this.deliverySnapshot(last),
-          details: { matchId, inningsId, clearedBatterSelection: false },
+          details: {
+            matchId,
+            inningsId,
+            clearedBatterSelection: false,
+            restoredCreaseFromVoided: restoreCreaseFromVoided,
+          },
         },
         tx,
       );
@@ -1251,8 +1278,31 @@ export class ScoringService {
 
     this.assertDistinctCreaseSlots(innings, req);
 
+    // Stamp the incoming batter on the crease-vacating delivery so undo of a
+    // later ball can rebuild the crease from the log after selected* are cleared.
+    const live = await this.liveDeliveries(inningsId);
+    const lastDelivery = live.at(-1) ?? null;
+    const lastEvent = lastDelivery != null ? toScoringEvent(lastDelivery) : null;
+    let incomingBatterId: string | null = null;
+    if (lastEvent != null && deliveryVacatedCrease(lastEvent)) {
+      if (req.strikerId !== undefined && req.strikerId != null) {
+        incomingBatterId = req.strikerId;
+      } else if (req.nonStrikerId !== undefined && req.nonStrikerId != null) {
+        incomingBatterId = req.nonStrikerId;
+      }
+    }
+
     const updated = await this.prisma.$transaction(async (tx) => {
       await tx.innings.update({ where: { id: innings.id }, data });
+      if (lastDelivery != null && incomingBatterId != null) {
+        await tx.delivery.update({
+          where: { id: lastDelivery.id },
+          data: {
+            incomingBatterUserId: userCol(incomingBatterId),
+            incomingBatterExternalId: extCol(incomingBatterId),
+          },
+        });
+      }
       await this.audit.record(
         {
           action: 'INNINGS_PARTICIPANTS_SET',
@@ -1263,6 +1313,7 @@ export class ScoringService {
             ...(req.strikerId !== undefined ? { strikerId: req.strikerId } : {}),
             ...(req.nonStrikerId !== undefined ? { nonStrikerId: req.nonStrikerId } : {}),
             ...(req.bowlerId !== undefined ? { bowlerId: req.bowlerId } : {}),
+            ...(incomingBatterId != null ? { incomingBatterId } : {}),
           },
           details: { matchId },
         },

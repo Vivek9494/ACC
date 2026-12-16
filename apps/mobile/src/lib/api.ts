@@ -206,6 +206,7 @@ import {
 } from '@acc/types';
 
 import { loadTokens, saveTokens } from './session';
+import { noteServerDateHeader } from './server-clock';
 import { API_BASE_URL } from './api-base-url';
 
 export { API_BASE_URL } from './api-base-url';
@@ -567,6 +568,8 @@ async function apiFetchInternal<T>(path: string, options: InternalRequestOptions
       userSignal.removeEventListener('abort', onUserAbort);
     }
   }
+
+  noteServerDateHeader(response.headers.get('Date'));
 
   const text = await response.text();
   let parsed: unknown = null;

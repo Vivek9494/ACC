@@ -114,15 +114,35 @@ export function shouldShowScorerCard(state: MatchState): boolean {
 export const LIVE_MATCH_STATES: MatchState[] = [MatchState.Live, MatchState.RainInterrupted];
 
 /**
- * Pre-live fixture states where a per-match scorer assignment may be cleared when
- * a player is removed from the tournament scorer pool.
+ * Match statuses where Captain/VC (own team), Club Manager, or Admin may still
+ * edit the Playing 11 / substitutes (Edit Squad + Switch). Hidden once Live+.
  */
-export const PRE_LIVE_MATCH_STATES: MatchState[] = [
+export const PLAYING_XI_EDITABLE_STATUSES: MatchState[] = [
   MatchState.Scheduled,
   MatchState.Delayed,
   MatchState.PlayingXiLocked,
   MatchState.TossCompleted,
 ];
+
+/** True when {@link PLAYING_XI_EDITABLE_STATUSES} includes `state`. */
+export function isPlayingXiEditableStatus(state: MatchState): boolean {
+  return PLAYING_XI_EDITABLE_STATUSES.includes(state);
+}
+
+/** API / UI copy when Playing 11 edits are rejected after scoring has started. */
+export const PLAYING_XI_CANT_CHANGE_AFTER_STARTED_MESSAGE =
+  "Playing 11 can't be changed after the match has started.";
+
+/** Toast when Edit Squad / selection is opened in a non-editable status. */
+export const PLAYING_XI_CANT_CHANGE_NOW_TOAST =
+  "Playing 11 can't be changed now.";
+
+/**
+ * Pre-live fixture states where a per-match scorer assignment may be cleared when
+ * a player is removed from the tournament scorer pool.
+ * Same membership as {@link PLAYING_XI_EDITABLE_STATUSES}.
+ */
+export const PRE_LIVE_MATCH_STATES: MatchState[] = [...PLAYING_XI_EDITABLE_STATUSES];
 
 /** True when the fixture has not yet gone Live (status-based, not date-based). */
 export function isPreLiveMatchState(state: MatchState): boolean {
@@ -269,6 +289,16 @@ export type MatchSquadRole = (typeof MatchSquadRole)[keyof typeof MatchSquadRole
 /** Squad size rules (spec §9.7, §8). */
 export const PLAYING_XI_SIZE = 11;
 export const MAX_SUBSTITUTES = 2;
+
+/** User-facing error when Playing 11 count is not exactly {@link PLAYING_XI_SIZE}. */
+export function playingXiExactSizeMessage(selectedCount: number): string {
+  return `Playing 11 must have exactly ${PLAYING_XI_SIZE} players (you selected ${selectedCount}).`;
+}
+
+/** User-facing error when substitutes exceed {@link MAX_SUBSTITUTES}. */
+export function playingXiSubstitutesMaxMessage(selectedCount: number): string {
+  return `Only ${MAX_SUBSTITUTES} substitutes allowed (you selected ${selectedCount}).`;
+}
 /** Up to 3 Impact Player candidates per team; one is the active 12th (§8). */
 export const MAX_IMPACT_CANDIDATES = 3;
 
@@ -617,32 +647,4 @@ export function formatMatchTossSummaryLine(match: MatchTossSummaryInput): string
       : (match.awayTeamName ?? match.externalOpponentName ?? 'Away');
   const decisionWord = match.tossDecision === TossDecision.Bat ? 'bat' : 'bowl';
   return `${winnerName} won the toss and chose to ${decisionWord}`;
-}
-
-/**
- * Tennis: assigned match scorer + Admin/tournament organizers (DP1). Leather: unchanged
- * visibility — show whenever Playing 11 is locked; server enforces RECORD_TOSS (DP3).
- */
-export function canShowRecordToss(
-  user: AuthUser | null | undefined,
-  match: Pick<MatchDetail, 'state' | 'ballType' | 'tennisScorer'>,
-): boolean {
-  if (match.state !== MatchState.PlayingXiLocked) {
-    return false;
-  }
-
-  if (match.ballType !== BallType.Tennis) {
-    return true;
-  }
-
-  if (!user || !match.tennisScorer) {
-    return false;
-  }
-
-  if (user.role === UserRole.Admin || match.tennisScorer.canManageTournamentScorers) {
-    return true;
-  }
-
-  const assignedScorerId = assignedMatchScorerUserId(match.tennisScorer);
-  return assignedScorerId !== null && user.id === assignedScorerId;
 }

@@ -25,6 +25,8 @@ function event(partial: Partial<ScoringEvent> & Pick<ScoringEvent, 'type'>): Sco
     dismissedId: partial.dismissedId ?? null,
     fielderId: partial.fielderId ?? null,
     fielder2Id: partial.fielder2Id ?? null,
+    batsmenCrossed: partial.batsmenCrossed ?? false,
+    incomingBatterId: partial.incomingBatterId ?? null,
   };
 }
 

@@ -3,10 +3,19 @@ import {
   resolveMatchStateBadge,
   type MatchState,
 } from '@acc/types';
-import { View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+
+import { radius } from '@/theme/radius';
+import { TYPE } from '@/theme/typography';
 
 import { StatusPill } from '../ui/StatusPill';
 import { Text } from '../ui/Text';
+
+/**
+ * Match list centre column width — caption badges stay within this so team
+ * columns never shift when the label wraps to two lines.
+ */
+export const MATCH_CARD_CENTER_COL_WIDTH = 92;
 
 /** Inactive/cancelled — taupe grey, distinct from primary orange statuses. */
 const CANCELLED_BADGE = {
@@ -49,23 +58,46 @@ const BADGE_CLASS: Record<
   },
 };
 
-function CancelledStatusBadge({
+function BadgeLabel({
   label,
-  compact = false,
+  compact,
+  className,
 }: {
   label: string;
-  compact?: boolean;
+  compact: boolean;
+  className: string;
+}): React.ReactElement {
+  const fontSize = compact ? TYPE.caption : TYPE.body;
+  return (
+    <Text
+      className={`font-sans-semibold ${className}`}
+      numberOfLines={2}
+      style={{
+        fontSize,
+        lineHeight: Math.round(fontSize * 1.2),
+        textAlign: 'center',
+      }}
+    >
+      {label}
+    </Text>
+  );
+}
+
+function BadgeShell({
+  compact,
+  className,
+  children,
+}: {
+  compact: boolean;
+  className: string;
+  children: React.ReactNode;
 }): React.ReactElement {
   return (
     <View
-      className={`rounded-full ${compact ? 'self-center px-2 py-0.5' : 'self-start px-2.5 py-1'} ${CANCELLED_BADGE.container}`}
+      className={className}
+      style={[styles.shell, compact ? styles.shellCompact : styles.shellDefault]}
     >
-      <Text
-        variant={compact ? 'caption' : 'body'}
-        className={`font-sans-semibold ${CANCELLED_BADGE.text}`}
-      >
-        {label}
-      </Text>
+      {children}
     </View>
   );
 }
@@ -85,22 +117,18 @@ export function MatchCardDisplayBadge({
   const compact = size === 'caption';
 
   if (style === MatchStateBadgeStyle.Cancelled) {
-    return <CancelledStatusBadge label={label} compact={compact} />;
+    return (
+      <BadgeShell compact={compact} className={CANCELLED_BADGE.container}>
+        <BadgeLabel label={label} compact={compact} className={CANCELLED_BADGE.text} />
+      </BadgeShell>
+    );
   }
 
   if (variant === 'tournamentPrimary') {
     return (
-      <View
-        className={`rounded-full bg-primary ${compact ? 'self-center px-2 py-0.5' : 'self-start px-2.5 py-1'}`}
-      >
-        <Text
-          variant={compact ? 'caption' : 'body'}
-          className="font-sans-semibold text-text-inverse"
-          numberOfLines={1}
-        >
-          {label}
-        </Text>
-      </View>
+      <BadgeShell compact={compact} className="bg-primary">
+        <BadgeLabel label={label} compact={compact} className="text-text-inverse" />
+      </BadgeShell>
     );
   }
 
@@ -111,14 +139,30 @@ export function MatchCardDisplayBadge({
   const classes = BADGE_CLASS[style];
 
   return (
-    <View className={`self-start rounded-full px-2.5 py-0.5 ${classes.container}`}>
-      <Text
-        className={`font-sans-semibold text-sm ${classes.text}${
-          classes.uppercase ? ' uppercase' : ''
-        }`}
-      >
-        {label}
-      </Text>
-    </View>
+    <BadgeShell compact={compact} className={classes.container}>
+      <BadgeLabel
+        label={label}
+        compact={compact}
+        className={`${classes.text}${classes.uppercase ? ' uppercase' : ''}`}
+      />
+    </BadgeShell>
   );
 }
+
+const styles = StyleSheet.create({
+  shell: {
+    borderRadius: radius,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  shellCompact: {
+    alignSelf: 'center',
+    maxWidth: MATCH_CARD_CENTER_COL_WIDTH,
+  },
+  shellDefault: {
+    alignSelf: 'flex-start',
+    maxWidth: '100%',
+  },
+});

@@ -1,16 +1,23 @@
 import type { TimelineEntry } from '@acc/types';
-import { Fragment } from 'react';
-import { View } from 'react-native';
+import { Fragment, useEffect, useRef } from 'react';
+import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { recentBallChipStyle } from './liveScoringKeypadTokens';
 import { Text } from '../ui/Text';
 
 const RECENT_BALLS_COUNT = 7;
+const CHIP_SIZE = 36;
+const CHIP_GAP = 8;
+const CHIP_PAD_H = 10;
+const CHIP_RADIUS = 18;
+const CHIP_LABEL_COLOR = '#01406D';
 
 export interface RecentBallsStripProps {
   timeline: TimelineEntry[];
   compact?: boolean;
-  /** When false, omit the "Recent balls" caption (score header uses chips only). */
+  /**
+   * Kept for call-site compatibility. The strip is chips-only — no caption.
+   */
   showLabel?: boolean;
   /** In-flight or failed write — shown as the newest chip, not yet on the timeline. */
   pendingLabel?: string | null;
@@ -26,32 +33,22 @@ function isOverBoundary(previous: TimelineEntry, next: TimelineEntry): boolean {
   );
 }
 
-function OverBoundaryDivider({ compact }: { compact: boolean }): React.ReactElement {
-  const height = compact ? 'h-8' : 'h-10';
+function OverBoundaryDivider(): React.ReactElement {
   return (
-    <View className={`${height} items-center justify-center px-0.5`}>
+    <View style={styles.divider}>
       <Text className="font-sans text-sm leading-none text-on-surface-variant/60">|</Text>
     </View>
   );
 }
 
-function RecentBallChip({
-  entry,
-  compact,
-}: {
-  entry: TimelineEntry;
-  compact: boolean;
-}): React.ReactElement {
+function RecentBallChip({ entry }: { entry: TimelineEntry }): React.ReactElement {
   const chip = recentBallChipStyle(entry.code, entry.isWicket);
-  const size = compact ? 'h-8 min-w-8' : 'h-10 min-w-10';
-  const textSize =
-    chip.label.length > 3 ? 'text-[9px]' : chip.label.length > 2 ? 'text-[10px]' : 'text-xs';
 
   return (
-    <View
-      className={`${size} items-center justify-center rounded-full px-1.5 ${chip.bgClass}`}
-    >
-      <Text className={`font-sans-bold ${textSize} ${chip.textClass}`}>{chip.label}</Text>
+    <View className={`items-center justify-center ${chip.bgClass}`} style={styles.chip}>
+      <Text style={styles.chipLabel} numberOfLines={1}>
+        {chip.label}
+      </Text>
     </View>
   );
 }
@@ -59,25 +56,23 @@ function RecentBallChip({
 function PendingBallChip({
   label,
   failed,
-  compact,
 }: {
   label: string;
   failed: boolean;
-  compact: boolean;
 }): React.ReactElement {
-  const size = compact ? 'h-8 min-w-8' : 'h-10 min-w-10';
-  const textSize = label.length > 3 ? 'text-[9px]' : label.length > 2 ? 'text-[10px]' : 'text-xs';
   const tone = failed
     ? 'border-error bg-error-container'
     : 'border-primary bg-primary-50';
-  const textTone = failed ? 'text-error' : 'text-primary';
 
   return (
     <View
-      className={`${size} items-center justify-center rounded-full border border-dashed px-1.5 ${tone}`}
+      className={`items-center justify-center border border-dashed ${tone}`}
+      style={styles.chip}
       accessibilityLabel={failed ? `Not saved ${label}` : `Saving ${label}`}
     >
-      <Text className={`font-sans-bold ${textSize} ${textTone}`}>{label}</Text>
+      <Text style={styles.chipLabel} numberOfLines={1}>
+        {label}
+      </Text>
     </View>
   );
 }
@@ -85,40 +80,84 @@ function PendingBallChip({
 /** Last {@link RECENT_BALLS_COUNT} deliveries as color-coded chips (oldest → newest, left → right). */
 export function RecentBallsStrip({
   timeline,
-  compact = false,
-  showLabel = true,
   pendingLabel = null,
   pendingFailed = false,
 }: RecentBallsStripProps): React.ReactElement | null {
-  if (timeline.length === 0 && !pendingLabel) {
+  const scrollRef = useRef<ScrollView>(null);
+  const recent = timeline.slice(-RECENT_BALLS_COUNT);
+  const empty = timeline.length === 0 && !pendingLabel;
+
+  useEffect(() => {
+    if (empty) {
+      return;
+    }
+    const id = requestAnimationFrame(() => {
+      scrollRef.current?.scrollToEnd({ animated: true });
+    });
+    return () => cancelAnimationFrame(id);
+  }, [empty, timeline.length, pendingLabel]);
+
+  if (empty) {
     return null;
   }
 
-  const recent = timeline.slice(-RECENT_BALLS_COUNT);
-
   return (
-    <View className={compact ? 'gap-1' : 'gap-1.5'}>
-      {showLabel ? (
-        <Text className="font-sans-semibold text-caption uppercase tracking-wider text-on-surface-variant">
-          Recent balls
-        </Text>
-      ) : null}
-      <View className="flex-row flex-wrap items-center gap-1.5">
-        {recent.map((entry, index) => {
-          const previous = index > 0 ? recent[index - 1] : undefined;
-          const showDivider = previous !== undefined && isOverBoundary(previous, entry);
+    <ScrollView
+      ref={scrollRef}
+      horizontal
+      showsHorizontalScrollIndicator={false}
+      contentContainerStyle={styles.chipsRow}
+      style={styles.chipsScroll}
+      onContentSizeChange={() => {
+        scrollRef.current?.scrollToEnd({ animated: true });
+      }}
+    >
+      {recent.map((entry, index) => {
+        const previous = index > 0 ? recent[index - 1] : undefined;
+        const showDivider = previous !== undefined && isOverBoundary(previous, entry);
 
-          return (
-            <Fragment key={entry.sequence}>
-              {showDivider ? <OverBoundaryDivider compact={compact} /> : null}
-              <RecentBallChip entry={entry} compact={compact} />
-            </Fragment>
-          );
-        })}
-        {pendingLabel ? (
-          <PendingBallChip label={pendingLabel} failed={pendingFailed} compact={compact} />
-        ) : null}
-      </View>
-    </View>
+        return (
+          <Fragment key={entry.sequence}>
+            {showDivider ? <OverBoundaryDivider /> : null}
+            <RecentBallChip entry={entry} />
+          </Fragment>
+        );
+      })}
+      {pendingLabel ? (
+        <PendingBallChip label={pendingLabel} failed={pendingFailed} />
+      ) : null}
+    </ScrollView>
   );
 }
+
+const styles = StyleSheet.create({
+  chipsScroll: {
+    width: '100%',
+    flexGrow: 0,
+  },
+  chipsRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: CHIP_GAP,
+    paddingRight: 2,
+  },
+  chip: {
+    height: CHIP_SIZE,
+    minWidth: CHIP_SIZE,
+    paddingHorizontal: CHIP_PAD_H,
+    borderRadius: CHIP_RADIUS,
+  },
+  chipLabel: {
+    fontFamily: 'Montserrat_600SemiBold',
+    fontSize: 13,
+    lineHeight: 16,
+    color: CHIP_LABEL_COLOR,
+    textAlign: 'center',
+  },
+  divider: {
+    height: CHIP_SIZE,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 2,
+  },
+});

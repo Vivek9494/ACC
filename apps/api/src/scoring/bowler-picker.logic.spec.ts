@@ -45,6 +45,8 @@ describe('bowler picker eligibility', () => {
       dismissedId: null,
       fielderId: null,
       fielder2Id: null,
+      batsmenCrossed: false,
+      incomingBatterId: null,
       penaltyBeneficiaryTeamId: null,
       eventSortMs: 0,
     };

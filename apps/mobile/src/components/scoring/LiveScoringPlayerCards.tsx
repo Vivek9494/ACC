@@ -1,16 +1,14 @@
-import { Ionicons, MaterialIcons } from '@expo/vector-icons';
+import { Ionicons } from '@expo/vector-icons';
 import {
   BallType,
   formatBatterStrikeRateDisplay,
   type BatterCard,
   type BowlerCard,
-  type ExtrasBreakdown,
 } from '@acc/types';
-import { Pressable, View } from 'react-native';
+import { Pressable, Text as RNText, View } from 'react-native';
 
 import { LiveScoringBowlerTable } from './LiveScoringBowlerTable';
 import type { BowlerFiguresRow } from './BowlerFiguresScrollTable';
-import { LIVE_BOWLING_HEADER_HEIGHT } from './BowlerFiguresScrollTable';
 import { BallTypeIcon } from '../ui/BallTypeIcon';
 import { Text } from '../ui/Text';
 import { FIELD_ORANGE, INPUT_SHADOW_STYLE } from '../ui/fieldStyles';
@@ -19,9 +17,13 @@ import { colors } from '@/theme/colors';
 /** Fixed stat column widths — sized to headers/values; name takes remaining flex space. */
 const LIVE_BATTING_RUNS_COL_WIDTH = 54;
 const LIVE_BATTING_BOUNDARY_COL_WIDTH = 32;
-const LIVE_BATTING_SR_COL_WIDTH = 42;
+/** Fits values like "166.67" / "250.00" without ellipsis. */
+const LIVE_BATTING_SR_COL_WIDTH = 64;
 /** Keep short names readable without letting the name column collapse under the stats. */
 const LIVE_BATTING_NAME_MIN_WIDTH = 96;
+const LIVE_CARD_HEADER_HEIGHT = 36;
+const LIVE_PLAYER_ROW_HEIGHT = 40;
+const LIVE_COLUMN_HEADER_HEIGHT = 28;
 
 const BATTING_HEADER_LABEL_CLASS =
   'font-sans-semibold text-xs uppercase tracking-wide text-on-surface-variant';
@@ -72,7 +74,7 @@ function LiveBattingHeaderRow(): React.ReactElement {
   return (
     <BatterTableRow
       rowClassName="border-b border-outline-variant/30"
-      rowStyle={{ height: LIVE_BOWLING_HEADER_HEIGHT }}
+      rowStyle={{ height: LIVE_COLUMN_HEADER_HEIGHT }}
       cells={{
         name: <Text className={BATTING_HEADER_LABEL_CLASS}>Batsman</Text>,
         runs: <Text className={`text-right ${BATTING_HEADER_LABEL_CLASS}`}>R (B)</Text>,
@@ -99,7 +101,6 @@ export interface LiveScoringPlayerCardsProps {
   inningsBowlers?: BowlerCard[];
   needsIncomingBatter?: boolean;
   needsBowlerPick?: boolean;
-  extras?: ExtrasBreakdown | null;
   compact?: boolean;
   nameOf: (id: string | null | undefined) => string;
   /** Bat icon — incoming batter when required, else striker slot. */
@@ -190,9 +191,10 @@ function PopulatedBatterRow({
   const row = (
     <BatterTableRow
       rowClassName={[
-        'rounded-control py-1.5',
+        'rounded-control',
         onStrike ? 'bg-primary-container/50' : 'bg-transparent',
       ].join(' ')}
+      rowStyle={{ height: LIVE_PLAYER_ROW_HEIGHT }}
       cells={{
         name: (
           <Text
@@ -225,7 +227,12 @@ function PopulatedBatterRow({
           </Text>
         ),
         sr: (
-          <Text className="text-right font-sans text-sm text-on-surface-variant" numberOfLines={1}>
+          <Text
+            className="text-right font-sans text-sm text-on-surface-variant"
+            numberOfLines={1}
+            adjustsFontSizeToFit
+            minimumFontScale={0.85}
+          >
             {strikeRate}
           </Text>
         ),
@@ -249,33 +256,6 @@ function PopulatedBatterRow({
   return row;
 }
 
-function formatExtrasBreakdown(extras: ExtrasBreakdown): string | null {
-  const parts: string[] = [];
-  if (extras.wides > 0) parts.push(`wd ${extras.wides}`);
-  if (extras.noBalls > 0) parts.push(`nb ${extras.noBalls}`);
-  if (extras.byes > 0) parts.push(`b ${extras.byes}`);
-  if (extras.legByes > 0) parts.push(`lb ${extras.legByes}`);
-  if (extras.penalties !== 0) parts.push(`pen ${extras.penalties}`);
-  return parts.length > 0 ? parts.join(', ') : null;
-}
-
-function ExtrasRow({ extras }: { extras: ExtrasBreakdown }): React.ReactElement {
-  const breakdown = formatExtrasBreakdown(extras);
-  return (
-    <View className="mt-0.5 flex-row items-center justify-between border-t border-outline-variant/40 pt-1.5 pl-2">
-      <View className="min-w-0 flex-1">
-        <Text className="font-sans text-sm text-on-surface-variant">Extra Runs</Text>
-        {breakdown ? (
-          <Text className="font-sans text-xs text-on-surface-variant" numberOfLines={1}>
-            ({breakdown})
-          </Text>
-        ) : null}
-      </View>
-      <Text className="font-sans-bold text-lg text-on-surface">{extras.total}</Text>
-    </View>
-  );
-}
-
 function CardShell({
   title,
   highlighted,
@@ -292,12 +272,15 @@ function CardShell({
   return (
     <View
       className={[
-        'gap-1.5 rounded-control border bg-surface px-3 py-2',
+        'gap-1 rounded-control border bg-surface',
         highlighted ? 'border-2 border-primary bg-primary-container/30' : 'border-outline-variant',
       ].join(' ')}
-      style={INPUT_SHADOW_STYLE}
+      style={[INPUT_SHADOW_STYLE, { padding: 12 }]}
     >
-      <View className="flex-row items-center justify-between">
+      <View
+        className="flex-row items-center justify-between"
+        style={{ height: LIVE_CARD_HEADER_HEIGHT }}
+      >
         <Text className="font-sans-semibold text-sm uppercase tracking-wide text-on-surface-variant">
           {title}
         </Text>
@@ -325,7 +308,6 @@ export function LiveScoringPlayerCards({
   inningsBowlers = [],
   needsIncomingBatter = false,
   needsBowlerPick = false,
-  extras = null,
   compact = false,
   nameOf,
   onOpenBatsmanPicker,
@@ -367,11 +349,29 @@ export function LiveScoringPlayerCards({
     <Pressable
       onPress={onOpenBatsmanPicker}
       hitSlop={8}
-      className="rounded-full p-1.5 active:bg-primary-container/40"
+      className="items-center justify-center active:opacity-70"
       accessibilityRole="button"
       accessibilityLabel="Select batsman"
+      style={{ width: 28, height: 28 }}
     >
-      <MaterialIcons name="sports-cricket" size={20} color={FIELD_ORANGE} />
+      <View
+        accessible={false}
+        importantForAccessibility="no"
+        style={{
+          width: 28,
+          height: 28,
+          alignItems: 'center',
+          justifyContent: 'center',
+        }}
+      >
+        <RNText
+          accessible={false}
+          importantForAccessibility="no"
+          style={{ fontSize: 22, lineHeight: 28, textAlign: 'center' }}
+        >
+          {'\u{1F3CF}'}
+        </RNText>
+      </View>
     </Pressable>
   );
 
@@ -428,7 +428,7 @@ export function LiveScoringPlayerCards({
   }
 
   return (
-    <View className={compact ? 'gap-2' : 'gap-4'}>
+    <View className={compact ? undefined : 'gap-4'} style={compact ? { gap: 10 } : undefined}>
       <CardShell
         title="Batting"
         highlighted={needsIncomingBatter}
@@ -441,9 +441,6 @@ export function LiveScoringPlayerCards({
           ) : null}
           {renderBatterSlot(batsman1Id, batsman1Card, batsman1Placeholder, onPickBatsman1)}
           {renderBatterSlot(batsman2Id, batsman2Card, batsman2Placeholder, onPickBatsman2)}
-          {usePopulatedBattingRows && battersReady && extras ? (
-            <ExtrasRow extras={extras} />
-          ) : null}
         </View>
       </CardShell>
 

@@ -44,6 +44,11 @@ export interface ScoringEvent {
    * crease assignment; ignored for other dismissal types in the fold.
    */
   batsmenCrossed: boolean;
+  /**
+   * Batter named to fill the crease after this wicket / retired-hurt delivery.
+   * Replayed by the fold so undo of a later ball does not clear them.
+   */
+  incomingBatterId: string | null;
 }
 
 /** Static facts about an innings the fold needs (allotment, chase target). */

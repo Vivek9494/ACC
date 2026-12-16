@@ -1,22 +1,17 @@
-import { Ionicons } from '@expo/vector-icons';
-import { Modal, Pressable, View } from 'react-native';
+import { forwardRef, type ReactElement } from 'react';
 
-import { Button } from '../ui/Button';
-import { Text } from '../ui/Text';
-import { FIELD_ORANGE, INPUT_SHADOW_STYLE } from '../ui/fieldStyles';
-import { SCORING_KEYPAD_GREY_BG } from './liveScoringKeypadTokens';
+import { ExtrasSheet, type ExtrasSheetHandle } from './ExtrasSheet';
 
 /**
  * Runs physically completed in addition to the 1-run wide penalty.
- * Row layout matches the scorer keypad dialog (§12.1).
+ * Flat list — ExtrasSheet lays out as a 3×2 equal-flex grid.
  */
-export const WIDE_BALL_RAN_VALUES: readonly (readonly number[])[] = [
-  [0, 1, 2],
-  [3, 4, 6],
-] as const;
+export const WIDE_BALL_RAN_VALUES: readonly number[] = [0, 1, 2, 3, 4, 6] as const;
+
+export type WideBallDialogHandle = ExtrasSheetHandle;
 
 export interface WideBallDialogProps {
-  visible: boolean;
+  onOpen?: () => void;
   onCancel: () => void;
   /** @param ranPortion Runs completed beyond the automatic 1-run wide penalty (0 = plain Wd). */
   onSelect: (ranPortion: number) => void;
@@ -26,58 +21,23 @@ function formatWideLabel(ranPortion: number): string {
   return ranPortion === 0 ? 'Wd' : `Wd + ${ranPortion}`;
 }
 
-/** Wide delivery picker — penalty + optional completed runs (§12.1). */
-export function WideBallDialog({
-  visible,
-  onCancel,
-  onSelect,
-}: WideBallDialogProps): React.ReactElement {
-  return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={onCancel}>
-      <Pressable className="flex-1 items-center justify-center bg-scrim px-4" onPress={onCancel}>
-        <Pressable
-          className="w-full max-w-sm overflow-hidden rounded-control bg-surface"
-          style={INPUT_SHADOW_STYLE}
-          onPress={(event) => event.stopPropagation()}
-        >
-          <View className="flex-row items-center justify-between border-b border-outline-variant px-4 py-3">
-            <Text className="font-sans-bold text-lg text-on-surface">WIDE BALL</Text>
-            <Pressable
-              onPress={onCancel}
-              className="w-11 items-center justify-center rounded-full bg-[#F1F2F5] active:bg-press"
-              accessibilityRole="button"
-              accessibilityLabel="Close"
-            >
-              <Ionicons name="close" size={20} color="#111111" />
-            </Pressable>
-          </View>
+const WIDE_OPTIONS = WIDE_BALL_RAN_VALUES.map((ranPortion) => ({
+  label: formatWideLabel(ranPortion),
+  value: ranPortion,
+}));
 
-          <View className="gap-2 p-4">
-            {WIDE_BALL_RAN_VALUES.map((row) => (
-              <View key={row.join(',')} className="flex-row gap-2">
-                {row.map((ranPortion) => {
-                  const isDefaultWide = ranPortion === 0;
-                  return (
-                    <Pressable
-                      key={ranPortion}
-                      onPress={() => onSelect(ranPortion)}
-                      className={`min- flex-1 items-center justify-center rounded-control active:opacity-80 ${ isDefaultWide ? 'border-2 border-primary bg-primary-container' : SCORING_KEYPAD_GREY_BG }`}
-                      accessibilityRole="button"
-                      accessibilityLabel={formatWideLabel(ranPortion)}
-                    >
-                      <Text className="font-sans-bold text-xl text-on-surface">
-                        {formatWideLabel(ranPortion)}
-                      </Text>
-                    </Pressable>
-                  );
-                })}
-              </View>
-            ))}
-
-            <Button label="Cancel" variant="tertiary" onPress={onCancel} className="mt-2" />
-          </View>
-        </Pressable>
-      </Pressable>
-    </Modal>
-  );
-}
+/** Wide delivery picker — ExtrasSheet (§12.1). */
+export const WideBallDialog = forwardRef<WideBallDialogHandle, WideBallDialogProps>(
+  function WideBallDialog({ onOpen, onCancel, onSelect }, ref): ReactElement {
+    return (
+      <ExtrasSheet
+        ref={ref}
+        title="Wide Ball"
+        options={WIDE_OPTIONS}
+        onOpen={onOpen}
+        onCancel={onCancel}
+        onSelect={(value) => onSelect(Number(value))}
+      />
+    );
+  },
+);

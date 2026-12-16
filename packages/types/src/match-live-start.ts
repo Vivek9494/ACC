@@ -23,8 +23,11 @@ export function matchScheduledKickoffInstant(match: MatchScheduleAnchor): Date |
   return toDate(match.startTime) ?? toDate(match.matchDate);
 }
 
-/** Earliest instant the assigned scorer may go Live (kickoff − 30 minutes). */
-export function computeLiveStartAllowedAt(match: MatchScheduleAnchor): Date | null {
+/**
+ * Earliest instant Start Match / Live unlocks (scheduled kickoff − 30 minutes).
+ * Single source for Home scorer card, Match Setup (toss), and server gates.
+ */
+export function getStartAvailableAt(match: MatchScheduleAnchor): Date | null {
   const kickoff = matchScheduledKickoffInstant(match);
   if (!kickoff) {
     return null;
@@ -32,11 +35,16 @@ export function computeLiveStartAllowedAt(match: MatchScheduleAnchor): Date | nu
   return new Date(kickoff.getTime() - LIVE_START_LEAD_MS);
 }
 
+/** @see {@link getStartAvailableAt} */
+export function computeLiveStartAllowedAt(match: MatchScheduleAnchor): Date | null {
+  return getStartAvailableAt(match);
+}
+
 export function isLiveStartTimeWindowOpen(
   match: MatchScheduleAnchor,
   now: Date = new Date(),
 ): boolean {
-  const allowedAt = computeLiveStartAllowedAt(match);
+  const allowedAt = getStartAvailableAt(match);
   if (!allowedAt) {
     return false;
   }
@@ -48,11 +56,18 @@ export function formatLiveStartAllowedAtLine(
   match: MatchScheduleAnchor,
   timeZone: string,
 ): string | null {
-  const allowedAt = computeLiveStartAllowedAt(match);
+  const allowedAt = getStartAvailableAt(match);
   if (!allowedAt) {
     return null;
   }
   return formatVenueDateTime(allowedAt, timeZone, { includeTime: true, includeZoneAbbrev: true });
+}
+
+/** Home scorer card — line shown instead of Start Match before the unlock instant. */
+export function startMatchAvailableCardMessage(startAllowedAtLine: string | null): string {
+  return startAllowedAtLine
+    ? `Start Match available ${startAllowedAtLine} (30 min before start)`
+    : 'Start Match available 30 min before start';
 }
 
 export function liveStartTooEarlyMessage(

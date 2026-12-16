@@ -1,32 +1,49 @@
 import { colors } from '@/theme/colors';
 import {
+  isPlayingXiEditableStatus,
+  type MatchDetail,
   type PollPenaltyServingPlayerRow,
   type PollPlayingXiPlayerRow,
   type PollPlayingXiSelectionView,
   type PollTallyPlayerRow,
 } from '@acc/types';
 import { MaterialIcons } from '@expo/vector-icons';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useFocusEffect, useRouter, type Href } from 'expo-router';
+import { useCallback, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Modal, Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { applyPlayingXiSwitch, ApiRequestError, getPollPlayingXiSelection } from '../../lib/api';
+import {
+  applyPlayingXiSwitch,
+  ApiRequestError,
+  getMatch,
+  getPollPlayingXiSelection,
+} from '../../lib/api';
+import { useAuth } from '../../lib/auth-context';
+import { joinDefined } from '../../lib/join-defined';
+import { canLockPlayingXiForTeam } from '../../lib/team-lead-access';
 import { PlayerAvatar } from '../tournament/PlayerAvatar';
 import { Button } from '../ui/Button';
-import { Card } from '../ui/Card';
+import { CARD_ELEVATION_STYLE } from '../ui/Card';
 import {
   EMPTY_PLAYERS_SMALL_ILLUSTRATION,
   EmptyState,
 } from '../ui/EmptyState';
+import { MarqueeText } from '../ui/MarqueeText';
 import { ScreenHeader } from '../ui/ScreenHeader';
 import { Text } from '../ui/Text';
 import { ERROR_ALERT_SURFACE_CLASS, FIELD_ORANGE } from '../ui/fieldStyles';
 
 const XI_COLLAPSED_COUNT = 6;
+const PENALTY_SERVING_STATUS = 'Serving Penalty';
+const FOOTER_BG = '#F5FEFE';
+const FOOTER_BORDER = '#DCEBEE';
+const SWITCH_BTN_WIDTH = 96;
+const SWITCH_BTN_HEIGHT = 40;
 
-/** Player row chrome — matches Confirmed List of Players (`PlayingXiSelectionScreen`). */
+/** Player row chrome — compact padding for Confirmed Playing 11. */
 const SQUAD_PLAYER_ROW_CLASS =
-  'flex-row items-center gap-3 rounded-control border border-outline-variant';
+  'flex-row items-center gap-3 rounded-control border border-outline-variant bg-surface p-2';
 
 type SwitchCandidate =
   | { kind: 'substitute'; player: PollPlayingXiPlayerRow }
@@ -61,6 +78,101 @@ function SectionHeader({
   );
 }
 
+function RoleChip({ label }: { label: string }): React.ReactElement {
+  return (
+    <View className="rounded-control bg-primary-container px-1.5 py-0.5" style={{ flexShrink: 0 }}>
+      <Text className="font-sans-semibold text-xs text-primary">{label}</Text>
+    </View>
+  );
+}
+
+function playerRoleBadges(player: PollPlayingXiPlayerRow): string[] {
+  const badges: string[] = [];
+  if (player.isTeamCaptain) {
+    badges.push('C');
+  }
+  if (player.isTeamViceCaptain) {
+    badges.push('VC');
+  }
+  if (player.isWicketkeeper) {
+    badges.push('WK');
+  }
+  return badges;
+}
+
+function playerDisplayName(
+  player: Pick<PollTallyPlayerRow, 'firstName' | 'lastName'>,
+): string {
+  return joinDefined([player.firstName, player.lastName], ' ');
+}
+
+/** Fixed-size tertiary Switch control — shared Button strips height/width classes. */
+function SwitchRowButton({ onPress }: { onPress: () => void }): React.ReactElement {
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel="Switch"
+      style={{
+        width: SWITCH_BTN_WIDTH,
+        height: SWITCH_BTN_HEIGHT,
+        flexShrink: 0,
+        marginLeft: 12,
+        alignItems: 'center',
+        justifyContent: 'center',
+        borderRadius: 15,
+        borderWidth: 1,
+        borderColor: FOOTER_BORDER,
+        backgroundColor: '#FFFFFF',
+      }}
+    >
+      <Text
+        style={{
+          fontFamily: 'Montserrat_600SemiBold',
+          fontSize: 15,
+          color: '#01406D',
+        }}
+      >
+        Switch
+      </Text>
+    </Pressable>
+  );
+}
+
+function PlayerNameColumn({
+  player,
+  badges,
+}: {
+  player: Pick<PollTallyPlayerRow, 'firstName' | 'lastName'>;
+  badges: string[];
+}): React.ReactElement {
+  return (
+    <View
+      style={{
+        flex: 1,
+        minWidth: 0,
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 6,
+      }}
+    >
+      <MarqueeText
+        text={playerDisplayName(player)}
+        align="left"
+        containerStyle={{ flex: 1, minWidth: 0 }}
+        style={{
+          fontFamily: 'Montserrat_700Bold',
+          fontSize: 16,
+          color: colors.text,
+        }}
+      />
+      {badges.map((label) => (
+        <RoleChip key={label} label={label} />
+      ))}
+    </View>
+  );
+}
+
 function PlayingXiRow({
   player,
   switchEnabled,
@@ -70,44 +182,40 @@ function PlayingXiRow({
   switchEnabled: boolean;
   onSwitch: () => void;
 }): React.ReactElement {
+  const badges = playerRoleBadges(player);
   return (
-    <Card className={SQUAD_PLAYER_ROW_CLASS}>
+    <View className={SQUAD_PLAYER_ROW_CLASS} style={CARD_ELEVATION_STYLE}>
       <PlayerAvatar
         firstName={player.firstName}
         profilePhotoUrl={player.profilePhotoUrl}
+        size="sm"
         shape="square"
       />
-      <Text className="min-w-0 flex-1 font-sans-bold text-base text-on-surface">
-        {player.firstName} {player.lastName}
-      </Text>
-      {switchEnabled ? (
-        <Button
-          variant="tertiary"
-          label="Switch"
-          onPress={onSwitch}
-          className="h-9 min-w-[72px] px-3"
-        />
-      ) : null}
-    </Card>
+      <PlayerNameColumn player={player} badges={badges} />
+      {switchEnabled ? <SwitchRowButton onPress={onSwitch} /> : null}
+    </View>
   );
 }
 
 function SquadPlayerRow({
   player,
 }: {
-  player: Pick<PollTallyPlayerRow, 'firstName' | 'lastName' | 'profilePhotoUrl'>;
+  player: PollPlayingXiPlayerRow | Pick<PollTallyPlayerRow, 'firstName' | 'lastName' | 'profilePhotoUrl'>;
 }): React.ReactElement {
+  const badges =
+    'isTeamCaptain' in player || 'isTeamViceCaptain' in player || 'isWicketkeeper' in player
+      ? playerRoleBadges(player as PollPlayingXiPlayerRow)
+      : [];
   return (
-    <Card className={SQUAD_PLAYER_ROW_CLASS}>
+    <View className={SQUAD_PLAYER_ROW_CLASS} style={CARD_ELEVATION_STYLE}>
       <PlayerAvatar
         firstName={player.firstName}
         profilePhotoUrl={player.profilePhotoUrl}
+        size="sm"
         shape="square"
       />
-      <Text className="min-w-0 flex-1 font-sans-bold text-base text-on-surface">
-        {player.firstName} {player.lastName}
-      </Text>
-    </Card>
+      <PlayerNameColumn player={player} badges={badges} />
+    </View>
   );
 }
 
@@ -304,8 +412,11 @@ export interface ConfirmedPlayersScreenProps {
 
 /** Captain views confirmed squad and switches Playing 11 players before the match goes live. */
 export function ConfirmedPlayersScreen({ pollId }: ConfirmedPlayersScreenProps): React.ReactElement {
+  const router = useRouter();
+  const { user } = useAuth();
   const insets = useSafeAreaInsets();
   const [selection, setSelection] = useState<PollPlayingXiSelectionView | null>(null);
+  const [match, setMatch] = useState<MatchDetail | null>(null);
   const [loading, setLoading] = useState(true);
   const [working, setWorking] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -317,8 +428,10 @@ export function ConfirmedPlayersScreen({ pollId }: ConfirmedPlayersScreenProps):
   } | null>(null);
   const [confirmError, setConfirmError] = useState<string | null>(null);
 
-  const load = useCallback(async () => {
-    setLoading(true);
+  const load = useCallback(async (opts?: { silent?: boolean }) => {
+    if (!opts?.silent) {
+      setLoading(true);
+    }
     setError(null);
     try {
       const data = await getPollPlayingXiSelection(pollId);
@@ -326,16 +439,36 @@ export function ConfirmedPlayersScreen({ pollId }: ConfirmedPlayersScreenProps):
       if (!data.hasSavedSquad) {
         setError('Playing 11 has not been confirmed yet.');
       }
+
+      try {
+        setMatch(await getMatch(data.matchId));
+      } catch {
+        setMatch(null);
+      }
     } catch {
       setError('Could not load confirmed players.');
+      setSelection(null);
+      setMatch(null);
     } finally {
       setLoading(false);
     }
   }, [pollId]);
 
-  useEffect(() => {
-    void load();
-  }, [load]);
+  const hasLoadedRef = useRef(false);
+  useFocusEffect(
+    useCallback(() => {
+      let active = true;
+      void (async () => {
+        await load({ silent: hasLoadedRef.current });
+        if (active) {
+          hasLoadedRef.current = true;
+        }
+      })();
+      return () => {
+        active = false;
+      };
+    }, [load]),
+  );
 
   const visibleXi = useMemo(() => {
     if (!selection) {
@@ -424,11 +557,24 @@ export function ConfirmedPlayersScreen({ pollId }: ConfirmedPlayersScreenProps):
     );
   }
 
-  const switchEnabled = selection?.switchActionsEnabled === true;
+  /**
+   * Edit Squad / Switch: only after match is loaded.
+   * Cap/VC of this poll's teamId, Club Manager, or Admin — while status is in
+   * {@link isPlayingXiEditableStatus} (Scheduled · Delayed · PlayingXiLocked · TossCompleted).
+   */
+  const canEditSquad = useMemo(() => {
+    if (!match || !selection || !user) {
+      return false;
+    }
+    if (!isPlayingXiEditableStatus(match.state)) {
+      return false;
+    }
+    return canLockPlayingXiForTeam(user, match.tournamentId, selection.teamId);
+  }, [match, selection, user]);
 
   return (
     <View className="flex-1 bg-background">
-      <ScreenHeader title="Confirmed Players" accentTitle />
+      <ScreenHeader title="Confirmed Playing 11" />
 
       {loading ? (
         <View className="flex-1 items-center justify-center">
@@ -437,123 +583,125 @@ export function ConfirmedPlayersScreen({ pollId }: ConfirmedPlayersScreenProps):
       ) : null}
 
       {selection?.hasSavedSquad ? (
-        <ScrollView
-          className="flex-1 px-4"
-          contentContainerClassName="gap-6 pb-4"
-          style={{ paddingBottom: Math.max(insets.bottom, 16) }}
-        >
-          {error ? (
-            <View className={ERROR_ALERT_SURFACE_CLASS}>
-              <Text className="font-sans text-sm text-primary">{error}</Text>
-            </View>
-          ) : null}
+        <View className="flex-1">
+          <ScrollView
+            className="flex-1 px-4"
+            contentContainerStyle={{
+              gap: 24,
+              paddingBottom: canEditSquad ? 24 : Math.max(insets.bottom, 16),
+            }}
+          >
+            {error ? (
+              <View className={ERROR_ALERT_SURFACE_CLASS}>
+                <Text className="font-sans text-sm text-primary">{error}</Text>
+              </View>
+            ) : null}
 
-          <View className="gap-2">
-            <SectionHeader
-              icon="sports-cricket"
-              iconColor={FIELD_ORANGE}
-              title="Playing 11"
-              countLabel={`${selection.playingXi.length} Players`}
-              pillClassName="bg-primary"
-              pillTextClassName="text-on-primary"
-            />
-            {selection.playingXi.length === 0 ? (
-              <EmptyState
-                size="compact"
-                image={EMPTY_PLAYERS_SMALL_ILLUSTRATION}
-                title="No players selected"
-                description="Add 11 starters from the squad."
-                padForTabBar={false}
-              />
-            ) : (
-              <>
+            <View className="gap-2">
+              <Text className="font-sans-bold text-base text-on-surface">
+                Playing 11 ({selection.playingXi.length})
+              </Text>
+              {selection.playingXi.length === 0 ? (
+                <EmptyState
+                  size="compact"
+                  image={EMPTY_PLAYERS_SMALL_ILLUSTRATION}
+                  title="No players selected"
+                  description="Add 11 starters from the squad."
+                  padForTabBar={false}
+                />
+              ) : (
+                <>
+                  <View className="gap-3">
+                    {visibleXi.map((player) => (
+                      <PlayingXiRow
+                        key={player.userId}
+                        player={player}
+                        switchEnabled={canEditSquad}
+                        onSwitch={() => {
+                          setError(null);
+                          setSwitchTarget(player);
+                        }}
+                      />
+                    ))}
+                  </View>
+                  {!xiExpanded && hiddenXiCount > 0 ? (
+                    <Pressable
+                      onPress={() => setXiExpanded(true)}
+                      className="flex-row items-center justify-center gap-1 py-2 active:opacity-80"
+                    >
+                      <Text className="font-sans-semibold text-sm text-primary">
+                        View remaining {hiddenXiCount} players
+                      </Text>
+                      <MaterialIcons name="expand-more" size={20} color={FIELD_ORANGE} />
+                    </Pressable>
+                  ) : null}
+                  {xiExpanded && selection.playingXi.length > XI_COLLAPSED_COUNT ? (
+                    <Pressable
+                      onPress={() => setXiExpanded(false)}
+                      className="flex-row items-center justify-center gap-1 py-2 active:opacity-80"
+                    >
+                      <Text className="font-sans-semibold text-sm text-primary">Show fewer</Text>
+                      <MaterialIcons name="expand-less" size={20} color={FIELD_ORANGE} />
+                    </Pressable>
+                  ) : null}
+                </>
+              )}
+            </View>
+
+            {selection.substitutes.length > 0 ? (
+              <View className="gap-2">
+                <Text className="font-sans-bold text-base text-on-surface">
+                  Substitutes ({selection.substitutes.length})
+                </Text>
                 <View className="gap-3">
-                  {visibleXi.map((player) => (
-                    <PlayingXiRow
-                      key={player.userId}
-                      player={player}
-                      switchEnabled={switchEnabled}
-                      onSwitch={() => {
-                        setError(null);
-                        setSwitchTarget(player);
-                      }}
-                    />
+                  {selection.substitutes.map((player) => (
+                    <SquadPlayerRow key={player.userId} player={player} />
                   ))}
                 </View>
-                {!xiExpanded && hiddenXiCount > 0 ? (
-                  <Pressable
-                    onPress={() => setXiExpanded(true)}
-                    className="flex-row items-center justify-center gap-1 py-2 active:opacity-80"
-                  >
-                    <Text className="font-sans-semibold text-sm text-primary">
-                      View remaining {hiddenXiCount} players
-                    </Text>
-                    <MaterialIcons name="expand-more" size={20} color={FIELD_ORANGE} />
-                  </Pressable>
-                ) : null}
-                {xiExpanded && selection.playingXi.length > XI_COLLAPSED_COUNT ? (
-                  <Pressable
-                    onPress={() => setXiExpanded(false)}
-                    className="flex-row items-center justify-center gap-1 py-2 active:opacity-80"
-                  >
-                    <Text className="font-sans-semibold text-sm text-primary">Show fewer</Text>
-                    <MaterialIcons name="expand-less" size={20} color={FIELD_ORANGE} />
-                  </Pressable>
-                ) : null}
-              </>
-            )}
-          </View>
-
-          <View className="gap-2">
-            <SectionHeader
-              icon="groups"
-              iconColor={colors.secondary}
-              title="Substitutes"
-              countLabel={`${selection.substitutes.length} Players`}
-              pillClassName="bg-primary-300"
-              pillTextClassName="text-on-primary"
-            />
-            {selection.substitutes.length === 0 ? (
-              <EmptyState
-                size="compact"
-                image={EMPTY_PLAYERS_SMALL_ILLUSTRATION}
-                title="No substitutes yet"
-                description="Substitutes are optional."
-                padForTabBar={false}
-              />
-            ) : (
-              <View className="gap-3">
-                {selection.substitutes.map((player) => (
-                  <SquadPlayerRow key={player.userId} player={player} />
-                ))}
               </View>
-            )}
-          </View>
+            ) : null}
 
-          {selection.penaltyServing.length > 0 ? (
-            <View className="gap-2">
-              <SectionHeader
-                icon="warning"
-                iconColor={colors.secondaryDark}
-                title="Penalty Serving Players"
-                countLabel={`${selection.penaltyServing.length} Players`}
-                pillClassName="bg-stone-200"
-                pillTextClassName="text-secondary-800"
-              />
-              <View className="gap-3">
-                {selection.penaltyServing.map((player) => (
-                  <SquadPlayerRow key={player.userId} player={player} />
-                ))}
+            {selection.penaltyServing.length > 0 ? (
+              <View className="gap-2">
+                <SectionHeader
+                  icon="warning"
+                  iconColor={colors.secondaryDark}
+                  title="Penalty Serving Players"
+                  countLabel={`${selection.penaltyServing.length} Players`}
+                  pillClassName="bg-stone-200"
+                  pillTextClassName="text-secondary-800"
+                />
+                <View className="gap-3">
+                  {selection.penaltyServing.map((player) => (
+                    <SquadPlayerRow key={player.userId} player={player} />
+                  ))}
+                </View>
               </View>
+            ) : null}
+          </ScrollView>
+
+          {canEditSquad ? (
+            <View
+              style={{
+                borderTopWidth: 1,
+                borderTopColor: FOOTER_BORDER,
+                backgroundColor: FOOTER_BG,
+                paddingHorizontal: 16,
+                paddingTop: 12,
+                paddingBottom: Math.max(insets.bottom, 16),
+              }}
+            >
+              <Button
+                label="Edit Squad"
+                variant="secondary"
+                fullWidth
+                onPress={() =>
+                  router.push(`/participation-polls/${pollId}/playing-xi?edit=1` as Href)
+                }
+              />
             </View>
           ) : null}
-
-          {!switchEnabled ? (
-            <Text className="font-sans text-sm text-on-surface-variant">
-              Playing 11 switches are locked once the match goes live.
-            </Text>
-          ) : null}
-        </ScrollView>
+        </View>
       ) : null}
 
       {!loading && error && !selection?.hasSavedSquad ? (

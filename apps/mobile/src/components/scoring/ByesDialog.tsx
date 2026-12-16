@@ -1,76 +1,35 @@
-import { Ionicons } from '@expo/vector-icons';
-import { Modal, Pressable, View } from 'react-native';
+import { forwardRef, type ReactElement } from 'react';
 
-import { Button } from '../ui/Button';
-import { Text } from '../ui/Text';
-import { FIELD_ORANGE, INPUT_SHADOW_STYLE } from '../ui/fieldStyles';
-import { SCORING_KEYPAD_GREY_BG } from './liveScoringKeypadTokens';
+import { ExtrasSheet, type ExtrasSheetHandle } from './ExtrasSheet';
 
-/** Bye run options shown in the 3×2 grid (1 B … 6 B). */
-export const BYE_VALUES: readonly (readonly number[])[] = [
-  [1, 2, 3],
-  [4, 5, 6],
-] as const;
+/** Bye run options (1 B … 6 B). */
+export const BYE_VALUES: readonly number[] = [1, 2, 3, 4, 5, 6] as const;
+
+export type ByesDialogHandle = ExtrasSheetHandle;
 
 export interface ByesDialogProps {
-  visible: boolean;
+  onOpen?: () => void;
   onCancel: () => void;
   onSelect: (runs: number) => void;
 }
 
-function formatByeLabel(value: number): string {
-  return `${value} B`;
-}
+const BYE_OPTIONS = BYE_VALUES.map((value) => ({
+  label: `${value} B`,
+  value,
+}));
 
-/** Bye run picker (§12.1) — extras to the team, legal ball, not off the bat. */
-export function ByesDialog({
-  visible,
-  onCancel,
-  onSelect,
-}: ByesDialogProps): React.ReactElement {
-  return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={onCancel}>
-      <Pressable className="flex-1 items-center justify-center bg-scrim px-4" onPress={onCancel}>
-        <Pressable
-          className="w-full max-w-sm overflow-hidden rounded-control bg-surface"
-          style={INPUT_SHADOW_STYLE}
-          onPress={(event) => event.stopPropagation()}
-        >
-          <View className="flex-row items-center justify-between border-b border-outline-variant px-4 py-3">
-            <Text className="font-sans-bold text-lg text-on-surface">BYES</Text>
-            <Pressable
-              onPress={onCancel}
-              className="w-11 items-center justify-center rounded-full bg-[#F1F2F5] active:bg-press"
-              accessibilityRole="button"
-              accessibilityLabel="Close"
-            >
-              <Ionicons name="close" size={20} color="#111111" />
-            </Pressable>
-          </View>
-
-          <View className="gap-2 p-4">
-            {BYE_VALUES.map((row) => (
-              <View key={row.join(',')} className="flex-row gap-2">
-                {row.map((value) => (
-                  <Pressable
-                    key={value}
-                    onPress={() => onSelect(value)}
-                    className={`min- flex-1 items-center justify-center rounded-control ${SCORING_KEYPAD_GREY_BG} active:opacity-80`}
-                    accessibilityRole="button"
-                    accessibilityLabel={`Byes ${formatByeLabel(value)}`}
-                  >
-                    <Text className="font-sans-bold text-xl text-on-surface">
-                      {formatByeLabel(value)}
-                    </Text>
-                  </Pressable>
-                ))}
-              </View>
-            ))}
-
-            <Button label="Cancel" variant="tertiary" onPress={onCancel} className="mt-2" />
-          </View>
-        </Pressable>
-      </Pressable>
-    </Modal>
-  );
-}
+/** Bye run picker (§12.1) — ExtrasSheet. */
+export const ByesDialog = forwardRef<ByesDialogHandle, ByesDialogProps>(
+  function ByesDialog({ onOpen, onCancel, onSelect }, ref): ReactElement {
+    return (
+      <ExtrasSheet
+        ref={ref}
+        title="Byes"
+        options={BYE_OPTIONS}
+        onOpen={onOpen}
+        onCancel={onCancel}
+        onSelect={(value) => onSelect(Number(value))}
+      />
+    );
+  },
+);

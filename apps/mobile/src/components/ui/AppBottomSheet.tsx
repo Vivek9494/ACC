@@ -17,6 +17,7 @@ import {
   type ReactNode,
 } from 'react';
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Easing, type WithSpringConfig, type WithTimingConfig } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { radius } from '../../theme/radius';
@@ -39,9 +40,16 @@ export const APP_BOTTOM_SHEET_CLOSE_SPRING = {
   stiffness: 650,
 } as const;
 
+/** One-shot height change for the wicket sheet (step 1 ↔ 85%). */
+export const WICKET_SHEET_SNAP_TIMING = {
+  duration: 260,
+  easing: Easing.out(Easing.cubic),
+} as const;
+
 export interface AppBottomSheetHandle {
   present: () => void;
   dismiss: () => void;
+  snapToIndex: (index: number) => void;
 }
 
 export interface AppBottomSheetProps {
@@ -49,10 +57,31 @@ export interface AppBottomSheetProps {
   onDismiss?: () => void;
   /** Fraction of window height for `maxDynamicContentSize`. Default 0.9. */
   maxDynamicContentSizeFraction?: number;
+  /**
+   * Fixed snap points (e.g. `['85%']`). When set, dynamic sizing is off and the
+   * sheet opens at index 0.
+   */
+  snapPoints?: Array<string | number>;
+  /** Initial snap index when presenting. Default 0. */
+  index?: number;
   footerComponent?: (props: BottomSheetFooterProps) => ReactElement | null;
   /** Light haptic when the sheet opens (iOS). Default true. */
   hapticOnPresent?: boolean;
+  /** When false, dragging content doesn't move the sheet (handle still does). Default true. */
+  enableContentPanningGesture?: boolean;
+  /**
+   * When false, children are passed straight to BottomSheetModal (caller must
+   * supply BottomSheetView / BottomSheetScrollView). Default true wraps in
+   * BottomSheetView — do not nest a BottomSheetScrollView inside that wrapper
+   * or enableDynamicSizing often measures height 0.
+   */
+  wrapInBottomSheetView?: boolean;
+  /** Override open/snap animation. Default spring. */
+  animationConfigs?: WithSpringConfig | WithTimingConfig;
 }
+
+/** Total drag-handle height (paddingTop 8 + bar 5 + paddingBottom 4). */
+export const APP_BOTTOM_SHEET_HANDLE_HEIGHT = 17;
 
 /** Drag handle — 36×5 #DCEBEE, 8px from top. */
 export function AppBottomSheetDragHandle(): ReactElement {
@@ -89,8 +118,13 @@ export const AppBottomSheet = forwardRef<AppBottomSheetHandle, AppBottomSheetPro
       children,
       onDismiss,
       maxDynamicContentSizeFraction = 0.9,
+      snapPoints: snapPointsProp,
+      index = 0,
       footerComponent,
       hapticOnPresent = true,
+      enableContentPanningGesture = true,
+      wrapInBottomSheetView = true,
+      animationConfigs = APP_BOTTOM_SHEET_OPEN_SPRING,
     },
     ref,
   ): ReactElement {
@@ -100,6 +134,11 @@ export const AppBottomSheet = forwardRef<AppBottomSheetHandle, AppBottomSheetPro
     const maxDynamicContentSize = useMemo(
       () => Math.round(windowHeight * maxDynamicContentSizeFraction),
       [maxDynamicContentSizeFraction, windowHeight],
+    );
+    const useSnapPoints = Boolean(snapPointsProp && snapPointsProp.length > 0);
+    const snapPoints = useMemo(
+      () => (useSnapPoints ? snapPointsProp : undefined),
+      [snapPointsProp, useSnapPoints],
     );
 
     const present = useCallback(() => {
@@ -113,26 +152,41 @@ export const AppBottomSheet = forwardRef<AppBottomSheetHandle, AppBottomSheetPro
       sheetRef.current?.dismiss();
     }, []);
 
-    useImperativeHandle(ref, () => ({ present, dismiss }), [dismiss, present]);
+    const snapToIndex = useCallback((nextIndex: number) => {
+      sheetRef.current?.snapToIndex(nextIndex);
+    }, []);
+
+    useImperativeHandle(ref, () => ({ present, dismiss, snapToIndex }), [
+      dismiss,
+      present,
+      snapToIndex,
+    ]);
 
     return (
       <BottomSheetModal
         ref={sheetRef}
-        enableDynamicSizing
-        maxDynamicContentSize={maxDynamicContentSize}
+        enableDynamicSizing={!useSnapPoints}
+        maxDynamicContentSize={useSnapPoints ? undefined : maxDynamicContentSize}
+        snapPoints={snapPoints}
+        index={index}
         enablePanDownToClose
+        enableContentPanningGesture={enableContentPanningGesture}
         backdropComponent={renderAppBottomSheetBackdrop}
         footerComponent={footerComponent}
         onDismiss={onDismiss}
         handleComponent={AppBottomSheetDragHandle}
         backgroundStyle={styles.sheetBg}
         style={styles.sheetShadow}
-        animationConfigs={APP_BOTTOM_SHEET_OPEN_SPRING}
+        animationConfigs={animationConfigs}
         bottomInset={0}
       >
-        <BottomSheetView style={{ paddingBottom: Math.max(insets.bottom, 12) }}>
-          {children}
-        </BottomSheetView>
+        {wrapInBottomSheetView ? (
+          <BottomSheetView style={{ paddingBottom: Math.max(insets.bottom, 12) }}>
+            {children}
+          </BottomSheetView>
+        ) : (
+          children
+        )}
       </BottomSheetModal>
     );
   },

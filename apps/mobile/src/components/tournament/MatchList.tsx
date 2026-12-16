@@ -18,13 +18,18 @@ import { Button } from '../ui/Button';
 import { INPUT_SHADOW_STYLE } from '../ui/fieldStyles';
 import { MarqueeText } from '../ui/MarqueeText';
 import { Text } from '../ui/Text';
+import { venueLocationIsOpenable } from '../../lib/open-tournament-venue';
+import { GroundLocationLink } from '../match/GroundLocationLink';
 import { MatchHomeAwayBadge } from '../match/MatchHomeAwayBadge';
-import { MatchCardDisplayBadge } from './MatchCardDisplayBadge';
+import {
+  MATCH_CARD_CENTER_COL_WIDTH,
+  MatchCardDisplayBadge,
+} from './MatchCardDisplayBadge';
 import { MatchDeletedBadge } from './MatchDeletedBadge';
 
 /** Shared with the score row so columns stay aligned under team names. */
 const LOGO_SIZE = 40;
-const CENTER_COL_WIDTH = 92;
+const CENTER_COL_WIDTH = MATCH_CARD_CENTER_COL_WIDTH;
 /** Gap between name and logo in each team block (and matching score-row spacers). */
 const TEAM_INNER_GAP = 8;
 const SCORE_ROW_GAP = 6;
@@ -214,19 +219,6 @@ function MatchCenterColumn({
   );
 }
 
-function VenueRow({ venue }: { venue: string }): React.ReactElement {
-  return (
-    <View className="flex-row items-center gap-2">
-      <Text variant="secondary" accessibilityElementsHidden>
-        📍
-      </Text>
-      <Text variant="secondary" className="flex-1 text-on-surface-variant" numberOfLines={2}>
-        {venue}
-      </Text>
-    </View>
-  );
-}
-
 function MatchListCard({
   match,
   onPress,
@@ -249,8 +241,13 @@ function MatchListCard({
   const isCompletedTerminal =
     !isDeleted && match.displayState === MatchCardDisplayState.Completed;
   const isScheduled = !isDeleted && match.displayState === MatchCardDisplayState.Scheduled;
-  const venue = showMatchVenue ? match.groundLocation?.trim() : undefined;
-  const showVenueRow = isScheduled && Boolean(venue);
+  const venueLocation = {
+    address: match.groundLocation,
+    latitude: match.geofenceLat,
+    longitude: match.geofenceLng,
+  };
+  const showVenueRow =
+    showMatchVenue && isScheduled && venueLocationIsOpenable(venueLocation);
   const hasTeamScores = Boolean(match.teamA.scoreLine || match.teamB.scoreLine);
   const showResultSummary = isCompletedTerminal && Boolean(match.resultSummary);
   /** Time + date in the centre for all non-deleted cards (same as Scheduled). */
@@ -274,7 +271,7 @@ function MatchListCard({
           : ''
   }`;
 
-  /** Main body is pressable; footer Buttons stay siblings (no nested <button> on web). */
+  /** Main body is pressable; venue link + footer Buttons stay siblings (no nested press). */
   return (
     <View className={shellClass} style={INPUT_SHADOW_STYLE}>
       {isDeleted || match.homeAway ? (
@@ -324,9 +321,13 @@ function MatchListCard({
             {match.resultSummary}
           </Text>
         ) : null}
-
-        {showVenueRow && venue ? <VenueRow venue={venue} /> : null}
       </Pressable>
+
+      {showVenueRow ? (
+        <View className="px-1">
+          <GroundLocationLink location={venueLocation} />
+        </View>
+      ) : null}
 
       {isLive ? (
         showLiveMatchDetails ? (

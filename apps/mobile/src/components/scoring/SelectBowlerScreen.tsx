@@ -1,8 +1,7 @@
-import { Ionicons } from '@expo/vector-icons';
 import type { BowlerPickerPlayerRow, BowlerPickerResponse } from '@acc/types';
 import { useRouter } from 'expo-router';
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, Pressable, View } from 'react-native';
+import { useCallback, useEffect, useState } from 'react';
+import { ActivityIndicator, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { BowlerPickerRow } from './BowlerPickerRow';
@@ -14,7 +13,6 @@ import {
 } from '../ui/KeyboardAwareFormScrollView';
 import { ScreenHeader } from '../ui/ScreenHeader';
 import { Text } from '../ui/Text';
-import { TextInput } from '../ui/TextInput';
 import { FIELD_ORANGE } from '../ui/fieldStyles';
 import { ApiRequestError, getBowlerPicker } from '../../lib/api';
 import { setScoringPickResult } from '../../lib/scoring-pick-session';
@@ -39,8 +37,6 @@ export function SelectBowlerScreen({
   const [data, setData] = useState<BowlerPickerResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [searchOpen, setSearchOpen] = useState(false);
-  const [searchQuery, setSearchQuery] = useState('');
   const [editTarget, setEditTarget] = useState<EditTarget | null>(null);
 
   const load = useCallback(async () => {
@@ -71,16 +67,7 @@ export function SelectBowlerScreen({
   }
 
   const isExternalSide = data?.bowlingSideIsExternal === true;
-
-  const filteredPlayers = useMemo(() => {
-    if (!data) return [];
-    const query = searchQuery.trim().toLowerCase();
-    if (!query) return data.players;
-    return data.players.filter((row) => {
-      const fullName = `${row.firstName} ${row.lastName}`.trim().toLowerCase();
-      return fullName.includes(query);
-    });
-  }, [data, searchQuery]);
+  const players = data?.players ?? [];
 
   return (
     <SafeAreaView className="flex-1 bg-background" edges={['top']}>
@@ -88,35 +75,8 @@ export function SelectBowlerScreen({
       <ScreenHeader
         title={data ? `${data.bowlingTeamName} - Bowling Team` : undefined}
         subtitle={data ? 'Select Bowler' : undefined}
-        accentTitle={data != null}
         onBack={() => router.back()}
-        trailing={
-          <Pressable
-            onPress={() => {
-              setSearchOpen((open) => !open);
-              if (searchOpen) setSearchQuery('');
-            }}
-            className="h-10 w-10 items-center justify-center rounded-full active:bg-press"
-            accessibilityRole="button"
-            accessibilityLabel="Search bowlers"
-          >
-            <Ionicons name="search" size={24} color={FIELD_ORANGE} />
-          </Pressable>
-        }
       />
-
-      {searchOpen ? (
-        <View className="px-4 pb-2">
-          <TextInput
-            label="Search"
-            placeholder="Filter by name"
-            value={searchQuery}
-            onChangeText={setSearchQuery}
-            autoCapitalize="words"
-            autoFocus
-          />
-        </View>
-      ) : null}
 
       {loading ? (
         <View className="flex-1 items-center justify-center">
@@ -135,7 +95,7 @@ export function SelectBowlerScreen({
             contentContainerClassName="gap-4 px-4 pt-2 pb-8"
             extraBottomPadding={32}
           >
-            {filteredPlayers.length === 0 ? (
+            {players.length === 0 ? (
               <View className="rounded-control border border-outline-variant bg-surface p-4">
                 <Text className="font-sans text-sm text-on-surface-variant">
                   {isExternalSide
@@ -145,7 +105,7 @@ export function SelectBowlerScreen({
               </View>
             ) : (
               <View className="gap-3">
-                {filteredPlayers.map((row) => (
+                {players.map((row) => (
                   <BowlerPickerRow
                     key={row.userId}
                     row={row}

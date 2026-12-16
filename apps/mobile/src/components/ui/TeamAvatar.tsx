@@ -74,7 +74,9 @@ export function TeamAvatar({
 
   return (
     <View
-      className={`${dimension} items-center justify-center rounded-control bg-surface-container`}
+      className={`${dimension} items-center justify-center ${
+        whiteRing ? 'rounded-full bg-white' : 'rounded-control bg-surface-container'
+      }`}
       style={whiteRing ? styles.whiteRing : undefined}
       accessibilityLabel={name}
     >

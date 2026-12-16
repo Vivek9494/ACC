@@ -9,14 +9,8 @@ import {
 } from '@acc/types';
 import { MaterialIcons } from '@expo/vector-icons';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import {
-  ActivityIndicator,
-  Modal,
-  Pressable,
-  ScrollView,
-  View,
-} from 'react-native';
-import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { ActivityIndicator, Modal, Pressable, ScrollView, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
 import {
   describeApiError,
@@ -29,7 +23,7 @@ import { PlayerAvatar } from '../tournament/PlayerAvatar';
 import { Button } from '../ui/Button';
 import { Card } from '../ui/Card';
 import { ScreenHeader } from '../ui/ScreenHeader';
-import { SegmentedTabs } from '../ui/SegmentedTabs';
+import { NavyPillTabBar } from '../ui/NavyPillTabBar';
 import { Text } from '../ui/Text';
 import { FIELD_ORANGE } from '../ui/fieldStyles';
 
@@ -90,16 +84,16 @@ function PollResultsTabBar({
   onChange: (tab: PollTabKey) => void;
 }): React.ReactElement {
   const showPending = tally.canViewPending && tally.pendingCount > 0;
-  const tabs: { value: PollTabKey; label: string }[] = [
-    { value: 'in', label: `In (${tally.inCount})` },
-    { value: 'out', label: `Out (${tally.outCount})` },
+  const tabs: { value: PollTabKey; label: string; count: number }[] = [
+    { value: 'in', label: 'IN', count: tally.inCount },
+    { value: 'out', label: 'OUT', count: tally.outCount },
   ];
   if (showPending) {
-    tabs.push({ value: 'pending', label: `Pending (${tally.pendingCount})` });
+    tabs.push({ value: 'pending', label: 'PENDING', count: tally.pendingCount });
   }
 
   return (
-    <SegmentedTabs
+    <NavyPillTabBar
       options={tabs}
       value={activeTab}
       onChange={onChange}
@@ -158,9 +152,6 @@ function PollResultsPlayerCard({
   tab,
   timezone,
   showMoveButton,
-  selectMode,
-  selected,
-  onToggleSelect,
   onMovePress,
   moveDisabled,
 }: {
@@ -168,9 +159,6 @@ function PollResultsPlayerCard({
   tab: PollTabKey;
   timezone: string | null;
   showMoveButton: boolean;
-  selectMode: boolean;
-  selected: boolean;
-  onToggleSelect: () => void;
   onMovePress: () => void;
   moveDisabled: boolean;
 }): React.ReactElement {
@@ -179,28 +167,15 @@ function PollResultsPlayerCard({
       ? formatPollVoteTimeLabel(player.votedAt, timezone)
       : null;
   const manualTag = tab === 'in' ? manualInTag(player) : null;
-  const showSelectChrome = selectMode && isMoveSourceTab(tab);
 
-  const rowBody = (
-    <>
-      {showSelectChrome ? (
-        <View
-          className={`h-5 w-5 shrink-0 items-center justify-center rounded-control border ${
-            selected ? 'border-primary bg-primary' : 'border-stone-300 bg-surface'
-          }`}
-        >
-          {selected ? (
-            <MaterialIcons name="check" size={14} color={colors.text} />
-          ) : null}
-        </View>
-      ) : (
-        <PlayerAvatar
-          firstName={player.firstName}
-          profilePhotoUrl={player.profilePhotoUrl}
-          size="sm"
-          shape="square"
-        />
-      )}
+  return (
+    <Card className={POLL_PLAYER_CARD_CLASS}>
+      <PlayerAvatar
+        firstName={player.firstName}
+        profilePhotoUrl={player.profilePhotoUrl}
+        size="sm"
+        shape="square"
+      />
       <View className="min-w-0 flex-1">
         <Text className="font-sans-bold text-base text-on-surface">
           {player.firstName} {player.lastName}
@@ -211,7 +186,7 @@ function PollResultsPlayerCard({
           <Text className="font-sans text-sm text-on-surface-variant">{voteTimeLabel}</Text>
         ) : null}
       </View>
-      {showMoveButton && !selectMode ? (
+      {showMoveButton ? (
         <Button
           variant="secondary"
           label="Move to IN"
@@ -220,26 +195,11 @@ function PollResultsPlayerCard({
           style={MOVE_BUTTON_STYLE}
           textClassName="text-[13px]"
         />
-      ) : showSelectChrome ? null : (
+      ) : (
         statusIcon(tab)
       )}
-    </>
+    </Card>
   );
-
-  if (showSelectChrome) {
-    return (
-      <Card
-        onPress={onToggleSelect}
-        accessibilityRole="checkbox"
-        accessibilityState={{ checked: selected }}
-        className={POLL_PLAYER_CARD_CLASS}
-      >
-        {rowBody}
-      </Card>
-    );
-  }
-
-  return <Card className={POLL_PLAYER_CARD_CLASS}>{rowBody}</Card>;
 }
 
 export interface PollResultsScreenProps {
@@ -248,19 +208,15 @@ export interface PollResultsScreenProps {
 
 /** Tabbed IN / OUT / PENDING lists for a team participation poll (§9.7). */
 export function PollResultsScreen({ pollId }: PollResultsScreenProps): React.ReactElement {
-  const insets = useSafeAreaInsets();
   const [tally, setTally] = useState<ParticipationPollTallyView | null>(null);
   const [activeTab, setActiveTab] = useState<PollTabKey>('in');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [selectMode, setSelectMode] = useState(false);
-  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [moving, setMoving] = useState(false);
-  const [confirmTarget, setConfirmTarget] = useState<
-    | { kind: 'single'; player: PollTallyPlayerRow; source: MoveSourceTab }
-    | { kind: 'bulk'; count: number; source: MoveSourceTab }
-    | null
-  >(null);
+  const [confirmTarget, setConfirmTarget] = useState<{
+    player: PollTallyPlayerRow;
+    source: MoveSourceTab;
+  } | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -283,15 +239,8 @@ export function PollResultsScreen({ pollId }: PollResultsScreenProps): React.Rea
     const showPending = tally.canViewPending && tally.pendingCount > 0;
     if (activeTab === 'pending' && !showPending) {
       setActiveTab('in');
-      setSelectMode(false);
-      setSelectedIds(new Set());
     }
   }, [activeTab, tally]);
-
-  useEffect(() => {
-    setSelectMode(false);
-    setSelectedIds(new Set());
-  }, [activeTab]);
 
   const activePlayers = useMemo(
     () => (tally ? playersForTab(tally, activeTab) : []),
@@ -310,25 +259,9 @@ export function PollResultsScreen({ pollId }: PollResultsScreenProps): React.Rea
   const moveSourceActive = isMoveSourceTab(activeTab);
   const showTabMoveControls = showMoveActions && moveSourceActive;
 
-  const selectedCount = selectedIds.size;
-
-  const toggleSelect = useCallback((userId: string) => {
-    setSelectedIds((prev) => {
-      const next = new Set(prev);
-      if (next.has(userId)) {
-        next.delete(userId);
-      } else {
-        next.add(userId);
-      }
-      return next;
-    });
-  }, []);
-
   const applyMoveResult = useCallback(
     (result: Awaited<ReturnType<typeof movePollPendingToIn>>) => {
       setTally(result.tally);
-      setSelectMode(false);
-      setSelectedIds(new Set());
 
       if (result.moved.length === 1) {
         showAppToast(`${playerDisplayName(result.moved[0]!)} moved to IN`);
@@ -346,11 +279,10 @@ export function PollResultsScreen({ pollId }: PollResultsScreenProps): React.Rea
   );
 
   const runMove = useCallback(
-    async (playerIds: string[]) => {
-      if (playerIds.length === 0) return;
+    async (playerId: string) => {
       setMoving(true);
       try {
-        const result = await movePollPendingToIn(pollId, { playerIds });
+        const result = await movePollPendingToIn(pollId, { playerIds: [playerId] });
         applyMoveResult(result);
         setConfirmTarget(null);
       } catch (err) {
@@ -363,19 +295,11 @@ export function PollResultsScreen({ pollId }: PollResultsScreenProps): React.Rea
     [applyMoveResult, pollId],
   );
 
-  const confirmTitle = (() => {
-    if (!confirmTarget) return '';
-    if (confirmTarget.source === 'out') {
-      if (confirmTarget.kind === 'single') {
-        return `${playerDisplayName(confirmTarget.player)} said they're OUT. Move them to IN?`;
-      }
-      return `${confirmTarget.count} players said they're OUT. Move them to IN?`;
-    }
-    if (confirmTarget.kind === 'single') {
-      return `Move ${playerDisplayName(confirmTarget.player)} to IN?`;
-    }
-    return `Move ${confirmTarget.count} players to IN?`;
-  })();
+  const confirmTitle = confirmTarget
+    ? confirmTarget.source === 'out'
+      ? `${playerDisplayName(confirmTarget.player)} said they're OUT. Move them to IN?`
+      : `Move ${playerDisplayName(confirmTarget.player)} to IN?`
+    : '';
 
   return (
     <SafeAreaView className="flex-1 bg-background" edges={['top', 'left', 'right']}>
@@ -407,39 +331,12 @@ export function PollResultsScreen({ pollId }: PollResultsScreenProps): React.Rea
             <Text className="font-sans-bold text-xs tracking-wider text-on-surface-variant">
               {sectionLabel}
             </Text>
-            <View className="flex-row items-center gap-2">
-              {showTabMoveControls ? (
-                <Pressable
-                  onPress={() => {
-                    setSelectMode((prev) => {
-                      if (prev) {
-                        setSelectedIds(new Set());
-                      }
-                      return !prev;
-                    });
-                  }}
-                  accessibilityRole="button"
-                  accessibilityLabel={selectMode ? 'Cancel select' : 'Select'}
-                  className="rounded-full bg-primary-container px-3 py-1"
-                >
-                  <Text className="font-sans-bold text-xs text-primary">
-                    {selectMode ? 'Cancel' : 'Select'}
-                  </Text>
-                </Pressable>
-              ) : null}
-              <View className="rounded-full bg-primary-container px-3 py-1">
-                <Text className="font-sans-bold text-xs text-primary">{playerPillLabel}</Text>
-              </View>
+            <View className="rounded-full bg-primary-container px-3 py-1">
+              <Text className="font-sans-bold text-xs text-primary">{playerPillLabel}</Text>
             </View>
           </View>
 
-          <ScrollView
-            className="flex-1 px-4"
-            contentContainerClassName="gap-3 pb-8"
-            contentContainerStyle={{
-              paddingBottom: showTabMoveControls && selectMode && selectedCount > 0 ? 100 : 32,
-            }}
-          >
+          <ScrollView className="flex-1 px-4" contentContainerClassName="gap-3 pb-8">
             {moveSourceActive && showCloseHint ? (
               <Text style={{ fontSize: 13, color: '#4F7393', marginBottom: 4 }}>
                 {`You can move players to IN after voting closes on ${closeHintLine}.`}
@@ -456,40 +353,15 @@ export function PollResultsScreen({ pollId }: PollResultsScreenProps): React.Rea
                   tab={activeTab}
                   timezone={tally.timezone}
                   showMoveButton={showTabMoveControls}
-                  selectMode={selectMode}
-                  selected={selectedIds.has(player.userId)}
-                  onToggleSelect={() => toggleSelect(player.userId)}
                   onMovePress={() => {
                     if (!isMoveSourceTab(activeTab)) return;
-                    setConfirmTarget({ kind: 'single', player, source: activeTab });
+                    setConfirmTarget({ player, source: activeTab });
                   }}
                   moveDisabled={moving}
                 />
               ))
             )}
           </ScrollView>
-
-          {showTabMoveControls && selectMode && selectedCount > 0 ? (
-            <View
-              className="border-t border-outline-variant bg-background px-4 pt-3"
-              style={{ paddingBottom: Math.max(insets.bottom, 12) }}
-            >
-              <Button
-                variant="secondary"
-                label={`Move ${selectedCount} to IN`}
-                fullWidth
-                disabled={moving}
-                onPress={() => {
-                  if (!isMoveSourceTab(activeTab)) return;
-                  setConfirmTarget({
-                    kind: 'bulk',
-                    count: selectedCount,
-                    source: activeTab,
-                  });
-                }}
-              />
-            </View>
-          ) : null}
         </View>
       ) : null}
 
@@ -501,10 +373,8 @@ export function PollResultsScreen({ pollId }: PollResultsScreenProps): React.Rea
           if (!moving) setConfirmTarget(null);
         }}
         onConfirm={() => {
-          if (confirmTarget?.kind === 'single') {
-            void runMove([confirmTarget.player.userId]);
-          } else if (confirmTarget?.kind === 'bulk') {
-            void runMove([...selectedIds]);
+          if (confirmTarget) {
+            void runMove(confirmTarget.player.userId);
           }
         }}
       />

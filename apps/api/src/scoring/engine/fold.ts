@@ -613,8 +613,8 @@ export function deriveInnings(events: ScoringEvent[], ctx: InningsContext = {}):
       for (const [id, b] of batters) {
         batterRunsAtLastWicket.set(id, b.runs);
       }
-      // Whoever is dismissed leaves; their crease position becomes unknown
-      // until the next recorded delivery names the incoming batter.
+      // Whoever is dismissed leaves; their crease is filled by incomingBatterId
+      // on this event (if stamped) or by selected* / the next delivery.
       // Run-out: Law 18.12 end assignment (completed crossings + crossed-on-dismissal).
       if (
         isRunOutBallEvent(e) &&
@@ -661,6 +661,24 @@ export function deriveInnings(events: ScoringEvent[], ctx: InningsContext = {}):
       const runsRun = runsRunForRotation(e);
       if (!e.isBoundary && runsRun % 2 === 1) {
         [striker, nonStriker] = [nonStriker, striker];
+      }
+    }
+
+    // Incoming batter stamped on the crease-vacating delivery (after rotation so
+    // they take the vacated end). Survives undo of later balls when selected*
+    // have already been cleared by the next delivery.
+    if (
+      e.incomingBatterId &&
+      (isWicketEvent(e) || e.type === DeliveryType.RetiredHurt)
+    ) {
+      if (striker === null && nonStriker !== e.incomingBatterId) {
+        striker = e.incomingBatterId;
+      } else if (nonStriker === null && striker !== e.incomingBatterId) {
+        nonStriker = e.incomingBatterId;
+      }
+      ensureBatter(e.incomingBatterId);
+      if (standLeftBatterId && standRightBatterId === null) {
+        standRightBatterId = e.incomingBatterId;
       }
     }
 

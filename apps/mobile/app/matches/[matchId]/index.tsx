@@ -10,7 +10,6 @@ import {
   MATCH_STATUS_DISPLAY_LABELS,
   MatchSchedulingFormat,
   MatchState,
-  canShowRecordToss,
   canViewMatchPlayersPunchTimeButton,
   PLAYING_XI_SIZE,
   resolveMatchStatusDisplayKey,
@@ -23,11 +22,11 @@ import {
   type SquadPlayerView,
 } from '@acc/types';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
-import { useCallback, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, ScrollView, View } from 'react-native';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { ActivityIndicator, Alert, Animated, ScrollView, View } from 'react-native';
 import { Button } from '../../../src/components/ui/Button';
 import { OverflowMenu } from '../../../src/components/ui/OverflowMenu';
-import { PillTabBar } from '../../../src/components/ui/PillTabBar';
+import { SegmentedTabs } from '../../../src/components/ui/SegmentedTabs';
 import { Select } from '../../../src/components/ui/Select';
 import { ScreenHeader } from '../../../src/components/ui/ScreenHeader';
 import { Text } from '../../../src/components/ui/Text';
@@ -51,6 +50,7 @@ import {
   ApiRequestError,
   assignScorer,
   getMatch,
+  getPlayingXiConfirmFromPoll,
   revokeScorer,
   updateManualMatchStatus,
 } from '../../../src/lib/api';
@@ -59,6 +59,7 @@ import { buildMatchMenuActions } from '../../../src/lib/build-match-menu-actions
 import { canManageUpcomingMatchSchedule } from '../../../src/lib/can-schedule-matches';
 import { invalidateMatchData } from '../../../src/lib/match-data-invalidation';
 import { canLockPlayingXiForTeam, canVerifyPlayingXiForMatch } from '../../../src/lib/team-lead-access';
+import type { Href } from 'expo-router';
 
 /** Post-match states where the scorecard result screen is the primary view. */
 const POST_MATCH: MatchState[] = ['COMPLETED', 'NO_RESULT', 'SCORECARD_LOCKED'];
@@ -100,6 +101,7 @@ export default function MatchDetailScreen(): React.ReactElement {
   const [assignScorerUserId, setAssignScorerUserId] = useState<string | null>(null);
   const [xiTab, setXiTab] = useState<string | null>(null);
   const statusSheetRef = useRef<MatchStatusSheetHandle>(null);
+  const xiListFade = useRef(new Animated.Value(1)).current;
 
   const load = useCallback(async () => {
     if (!matchId) return;
@@ -151,6 +153,45 @@ export default function MatchDetailScreen(): React.ReactElement {
       match,
     );
   }, [isAssignedScorer, match, user]);
+
+  const EXTERNAL_XI_TAB = '__external__';
+  const xiTabOptions = useMemo(() => {
+    if (!match) {
+      return [] as { value: string; label: string }[];
+    }
+    const externalOpponent = isExternalOpponentMatch(match);
+    return [
+      ...match.squads.map((squad) => ({
+        value: squad.teamId,
+        label: squad.teamName,
+      })),
+      ...(externalOpponent && match.externalPlayers.length > 0
+        ? [
+            {
+              value: EXTERNAL_XI_TAB,
+              label: match.externalOpponentName ?? 'Opponent',
+            },
+          ]
+        : []),
+    ];
+  }, [match]);
+
+  const activeXiTab =
+    xiTab != null && xiTabOptions.some((tab) => tab.value === xiTab)
+      ? xiTab
+      : (xiTabOptions[0]?.value ?? null);
+
+  useEffect(() => {
+    if (activeXiTab == null) {
+      return;
+    }
+    xiListFade.setValue(0);
+    Animated.timing(xiListFade, {
+      toValue: 1,
+      duration: 200,
+      useNativeDriver: true,
+    }).start();
+  }, [activeXiTab, xiListFade]);
 
   async function run(action: () => Promise<MatchDetail>): Promise<void> {
     setWorking(true);
@@ -211,7 +252,8 @@ export default function MatchDetailScreen(): React.ReactElement {
   }
   if (!match) return <View />;
 
-  const state = match.state;
+  const currentMatch = match;
+  const state = currentMatch.state;
   const systemTeams: { id: string; name: string; logoUrl: string | null }[] = [];
   if (match.homeTeamId) {
     systemTeams.push({
@@ -293,34 +335,39 @@ export default function MatchDetailScreen(): React.ReactElement {
   const punchAndScoreSideBySide = primaryActionCount === 2;
 
   function resolvePlayingXiRoute(team: { id: string; name: string }): string {
-    if (match.ballType === BallType.Leather) {
-      return `/matches/${match.id}/confirm-playing-xi?teamId=${team.id}&teamName=${encodeURIComponent(team.name)}`;
+    if (
+      scorerCanVerify &&
+      !canLockPlayingXiForTeam(user, currentMatch.tournamentId, team.id)
+    ) {
+      return `/matches/${currentMatch.id}/verify-playing-xi?teamId=${team.id}&teamName=${encodeURIComponent(team.name)}`;
     }
-    if (scorerCanVerify && !canLockPlayingXiForTeam(user, match.tournamentId, team.id)) {
-      return `/matches/${match.id}/verify-playing-xi?teamId=${team.id}&teamName=${encodeURIComponent(team.name)}`;
-    }
-    return `/matches/${match.id}/playing-xi?teamId=${team.id}&teamName=${encodeURIComponent(team.name)}`;
+    return `/matches/${currentMatch.id}/playing-xi?teamId=${team.id}&teamName=${encodeURIComponent(team.name)}`;
   }
 
-  const EXTERNAL_XI_TAB = '__external__';
-  const xiTabOptions = [
-    ...match.squads.map((squad) => ({
-      value: squad.teamId,
-      label: squad.teamName,
-    })),
-    ...(externalOpponent && match.externalPlayers.length > 0
-      ? [
-          {
-            value: EXTERNAL_XI_TAB,
-            label: match.externalOpponentName ?? 'Opponent',
-          },
-        ]
-      : []),
-  ];
-  const activeXiTab =
-    xiTab != null && xiTabOptions.some((tab) => tab.value === xiTab)
-      ? xiTab
-      : (xiTabOptions[0]?.value ?? null);
+  async function openPlayingXiForTeam(team: { id: string; name: string }): Promise<void> {
+    if (currentMatch.ballType === BallType.Leather) {
+      try {
+        setWorking(true);
+        const view = await getPlayingXiConfirmFromPoll(currentMatch.id, team.id);
+        const confirmed = view.isFinalized || view.savedPlayingXiIds.length > 0;
+        router.push(
+          (confirmed
+            ? `/participation-polls/${view.pollId}/confirmed-players`
+            : `/participation-polls/${view.pollId}/playing-xi`) as Href,
+        );
+      } catch (err) {
+        Alert.alert(
+          'Playing 11',
+          err instanceof ApiRequestError ? err.message : 'Could not open Playing 11.',
+        );
+      } finally {
+        setWorking(false);
+      }
+      return;
+    }
+    router.push(resolvePlayingXiRoute(team) as Href);
+  }
+
   const selectedSquad =
     activeXiTab && activeXiTab !== EXTERNAL_XI_TAB
       ? (match.squads.find((squad) => squad.teamId === activeXiTab) ?? null)
@@ -428,7 +475,7 @@ export default function MatchDetailScreen(): React.ReactElement {
                   : 'Confirm exactly 11 starters per team (substitutes optional) before the match goes live.'}
               </Text>
             </View>
-            {selectablePlayingXiTeams.length > 0 ? (
+            {selectablePlayingXiTeams.length > 0 || (externalOpponent && scorerCanVerify) ? (
               <View style={{ gap: 10 }}>
                 {selectablePlayingXiTeams.map((t) => {
                   const squad = match.squads.find((s) => s.teamId === t.id);
@@ -439,94 +486,93 @@ export default function MatchDetailScreen(): React.ReactElement {
                       teamName={t.name}
                       logoUrl={t.logoUrl}
                       confirmed={finalized}
-                      onPress={() => router.push(resolvePlayingXiRoute(t))}
+                      onPress={() => void openPlayingXiForTeam(t)}
                     />
                   );
                 })}
+                {externalOpponent && scorerCanVerify ? (
+                  <Playing11ConfirmRow
+                    teamName={match.externalOpponentName?.trim() || 'Opponent'}
+                    confirmed={xiFinalization.awayTeamFinalized}
+                    confirmedStatusLabel="Opponent Players confirmed"
+                    unconfirmedStatusLabel={`Add Opponent Team Players (${match.externalPlayers.length}/${PLAYING_XI_SIZE})`}
+                    onPress={() => router.push(`/matches/${match.id}/opponent-players`)}
+                  />
+                ) : null}
               </View>
-            ) : null}
-            {externalOpponent && scorerCanVerify ? (
-              <Button
-                onPress={() => router.push(`/matches/${match.id}/opponent-players`)}
-                fullWidth
-                variant={xiFinalization.awayTeamFinalized ? 'secondary' : 'primary'}
-                label={
-                  xiFinalization.awayTeamFinalized
-                    ? `Opponent Players (${PLAYING_XI_SIZE}/${PLAYING_XI_SIZE})`
-                    : `Add Opponent Team Players (${match.externalPlayers.length}/${PLAYING_XI_SIZE})`
-                }
-              />
             ) : null}
           </MomCardSurface>
         ) : null}
 
         {/* Locked squads — tabbed Playing 11 per team (§9.7) */}
         {xiTabOptions.length > 0 && activeXiTab ? (
-          <View className="gap-3 p-4" style={HIGHLIGHT_CARD_SHELL_STYLE}>
-            <PillTabBar
+          <View className="gap-3 p-4" style={[HIGHLIGHT_CARD_SHELL_STYLE, { marginTop: 12 }]}>
+            <SegmentedTabs
               options={xiTabOptions}
               value={activeXiTab}
               onChange={setXiTab}
               accessibilityLabel="Playing XI team"
             />
-            {selectedSquad ? (
-              <View>
-                {orderSquadPlayers(selectedSquad.players).map((p) => (
-                  <View
-                    key={p.userId}
-                    className="flex-row items-center justify-between gap-2 py-2"
-                  >
-                    <View className="min-w-0 flex-1 flex-row flex-wrap items-center gap-1.5">
-                      <Text className="font-sans text-base text-on-surface">
-                        {p.firstName} {p.lastName}
-                        {p.isActiveImpact ? ' ★' : ''}
+            <Animated.View style={{ opacity: xiListFade }}>
+              {selectedSquad ? (
+                <View>
+                  {orderSquadPlayers(selectedSquad.players).map((p) => (
+                    <View
+                      key={p.userId}
+                      className="flex-row items-center justify-between gap-2 py-2"
+                    >
+                      <View className="min-w-0 flex-1 flex-row flex-wrap items-center gap-1.5">
+                        <Text className="font-sans text-base text-on-surface">
+                          {p.firstName} {p.lastName}
+                          {p.isActiveImpact ? ' ★' : ''}
+                        </Text>
+                        {p.isCaptain ? (
+                          <View className="rounded-full bg-white px-2 py-0.5">
+                            <Text className="font-sans-semibold text-caption text-on-primary-container">
+                              C
+                            </Text>
+                          </View>
+                        ) : null}
+                        {p.isWicketKeeper ? (
+                          <View className="rounded-full bg-white px-2 py-0.5">
+                            <Text className="font-sans-semibold text-caption text-on-primary-container">
+                              WK
+                            </Text>
+                          </View>
+                        ) : null}
+                      </View>
+                      <Text className="shrink-0 font-sans-medium text-caption uppercase tracking-wider text-on-surface-variant">
+                        {ROLE_LABELS[p.role]}
                       </Text>
-                      {p.isCaptain ? (
-                        <View className="rounded-full bg-white px-2 py-0.5">
-                          <Text className="font-sans-semibold text-caption text-on-primary-container">
-                            C
-                          </Text>
-                        </View>
-                      ) : null}
-                      {p.isWicketKeeper ? (
-                        <View className="rounded-full bg-white px-2 py-0.5">
-                          <Text className="font-sans-semibold text-caption text-on-primary-container">
-                            WK
-                          </Text>
-                        </View>
-                      ) : null}
-                    </View>
-                    <Text className="shrink-0 font-sans-medium text-caption uppercase tracking-wider text-on-surface-variant">
-                      {ROLE_LABELS[p.role]}
-                    </Text>
-                  </View>
-                ))}
-                {selectedSquad.penaltyServing.map((p) => (
-                  <View
-                    key={`penalty-${p.userId}`}
-                    className="flex-row items-center justify-between gap-2 py-2"
-                  >
-                    <Text className="min-w-0 flex-1 font-sans text-base text-on-surface">
-                      {p.firstName} {p.lastName}
-                    </Text>
-                    <Text className="shrink-0 font-sans-medium text-caption uppercase tracking-wider text-on-surface-variant">
-                      Penalty Serving
-                    </Text>
-                  </View>
-                ))}
-              </View>
-            ) : null}
-            {showExternalXiList ? (
-              <View>
-                {[...match.externalPlayers]
-                  .sort((a, b) => a.slot - b.slot)
-                  .map((player) => (
-                    <View key={player.id} className="py-2">
-                      <Text className="font-sans text-base text-on-surface">{player.name}</Text>
                     </View>
                   ))}
-              </View>
-            ) : null}
+                  {selectedSquad.penaltyServing.map((p) => (
+                    <View
+                      key={`penalty-${p.userId}`}
+                      className="flex-row items-center justify-between gap-2 py-2"
+                    >
+                      <Text className="min-w-0 flex-1 font-sans text-base text-on-surface">
+                        {p.firstName} {p.lastName}
+                      </Text>
+                      <Text className="shrink-0 font-sans-medium text-caption uppercase tracking-wider text-on-surface-variant">
+                        Penalty Serving
+                      </Text>
+                    </View>
+                  ))}
+                </View>
+              ) : null}
+              {showExternalXiList ? (
+                <View>
+                  {[...match.externalPlayers]
+                    .sort((a, b) => a.slot - b.slot)
+                    .map((player) => (
+                      <View key={player.id} className="py-2">
+                        <Text className="font-sans text-base text-on-surface">{player.name}</Text>
+                      </View>
+                    ))}
+                </View>
+              ) : null}
+            </Animated.View>
           </View>
         ) : null}
 
@@ -538,15 +584,6 @@ export default function MatchDetailScreen(): React.ReactElement {
               label="Punch Time"
             />
           </View>
-        ) : null}
-
-        {/* Toss (§11.2) — tennis: assigned match scorer + organizers; leather: existing rule */}
-        {canShowRecordToss(user, match) ? (
-          <Button
-            onPress={() => router.push(`/matches/${match.id}/toss`)}
-            className=""
-            label="Record Toss"
-          />
         ) : null}
 
         {/* Scorer assignment (§11.1) — hidden when Completed / Cancelled */}

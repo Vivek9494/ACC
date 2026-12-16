@@ -1,4 +1,8 @@
-import { PLAYING_XI_SIZE, type ConfirmPollPlayingXiRequest } from '@acc/types';
+import {
+  MAX_SUBSTITUTES,
+  PLAYING_XI_SIZE,
+  type ConfirmPollPlayingXiRequest,
+} from '@acc/types';
 import { ArrayMinSize, ArrayMaxSize, ArrayUnique, IsArray, IsOptional, IsString } from 'class-validator';
 
 export class ConfirmPollPlayingXiDto implements ConfirmPollPlayingXiRequest {
@@ -10,6 +14,7 @@ export class ConfirmPollPlayingXiDto implements ConfirmPollPlayingXiRequest {
   playingXi!: string[];
 
   @IsArray()
+  @ArrayMaxSize(MAX_SUBSTITUTES)
   @ArrayUnique()
   @IsString({ each: true })
   substitutes!: string[];

@@ -102,6 +102,26 @@ function stripSizingOverrides(className?: string): string {
     .trim();
 }
 
+function callerSetsBackground(style: ButtonProps['style']): boolean {
+  if (style == null || typeof style === 'function') return false;
+  return StyleSheet.flatten(style)?.backgroundColor != null;
+}
+
+/** Disabled label colour only — typography stays identical to enabled. */
+function disabledLabelColor(resolved: ResolvedVariant, disabledIdle: boolean): string {
+  if (!disabledIdle) {
+    return resolved === 'tertiary' ? '#01406D' : '#FFFFFF';
+  }
+  switch (resolved) {
+    case 'tertiary':
+      return '#8FA6B8';
+    case 'destructive':
+      return 'rgba(255,255,255,0.95)';
+    default:
+      return 'rgba(255,255,255,0.9)';
+  }
+}
+
 /**
  * App-wide CTA — one size for every variant (MoM reference):
  * height 44, radius 15, px 20, Montserrat SemiBold 15.
@@ -146,24 +166,40 @@ export const Button = forwardRef<View, ButtonProps>(function Button(
     .filter(Boolean)
     .join(' ');
 
-  const labelColor =
-    tertiary || (orange && isDisabled && !loading)
-      ? isDisabled && !loading
-        ? '#8FA6B8'
-        : '#01406D'
-      : isDisabled && !loading
-        ? 'rgba(255,255,255,0.85)'
-        : '#FFFFFF';
-
+  /**
+   * Same typography in every state — only `color` changes when disabled.
+   * Do not use adjustsFontSizeToFit: in a tight footer it shrinks the label
+   * (tiny / off-centre "Confirm Wicket" on Retired).
+   */
+  const labelColor = disabledLabelColor(resolved, isDisabled && !loading);
   const labelStyle = {
     fontFamily: 'Montserrat_600SemiBold' as const,
     fontSize: 15,
+    lineHeight: 20,
     letterSpacing: 0,
+    textAlign: 'center' as const,
     color: labelColor,
   };
 
-  const iconColor =
-    tertiary || (orange && isDisabled && !loading) ? '#01406D' : '#FFFFFF';
+  // Disabled gradient variants have no glow layer; NativeWind can drop
+  // style()-only fills, so paint fill as an absolute plate (caller bg wins).
+  const disabledFill: ViewStyle | null = callerSetsBackground(style)
+    ? null
+    : orange
+      ? { backgroundColor: '#FFD2AE' }
+      : teal
+        ? { backgroundColor: '#A8E3E5' }
+        : destructive
+          ? { backgroundColor: '#F3A9AC' }
+          : navy
+            ? { backgroundColor: '#B4C9DA' }
+            : null;
+
+  const iconColor = tertiary
+    ? isDisabled && !loading
+      ? '#8FA6B8'
+      : '#01406D'
+    : labelColor;
 
   return (
     <Pressable
@@ -182,15 +218,14 @@ export const Button = forwardRef<View, ButtonProps>(function Button(
         const extraBg = flatExtra?.backgroundColor;
         const pressed = state.pressed && !isDisabled;
         return [
-          /** Disabled primary matches Cancel (tertiary): white fill + border. */
           orange && isDisabled && !loading && extraBg == null
-            ? { backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#DCEBEE' }
+            ? { backgroundColor: '#FFD2AE' }
             : null,
           teal && isDisabled && !loading && extraBg == null
             ? { backgroundColor: '#A8E3E5' }
             : null,
           destructive && isDisabled && !loading && extraBg == null
-            ? { backgroundColor: '#F5B8BA' }
+            ? { backgroundColor: '#F3A9AC' }
             : null,
           navy && isDisabled && !loading && extraBg == null
             ? { backgroundColor: '#B4C9DA' }
@@ -259,6 +294,9 @@ export const Button = forwardRef<View, ButtonProps>(function Button(
               ]}
             />
           ) : null}
+          {gradientVariant && disabled && !loading && disabledFill ? (
+            <View pointerEvents="none" style={[styles.gradientClip, disabledFill]} />
+          ) : null}
           {gradientVariant && !(disabled && !loading) ? (
             <View pointerEvents="none" style={styles.gradientClip}>
               <AccentGradientFill
@@ -276,9 +314,7 @@ export const Button = forwardRef<View, ButtonProps>(function Button(
             </View>
           ) : null}
           {loading ? (
-            <ActivityIndicator
-              color={spinnerColor(resolved, orange && isDisabled && !loading)}
-            />
+            <ActivityIndicator color={spinnerColor(resolved, false)} />
           ) : (
             children ?? (
               <View style={styles.labelRow}>
@@ -289,12 +325,9 @@ export const Button = forwardRef<View, ButtonProps>(function Button(
                 ) : null}
                 {label ? (
                   <Text
-                    variant="button"
                     className={`font-sans-semibold ${textClassName ?? ''}`.trim()}
-                    style={[labelStyle, { flexShrink: 1 }]}
+                    style={labelStyle}
                     numberOfLines={1}
-                    adjustsFontSizeToFit
-                    minimumFontScale={0.85}
                   >
                     {label}
                   </Text>
@@ -316,6 +349,7 @@ const styles = StyleSheet.create({
   },
   labelRow: {
     zIndex: 1,
+    flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',

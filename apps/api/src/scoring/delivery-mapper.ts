@@ -32,5 +32,6 @@ export function toScoringEvent(d: Delivery): ScoringEvent {
     fielderId: d.fielderUserId ?? d.fielderExternalId ?? null,
     fielder2Id: d.fielder2UserId ?? d.fielder2ExternalId ?? null,
     batsmenCrossed: d.batsmenCrossed ?? false,
+    incomingBatterId: d.incomingBatterUserId ?? d.incomingBatterExternalId ?? null,
   };
 }

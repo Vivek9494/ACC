@@ -1,19 +1,87 @@
 import type { ScorerStartableMatch } from '@acc/types';
 import { MatchSide, type TossDecision } from '@acc/types';
+import * as Haptics from 'expo-haptics';
 import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Modal, Pressable, View } from 'react-native';
+import {
+  LayoutAnimation,
+  Modal,
+  Platform,
+  Pressable,
+  StyleSheet,
+  UIManager,
+  View,
+} from 'react-native';
 
 import { ApiRequestError, startScoring } from '../../lib/api';
 import { Button } from '../ui/Button';
 import { TeamAvatar } from '../ui/TeamAvatar';
 import { Text } from '../ui/Text';
 import { INPUT_SHADOW_STYLE } from '../ui/fieldStyles';
+import { radius } from '../../theme/radius';
+
+const UNSELECTED_BORDER = '#DCEBEE';
+const SELECTED_FILL = '#DFF6F6';
+const SELECTED_BORDER = '#01B4BA';
+const SELECTED_LABEL = '#00858A';
+const NAVY = '#01406D';
+const CANCEL_ORANGE = '#FF7A0F';
+
+if (
+  Platform.OS === 'android' &&
+  UIManager.setLayoutAnimationEnabledExperimental != null
+) {
+  UIManager.setLayoutAnimationEnabledExperimental(true);
+}
+
+function animateActionsReveal(): void {
+  LayoutAnimation.configureNext({
+    duration: 200,
+    create: {
+      type: LayoutAnimation.Types.easeInEaseOut,
+      property: LayoutAnimation.Properties.opacity,
+    },
+    update: { type: LayoutAnimation.Types.easeInEaseOut },
+    delete: {
+      type: LayoutAnimation.Types.easeInEaseOut,
+      property: LayoutAnimation.Properties.opacity,
+    },
+  });
+}
+
+function lightSelectHaptic(): void {
+  void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => undefined);
+}
 
 export interface MatchSetupDialogProps {
   visible: boolean;
   match: ScorerStartableMatch | null;
   onClose: () => void;
+}
+
+function TossChoiceCard({
+  selected,
+  onPress,
+  accessibilityLabel,
+  children,
+}: {
+  selected: boolean;
+  onPress: () => void;
+  accessibilityLabel: string;
+  children: React.ReactNode;
+}): React.ReactElement {
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityState={{ selected }}
+      accessibilityLabel={accessibilityLabel}
+      className="flex-1 active:opacity-80"
+      style={[styles.choiceCard, selected ? styles.choiceSelected : styles.choiceUnselected]}
+    >
+      {children}
+    </Pressable>
+  );
 }
 
 /** Toss capture dialog opened from the scorer Start Match card (§11.2). */
@@ -38,6 +106,24 @@ export function MatchSetupDialog({
   }, [visible, match?.matchId]);
 
   const canStartScoring = Boolean(tossWinner && tossDecision);
+
+  function selectTossWinner(side: MatchSide): void {
+    lightSelectHaptic();
+    const revealing = tossDecision != null && tossWinner == null;
+    if (revealing) {
+      animateActionsReveal();
+    }
+    setTossWinner(side);
+  }
+
+  function selectTossDecision(decision: TossDecision): void {
+    lightSelectHaptic();
+    const revealing = tossWinner != null && tossDecision == null;
+    if (revealing) {
+      animateActionsReveal();
+    }
+    setTossDecision(decision);
+  }
 
   async function handleStartScoring(): Promise<void> {
     if (!match || !tossWinner || !tossDecision) {
@@ -77,6 +163,17 @@ export function MatchSetupDialog({
     { side: MatchSide.TeamA, name: match.teamA.name, logoUrl: match.teamA.logoUrl },
     { side: MatchSide.TeamB, name: match.teamB.name, logoUrl: match.teamB.logoUrl },
   ];
+  const winnerName =
+    tossWinner === MatchSide.TeamA
+      ? match.teamA.name
+      : tossWinner === MatchSide.TeamB
+        ? match.teamB.name
+        : null;
+  const decisionWord = tossDecision === 'BAT' ? 'bat' : tossDecision === 'BOWL' ? 'bowl' : null;
+  const summaryLine =
+    winnerName && decisionWord
+      ? `${winnerName} won the toss and chose to ${decisionWord}`
+      : null;
 
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
@@ -121,18 +218,22 @@ export function MatchSetupDialog({
                 {teamSides.map((team) => {
                   const selected = tossWinner === team.side;
                   return (
-                    <Pressable
+                    <TossChoiceCard
                       key={team.side}
-                      onPress={() => setTossWinner(team.side)}
-                      className={`flex-1 items-center gap-2 rounded-control border p-4 active:opacity-80 ${ selected ? 'border-primary bg-primary/5' : 'border-outline-variant bg-surface' }`}
+                      selected={selected}
+                      onPress={() => selectTossWinner(team.side)}
+                      accessibilityLabel={`${team.name}${selected ? ', selected' : ''}`}
                     >
-                      <TeamAvatar name={team.name} logoUrl={team.logoUrl} />
-                      <Text
-                        className={`text-center font-sans-semibold text-sm ${ selected ? 'text-primary' : 'text-on-surface' }`}
-                      >
-                        {team.name}
-                      </Text>
-                    </Pressable>
+                      <View className="items-center gap-2">
+                        <TeamAvatar name={team.name} logoUrl={team.logoUrl} />
+                        <Text
+                          className="text-center font-sans-semibold text-sm"
+                          style={{ color: selected ? SELECTED_LABEL : NAVY }}
+                        >
+                          {team.name}
+                        </Text>
+                      </View>
+                    </TossChoiceCard>
                   );
                 })}
               </View>
@@ -145,29 +246,57 @@ export function MatchSetupDialog({
               <View className="flex-row gap-3">
                 {(['BAT', 'BOWL'] as TossDecision[]).map((decision) => {
                   const selected = tossDecision === decision;
+                  const label = decision === 'BAT' ? 'Bat' : 'Bowl';
                   return (
-                    <Button
+                    <TossChoiceCard
                       key={decision}
-                      onPress={() => setTossDecision(decision)}
-                      variant={selected ? 'primary' : 'tertiary'}
-                      className={`flex-1 py-4 ${selected ? 'border-primary' : 'bg-surface'}`}
-                      textClassName={`text-base ${selected ? 'text-on-primary' : 'text-on-surface'}`}
-                      label={decision === 'BAT' ? 'Bat' : 'Bowl'}
-                    />
+                      selected={selected}
+                      onPress={() => selectTossDecision(decision)}
+                      accessibilityLabel={`${label}${selected ? ', selected' : ''}`}
+                    >
+                      <Text
+                        className="text-center font-sans-semibold text-base"
+                        style={{ color: selected ? SELECTED_LABEL : NAVY }}
+                      >
+                        {label}
+                      </Text>
+                    </TossChoiceCard>
                   );
                 })}
               </View>
             </View>
 
-            <Button
-              disabled={!canStartScoring || submitting}
-              onPress={() => void handleStartScoring()}
-              className="w-full"
-              label={submitting ? 'Starting…' : 'Start Scoring'}
-            />
+            {canStartScoring && summaryLine ? (
+              <View className="gap-4">
+                <Text
+                  variant="body"
+                  className="text-center font-sans"
+                  style={{ color: NAVY }}
+                >
+                  {summaryLine}
+                </Text>
+                <Button
+                  disabled={submitting}
+                  loading={submitting}
+                  onPress={() => void handleStartScoring()}
+                  fullWidth
+                  className="w-full"
+                  label={submitting ? 'Starting…' : 'Start Scoring'}
+                />
+              </View>
+            ) : null}
 
-            <Pressable onPress={onClose} disabled={submitting} className="items-center py-1">
-              <Text className="font-sans-semibold text-sm text-primary">Cancel</Text>
+            <Pressable
+              onPress={onClose}
+              disabled={submitting}
+              accessibilityRole="button"
+              accessibilityLabel="Cancel"
+              className="items-center justify-center active:opacity-70"
+              style={styles.cancelTap}
+            >
+              <Text className="font-sans-semibold text-sm" style={{ color: CANCEL_ORANGE }}>
+                Cancel
+              </Text>
             </Pressable>
           </View>
         </Pressable>
@@ -175,3 +304,27 @@ export function MatchSetupDialog({
     </Modal>
   );
 }
+
+const styles = StyleSheet.create({
+  choiceCard: {
+    position: 'relative',
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: radius,
+    padding: 16,
+    overflow: 'hidden',
+  },
+  choiceUnselected: {
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1,
+    borderColor: UNSELECTED_BORDER,
+  },
+  choiceSelected: {
+    backgroundColor: SELECTED_FILL,
+    borderWidth: 1.5,
+    borderColor: SELECTED_BORDER,
+  },
+  cancelTap: {
+    minHeight: 44,
+  },
+});

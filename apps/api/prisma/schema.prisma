@@ -1269,6 +1269,12 @@ model Delivery {
   /// Run-out / caught: batters had crossed when the wicket fell (Law 18.12).
   batsmenCrossed      Boolean @default(false)
 
+  /// Incoming batter named after this crease-vacating delivery (wicket / retired
+  /// hurt). Stamped when the scorer confirms the next batter so a later undo of
+  /// a subsequent ball keeps them at the crease (fold replays this id).
+  incomingBatterUserId     String?
+  incomingBatterExternalId String?
+
   /// Append-only correction tracking.
   revision               Int       @default(1)
   isVoided               Boolean   @default(false)

@@ -7,7 +7,6 @@ import {
 import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Modal, Pressable, ScrollView, View } from 'react-native';
 
-import { AddExternalBatsmanDialog } from '../AddExternalBatsmanDialog';
 import { Button } from '../../ui/Button';
 import { Text } from '../../ui/Text';
 import { FIELD_ORANGE, INPUT_SHADOW_STYLE } from '../../ui/fieldStyles';
@@ -68,7 +67,6 @@ export function SelectBatsmanDialog({
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [showAddExternal, setShowAddExternal] = useState(false);
 
   const load = useCallback(async (): Promise<void> => {
     if (!matchId || !inningsId) return;
@@ -98,15 +96,13 @@ export function SelectBatsmanDialog({
     if (!visible) {
       setSelectedId(null);
       setError(null);
-      setShowAddExternal(false);
       return;
     }
     void load();
   }, [visible, load]);
 
   return (
-    <>
-      <Modal visible={visible} transparent animationType="fade" onRequestClose={onCancel}>
+    <Modal visible={visible} transparent animationType="fade" onRequestClose={onCancel}>
         <Pressable className="flex-1 items-center justify-center bg-scrim px-4" onPress={onCancel}>
           <Pressable
             className="w-full max-w-md overflow-hidden rounded-control bg-surface"
@@ -139,7 +135,7 @@ export function SelectBatsmanDialog({
                     {players.length === 0 ? (
                       <Text className="px-3 py-4 text-center font-sans text-[12px] text-on-surface-variant">
                         {isExternalSide
-                          ? 'No batters added yet. Add a batsman by name below.'
+                          ? 'No opponent players on this match. Add them from Opponent Players before starting.'
                           : 'No batters available.'}
                       </Text>
                     ) : (
@@ -175,16 +171,6 @@ export function SelectBatsmanDialog({
                 )}
               </View>
 
-              {isExternalSide ? (
-                <Button
-                  variant="tertiary"
-                  label="Add New Batsman"
-                  onPress={() => setShowAddExternal(true)}
-                  disabled={confirming}
-                  className=""
-                />
-              ) : null}
-
               <View className="flex-row gap-2">
                 <Button
                   label="Cancel"
@@ -210,18 +196,6 @@ export function SelectBatsmanDialog({
             </View>
           </Pressable>
         </Pressable>
-      </Modal>
-
-      <AddExternalBatsmanDialog
-        visible={showAddExternal}
-        matchId={matchId}
-        inningsId={inningsId}
-        onCancel={() => setShowAddExternal(false)}
-        onAdded={() => {
-          setShowAddExternal(false);
-          void load();
-        }}
-      />
-    </>
+    </Modal>
   );
 }

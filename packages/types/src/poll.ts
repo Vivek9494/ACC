@@ -1,6 +1,7 @@
 /** Player participation vote for a leather-ball match poll (§9.7). */
 import { DateTime } from 'luxon';
 
+import type { MatchState } from './match';
 import type { RegistrationPlayerType } from './registration';
 import type {
   PollSuspensionActionedRow,
@@ -182,6 +183,8 @@ export interface PollPlayingXiPlayerRow extends PollTallyPlayerRow {
   hasPunched?: boolean;
   /** Tournament team captain (RoleAssignment). */
   isTeamCaptain?: boolean;
+  /** Tournament team vice-captain (RoleAssignment). */
+  isTeamViceCaptain?: boolean;
   /** Registration fielding position Wicketkeeper. */
   isWicketkeeper?: boolean;
 }
@@ -231,6 +234,15 @@ export interface PollPlayingXiSelectionView {
   matchId: string;
   teamId: string;
   teamName: string;
+  /** e.g. "ACC 3 vs ACC 6" — for Confirmed Players subtitle. */
+  matchTitle: string;
+  /** Match fixture state — gates Edit Squad (Scheduled / Delayed only). */
+  matchState: MatchState;
+  /**
+   * Actor may edit this team's Playing 11 (Captain/VC of this team, CM/Admin)
+   * while the match status is in {@link PLAYING_XI_EDITABLE_STATUSES}.
+   */
+  canEditPlayingXi: boolean;
   inCount: number;
   outCount: number;
   in: PollPlayingXiPlayerRow[];

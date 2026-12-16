@@ -44,6 +44,7 @@ function innings(specs: Spec[], openers: [string, string] = ['A', 'B']): Scoring
       fielderId: s.fielderId ?? null,
       fielder2Id: s.fielder2Id ?? null,
       batsmenCrossed: s.batsmenCrossed ?? false,
+      incomingBatterId: s.incomingBatterId ?? null,
     });
   }
   return events;
@@ -1119,6 +1120,28 @@ describe('Scoring engine — persisted participant selections', () => {
     const card = deriveInnings(events, { selectedStrikerId: 'C' });
     expect(card.currentStrikerId).toBe('C');
     expect(card.currentNonStrikerId).toBe('B');
+  });
+
+  it('keeps an incoming batter stamped on the wicket after a later ball is removed', () => {
+    const events = innings([
+      {
+        type: DeliveryType.Legal,
+        dismissalType: DismissalType.Bowled,
+        dismissedId: 'A',
+        incomingBatterId: 'C',
+      },
+      { type: DeliveryType.Wide, extraRuns: 1, strikerId: 'C', nonStrikerId: 'B' },
+    ]);
+    const afterWide = deriveInnings(events);
+    expect(afterWide.runs).toBe(1);
+    expect(afterWide.wickets).toBe(1);
+    expect(afterWide.currentStrikerId).toBe('C');
+
+    const afterUndoWide = deriveInnings(events.slice(0, -1));
+    expect(afterUndoWide.runs).toBe(0);
+    expect(afterUndoWide.wickets).toBe(1);
+    expect(afterUndoWide.currentStrikerId).toBe('C');
+    expect(afterUndoWide.currentNonStrikerId).toBe('B');
   });
 
   it('resolveLiveParticipants merges folded crease gaps with persisted selections', () => {
