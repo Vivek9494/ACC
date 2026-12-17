@@ -9,7 +9,6 @@ import {
   formatVenueDateTime,
   GEOFENCE_MONITOR_RADIUS_METERS,
   GEOFENCE_RADIUS_METERS,
-  isAttendanceMatchDay,
   isWithinAttendanceCaptureWindow,
   isWithinGeofence,
   LateArrivalPenaltyState,
@@ -33,6 +32,7 @@ import {
   BadRequestException,
   ForbiddenException,
   Injectable,
+  Logger,
   NotFoundException,
 } from '@nestjs/common';
 import { Prisma, type Match } from '@prisma/client';
@@ -72,6 +72,8 @@ const ATTENDANCE_MATCH_INCLUDE = {
 
 @Injectable()
 export class AttendanceService {
+  private readonly logger = new Logger(AttendanceService.name);
+
   constructor(
     private readonly prisma: PrismaService,
     private readonly permissions: PermissionService,
@@ -116,10 +118,9 @@ export class AttendanceService {
       }
       seen.add(match.id);
 
-      const scheduleZone = serverVenueTimezone(match.tournament.timezone);
-      if (!isAttendanceMatchDay(match, scheduleZone, now)) {
-        continue;
-      }
+      // Capture window is the sole time gate (UTC). Do not also require venue
+      // "match calendar day" — early-morning fixtures open 3h before reporting,
+      // which often falls on the previous local calendar day.
       if (!isWithinAttendanceCaptureWindow(match, now)) {
         continue;
       }
@@ -161,10 +162,6 @@ export class AttendanceService {
       }
 
       const attendanceMatch = match as AttendanceMatchRow;
-      const scheduleZone = serverVenueTimezone(attendanceMatch.tournament.timezone);
-      if (!isAttendanceMatchDay(attendanceMatch, scheduleZone, now)) {
-        continue;
-      }
       if (!isWithinAttendanceCaptureWindow(attendanceMatch, now)) {
         continue;
       }
@@ -208,9 +205,15 @@ export class AttendanceService {
   ): Promise<AutoAttendancePunchResponse> {
     const match = await this.requireAttendanceMatch(matchId);
     const now = capturedAt ? new Date(capturedAt) : new Date();
-    await this.assertPlayerCanAutoPunch(actor.id, match, now);
+    try {
+      await this.assertPlayerCanAutoPunch(actor.id, match, now);
+    } catch (err) {
+      this.logAutoPunchRejected(actor.id, matchId, err);
+      throw err;
+    }
 
     if (match.geofenceLat == null || match.geofenceLng == null) {
+      this.logger.warn(`auto-punch rejected match=${matchId} user=${actor.id} reason=GEOFENCE_NOT_CONFIGURED`);
       throw new BadRequestException({
         message: 'This match has no geofence configured',
         error: 'GEOFENCE_NOT_CONFIGURED',
@@ -229,6 +232,9 @@ export class AttendanceService {
         verifyRadius,
       )
     ) {
+      this.logger.warn(
+        `auto-punch rejected match=${matchId} user=${actor.id} reason=OUTSIDE_GEOFENCE lat=${latitude} lng=${longitude} radiusM=${verifyRadius}`,
+      );
       throw new BadRequestException({
         message: 'You are not within the match ground geofence',
         error: 'OUTSIDE_GEOFENCE',
@@ -424,10 +430,6 @@ export class AttendanceService {
         continue;
       }
 
-      const scheduleZone = serverVenueTimezone(match.tournament.timezone);
-      if (!isAttendanceMatchDay(match, scheduleZone, now)) {
-        continue;
-      }
       if (!isWithinAttendanceCaptureWindow(match, now)) {
         continue;
       }
@@ -791,13 +793,6 @@ export class AttendanceService {
     match: AttendanceMatchRow,
     now: Date,
   ): Promise<void> {
-    const scheduleZone = serverVenueTimezone(match.tournament.timezone);
-    if (!isAttendanceMatchDay(match, scheduleZone, now)) {
-      throw new BadRequestException({
-        message: 'Attendance can only be recorded on match day',
-        error: 'NOT_MATCH_DAY',
-      });
-    }
     if (!isWithinAttendanceCaptureWindow(match, now)) {
       throw new BadRequestException({
         message: 'Outside the attendance capture window',
@@ -811,6 +806,25 @@ export class AttendanceService {
       });
     }
     await this.requireAttendanceEligibility(userId, match);
+  }
+
+  private logAutoPunchRejected(userId: string, matchId: string, err: unknown): void {
+    if (err instanceof BadRequestException || err instanceof ForbiddenException) {
+      const body = err.getResponse();
+      const errorCode =
+        typeof body === 'object' && body != null && 'error' in body
+          ? String((body as { error?: string }).error)
+          : err.name;
+      this.logger.warn(
+        `auto-punch rejected match=${matchId} user=${userId} reason=${errorCode}`,
+      );
+      return;
+    }
+    this.logger.warn(
+      `auto-punch rejected match=${matchId} user=${userId} reason=${
+        err instanceof Error ? err.message : String(err)
+      }`,
+    );
   }
 
   private async resolveAttendanceEligibility(

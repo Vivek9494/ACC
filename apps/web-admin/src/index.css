@@ -1,50 +1,55 @@
 @import 'tailwindcss';
 @import 'tw-animate-css';
+/* Built by `pnpm --filter @acc/theme build` (also run from root `dev:web-admin`). */
+@import '../../../packages/theme/dist/tokens.css';
 
-/* ACC brand: orange #FF7A0F, teal #01B4BA, navy #01406D, background #EBECF0. Light only. */
+/*
+ * ASC brand tokens come from @acc/theme (CSS vars above).
+ * Semantic aliases map those vars into shadcn/Tailwind slots.
+ */
 :root {
-  --radius: 0.5rem;
-
-  --brand-orange: #ff7a0f;
-  --brand-navy: #01406d;
+  --brand-orange: var(--color-orange);
+  --brand-navy: var(--color-navy);
   --brand-sky: #2ccacf;
-  --brand-teal: #01b4ba;
+  --brand-teal: var(--color-teal);
   --brand-gold: #ff9a45;
-  --brand-cream: #ebecf0;
+  --brand-cream: var(--color-app-bg);
 
-  --background: #ebecf0;
-  --foreground: #01406d;
-  --card: #ffffff;
-  --card-foreground: #01406d;
-  --popover: #ffffff;
-  --popover-foreground: #01406d;
-  --primary: var(--brand-orange);
-  --primary-foreground: #ffffff;
-  --secondary: var(--brand-teal);
-  --secondary-foreground: #ffffff;
-  --muted: #e2ebf2;
-  --muted-foreground: #4f7393;
-  --accent: #dff6f6;
-  --accent-foreground: #00858a;
-  --destructive: #e5484d;
-  --border: #dcebee;
-  --input: #dcebee;
-  --ring: var(--brand-teal);
+  --background: var(--color-app-bg);
+  --foreground: var(--color-text);
+  --card: var(--color-surface);
+  --card-foreground: var(--color-text);
+  --popover: var(--color-surface);
+  --popover-foreground: var(--color-text);
+  --primary: var(--color-orange);
+  --primary-foreground: var(--color-white);
+  --secondary: var(--color-teal);
+  --secondary-foreground: var(--color-white);
+  --muted: var(--color-navy-tint);
+  --muted-foreground: var(--color-navy-secondary);
+  --accent: var(--color-teal-tint);
+  --accent-foreground: var(--color-teal-text);
+  --destructive: var(--color-error);
+  --border: var(--color-border);
+  --input: var(--color-border);
+  --ring: var(--color-teal);
+  --scrim: rgba(1, 64, 109, 0.35);
 
-  --sidebar: var(--brand-navy);
-  --sidebar-foreground: #dff6f6;
-  --sidebar-muted: #e2ebf2;
+  --sidebar: var(--color-navy);
+  --sidebar-foreground: var(--color-teal-tint);
+  --sidebar-muted: var(--color-navy-tint);
   --sidebar-accent: #009ca2;
-  --sidebar-border: #4f7393;
+  --sidebar-border: var(--color-navy-secondary);
 }
 
 @theme inline {
   --font-sans: 'Montserrat', ui-sans-serif, system-ui, sans-serif;
 
-  --radius-sm: calc(var(--radius) - 4px);
-  --radius-md: calc(var(--radius) - 2px);
+  --radius-sm: var(--radius);
+  --radius-md: var(--radius);
   --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) + 4px);
+  --radius-xl: var(--radius);
+  --radius-control: var(--radius);
 
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -72,9 +77,189 @@
   --color-brand-gold: var(--brand-gold);
   --color-brand-cream: var(--brand-cream);
 
+  --color-navy: #01406d;
+  --color-navy-secondary: #4f7393;
+  --color-navy-tint: #e2ebf2;
+  --color-teal: #01b4ba;
+  --color-teal-tint: #dff6f6;
+  --color-teal-text: #00858a;
+  --color-orange: #ff7a0f;
+  --color-orange-tint: #ffeedf;
+  --color-orange-text: #c85a00;
+  --color-ice: #f5fefe;
+  --color-app-bg: #ebecf0;
+  --color-error: #e5484d;
+  --color-red-tint: #fde4e4;
+  --color-red-border: #f5b8ba;
+  --color-red-text: #c0393e;
+  --color-placeholder: #8fa6b8;
+
   --color-sidebar: var(--sidebar);
   --color-sidebar-foreground: var(--sidebar-foreground);
   --color-sidebar-muted: var(--sidebar-muted);
   --color-sidebar-accent: var(--sidebar-accent);
   --color-sidebar-border: var(--sidebar-border);
+
+  --shadow-glow-primary: var(--glow-primary);
+  --shadow-glow-secondary: var(--glow-secondary);
+  --shadow-glow-destructive: var(--glow-destructive);
+  --shadow-glow-navy: var(--glow-navy);
+  --shadow-card: var(--shadow-card);
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+  }
+
+  body {
+    background-color: var(--color-app-bg);
+    color: var(--color-text);
+    font-family: var(--font-sans);
+    font-size: 15px;
+    line-height: 1.45;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    color: var(--color-navy);
+    font-weight: 700;
+  }
+
+}
+
+/* Teal focus ring — outline so it stacks with gradient button glows. */
+@layer base {
+  :where(a, button, input, textarea, select, [role='button'], [role='tab'], [tabindex]:not([tabindex='-1'])):focus-visible {
+    outline: 3px solid rgba(1, 180, 186, 0.35);
+    outline-offset: 2px;
+  }
+}
+
+/* Gradient CTA fills — used by Button variants. */
+@layer components {
+  .btn-grad {
+    border: 0;
+    color: #fff;
+    background-size: 100% 100%;
+    transition:
+      filter 150ms ease,
+      box-shadow 150ms ease,
+      transform 100ms ease,
+      background-image 150ms ease;
+  }
+
+  .btn-grad-primary {
+    background-image: var(--grad-primary);
+    box-shadow: var(--glow-primary);
+  }
+  .btn-grad-primary:hover:not(:disabled) {
+    filter: brightness(1.06);
+    box-shadow: 0 12px 26px rgba(255, 122, 15, 0.5);
+  }
+  .btn-grad-primary:active:not(:disabled) {
+    background-image: var(--grad-primary-pressed);
+    filter: none;
+    transform: translateY(1px);
+    box-shadow: var(--glow-primary-pressed);
+  }
+  .btn-grad-primary:disabled {
+    background-image: none;
+    background-color: var(--fill-disabled-primary);
+    box-shadow: none;
+    color: rgba(255, 255, 255, 0.9);
+  }
+
+  .btn-grad-secondary {
+    background-image: var(--grad-secondary);
+    box-shadow: var(--glow-secondary);
+  }
+  .btn-grad-secondary:hover:not(:disabled) {
+    filter: brightness(1.06);
+    box-shadow: 0 12px 26px rgba(1, 180, 186, 0.5);
+  }
+  .btn-grad-secondary:active:not(:disabled) {
+    background-image: var(--grad-secondary-pressed);
+    filter: none;
+    transform: translateY(1px);
+    box-shadow: var(--glow-secondary-pressed);
+  }
+  .btn-grad-secondary:disabled {
+    background-image: none;
+    background-color: var(--fill-disabled-secondary);
+    box-shadow: none;
+    color: rgba(255, 255, 255, 0.9);
+  }
+
+  .btn-grad-destructive {
+    background-image: var(--grad-destructive);
+    box-shadow: var(--glow-destructive);
+  }
+  .btn-grad-destructive:hover:not(:disabled) {
+    filter: brightness(1.06);
+    box-shadow: 0 12px 26px rgba(229, 72, 77, 0.5);
+  }
+  .btn-grad-destructive:active:not(:disabled) {
+    background-image: var(--grad-destructive-pressed);
+    filter: none;
+    transform: translateY(1px);
+    box-shadow: var(--glow-destructive-pressed);
+  }
+  .btn-grad-destructive:disabled {
+    background-image: none;
+    background-color: var(--fill-disabled-destructive);
+    box-shadow: none;
+    color: rgba(255, 255, 255, 0.95);
+  }
+
+  .btn-grad-navy {
+    background-image: var(--grad-navy);
+    box-shadow: var(--glow-navy);
+  }
+  .btn-grad-navy:hover:not(:disabled) {
+    filter: brightness(1.06);
+    box-shadow: 0 12px 26px rgba(35, 96, 143, 0.5);
+  }
+  .btn-grad-navy:active:not(:disabled) {
+    background-image: var(--grad-navy-pressed);
+    filter: none;
+    transform: translateY(1px);
+    box-shadow: var(--glow-navy-pressed);
+  }
+  .btn-grad-navy:disabled {
+    background-image: none;
+    background-color: var(--fill-disabled-navy);
+    box-shadow: none;
+    color: rgba(255, 255, 255, 0.9);
+  }
+
+  .btn-tertiary {
+    background-color: #fff;
+    border: 1px solid var(--color-border);
+    color: var(--color-navy);
+    box-shadow: 0 4px 8px rgba(1, 64, 109, 0.08);
+  }
+  .btn-tertiary:hover:not(:disabled) {
+    background-color: #f2fafb;
+  }
+  .btn-tertiary:active:not(:disabled) {
+    transform: translateY(1px);
+  }
+  .btn-tertiary:disabled {
+    box-shadow: none;
+    color: var(--color-placeholder);
+  }
+
+  .seg-active {
+    background-image: var(--grad-primary);
+    box-shadow: var(--glow-primary);
+    color: #fff;
+  }
+  .nav-active {
+    background-image: var(--grad-primary);
+    color: #fff;
+  }
 }

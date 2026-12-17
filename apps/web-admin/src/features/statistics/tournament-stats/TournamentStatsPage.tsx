@@ -154,7 +154,7 @@ export function TournamentStatsPage(): React.ReactElement {
 
       {tournament ? (
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-          <h2 className="text-lg font-bold text-secondary">{tournament.name}</h2>
+          <h2 className="text-lg font-bold text-navy">{tournament.name}</h2>
           <Badge variant={tournament.displayStatus === TournamentDisplayStatus.Live ? 'live' : 'muted'}>
             {TOURNAMENT_DISPLAY_STATUS_LABELS[tournament.displayStatus]}
           </Badge>
@@ -223,7 +223,7 @@ export function TournamentStatsPage(): React.ReactElement {
         ) : (
           <div className="grid items-start gap-6 xl:grid-cols-2">
             <section className="space-y-2">
-              <h3 className="text-sm font-bold tracking-wide text-secondary uppercase">Most sixes</h3>
+              <h3 className="text-sm font-bold tracking-wide text-navy uppercase">Most sixes</h3>
               <DataTable
                 key={`sixes-${tournamentId}`}
                 columns={SIXES_COLUMNS}
@@ -236,7 +236,7 @@ export function TournamentStatsPage(): React.ReactElement {
               />
             </section>
             <section className="space-y-2">
-              <h3 className="text-sm font-bold tracking-wide text-secondary uppercase">Most fours</h3>
+              <h3 className="text-sm font-bold tracking-wide text-navy uppercase">Most fours</h3>
               <DataTable
                 key={`fours-${tournamentId}`}
                 columns={FOURS_COLUMNS}

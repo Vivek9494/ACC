@@ -139,7 +139,7 @@ export function GeographyPage(): React.ReactElement {
                         <TableCell>
                           <button
                             type="button"
-                            className="inline-flex items-center gap-2 font-semibold text-secondary"
+                            className="inline-flex items-center gap-2 font-semibold text-navy"
                             aria-expanded={open}
                             onClick={(e) => {
                               e.stopPropagation();

@@ -32,7 +32,7 @@ function GroupCard({
     <Card className="gap-0 py-0">
       <div className="flex items-center gap-3 border-b px-4 py-3">
         <div className="min-w-0 flex-1">
-          <p className="line-clamp-2 leading-tight font-semibold break-words text-secondary" title={group.name}>
+          <p className="line-clamp-2 leading-tight font-semibold break-words text-navy" title={group.name}>
             {group.name}
           </p>
           <p className="text-xs text-muted-foreground">

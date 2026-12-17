@@ -166,3 +166,20 @@ export function canViewLiveScoringDroppedCatchCard(
   }
   return isCaptainOrViceOfMatchTeam(user, match);
 }
+
+/**
+ * Match Detail Scorer assign card — Admin, Club Manager, or Captain/VC of either side.
+ * Regular squad players must not see assign/revoke controls.
+ */
+export function canViewMatchScorerAssignCard(
+  user: AuthUser | null | undefined,
+  match: MatchTeamSides,
+): boolean {
+  if (!user) {
+    return false;
+  }
+  if (user.role === UserRole.Admin || user.role === UserRole.ClubManager) {
+    return true;
+  }
+  return isCaptainOrViceOfMatchTeam(user, match);
+}

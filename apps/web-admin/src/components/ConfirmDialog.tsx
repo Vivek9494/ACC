@@ -57,21 +57,21 @@ export function ConfirmDialog({
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
-      <DialogContent className="max-w-md" showClose={false}>
+      <DialogContent className="max-w-md" showClose={false} layout="center">
         <DialogHeader>
           <DialogTitle>{title}</DialogTitle>
           <DialogDescription>{description}</DialogDescription>
         </DialogHeader>
         {error ? (
-          <p role="alert" className="rounded-md bg-destructive/10 px-3 py-2 text-sm font-medium text-destructive">
+          <p role="alert" className="rounded-[15px] bg-red-tint px-3 py-2 text-[13px] font-medium text-red-text">
             {error}
           </p>
         ) : null}
         <DialogFooter>
-          <Button variant="outline" onClick={() => handleOpenChange(false)} disabled={pending}>
+          <Button variant="tertiary" onClick={() => handleOpenChange(false)} disabled={pending}>
             Cancel
           </Button>
-          <Button variant={destructive ? 'destructive' : 'default'} onClick={() => void confirm()} disabled={pending}>
+          <Button variant={destructive ? 'destructive' : 'primary'} onClick={() => void confirm()} disabled={pending}>
             {pending ? <Loader2 className="animate-spin" /> : null}
             {confirmLabel}
           </Button>

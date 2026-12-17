@@ -56,7 +56,7 @@ export function TournamentDetailLayout(): React.ReactElement {
     <div>
       <Link
         to="/tournaments"
-        className="mb-4 inline-flex items-center gap-1.5 text-sm font-medium text-muted-foreground hover:text-foreground"
+        className="mb-4 inline-flex items-center gap-1.5 text-sm font-medium text-orange-text hover:underline"
       >
         <ArrowLeft className="size-4" />
         All tournaments
@@ -71,7 +71,7 @@ export function TournamentDetailLayout(): React.ReactElement {
               <div className="flex flex-wrap items-start justify-between gap-4">
                 <div>
                   <div className="flex flex-wrap items-center gap-3">
-                    <h1 className="text-2xl font-bold tracking-tight text-secondary">{tournament.name}</h1>
+                    <h1 className="text-2xl font-bold tracking-tight text-navy">{tournament.name}</h1>
                     <Badge variant={STATUS_BADGE[tournament.displayStatus]}>
                       {TOURNAMENT_DISPLAY_STATUS_LABELS[tournament.displayStatus]}
                     </Badge>
@@ -112,8 +112,8 @@ export function TournamentDetailLayout(): React.ReactElement {
                     cn(
                       'inline-flex items-center gap-2 border-b-2 px-4 py-2.5 text-sm font-semibold whitespace-nowrap transition-colors',
                       isActive
-                        ? 'border-primary text-secondary'
-                        : 'border-transparent text-muted-foreground hover:text-foreground',
+                        ? 'border-orange text-navy'
+                        : 'border-transparent text-navy-secondary hover:text-navy',
                     )
                   }
                 >

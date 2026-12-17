@@ -53,7 +53,7 @@ function TeamCard({
       <div className="flex items-center gap-3 border-b px-4 py-3">
         <TeamLogo name={team.name} logoUrl={team.logoUrl} className="size-10 text-sm" />
         <div className="min-w-0 flex-1">
-          <p className="line-clamp-2 leading-tight font-semibold break-words text-secondary" title={team.name}>
+          <p className="line-clamp-2 leading-tight font-semibold break-words text-navy" title={team.name}>
             {team.name}
           </p>
           <p className="text-xs text-muted-foreground">

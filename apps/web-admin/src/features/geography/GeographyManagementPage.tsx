@@ -43,7 +43,7 @@ function SectionHeader({
   return (
     <div className="mb-3 flex flex-wrap items-end justify-between gap-3">
       <div>
-        <h2 className="text-lg font-bold text-secondary">{title}</h2>
+        <h2 className="text-lg font-bold text-navy">{title}</h2>
         <p className="text-sm text-muted-foreground">{description}</p>
       </div>
       {action}

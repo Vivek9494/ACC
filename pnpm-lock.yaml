@@ -176,6 +176,9 @@ importers:
 
   apps/mobile:
     dependencies:
+      '@acc/theme':
+        specifier: workspace:*
+        version: link:../../packages/theme
       '@acc/types':
         specifier: workspace:*
         version: link:../../packages/types
@@ -340,6 +343,9 @@ importers:
 
   apps/web-admin:
     dependencies:
+      '@acc/theme':
+        specifier: workspace:*
+        version: link:../../packages/theme
       '@acc/types':
         specifier: workspace:*
         version: link:../../packages/types
@@ -425,6 +431,12 @@ importers:
       vitest:
         specifier: ^3.2.3
         version: 3.2.7(@types/debug@4.1.13)(@types/node@22.20.2)(jiti@2.7.0)(lightningcss@1.32.0)(supports-color@8.1.1)(terser@5.48.0)(yaml@2.9.0)
+
+  packages/theme:
+    devDependencies:
+      typescript:
+        specifier: ^5.6.3
+        version: 5.9.3
 
   packages/types:
     dependencies:
@@ -19817,13 +19829,13 @@ snapshots:
       '@socket.io/component-emitter': 3.1.2
       debug: 4.4.3(supports-color@8.1.1)
       engine.io-client: 6.6.5(supports-color@8.1.1)
-      socket.io-parser: 4.2.6(supports-color@8.1.1)
+      socket.io-parser: 4.2.6
     transitivePeerDependencies:
       - bufferutil
       - supports-color
       - utf-8-validate
 
-  socket.io-parser@4.2.6(supports-color@8.1.1):
+  socket.io-parser@4.2.6:
     dependencies:
       '@socket.io/component-emitter': 3.1.2
       debug: 4.4.3(supports-color@8.1.1)
@@ -19838,7 +19850,7 @@ snapshots:
       debug: 4.4.3(supports-color@8.1.1)
       engine.io: 6.6.8
       socket.io-adapter: 2.5.7
-      socket.io-parser: 4.2.6(supports-color@8.1.1)
+      socket.io-parser: 4.2.6
     transitivePeerDependencies:
       - bufferutil
       - supports-color

@@ -8,26 +8,37 @@ const Dialog = DialogPrimitive.Root;
 const DialogTrigger = DialogPrimitive.Trigger;
 const DialogClose = DialogPrimitive.Close;
 
+type DialogLayout = 'center' | 'drawer';
+
 function DialogContent({
   className,
   children,
   showClose = true,
+  layout = 'drawer',
   ...props
-}: React.ComponentProps<typeof DialogPrimitive.Content> & { showClose?: boolean }): React.ReactElement {
+}: React.ComponentProps<typeof DialogPrimitive.Content> & {
+  showClose?: boolean;
+  /** Forms = right drawer (default). Confirms = centered. */
+  layout?: DialogLayout;
+}): React.ReactElement {
+  const isDrawer = layout === 'drawer';
   return (
     <DialogPrimitive.Portal>
-      <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-secondary/40 backdrop-blur-[1px] data-[state=open]:animate-in data-[state=open]:fade-in-0" />
+      <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-[var(--scrim)] data-[state=open]:animate-in data-[state=open]:fade-in-0" />
       <DialogPrimitive.Content
         data-slot="dialog-content"
         className={cn(
-          'fixed top-1/2 left-1/2 z-50 grid max-h-[calc(100vh-2rem)] w-[calc(100%-2rem)] max-w-lg -translate-x-1/2 -translate-y-1/2 gap-5 overflow-y-auto rounded-lg border bg-card p-6 shadow-lg data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95',
+          'z-50 grid gap-5 overflow-y-auto border border-border bg-white p-6 text-navy shadow-[var(--shadow-card)] outline-none focus-visible:shadow-[var(--glow-focus)] data-[state=open]:animate-in',
+          isDrawer
+            ? 'fixed inset-y-0 right-0 flex h-full w-full max-w-lg translate-x-0 flex-col rounded-none rounded-l-[15px] data-[state=open]:slide-in-from-right'
+            : 'fixed top-1/2 left-1/2 max-h-[calc(100vh-2rem)] w-[calc(100%-2rem)] max-w-lg -translate-x-1/2 -translate-y-1/2 rounded-[15px] data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95',
           className,
         )}
         {...props}
       >
         {children}
         {showClose ? (
-          <DialogPrimitive.Close className="absolute top-4 right-4 rounded-sm p-1 text-muted-foreground opacity-70 transition-opacity hover:opacity-100 focus-visible:ring-[3px] focus-visible:ring-ring/30 focus-visible:outline-none">
+          <DialogPrimitive.Close className="absolute top-4 right-4 rounded-[10px] p-1 text-navy-secondary opacity-70 transition-opacity hover:opacity-100 focus-visible:shadow-[var(--glow-focus)] focus-visible:outline-none">
             <XIcon className="size-4" />
             <span className="sr-only">Close</span>
           </DialogPrimitive.Close>
@@ -45,7 +56,7 @@ function DialogFooter({ className, ...props }: React.ComponentProps<'div'>): Rea
   return (
     <div
       data-slot="dialog-footer"
-      className={cn('flex flex-col-reverse gap-2 sm:flex-row sm:justify-end', className)}
+      className={cn('mt-auto flex flex-col-reverse gap-2 sm:flex-row sm:justify-end', className)}
       {...props}
     />
   );
@@ -58,7 +69,7 @@ function DialogTitle({
   return (
     <DialogPrimitive.Title
       data-slot="dialog-title"
-      className={cn('text-lg font-bold text-secondary', className)}
+      className={cn('text-lg font-bold text-navy', className)}
       {...props}
     />
   );
@@ -71,7 +82,7 @@ function DialogDescription({
   return (
     <DialogPrimitive.Description
       data-slot="dialog-description"
-      className={cn('text-sm text-muted-foreground', className)}
+      className={cn('text-sm text-navy-secondary', className)}
       {...props}
     />
   );

@@ -52,22 +52,29 @@ export function LoginPage(): React.ReactElement {
 
   return (
     <div className="grid min-h-screen lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
-      <section className="relative hidden flex-col justify-between overflow-hidden bg-secondary p-12 text-secondary-foreground lg:flex">
+      <section
+        className="relative hidden flex-col justify-between overflow-hidden p-12 text-white lg:flex"
+        style={{ backgroundImage: 'var(--grad-secondary)' }}
+      >
         <div className="flex items-center gap-3">
-          <div className="flex size-11 items-center justify-center rounded-lg bg-primary text-base font-extrabold text-primary-foreground">
-            ACC
-          </div>
-          <div className="leading-tight">
-            <p className="font-bold">Atmiya Cricket</p>
+          <img
+            src="/brand/asc-logo.png"
+            alt="Hariprabodham Cricket Club logo"
+            width={44}
+            height={44}
+            className="size-11 object-contain"
+          />
+          <div className="min-w-0 leading-tight">
+            <p className="font-bold">Hariprabodham Cricket Club</p>
             <p className="text-sm text-white/60">Admin Dashboard</p>
           </div>
         </div>
         <div className="max-w-md">
           <h1 className="text-4xl leading-tight font-extrabold">
-            Run every tournament from <span className="text-primary">one desk.</span>
+            Run every tournament from <span className="text-orange">one desk.</span>
           </h1>
           <p className="mt-4 text-white/70">
-            Tournaments, players, registrations and statistics for ACC, APL and Center-level
+            Tournaments, players, registrations and statistics for ASC, APL and Center-level
             cricket.
           </p>
         </div>
@@ -79,9 +86,9 @@ export function LoginPage(): React.ReactElement {
 
       <section className="flex items-center justify-center p-6">
         <div className="w-full max-w-sm">
-          <h2 className="text-2xl font-bold text-secondary">Sign in</h2>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Use your ACC mobile number and password.
+          <h2 className="text-2xl font-bold text-navy">Sign in</h2>
+          <p className="mt-1 text-sm text-navy/80">
+            Use your ASC mobile number and password.
           </p>
 
           <form className="mt-8 space-y-5" onSubmit={onSubmit} noValidate>
@@ -123,23 +130,23 @@ export function LoginPage(): React.ReactElement {
               <p
                 role={success ? 'status' : 'alert'}
                 className={cn(
-                  'rounded-md px-3 py-2 text-sm font-medium',
-                  success ? 'bg-secondary/10 text-secondary' : 'bg-destructive/10 text-destructive',
+                  'rounded-[15px] px-3 py-2 text-[13px] font-medium',
+                  success ? 'bg-teal-tint text-teal-text' : 'bg-red-tint text-red-text',
                 )}
               >
                 {message}
               </p>
             ) : null}
 
-            <Button type="submit" className="h-11 w-full" disabled={submitting}>
+            <Button type="submit" variant="primary" className="w-full" disabled={submitting}>
               {submitting ? <Loader2 className="animate-spin" /> : null}
               Sign in
             </Button>
           </form>
 
-          <p className="mt-6 flex gap-2 rounded-md border bg-card px-3 py-2.5 text-xs text-muted-foreground">
-            <Info className="mt-0.5 size-3.5 shrink-0 text-secondary" />
-            One active session per account: signing in here signs you out of the ACC mobile app (and
+          <p className="mt-6 flex gap-2 rounded-[15px] border border-border bg-teal-tint px-3 py-2.5 text-xs text-teal-text">
+            <Info className="mt-0.5 size-3.5 shrink-0 text-teal-text" />
+            One active session per account: signing in here signs you out of the ASC mobile app (and
             vice versa).
           </p>
         </div>

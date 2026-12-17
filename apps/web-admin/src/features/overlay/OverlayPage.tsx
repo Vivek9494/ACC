@@ -68,7 +68,7 @@ export function OverlayPage(): React.ReactElement {
 
         <div className="grid h-fit gap-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <h2 className="text-lg font-semibold text-secondary">{label}</h2>
+            <h2 className="text-lg font-semibold text-navy">{label}</h2>
             <div className="flex flex-wrap items-center gap-2">
               <SegmentedControl
                 ariaLabel="Sample data"

@@ -13,17 +13,31 @@ export default defineConfig(({ command, mode }) => {
   return {
     plugins: [react(), tailwindcss()],
     resolve: {
-      alias: {
-        '@': fileURLToPath(new URL('./src', import.meta.url)),
-        // A pre-bundled @acc/types dist is cached until restart, so new exports read as undefined.
-        ...(isDevServer && {
-          '@acc/types': fileURLToPath(new URL('../../packages/types/src/index.ts', import.meta.url)),
-        }),
-      },
+      alias: [
+        { find: '@', replacement: fileURLToPath(new URL('./src', import.meta.url)) },
+        // Pre-bundled workspace dist is CJS; in dev point package roots at src.
+        // Exact-match regexes so `@acc/theme/…` is not resolved as `index.ts/…`.
+        ...(isDevServer
+          ? ([
+              {
+                find: /^@acc\/types$/,
+                replacement: fileURLToPath(
+                  new URL('../../packages/types/src/index.ts', import.meta.url),
+                ),
+              },
+              {
+                find: /^@acc\/theme$/,
+                replacement: fileURLToPath(
+                  new URL('../../packages/theme/src/index.ts', import.meta.url),
+                ),
+              },
+            ] as const)
+          : []),
+      ],
     },
-    // @acc/types ships CommonJS (dist) — the production build converts it via commonjsOptions.
+    // Workspace packages ship CommonJS (dist) — production build converts via commonjsOptions.
     build: {
-      commonjsOptions: { include: [/packages[\\/]types/, /node_modules/] },
+      commonjsOptions: { include: [/packages[\\/]types/, /packages[\\/]theme/, /node_modules/] },
     },
     server: {
       port: 5180,

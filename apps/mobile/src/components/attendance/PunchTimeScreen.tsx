@@ -1,4 +1,5 @@
 import {
+  AttendancePunchSource,
   composePunchTimeOnMatchDayUtc,
   seedPunchPickerDate,
   serverVenueTimezone,
@@ -58,6 +59,16 @@ function SectionHeader({ label }: { label: string }): React.ReactElement {
 
 function playerRoleSuffix(player: PunchTimePlayerRow): string {
   return player.isDesignatedServer ? ' · Penalty server' : '';
+}
+
+function playerSourceSuffix(player: PunchTimePlayerRow): string {
+  if (player.source === AttendancePunchSource.Auto) {
+    return ' · Auto';
+  }
+  if (player.source === AttendancePunchSource.Manual) {
+    return ' · Manual';
+  }
+  return '';
 }
 
 function PlayerCard({
@@ -321,7 +332,7 @@ export function PunchTimeScreen({
               <PlayerCard
                 key={player.userId}
                 player={player}
-                subtitle={`Arrived at ${player.arrivedAtLabel ?? '—'}${playerRoleSuffix(player)}`}
+                subtitle={`Arrived at ${player.arrivedAtLabel ?? '—'}${playerSourceSuffix(player)}${playerRoleSuffix(player)}`}
                 trailing={pencilButton(player, 'Edit arrival time', true)}
               />
             )}
@@ -334,7 +345,7 @@ export function PunchTimeScreen({
               <PlayerCard
                 key={player.userId}
                 player={player}
-                subtitle={`Arrived at ${player.arrivedAtLabel ?? '—'} · Late${playerRoleSuffix(player)}`}
+                subtitle={`Arrived at ${player.arrivedAtLabel ?? '—'} · Late${playerSourceSuffix(player)}${playerRoleSuffix(player)}`}
                 subtitleClassName="text-primary"
                 trailing={
                   readOnly ? (

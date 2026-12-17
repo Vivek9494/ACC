@@ -5,22 +5,29 @@ import type * as React from 'react';
 import { cn } from '@/lib/utils';
 
 const buttonVariants = cva(
-  "inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-semibold transition-colors outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+  "inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-[15px] text-[15px] font-semibold leading-5 outline-none transition-[color,background-color,box-shadow,transform,filter] focus-visible:shadow-[var(--glow-focus)] disabled:pointer-events-none [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
   {
     variants: {
       variant: {
-        default: 'bg-primary text-primary-foreground shadow-xs hover:bg-primary/90',
-        secondary: 'bg-secondary text-secondary-foreground shadow-xs hover:bg-secondary/90',
-        outline: 'border border-input bg-card shadow-xs hover:bg-muted',
-        ghost: 'hover:bg-muted',
-        destructive: 'bg-destructive text-white shadow-xs hover:bg-destructive/90',
-        link: 'text-primary underline-offset-4 hover:underline',
+        /** Orange gradient CTA (mobile primary). */
+        default: 'btn-grad btn-grad-primary',
+        primary: 'btn-grad btn-grad-primary',
+        /** Teal gradient CTA. */
+        secondary: 'btn-grad btn-grad-secondary',
+        /** White + border (mobile tertiary). `outline` kept as alias for call sites. */
+        tertiary: 'btn-tertiary',
+        outline: 'btn-tertiary',
+        navy: 'btn-grad btn-grad-navy',
+        destructive: 'btn-grad btn-grad-destructive',
+        ghost: 'text-navy hover:bg-navy-tint/60',
+        /** Small labels/links — use orangeText for contrast under 18px. */
+        link: 'h-auto rounded-none px-0 text-[15px] font-semibold text-orange-text underline-offset-4 hover:underline',
       },
       size: {
-        default: 'h-9 px-4 py-2',
-        sm: 'h-8 px-3',
-        lg: 'h-10 px-6',
-        icon: 'size-9',
+        default: 'h-11 min-h-11 px-5',
+        sm: 'h-11 min-h-11 px-4',
+        lg: 'h-11 min-h-11 px-6',
+        icon: 'size-11',
       },
     },
     defaultVariants: { variant: 'default', size: 'default' },

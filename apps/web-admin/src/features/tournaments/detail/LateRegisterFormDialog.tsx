@@ -199,7 +199,7 @@ function FormBody({
         </div>
 
         <section className="space-y-4">
-          <h3 className="text-sm font-semibold text-secondary">Game Preferences</h3>
+          <h3 className="text-sm font-semibold text-navy">Game Preferences</h3>
           {select('battingStyle', 'Batting/Bowling Hand', HAND_CHOICES)}
           <FieldShell id="late-playerRole" label="Are you?" error={errors.playerRole}>
             <div
@@ -234,7 +234,7 @@ function FormBody({
         </section>
 
         <section className="space-y-4">
-          <h3 className="text-sm font-semibold text-secondary">Skill Assessment</h3>
+          <h3 className="text-sm font-semibold text-navy">Skill Assessment</h3>
           {SKILL_ROWS.map((row) => (
             <div key={row.rating} className="grid gap-4 @md:grid-cols-2">
               {select(row.rating, row.ratingLabel, RATING_CHOICES)}
@@ -245,7 +245,7 @@ function FormBody({
 
         {fields.length > 0 ? (
           <section className="space-y-4">
-            <h3 className="text-sm font-semibold text-secondary">Additional Information</h3>
+            <h3 className="text-sm font-semibold text-navy">Additional Information</h3>
             {fields.map((field) => (
               <CustomField
                 key={field.id}

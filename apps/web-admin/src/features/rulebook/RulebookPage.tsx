@@ -32,7 +32,7 @@ function RuleLine({ rule }: { rule: Rule }): React.ReactElement {
 function Group({ group }: { group: RulebookGroup }): React.ReactElement {
   return (
     <div className="grid gap-2">
-      <h3 className="text-sm font-semibold text-secondary">{group.title}</h3>
+      <h3 className="text-sm font-semibold text-navy">{group.title}</h3>
       {group.rules.length > 0 ? (
         <ul className="grid list-disc gap-1.5 pl-5 text-sm">
           {group.rules.map((rule, i) => (
@@ -115,7 +115,7 @@ export function RulebookPage(): React.ReactElement {
             <Card key={section.id} id={section.id} className="scroll-mt-4 py-0">
               <CardContent className="grid gap-5 py-6">
                 <div>
-                  <h2 className="text-lg font-bold text-secondary">{section.title}</h2>
+                  <h2 className="text-lg font-bold text-navy">{section.title}</h2>
                   <p className="text-sm text-muted-foreground">{section.summary}</p>
                 </div>
                 {section.groups.map((group) => (
@@ -128,7 +128,7 @@ export function RulebookPage(): React.ReactElement {
           <Card id="permissions" className="scroll-mt-4 py-0">
             <CardContent className="grid gap-4 py-6">
               <div>
-                <h2 className="text-lg font-bold text-secondary">Permission matrix</h2>
+                <h2 className="text-lg font-bold text-navy">Permission matrix</h2>
                 <p className="text-sm text-muted-foreground">
                   Who may perform each action, generated from the permission matrix the API enforces. Notes under a
                   tick narrow the grant (own team, own center, organizer, tournament type).

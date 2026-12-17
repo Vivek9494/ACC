@@ -179,7 +179,12 @@ export async function syncMatchGeofences(): Promise<void> {
 
   const granted = await ensureAttendanceLocationPermissions();
   if (!granted) {
-    geofenceLog('registration.failed', { reason: 'background_permission_not_granted' });
+    // Still try a foreground GPS punch — "While Using" is enough for that path.
+    geofenceLog('registration.failed', {
+      reason: 'background_permission_not_granted',
+      fallback: 'already_inside_foreground',
+    });
+    await punchIfAlreadyInside(active);
     return;
   }
 
@@ -199,6 +204,7 @@ export async function syncMatchGeofences(): Promise<void> {
     geofenceLog('registration.failed', {
       error: err instanceof Error ? err.message : String(err),
     });
+    await punchIfAlreadyInside(active);
     return;
   }
 

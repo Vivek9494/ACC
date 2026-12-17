@@ -50,20 +50,26 @@ export function StandingsTables({
         </div>
       ) : null}
       {standings.isPending ? (
-        <DataTable columns={columns} data={[]} isLoading />
+        <DataTable columns={columns} data={[]} isLoading inset />
       ) : tables.length === 0 ? (
-        <DataTable columns={columns} data={[]} emptyState="No teams in this tournament yet." />
+        <DataTable
+          columns={columns}
+          data={[]}
+          emptyState="No teams in this tournament yet."
+          inset
+        />
       ) : (
         tables.map((table) => (
           <section key={table.groupId ?? 'combined'} className="space-y-2">
             {tables.length > 1 ? (
-              <h3 className="text-sm font-bold tracking-wide text-secondary uppercase">{table.groupName}</h3>
+              <h3 className="text-sm font-bold tracking-wide text-navy uppercase">{table.groupName}</h3>
             ) : null}
             <DataTable
               columns={columns}
               data={table.teams}
               getRowId={(row) => row.teamId}
               emptyState="No teams in this group yet."
+              inset
             />
           </section>
         ))

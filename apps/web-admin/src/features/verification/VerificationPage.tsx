@@ -77,7 +77,7 @@ export function VerificationPage(): React.ReactElement {
       {tournament ? (
         <>
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-            <h2 className="text-lg font-bold text-secondary">{tournament.name}</h2>
+            <h2 className="text-lg font-bold text-navy">{tournament.name}</h2>
             <Badge variant={STATUS_BADGE[tournament.displayStatus]}>
               {TOURNAMENT_DISPLAY_STATUS_LABELS[tournament.displayStatus]}
             </Badge>

@@ -55,7 +55,7 @@ function NoticeDialog({
 }): React.ReactElement {
   return (
     <Dialog open={open} onOpenChange={(next) => !next && onClose()}>
-      <DialogContent className="max-w-sm" showClose={false}>
+      <DialogContent className="max-w-sm" showClose={false} layout="center">
         <DialogHeader>
           <DialogTitle>{title}</DialogTitle>
           <DialogDescription>{message}</DialogDescription>
@@ -170,7 +170,7 @@ export function AddMatchButton({
         open={step.kind === 'format'}
         onOpenChange={(next) => !next && !selectFormat.isPending && close()}
       >
-        <DialogContent className="max-w-sm" showClose={false}>
+        <DialogContent className="max-w-sm" showClose={false} layout="center">
           <DialogHeader>
             <DialogTitle>Select Format</DialogTitle>
             <DialogDescription>

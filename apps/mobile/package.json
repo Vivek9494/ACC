@@ -5,9 +5,9 @@
   "main": "index.js",
   "scripts": {
     "dev": "expo start",
-    "predev": "pnpm --filter @acc/types build",
+    "predev": "pnpm --filter @acc/types build && pnpm --filter @acc/theme build",
     "postinstall": "node ./scripts/patch-datetimepicker-ios.js",
-    "eas-build-post-install": "pnpm --filter @acc/types build",
+    "eas-build-post-install": "pnpm --filter @acc/types build && pnpm --filter @acc/theme build",
     "start": "expo start",
     "android": "expo run:android",
     "ios": "expo run:ios",
@@ -16,6 +16,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@acc/theme": "workspace:*",
     "@acc/types": "workspace:*",
     "@expo-google-fonts/montserrat": "^0.4.2",
     "@expo/metro-runtime": "~6.1.2",

@@ -3,6 +3,7 @@ import {
   BallType,
   canManageAdminUsers,
   canShowUpdateMatchStatusButton,
+  canViewMatchScorerAssignCard,
   filterManualMatchStatusOptionsForUser,
   getManualMatchStatusOptions,
   isExternalOpponentMatch,
@@ -328,6 +329,8 @@ export default function MatchDetailScreen(): React.ReactElement {
     state !== MatchState.Completed;
 
   const showPunchTime = canViewMatchPlayersPunchTimeButton(user, match);
+  const showScorerCard =
+    shouldShowScorerCard(match.state) && canViewMatchScorerAssignCard(user, match);
   const primaryActionCount =
     (scoreViewAction ? 1 : 0) +
     (canContinueScoring ? 1 : 0) +
@@ -586,8 +589,8 @@ export default function MatchDetailScreen(): React.ReactElement {
           </View>
         ) : null}
 
-        {/* Scorer assignment (§11.1) — hidden when Completed / Cancelled */}
-        {shouldShowScorerCard(match.state) ? (
+        {/* Scorer assignment (§11.1) — Cap/VC/CM/Admin only; hidden when Completed / Cancelled */}
+        {showScorerCard ? (
           match.tennisScorer ? (
             <MatchTennisScorerSection
               matchId={match.id}

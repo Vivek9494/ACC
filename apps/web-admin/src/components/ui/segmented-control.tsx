@@ -5,7 +5,7 @@ export interface SegmentedOption<T extends string> {
   label: string;
 }
 
-/** Pill-style single-choice toggle (range presets, table views). */
+/** Mobile Paid/Unpaid style — active = orange gradient pill + glow. */
 export function SegmentedControl<T extends string>({
   value,
   options,
@@ -18,7 +18,11 @@ export function SegmentedControl<T extends string>({
   ariaLabel: string;
 }): React.ReactElement {
   return (
-    <div role="tablist" aria-label={ariaLabel} className="inline-flex rounded-md border bg-card p-0.5 shadow-xs">
+    <div
+      role="tablist"
+      aria-label={ariaLabel}
+      className="inline-flex rounded-[15px] border border-border bg-white p-1 shadow-[0_4px_8px_rgba(1,64,109,0.06)]"
+    >
       {options.map((option) => {
         const selected = option.value === value;
         return (
@@ -29,8 +33,8 @@ export function SegmentedControl<T extends string>({
             aria-selected={selected}
             onClick={() => onChange(option.value)}
             className={cn(
-              'rounded-[5px] px-3 py-1.5 text-sm font-medium whitespace-nowrap transition-colors',
-              selected ? 'bg-secondary text-secondary-foreground shadow-xs' : 'text-muted-foreground hover:text-foreground',
+              'rounded-full px-4 py-1.5 text-[15px] font-semibold whitespace-nowrap outline-none transition-[color,background,box-shadow] focus-visible:shadow-[var(--glow-focus)]',
+              selected ? 'seg-active' : 'text-navy hover:bg-navy-tint/50',
             )}
           >
             {option.label}

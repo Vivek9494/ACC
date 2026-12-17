@@ -10,6 +10,7 @@ import {
 import { ArrowDown, ArrowUp, ArrowUpDown, ChevronLeft, ChevronRight } from 'lucide-react';
 import { useEffect, useState, type ReactNode } from 'react';
 
+import { EmptyState } from '@/components/EmptyState';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
@@ -48,6 +49,8 @@ export interface DataTableProps<TData> {
   onRowClick?: (row: TData) => void;
   /** Switches to server paging; column sorting is disabled (the API owns the order). */
   serverPagination?: ServerPagination;
+  /** Extra horizontal padding inside the card (table + footer). */
+  inset?: boolean;
 }
 
 /**
@@ -64,7 +67,9 @@ export function DataTable<TData>({
   getRowId,
   onRowClick,
   serverPagination: server,
+  inset = false,
 }: DataTableProps<TData>): React.ReactElement {
+  const sidePad = inset ? 'px-6' : undefined;
   const [sorting, setSorting] = useState<SortingState>(initialSorting);
   const [clientPagination, setClientPagination] = useState({ pageIndex: 0, pageSize: 10 });
 
@@ -101,9 +106,18 @@ export function DataTable<TData>({
     else setClientPagination({ pageIndex: 0, pageSize: size });
   };
 
+  const emptyContent =
+    emptyState == null ? (
+      <EmptyState title="No results." size="compact" illustration="playersSmall" />
+    ) : typeof emptyState === 'string' ? (
+      <EmptyState title={emptyState} size="compact" illustration="playersSmall" />
+    ) : (
+      emptyState
+    );
+
   return (
-    <div className="overflow-hidden rounded-lg border bg-card shadow-xs">
-      <Table>
+    <div className="overflow-hidden rounded-[15px] border border-border bg-white shadow-[var(--shadow-card)]">
+      <Table containerClassName={cn('rounded-none border-0 shadow-none', sidePad)}>
         <TableHeader>
           {table.getHeaderGroups().map((group) => (
             <TableRow key={group.id} className="hover:bg-transparent">
@@ -152,8 +166,8 @@ export function DataTable<TData>({
             ))
           ) : rows.length === 0 ? (
             <TableRow className="hover:bg-transparent">
-              <TableCell colSpan={columns.length} className="py-16 text-center text-muted-foreground">
-                {emptyState ?? 'No results.'}
+              <TableCell colSpan={columns.length} className="p-0">
+                {emptyContent}
               </TableCell>
             </TableRow>
           ) : (
@@ -183,7 +197,12 @@ export function DataTable<TData>({
         </TableBody>
       </Table>
 
-      <div className="flex flex-wrap items-center justify-between gap-3 border-t px-4 py-3 text-sm">
+      <div
+        className={cn(
+          'flex flex-wrap items-center justify-between gap-3 border-t py-3 text-sm',
+          sidePad ?? 'px-4',
+        )}
+      >
         <p className="text-muted-foreground">
           {total === 0 ? 'No results' : `Showing ${from}–${to} of ${total}`}
         </p>

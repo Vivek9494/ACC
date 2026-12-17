@@ -6,7 +6,7 @@ export const ADMIN_DASHBOARD_ROLES: readonly UserRole[] = [UserRole.Admin, UserR
 export const ACCESS_DENIED_MESSAGE = 'This dashboard is for Admin and Club Manager accounts only.';
 
 export const MUST_CHANGE_PASSWORD_MESSAGE =
-  'Your account needs a new password. Finish the password change in the ACC mobile app, then sign in here.';
+  'Your account needs a new password. Finish the password change in the ASC mobile app, then sign in here.';
 
 export const SESSION_ENDED_MESSAGE =
   'Your session ended — this account may have signed in on another device.';

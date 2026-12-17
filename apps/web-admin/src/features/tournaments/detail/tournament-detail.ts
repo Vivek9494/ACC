@@ -130,6 +130,45 @@ export function orderedInnings(card: Pick<ScorecardResponse, 'innings'>): Inning
   return [...card.innings].sort((left, right) => left.sequence - right.sequence);
 }
 
+/** One grid cell on the match scorecard — a started innings, or a yet-to-bat placeholder. */
+export type ScorecardInningsSlot =
+  | { kind: 'innings'; innings: InningsScorecard }
+  | {
+      kind: 'pending';
+      sequence: number;
+      battingTeamName: string;
+      battingLogoUrl: string | null;
+    };
+
+/**
+ * Scorecard grid slots: started innings in order, plus a second-innings
+ * "Yet to bat" placeholder while only the first innings exists.
+ */
+export function scorecardInningsSlots(
+  card: ScorecardResponse,
+  match?: Pick<MatchListItem, 'teamA' | 'teamB'> | null,
+): ScorecardInningsSlot[] {
+  const started = orderedInnings(card);
+  const slots: ScorecardInningsSlot[] = started.map((innings) => ({ kind: 'innings', innings }));
+  if (started.length !== 1) return slots;
+
+  const first = started[0]!;
+  const sides = inningsTeams(card, first, match);
+  const bowlingId = first.bowlingTeamId;
+  let battingLogoUrl: string | null = null;
+  if (match && bowlingId) {
+    if (match.teamA.id === bowlingId) battingLogoUrl = match.teamA.logoUrl;
+    else if (match.teamB.id === bowlingId) battingLogoUrl = match.teamB.logoUrl;
+  }
+  slots.push({
+    kind: 'pending',
+    sequence: first.sequence + 1,
+    battingTeamName: sides.bowling,
+    battingLogoUrl,
+  });
+  return slots;
+}
+
 /** "1-12 (A. Patel, 2.3 ov), 2-40 (…)" — compact fall-of-wickets line under the batting table. */
 export function formatFallOfWicketsLine(
   innings: Pick<InningsScorecard, 'fallOfWickets'>,
@@ -149,14 +188,53 @@ export interface LeaderCardRow {
   value: string;
 }
 
+export type LeaderCardId = 'batting' | 'bowling' | 'strikeRate' | 'sixes' | 'fours' | 'economy';
+
 export interface LeaderCard {
-  id: 'batting' | 'bowling' | 'sixes' | 'fours' | 'economy' | 'strikeRate';
+  id: LeaderCardId;
   title: string;
   metric: string;
+  /** Uppercase unit under the spotlight value (RUNS, WKTS, …). */
+  unit: string;
   emptyText: string;
-  /** Qualification rule shown under the title (Best economy / strike rate). */
+  /** Qualification rule shown in the header (Best economy / strike rate). */
   note?: string;
+  /** Lower value is better (Best Economy) — progress bars use leader ÷ value. */
+  lowerIsBetter?: boolean;
   rows: LeaderCardRow[];
+}
+
+/** Parse a leaderboard display value for bars / tie ranks. */
+export function parseLeaderValue(value: string): number {
+  const n = Number.parseFloat(value.replace(/,/g, ''));
+  return Number.isFinite(n) ? n : 0;
+}
+
+/**
+ * Competition ranks: equal values share a rank; the next distinct value jumps
+ * (1, 2, 2, 4).
+ */
+export function competitionRanks(values: readonly number[]): number[] {
+  const ranks: number[] = [];
+  for (let i = 0; i < values.length; i++) {
+    if (i === 0 || values[i] !== values[i - 1]) {
+      ranks.push(i + 1);
+    } else {
+      ranks.push(ranks[i - 1]!);
+    }
+  }
+  return ranks;
+}
+
+/** Progress bar width 0–1 relative to the leader (handles Best Economy). */
+export function leaderBarRatio(
+  value: number,
+  leaderValue: number,
+  lowerIsBetter: boolean,
+): number {
+  if (leaderValue <= 0 || value <= 0) return 0;
+  const ratio = lowerIsBetter ? leaderValue / value : value / leaderValue;
+  return Math.min(1, Math.max(0, ratio));
 }
 
 /** The six Tournament Stats cards (top 10 each), built from the cached leaderboard + stats payloads. */
@@ -169,47 +247,54 @@ export function buildLeaderCards(
   return [
     {
       id: 'batting',
-      title: 'Batting',
+      title: 'Most Runs',
       metric: 'Runs',
+      unit: 'RUNS',
       emptyText: 'No runs scored yet.',
       rows: topRunScorers(batting).map((e) => ({ ...e, value: String(e.runs) })),
     },
     {
       id: 'bowling',
-      title: 'Bowling',
+      title: 'Most Wickets',
       metric: 'Wkts',
+      unit: 'WKTS',
       emptyText: 'No wickets taken yet.',
       rows: topWicketTakers(bowling).map((e) => ({ ...e, value: String(e.wickets) })),
     },
     {
+      id: 'strikeRate',
+      title: 'Best Strike Rate',
+      metric: 'SR',
+      unit: 'SR',
+      note: `Min ${BEST_STRIKE_RATE_MIN_BALLS} balls faced`,
+      emptyText: `No batter has faced ${BEST_STRIKE_RATE_MIN_BALLS} balls yet.`,
+      rows: bestStrikeRates(batting).map((e) => ({ ...e, value: formatLeaderboardStrikeRate(e.strikeRate) })),
+    },
+    {
       id: 'sixes',
-      title: 'Most sixes',
+      title: 'Most Sixes',
       metric: '6s',
+      unit: '6S',
       emptyText: 'No sixes hit yet.',
       rows: (stats?.mostSixes ?? []).map((e) => ({ ...e, value: String(e.count) })),
     },
     {
       id: 'fours',
-      title: 'Most 4s',
+      title: 'Most Fours',
       metric: '4s',
+      unit: '4S',
       emptyText: 'No fours hit yet.',
       rows: (stats?.mostFours ?? []).map((e) => ({ ...e, value: String(e.count) })),
     },
     {
       id: 'economy',
-      title: 'Best economy',
+      title: 'Best Economy',
       metric: 'Econ',
+      unit: 'ECON',
       note: `Min ${BEST_ECONOMY_MIN_LEGAL_BALLS / BALLS_PER_OVER} overs`,
       emptyText: `No bowler has bowled ${BEST_ECONOMY_MIN_LEGAL_BALLS / BALLS_PER_OVER} overs yet.`,
+      lowerIsBetter: true,
       rows: bestEconomies(bowling).map((e) => ({ ...e, value: formatLeaderboardEconomy(e.economy) })),
-    },
-    {
-      id: 'strikeRate',
-      title: 'Best strike rate',
-      metric: 'SR',
-      note: `Min ${BEST_STRIKE_RATE_MIN_BALLS} balls faced`,
-      emptyText: `No batter has faced ${BEST_STRIKE_RATE_MIN_BALLS} balls yet.`,
-      rows: bestStrikeRates(batting).map((e) => ({ ...e, value: formatLeaderboardStrikeRate(e.strikeRate) })),
     },
   ];
 }

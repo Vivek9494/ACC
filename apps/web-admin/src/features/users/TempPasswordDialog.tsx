@@ -35,7 +35,7 @@ export function TempPasswordDialog({
 
   return (
     <Dialog open={result !== null} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="max-w-md">
+      <DialogContent className="max-w-md" layout="center">
         <DialogHeader>
           <span className="mb-1 flex size-10 items-center justify-center rounded-lg bg-primary/15 text-primary">
             <KeyRound className="size-5" />

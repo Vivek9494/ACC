@@ -181,7 +181,7 @@ function FormFrame({
         <ArrowLeft className="size-4" />
         {backLabel}
       </Link>
-      <h1 className="mb-6 text-2xl font-bold tracking-tight text-secondary">{title}</h1>
+      <h1 className="mb-6 text-2xl font-bold tracking-tight text-navy">{title}</h1>
       <div className="@container">{children}</div>
     </div>
   );
@@ -564,7 +564,7 @@ function TournamentForm({
               />
             </FieldShell>
           ) : (
-            <p className="text-sm text-[#4F7393]">
+            <p className="text-sm text-navy-secondary">
               {`Province: ${
                 readOnlyProvinceName ??
                 user?.provinceName ??

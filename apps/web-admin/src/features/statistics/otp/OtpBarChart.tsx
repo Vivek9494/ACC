@@ -11,7 +11,7 @@ function ChartTooltip({ active, payload, label }: TooltipContentProps<ValueType,
   if (!active || typeof label !== 'string' || typeof count !== 'number') return null;
   return (
     <div className="rounded-md border bg-card px-3 py-2 text-sm shadow-md">
-      <p className="font-semibold text-secondary">{formatPasswordResetOtpDayLabel(label)} (UTC)</p>
+      <p className="font-semibold text-navy">{formatPasswordResetOtpDayLabel(label)} (UTC)</p>
       <p className="text-muted-foreground">
         {count} OTP{count === 1 ? '' : 's'} sent{count > 0 ? ' · click for recipients' : ''}
       </p>

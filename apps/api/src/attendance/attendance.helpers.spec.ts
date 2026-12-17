@@ -30,6 +30,20 @@ describe('attendance helpers', () => {
     expect(window!.closesAt.toISOString()).toBe(startTime.toISOString());
   });
 
+  it('early-morning fixture: capture window opens on the previous UTC calendar day', () => {
+    // Dec 17 1:00 AM Toronto (EST=UTC-5) → start 06:00Z; reporting midnight → 05:00Z.
+    const earlyReporting = new Date('2026-12-17T05:00:00.000Z');
+    const earlyStart = new Date('2026-12-17T06:00:00.000Z');
+    const window = computeAttendanceCaptureWindow({
+      reportingTime: earlyReporting,
+      startTime: earlyStart,
+      matchDate: new Date('2026-12-17T00:00:00.000Z'),
+    });
+    expect(window).not.toBeNull();
+    expect(window!.opensAt.toISOString()).toBe('2026-12-17T02:00:00.000Z'); // Dec 16 9 PM EST
+    expect(window!.closesAt.toISOString()).toBe(earlyStart.toISOString());
+  });
+
   it('classifies on time when punch is at or before reporting', () => {
     expect(classifyAttendanceStatus(reportingTime, reportingTime)).toBe(
       AttendancePunchStatus.OnTime,

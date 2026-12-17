@@ -13,11 +13,14 @@ import { describe, expect, it } from 'vitest';
 import {
   allTeamsAssigned,
   buildLeaderCards,
+  competitionRanks,
   DETAIL_TABS,
   formatFallOfWicketsLine,
   formatMatchWhen,
   groupMemberDiff,
   inningsTeams,
+  leaderBarRatio,
+  scorecardInningsSlots,
   scorecardNameResolver,
   splitScoreLine,
   unassignedTeams,
@@ -178,6 +181,54 @@ describe('tournament detail', () => {
     ).toBe('1-12 (Aarav Patel, 2.3 ov)');
   });
 
+  it('pads a yet-to-bat slot while only the first innings exists', () => {
+    const first = {
+      inningsId: 'i1',
+      sequence: 1,
+      battingTeamId: 't1',
+      bowlingTeamId: 't2',
+    };
+    const oneInnings = {
+      display: {
+        players: {},
+        innings: [
+          {
+            inningsId: 'i1',
+            battingTeamId: 't1',
+            battingTeamName: 'Hornets',
+            battingTeamLogoUrl: null,
+            bowlingTeamId: 't2',
+            bowlingTeamName: 'Fury',
+          },
+        ],
+      },
+      innings: [first],
+    } as ScorecardResponse;
+    const match = {
+      teamA: { id: 't1', name: 'Hornets', logoUrl: null },
+      teamB: { id: 't2', name: 'Fury', logoUrl: 'https://fury' },
+    } as Pick<MatchListItem, 'teamA' | 'teamB'>;
+
+    expect(scorecardInningsSlots(oneInnings, match)).toEqual([
+      { kind: 'innings', innings: first },
+      {
+        kind: 'pending',
+        sequence: 2,
+        battingTeamName: 'Fury',
+        battingLogoUrl: 'https://fury',
+      },
+    ]);
+
+    const twoInnings = {
+      ...oneInnings,
+      innings: [first, { ...first, inningsId: 'i2', sequence: 2 }],
+    } as ScorecardResponse;
+    expect(scorecardInningsSlots(twoInnings, match).map((s) => s.kind)).toEqual([
+      'innings',
+      'innings',
+    ]);
+  });
+
   it('builds the six top-10 cards with the right metric per category', () => {
     const cards = buildLeaderCards(
       {
@@ -187,12 +238,12 @@ describe('tournament detail', () => {
       { mostSixes: [boundary('six', 5)], mostFours: [boundary('four', 9)] },
     );
     expect(cards.map((c) => c.title)).toEqual([
-      'Batting',
-      'Bowling',
-      'Most sixes',
-      'Most 4s',
-      'Best economy',
-      'Best strike rate',
+      'Most Runs',
+      'Most Wickets',
+      'Best Strike Rate',
+      'Most Sixes',
+      'Most Fours',
+      'Best Economy',
     ]);
     const byId = Object.fromEntries(cards.map((c) => [c.id, c.rows.map((r) => `${r.userId}:${r.value}`)]));
     expect(byId.batting).toEqual(['big:80', 'cameo:12', 'quick:30']);
@@ -205,5 +256,11 @@ describe('tournament detail', () => {
 
   it('renders empty cards before data arrives', () => {
     expect(buildLeaderCards(undefined, undefined).every((c) => c.rows.length === 0)).toBe(true);
+  });
+
+  it('assigns competition ranks and economy bar ratios', () => {
+    expect(competitionRanks([80, 80, 40, 40, 10])).toEqual([1, 1, 3, 3, 5]);
+    expect(leaderBarRatio(40, 80, false)).toBe(0.5);
+    expect(leaderBarRatio(8, 4, true)).toBe(0.5);
   });
 });

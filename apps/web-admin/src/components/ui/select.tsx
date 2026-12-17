@@ -16,7 +16,11 @@ function SelectTrigger({
     <SelectPrimitive.Trigger
       data-slot="select-trigger"
       className={cn(
-        'flex h-9 w-full items-center justify-between gap-2 rounded-md border border-input bg-card px-3 py-2 text-sm whitespace-nowrap shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/30 disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive data-[placeholder]:text-muted-foreground *:data-[slot=select-value]:line-clamp-1',
+        'flex h-11 w-full items-center justify-between gap-2 rounded-[15px] border border-border bg-white px-4 text-[15px] text-navy whitespace-nowrap shadow-none outline-none',
+        'focus-visible:border-teal focus-visible:shadow-[var(--glow-focus)]',
+        'disabled:cursor-not-allowed disabled:opacity-50',
+        'aria-invalid:border-error data-[placeholder]:text-placeholder',
+        '*:data-[slot=select-value]:line-clamp-1',
         className,
       )}
       {...props}
@@ -41,7 +45,7 @@ function SelectContent({
         data-slot="select-content"
         position={position}
         className={cn(
-          'relative z-50 max-h-(--radix-select-content-available-height) min-w-[8rem] overflow-hidden rounded-md border bg-popover text-popover-foreground shadow-md data-[state=open]:animate-in data-[state=open]:fade-in-0',
+          'relative z-50 max-h-(--radix-select-content-available-height) min-w-[8rem] overflow-hidden rounded-[15px] border border-border bg-white text-navy shadow-[var(--shadow-card)] data-[state=open]:animate-in data-[state=open]:fade-in-0',
           position === 'popper' && 'data-[side=bottom]:translate-y-1',
           className,
         )}
@@ -70,7 +74,7 @@ function SelectItem({
     <SelectPrimitive.Item
       data-slot="select-item"
       className={cn(
-        'relative flex w-full cursor-default items-center gap-2 rounded-sm py-1.5 pr-8 pl-2 text-sm outline-none select-none focus:bg-accent focus:text-accent-foreground data-[disabled]:pointer-events-none data-[disabled]:opacity-50',
+        'relative flex w-full cursor-default items-center gap-2 rounded-[10px] py-2 pr-8 pl-3 text-[15px] text-navy outline-none select-none focus:bg-ice focus:text-navy data-[disabled]:pointer-events-none data-[disabled]:opacity-50',
         className,
       )}
       {...props}
