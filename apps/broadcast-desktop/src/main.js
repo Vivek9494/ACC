@@ -173,11 +173,10 @@ function ensurePanelView() {
 }
 
 function layoutPanelView() {
-  if (!mainWindow || !panelView || !panelVisible) {
+  if (!mainWindow || !panelView || !panelVisible || mainWindow.isMinimized()) {
     return;
   }
   panelView.setBounds(contentBounds());
-  panelView.setAutoResize({ width: true, height: true });
 }
 
 function showPanelView() {
@@ -284,9 +283,10 @@ function createWindow() {
     panelVisible = false;
   });
 
-  mainWindow.on('resize', () => {
-    layoutPanelView();
-  });
+  // macOS skips 'resize' for maximize, restore-from-minimize and full screen.
+  for (const event of ['resize', 'maximize', 'unmaximize', 'restore', 'enter-full-screen', 'leave-full-screen']) {
+    mainWindow.on(event, layoutPanelView);
+  }
 
   void mainWindow.loadFile(SHELL_HTML_PATH);
   mainWindow.webContents.once('did-finish-load', () => {
