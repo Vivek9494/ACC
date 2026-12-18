@@ -9,6 +9,8 @@ Originally a read-only survey (Step 0). Updated through Step **1f** (2026-12-18)
 - **1e** — scoring brain extracted to `@acc/scoring` (`useLiveScoring` + pure prompts/writes/reducer, 36 unit tests). `score.tsx` 2,354 → **421 lines**: mode switch + adapters + shared dialog mounts. UI split into `MobileScoringScreen` / `CockpitScoringScreen`. No behaviour change: the 163 characterization tests pass with their files unchanged. Wicket flow constants (`WicketFlowType`, …) now live in `@acc/types`. **Step 1 complete.**
 - **1f** — tidy-up, no behaviour change (the 163 characterization tests are unchanged). The five participants writes go through one `savePick` (R11). The dead batter suppress key is gone. Electron is checked once, in `lib/cockpit-environment.ts`. Sheet refs, open flags, the More hand-off and the end-innings auto-prompt moved to `useScoringSheets` (mobile). The package has no `SheetHandle` left. 18 `renderHook` tests for `useLiveScoring` in `test/scoring/use-live-scoring.test.tsx`. `WicketDismissalSheet` lint fixed.
 
+- **2.0** — Step 2 map, no code change: everything the cockpit still reaches in `apps/mobile`, deployment today, a recommendation per item, and a refined Step 2 estimate. See **§8**.
+
 §0 is the current layout. §1 describes the **pre-1e** `score.tsx` monolith (line numbers approximate after 1c-2) and is kept as the coupling record; §0.4 maps each tag to its new home.
 
 ---
@@ -485,3 +487,215 @@ The earlier verbal estimate was **1.5–3 weeks**. This map raises it.
 | R11 | ~~Duplicated pick-write paths and prompt copy inside `score.tsx`~~ | **Resolved (1e + 1f):** prompt copy is one `scoringPrompt`; clip scheduling is one adapter; the five participants writes go through one `savePick` |
 | R12 | ~~Stale undo / Retry / catch crossed~~ | **Resolved (1c-2):** undo sends `deliveryId` (409 if not last); Retry asks about new last ball; delivery Retry uses live crease; catch always new batter on strike |
 | R13 | Legacy undo without `deliveryId` | **Compat kept:** warn with `x-app-version` / `x-app-platform`. **Remove when warning count is 0 (all clients ≥ 1.1.0).** |
+
+New Step 2 risks (R14–R20) are in §8.5.
+
+---
+
+## 8. Step 2 map (Step 2.0)
+
+Survey only. Nothing moved yet. "Reaches" means imported (transitively) or navigated to from a cockpit surface. Excludes `src/components/scoring/cockpit/` (34 files, ~9,100 lines) and `packages/*`.
+
+**How this was built:** a transitive import walk from the cockpit entry routes (`_layout`, `index`, `+not-found`, `login`, `forced-password-change`, `broadcast-home`, `matches/[matchId]/score`), resolving `.web.tsx` first, the `@/` alias and bare side-effect imports. Result: **158 files** in `apps/mobile` (including the cockpit folder). Navigation was traced by hand from every `router.*`, `<Link>`, `<Redirect>`, `returnToBroadcastHome` and `openMatch` call on those surfaces.
+
+**Recommendation tags:**
+
+| Tag | Meaning |
+|---|---|
+| **PKG** | MOVE TO PACKAGE — both apps use it |
+| **COCKPIT** | MOVE TO COCKPIT — cockpit-only |
+| **MOBILE** | STAY IN MOBILE — mobile-only |
+| **DROP** | DROP FROM COCKPIT — cockpit users don't need it |
+
+**Who uses the cockpit:** whoever scores a match on desktop. That is the per-match Scorer (a Player), Captain / Vice Captain (they can score), Club Manager and Admin. In ASC Broadcast (Electron) they only ever see login → broadcast home → score. In a plain browser on `asc-cockpit.netlify.app` they can reach the **whole mobile app**, because the site is the full Expo web export (see §8.2).
+
+### 8.1 What the cockpit reaches
+
+#### 8.1.1 Screens and routes
+
+| Route / file | How the cockpit gets there | Electron | Browser | Rec. |
+|---|---|---|---|---|
+| `app/_layout.tsx` (root stack, auth redirect, providers) | Always | ✓ | ✓ | **COCKPIT** (own, small root layout). Keep only fonts, gesture/safe-area, `AuthProvider`, toast host. Drop the 50+ `Stack.Screen` entries, `GlobalAttendanceMonitor`, geofence task, push notifications, `GuestProvinceProvider`, `BottomSheetModalProvider` once R6 is done |
+| `app/index.tsx` | Auth redirect target; `broadcast-home` sends non-Electron users to `/` | — | ✓ | **COCKPIT** (redirect: signed in → `/broadcast-home`, else `/login`). Mobile keeps its own |
+| `app/login.tsx` (291) | Electron `showLoginGate()` loads `/login`; logout → `/login` | ✓ | ✓ | **COCKPIT** (copy the Electron branch: centred card, no Remember Me / guest / signup / forgot-password). Mobile keeps the full screen, minus the Electron branch |
+| `app/forced-password-change.tsx` (160) | `_layout` redirect when `mustChangePassword` | ✓ | ✓ | **COCKPIT** (copy; on success → `/broadcast-home`). The form logic could be **PKG** later; not worth it for 160 lines |
+| `app/broadcast-home.tsx` (263) | Electron `loadPanelRoute('/broadcast-home')`, `returnToBroadcastHome` | ✓ | redirects to `/` | **COCKPIT**, Electron-only (D3) |
+| `app/matches/[matchId]/score.tsx` (429) | Electron `openMatch` → `/matches/:id/score`; browser deep link | ✓ | ✓ | Split: cockpit route **COCKPIT** (mode switch gone, always cockpit); mobile route **MOBILE** (no `useCockpit` branch) |
+| `app/matches/[matchId]/select-batsman.tsx` (27) | Not in cockpit — cockpit overrides `requestBatterPick` with `SelectBatsmanDialog` | — | — | **MOBILE** |
+| `app/matches/[matchId]/select-bowler.tsx` (19 → `SelectBowlerScreen`) | **R4.** `openBowlerPicker` when the bowler is missing but `needsBowlerSelection` is false (e.g. `record()` with no bowler mid-over). Cockpit doesn't override `requestBowlerPick` | ✓ | ✓ | **MOBILE**. Cockpit: replace with its own Next Bowler dialog (`ConfirmNextBowlerDialog`) via a cockpit `requestBowlerPick` adapter |
+| `app/matches/[matchId]/scorecard.tsx` (359) | `onMatchCompleted` in a browser; "View scorecard" on a scorecard-only match (both) | scorecard-only only | ✓ | Page **MOBILE**; its body **PKG** (see §8.1.5). Cockpit shows the scorecard in its own dock and on completion stays on the cockpit (Electron already does) |
+| `app/matches/[matchId]/scorecard-only-entry.tsx` (1,291) | "Open scorecard entry" on a scorecard-only match | ✓ | ✓ | **DROP**. Admin-only data entry for matches that are never live-scored. The cockpit shows "This match is scorecard-only" with no buttons (or a link to the mobile app / web admin) |
+| `app/matches/[matchId]` (match detail) | From the scorecard page header | — | ✓ | **DROP** |
+| Role dashboards (`/admin`, `/club-manager`, `/captain`, `/center-sevak`, `/home`, `/guest`) and everything under them | `goToRoleHome` (back arrow, "Go Back", **Matches ▾ → New Match**) and the post-login redirect, **browser only** — Electron calls `returnToBroadcastHome` instead | — | ✓ | **DROP**. No cockpit user needs them on desktop: match setup, toss, Playing XI, scorer assignment and registrations happen in the mobile app (toss also has `CockpitRecordTossDialog`). In the cockpit, every "home" exit goes to `/broadcast-home` |
+| `/signup`, `/forgot-password`, `/guest` | `login.tsx` links, browser only (hidden in Electron) | — | ✓ | **DROP**. Password reset uses OTP to a phone; the operator does it on mobile |
+| `app/+not-found.tsx` | Any bad URL | ✓ | ✓ | **COCKPIT** (tiny copy) |
+
+#### 8.1.2 Shared scoring dialogs (R6)
+
+The 12 dialogs that open in **both** modes (§2), all mounted by `score.tsx`. ~3,850 lines including their private dependencies.
+
+| Dialog | File (lines) | Depends on | Rec. |
+|---|---|---|---|
+| `WicketDismissalSheet` | `scoring/WicketDismissalSheet.tsx` (1,555) | `AppBottomSheet`, gorhom `BottomSheetFlatList`, reanimated, `PlayerSelectRow`, `AddExternalBatsmanDialog`, `AddExternalBowlerDialog`, `Button`, `Text`, `fieldStyles`, theme | **PKG** |
+| `CatchDropFielderPicker` | `scoring/CatchDropFielderPicker.tsx` (367) | `AppBottomSheet`, gorhom list, `PlayerSelectRow`, `AddExternalBowlerDialog`, `Button`, `Text` | **PKG** |
+| `BonusRunsDialog` | (41) | `ExtrasSheet` | **PKG** |
+| `MoreOptionsModal` | (53) | `ExtrasSheet` | **PKG** |
+| `PenaltyRunsDialog` | (47) | `ExtrasSheet` | **PKG** |
+| `ShortRunDialog` | (382) | `AppBottomSheet`, `Button`, `Text` | **PKG** |
+| `ChangeTargetDialog`, `ChangeOversDialog`, `ChangeTargetBlockedDialog`, `EndInningsConfirmDialog`, `ScoringNotAllowedDialog` | `scoring/ScoringAdminDialogs.tsx` (500) | `AppBottomSheet`, `Dialog`, `Button`, `Text` | **PKG** |
+| `ScorerRevokedDialog` | (71) | `Dialog`, `Button`, `Text` | **PKG** |
+| — shared deps | `ExtrasSheet` (454), `AddExternalBatsmanDialog` (130), `AddExternalBowlerDialog` (128), `PlayerSelectRow` (115 → `PlayerAvatar`, `Card`, `EditEmojiButton`), `ui/AppBottomSheet` (251), `ui/Dialog` (56) | gorhom + reanimated + haptics | **PKG** |
+| Orchestration | `scoring/useScoringSheets.ts` (194): 14 refs, open flags, 50 ms More hand-off, end-innings auto-prompt | | **PKG** (with the dialogs) |
+| Mobile-only extras dialogs | `WideBallDialog`, `NoBallDialog` (132), `ByesDialog`, `LegByesDialog` | | **MOBILE** (cockpit records these inline). `NoBallSelection` type → `@acc/scoring` or `@acc/types` |
+
+**How to package them (decision D1):** today they are gorhom bottom sheets. The cockpit wants centred modals. A `presentation="modal"` stopgap was prototyped on the wicket picker after 1f and not kept. Either:
+
+- **(a)** one package, every dialog takes `presentation: 'sheet' | 'modal'` (same body, two shells). Lowest risk, keeps one copy of the wicket rules. **Recommended.**
+- **(b)** cockpit rebuilds them as desktop modals. Two copies of ~3,850 lines to keep in step.
+
+#### 8.1.3 UI primitives and assets
+
+| Item | Lines | Cockpit users | Rec. |
+|---|---|---|---|
+| `ui/Text` | 33 | 24 cockpit files + all dialogs | **PKG** |
+| `ui/Button` | 368 | 6 cockpit files + dialogs | **PKG** |
+| `ui/TextInput` | 110 | `CockpitSettingsModal`, `ObsConnectionSettingsModal`, add-external dialogs, broadcast-home | **PKG** |
+| `ui/fieldStyles` | 124 | 10 cockpit files + dialogs | **PKG** |
+| `ui/Dialog` | 56 | `ScoringAdminDialogs`, `ScorerRevokedDialog` | **PKG** |
+| `ui/Card` | 69 | broadcast-home, `PlayerSelectRow` | **PKG** |
+| `ui/Select` | 324 | broadcast-home, add-external dialogs. Has an **Electron branch** (`hasAscObsBridge`) | **PKG**, with the Electron branch replaced by a `variant` prop the cockpit sets |
+| `ui/KeyboardAwareFormScrollView` | 293 | `ObsConnectionSettingsModal`, broadcast-home, add-external dialogs | **PKG** |
+| `ui/TeamAvatar` | 93 | `CockpitRecordTossDialog` | **PKG** |
+| `tournament/PlayerAvatar`, `ui/EditEmojiButton` | 80, 56 | `PlayerSelectRow` | **PKG** |
+| `ui/AppBottomSheet` | 251 | shared dialogs | **PKG** (only needed by the sheet shell) |
+| `ui/ScreenHeader` | 200 | `score.tsx` (`compact`, `showProfileMenu={false}`) | **COCKPIT** (small cockpit header: back → broadcast home + trailing slot). Mobile keeps `ScreenHeader` |
+| `ui/ProfileMenu`, `BirthdayHeaderButton`, `BroadcastMessageHeaderButton`, `BottomTabBar`, `PillTabBar`, `SegmentedTabs`, `MarqueeText`, `BallTypeIcon`, `EmptyState`, `ConfirmSheet*` | — | Pulled in only through `ScreenHeader` / `_layout` / scorecard page | **DROP** |
+| `src/theme/colors`, `radius`, `typography`, `surfaces` | 31 / 1 / 63 / 48 | cockpit panels + dialogs | **PKG**: merge into `@acc/theme` (it already owns `colors`, `radius`, `fonts`, `glows`, `gradients`). `src/theme/*` are thin re-exports today |
+| `tailwind.config.js` palette + `global.css` | — | every `className` | **PKG**: a shared NativeWind/Tailwind preset in `@acc/theme`. Each app's `content` must list the UI package's source, or package classes are purged (R15) |
+| Fonts (Montserrat 400/500/600/700 via `@expo-google-fonts/montserrat`) | — | everywhere | Both apps load them (one `useFonts` call each). Font family names live in `@acc/theme/fonts` |
+| `@expo/vector-icons` (Ionicons) | — | 6 cockpit files + dialogs | Dependency of both apps |
+| Images: `assets/acc_favicon.png` (web favicon); `illustrations/*`, `icons/*`, `acc_logo_*` | — | Only the favicon is used by the cockpit. Illustrations and tab icons arrive via `EmptyState` / `BottomTabBar` (dropped) | Favicon + logo **COCKPIT** (copy). The rest **MOBILE** |
+| `scoring/ScoringSaveStatusBar` | 97 | `ScoringCockpit` + mobile | **PKG** |
+| `scoring/liveScoringKeypadTokens`, `scoring/canCorrectNonStriker` | 87, 18 | `ScoreSummaryPanel`, `ScorecardDockPanel` + mobile | **PKG** |
+
+#### 8.1.4 Electron / OBS call sites
+
+Every `hasAscObsBridge` / `asc-broadcast-bridge` / `types/asc-broadcast` / `window.ascBroadcast` use:
+
+| File | Use | Rec. |
+|---|---|---|
+| `src/lib/asc-broadcast-bridge.ts` (16) | `hasAscObsBridge()` | **COCKPIT** |
+| `src/types/asc-broadcast.ts` (118) | Hand copy of the preload API (`AscObsBridge`, `AscBroadcastApi`: OBS status/connect/stream/replay/clips/highlights/config, `returnToBroadcastHome`, `openMatch`) | **COCKPIT** (only consumer). R8 stays open: the contract is duplicated by hand against `broadcast-desktop/src/panel-preload.js` |
+| `src/lib/cockpit-environment.ts` (37) | `isCockpitEnvironment`, `getCockpitCapabilities` | **COCKPIT**. `isCockpitEnvironment` disappears (the cockpit app is always cockpit); capabilities stay |
+| `app/matches/[matchId]/score.tsx` | mode switch + `nativeWindow` for `goToRoleHome` / `onMatchCompleted` / cockpit mount | **COCKPIT** (mobile copy loses all of it) |
+| `app/_layout.tsx:86–91` | after login → `returnToBroadcastHome` | **COCKPIT** |
+| `app/login.tsx:102` | Electron layout branch | **COCKPIT** (mobile drops the branch) |
+| `app/forced-password-change.tsx:66–72` | → `returnToBroadcastHome` | **COCKPIT** |
+| `app/broadcast-home.tsx:41–42, 143` | Electron-only page, `obs` bridge, `openMatch` | **COCKPIT** |
+| `src/components/ui/Select.tsx:94` | Electron dropdown branch | **PKG** with a prop (see §8.1.3); mobile has no Electron check left |
+| `src/lib/configure-api-client.ts:19` | `x-app-platform: electron` | Split: cockpit sends `electron` / `web`; mobile sends `ios` / `android` / `web` |
+| `cockpit/ScoringCockpit.tsx:290`, `BroadcastObsPanel.tsx`, `BallByBallPanel.tsx`, `ObsConnectionSettingsModal.tsx`, `boundary-clip-capture.ts` | OBS panel, clip play/save, settings | **COCKPIT** (already in the cockpit folder) |
+| `apps/broadcast-desktop/src/{preload,panel-preload,shell}.js` | expose `window.ascBroadcast` | unchanged |
+
+#### 8.1.5 Other
+
+| Item | Lines | Notes | Rec. |
+|---|---|---|---|
+| `lib/desktop-layout.ts` | 88 | `DESKTOP_BREAKPOINT_PX` (1024), `COCKPIT_MAX_WIDTH_PX`, `useDesktopLayout`. Outside the cockpit folder only `score.tsx` uses it (the mode switch) | **COCKPIT** (only `COCKPIT_MAX_WIDTH_PX` is still needed); mobile drops it |
+| `lib/copy-text.ts` | 16 | clipboard helper: `ObsOverlayLinkButton`, plus 5 mobile screens (match details, admin user security / temp password / contact, team player card) | **PKG** |
+| `lib/overlay-url.ts` | 47 | `EXPO_PUBLIC_OVERLAY_URL` → `acc-overlay.netlify.app` | **COCKPIT** (mobile doesn't use it outside the cockpit folder) |
+| `lib/scoring-pick-session.ts` | 29 | route-picker hand-off (`consumeRoutePick` / `restoreRoutePick`), `IncomingCreaseSlot` type used by `SelectBatsmanDialog` | **MOBILE**. Cockpit passes no-op route session; `IncomingCreaseSlot` → `@acc/scoring` |
+| `hooks/useScoringKeyboardShortcuts.ts` + `lib/scoring-keyboard-map.ts` | 107 + 42 | web keydown bindings (W wide, P wicket, digits, ⌫ undo, ⏎ end ball); `Platform.OS !== 'web'` no-op | **COCKPIT** |
+| Clips: `cockpit/boundary-clip-capture.ts`, `clip-storage-paths.ts`, `first-innings-highlight.ts` | 172 + 102 + 73 | already in the cockpit folder; Electron side is `broadcast-desktop/src/{clip-storage,innings-highlight}.js` | **COCKPIT** (no change) |
+| Scorecard (cockpit's own) | `cockpit/ScorecardDockPanel.tsx` (1,162) | cockpit dock, separate implementation from mobile | **COCKPIT** today |
+| Scorecard (mobile) | `TabbedInningsScorecard` (113), `InningsScorecardView` (721), `LiveScorecard` (264), `InningsTabs` (261), `LiveScoringScorecardTab` (490), `DetailedBattingScrollTable` (251), `BowlerFiguresScrollTable` (278), `DroppedCatchCardSection` (59), `BallByBallCollapsibleSection` (104), `lib/scorecardInningsTabs` (155) | used by mobile scoring tab, `/scorecard`, `/live`, profiles | **PKG**; the cockpit keeps its own dock for now (D4) |
+| Auth: `lib/auth-context.tsx` (410), `secure-storage.ts` (95), `remember-me.ts` (61), `configure-api-client.ts` (41), `api-base-url.ts`, `home-route.ts` (41), `login-messages.ts` | | `auth-context` lazily loads native push (skipped on web). Session in `localStorage` on web | `AuthProvider` core **PKG** (inject storage + push hooks); `home-route` **MOBILE**; cockpit gets its own `configure-api-client` |
+| `lib/confirm-action-alert.ts`, `confirm-destructive-delete.ts` | 32, 25 | logout confirm, Start Over | **PKG** |
+| `lib/app-toast.tsx`, `use-safe-navigate.ts` | | toast host, nav guard | **PKG** (toast) / **DROP** (safe-navigate) |
+| `GlobalAttendanceMonitor`, `geofence/*`, `push-notifications`, `push-registration`, `guest-province-*`, `birthday-route`, `team-lead-access`, `center-sevak-access`, `tournament-detail-*`, `role-tab-navigation`, `media-url`, `detect-guest-province` | | reached only through `_layout` / `ScreenHeader` / `ProfileMenu`. Native-only or role-dashboard concerns | **DROP** |
+
+### 8.2 Deployment today
+
+**`asc-cockpit.netlify.app`** (`apps/mobile/netlify.toml`):
+
+| Setting | Value |
+|---|---|
+| Base directory | repo root (empty) |
+| Build command | `pnpm --filter '@acc/mobile^...' run build && pnpm --filter @acc/mobile run export:web` (fixed in 2.0, R14; was `pnpm --filter @acc/types build && …`) |
+| `export:web` | `expo export --platform web --output-dir dist && node scripts/flatten-web-assets.js` (moves `__node_modules` assets so Netlify serves them) |
+| Publish directory | `apps/mobile/dist` |
+| Env (build time, inlined) | `EXPO_PUBLIC_API_URL=https://acc-api-production.up.railway.app`, `EXPO_PUBLIC_OVERLAY_URL=https://acc-overlay.netlify.app`, `SECRETS_SCAN_OMIT_PATHS=apps/mobile/**` |
+| Redirects | `/` → `/download/index.html` (forced: the ASC Broadcast download page from `apps/mobile/public/download`, links to GitHub release `.dmg` / `.exe`); `/*` → `/index.html` (SPA) |
+| Headers | `frame-ancestors 'none'`, `nosniff`, `strict-origin-when-cross-origin` |
+
+**R14 (fixed in 2.0, separate commit):** the old command built only `@acc/types`. `@acc/theme`, `@acc/api-client` and `@acc/scoring` resolve to `dist/`, which is git-ignored, so a Netlify build of the current tree would fail to resolve them (the local `predev` script builds all four; Netlify doesn't run it). `@acc/mobile^...` selects exactly those four workspace dependencies and builds them in dependency order.
+
+**What else this export serves:** the whole Expo Router tree (every role dashboard, guest browsing, signup) is in the same bundle at the same origin, so `asc-cockpit.netlify.app/<any route>` is effectively the **mobile web app** too. Nothing in the repo links to it for that purpose: no API / email / push URL points at `asc-cockpit` (searched). Only `broadcast-desktop` and the `/download` page use it. Browsers narrower than 1024 px get the mobile scoring UI there (R3).
+
+**URLs the desktop app and OBS load:**
+
+| Loader | URL |
+|---|---|
+| ASC Broadcast BrowserView (packaged) | `https://asc-cockpit.netlify.app` + `/login`, `/broadcast-home`, `/matches/:id/score` (`app-config.js` `PRODUCTION_COCKPIT_URL`) |
+| ASC Broadcast (dev, `electron .`) | `http://localhost:8081` (Expo web), override `ASC_COCKPIT_URL` |
+| ASC Broadcast navigation lock | `lockToOrigin`: same-origin navigations stay in the view; other `https:` links open in the system browser |
+| OBS "ASC Overlay" browser source | `obs-config.js` `overlayUrlBase` (default `https://acc-overlay.netlify.app`) + match id, set by `ensureAscOverlayForMatch` |
+| Cockpit iframe / links | `OverlayIFrame.web` + `ObsOverlayLinkButton` → `EXPO_PUBLIC_OVERLAY_URL`; YouTube embed (`YouTubeLiveEmbed.web`) |
+| Overlay → API | `acc-overlay` calls `https://acc-api-production.up.railway.app` (`/live` socket) |
+
+**API CORS:** `resolveCorsOrigins` allows any origin outside production; in production only the comma-separated `CORS_ORIGINS` on Railway. `apps/api/.env.production.example` and `.env.example` now list all four real origins (API, `acc-admin`, `asc-cockpit`, `acc-overlay`); before 2.0 they omitted `asc-cockpit` and `acc-overlay`. The live value is on Railway and isn't in the repo — confirm it matches (R20).
+
+**Other sites in the monorepo:** `acc-admin.netlify.app` (`apps/web-admin`, Vite, own fetch layer), `acc-overlay.netlify.app` (`apps/scoring-overlay`, Vite). Neither uses the mobile web export.
+
+### 8.3 Decisions (confirmed 2026-12-18)
+
+| # | Decision |
+|---|---|
+| D1 | Shared dialogs → **one package**, each dialog with a `sheet` (mobile) and `modal` (cockpit) presentation |
+| D2 | Role dashboards **dropped** from the cockpit; every cockpit "home" exit goes to `/broadcast-home` |
+| D3 | Broadcast home stays **Electron-only**; browser users open `/matches/:id/score` directly |
+| D4 | Mobile scorecard components → **package**; the cockpit keeps `ScorecardDockPanel` for now |
+| D5 | **Retire** mobile-web hosting: after Step 2 `asc-cockpit.netlify.app` serves the cockpit only |
+| D6 | Scorecard-only entry **dropped** from the cockpit (show a message; enter it on mobile / web admin) |
+| R14 | Netlify build command fixed now, separate from Step 2 |
+
+Open: verify Railway `CORS_ORIGINS` includes `https://asc-cockpit.netlify.app` and `https://acc-overlay.netlify.app` (R20).
+
+### 8.4 Step 2 shape (from the recommendations)
+
+- **New `apps/cockpit`** (Expo web, Expo Router): routes `index`, `login`, `forced-password-change`, `broadcast-home`, `matches/[matchId]/score`, `+not-found`. Owns the cockpit folder, Electron bridge + types, `cockpit-environment` capabilities, keyboard shortcuts, overlay URL, copy-text, its own header and root layout.
+- **New `packages/ui`**: primitives (§8.1.3), the Tailwind preset (with `@acc/theme`), and the 12 shared dialogs + `useScoringSheets` with a sheet/modal presentation (D1).
+- **New `packages/scorecard`** (or inside `packages/ui`): the mobile scorecard components (D4).
+- **`@acc/scoring`** gains `NoBallSelection` and `IncomingCreaseSlot`; cockpit supplies `requestBowlerPick` → Next Bowler dialog (R4 closed).
+- **`apps/mobile`** loses: the cockpit folder, `broadcast-home`, `CockpitScoringScreen`, `cockpit-environment`, `asc-broadcast-*`, the Electron branches in `_layout` / `login` / `forced-password-change` / `Select` / `configure-api-client`, and the `useCockpit` switch in `score.tsx`. Mobile web (<1024) keeps working from `apps/mobile` but is no longer deployed anywhere (D5).
+
+### 8.5 Refined Step 2 estimate and new risks
+
+The §7 figure was **~2–3 weeks**. With the scorecard package, auth, test migration and the build fix it is:
+
+| Task | Estimate |
+|---|---|
+| Scaffold `apps/cockpit` (Expo web, router, NativeWind, monorepo Metro config, `flatten-web-assets`, Jest) | 2 days |
+| Move cockpit routes: root layout, index, login, forced-password-change, broadcast-home, score, not-found; cockpit header | 2–3 days |
+| `packages/ui`: primitives + `@acc/theme` tokens + Tailwind preset; repoint both apps | 4–5 days |
+| Shared dialogs + `useScoringSheets` as a package with sheet/modal presentation (D1 a) | 3–4 days (b: 6–8) |
+| Scorecard package (mobile components) + repoint mobile (D4) | 3–4 days |
+| Auth core to a package (storage / push injected), cockpit `configure-api-client` | 2 days |
+| R4: cockpit `requestBowlerPick` → Next Bowler dialog | 0.5 day |
+| Characterization tests: cockpit-mode harness in `apps/cockpit`, mobile harness drops the viewport switch | 2–3 days |
+| Strip cockpit/Electron code out of `apps/mobile` | 1–2 days |
+| Deploy: point the `asc-cockpit` Netlify site at `apps/cockpit` (same site, same origin), dependency-building build command, `/download` page, CORS check | 1–2 days |
+| Regression: Electron + browser cockpit, mobile iOS/Android/web | 3 days |
+| **Step 2 total** | **~23–31 days ≈ 4.5–6 weeks** (one developer) |
+
+Doing only the dialogs + R4 first (about 4 days) removes the most painful coupling (per-mode switches inside shared sheets) without the rest.
+
+| # | Risk | Mitigation |
+|---|---|---|
+| R14 | ~~`asc-cockpit` Netlify build doesn't build `@acc/theme` / `@acc/api-client` / `@acc/scoring` (dist is git-ignored) → next deploy fails~~ | **Fixed (2.0):** `pnpm --filter '@acc/mobile^...' run build` before `export:web`. `apps/cockpit` needs the same pattern |
+| R15 | NativeWind classes inside `packages/ui` are purged unless each app's Tailwind `content` includes the package source | Shared preset + `content` entry in both apps; a visual check in both |
+| R16 | Characterization tests drive cockpit mode by mocking viewport width on the mobile route; splitting the route breaks that harness | Port the harness to `apps/cockpit` before deleting the mobile cockpit branch; keep the 163 expectations unchanged |
+| R17 | Changing the cockpit's origin would log every operator out (session in `localStorage`) and need a new CORS entry (R9) | Keep `asc-cockpit.netlify.app`; only the site's build/publish settings change |
+| R18 | The `asc-cockpit` site doubles as an unadvertised mobile web app; Step 2 removes it | Accepted: mobile-web hosting retired (D5) |
+| R19 | Shared dialogs with two presentations can drift in layout (one shell gets fixes, the other doesn't) | One body component per dialog, shells only differ in container; test both presentations |
+| R20 | Real Railway `CORS_ORIGINS` value unknown (examples updated in 2.0 to all four origins) | Verify Railway matches `.env.production.example` |
