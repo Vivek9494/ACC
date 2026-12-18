@@ -4,7 +4,8 @@
 # The site origin must be listed in the API's CORS_ORIGINS on Railway.
 
 [build]
-  command = "pnpm --filter @acc/types build && pnpm --filter @acc/mobile run export:web"
+  # `^...` builds every workspace package the app depends on (their dist/ is git-ignored).
+  command = "pnpm --filter '@acc/mobile^...' run build && pnpm --filter @acc/mobile run export:web"
   publish = "apps/mobile/dist"
 
 [build.environment]
