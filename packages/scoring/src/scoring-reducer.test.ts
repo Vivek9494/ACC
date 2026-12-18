@@ -111,27 +111,12 @@ describe('save status, dialogs, bail-out', () => {
   test('unchanged values keep the same state object (useState bail-out)', () => {
     const s = loaded();
     assert.equal(scoringReducer(s, { type: 'SET_WORKING', working: false }), s);
-    assert.equal(scoringReducer(s, { type: 'SET_SHEET', sheet: 'more', open: false }), s);
-    assert.equal(scoringReducer(s, { type: 'CLOSE_MORE_FLOWS' }), s);
   });
 
   test('failed save status round-trips', () => {
     const failed = { kind: 'failed', label: '4', message: 'Save timed out. Tap Retry.' } as const;
     const s = scoringReducer(loaded(), { type: 'SET_SAVE_STATUS', saveStatus: failed });
     assert.deepEqual(s.saveStatus, failed);
-  });
-
-  test('closing More flows leaves the wicket and end-innings sheets alone', () => {
-    let s = loaded();
-    for (const sheet of ['more', 'penalty', 'shortRun', 'wicket', 'endInnings'] as const) {
-      s = scoringReducer(s, { type: 'SET_SHEET', sheet, open: true });
-    }
-    s = scoringReducer(s, { type: 'CLOSE_MORE_FLOWS' });
-    assert.equal(s.sheets.more, false);
-    assert.equal(s.sheets.penalty, false);
-    assert.equal(s.sheets.shortRun, false);
-    assert.equal(s.sheets.wicket, true);
-    assert.equal(s.sheets.endInnings, true);
   });
 
   test('scoring-blocked dialog replaces the inline error', () => {

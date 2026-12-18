@@ -2,6 +2,8 @@
  * Live-scoring brain shared by the mobile and cockpit screens: load, crease sync,
  * the write pipeline (save / 409 recovery / retry / discard / targeted undo),
  * wicket + incoming batter, admin mutations, end innings and auto-prompts.
+ * Sheets and dialogs belong to the screen; the hook only calls back into them
+ * (adapters, `ui` / `closeDialog` arguments).
  *
  * Handlers are plain functions rebuilt every render (as they were in score.tsx):
  * an async action keeps the state and adapters of the render that started it.
@@ -31,7 +33,6 @@ import {
   enterScoringSession,
   getMatch,
   getScorecard,
-  incomingBatterAutoPromptKey,
   isMatchScoringAllowed,
   isScoringNotAllowedError,
   isScoringNotAllowedMessage,
@@ -67,16 +68,13 @@ import {
   needsBowlerSelection,
   scoringPrompt,
 } from './prompts';
-import { initialLiveScoringState, scoringReducer, type ScoringSheet } from './scoring-reducer';
+import { initialLiveScoringState, scoringReducer } from './scoring-reducer';
 import {
   type DeliveryBody,
-  type MoreOptionsAction,
   type PromptOpts,
   type ScoringSaveStatus,
-  type SheetHandle,
   type WicketConfirmOutcome,
   type WicketDismissalResult,
-  type WicketSheetHandle,
 } from './types';
 import {
   deliverySaveMeta,
@@ -113,6 +111,10 @@ export type LiveScoringAdapters = {
    * bowler auto-prompt is held so this flow (cockpit End Over) opens instead.
    */
   onOverBoundaryAfterSave?: (finishedBowlerId: string | null) => void;
+  /** Open the wicket sheet on its Next batter step, even if it is already open. */
+  presentIncomingBatter: () => void;
+  /** While the wicket sheet is open it owns the next-batter step — batter pickers stay shut. */
+  isWicketSheetOpen: () => boolean;
   /** The wicket sheet's Next batter step takes over — close any batter picker. */
   dismissBatterPick?: () => void;
   /** The final innings ended and the match is Completed. */
@@ -151,31 +153,10 @@ export function useLiveScoring(
   const { match, card, loading, working, error, saveStatus, strikerId, nonStrikerId, bowlerId } =
     state;
 
-  const sheetRefs = {
-    wicket: useRef<WicketSheetHandle>(null),
-    bonus: useRef<SheetHandle>(null),
-    legByes: useRef<SheetHandle>(null),
-    byes: useRef<SheetHandle>(null),
-    wide: useRef<SheetHandle>(null),
-    noBall: useRef<SheetHandle>(null),
-    catchDrop: useRef<SheetHandle>(null),
-    more: useRef<SheetHandle>(null),
-    shortRun: useRef<SheetHandle>(null),
-    penalty: useRef<SheetHandle>(null),
-    changeTarget: useRef<SheetHandle>(null),
-    changeOvers: useRef<SheetHandle>(null),
-    changeTargetBlocked: useRef<SheetHandle>(null),
-    endInnings: useRef<SheetHandle>(null),
-  };
-  /** While the wicket sheet is open it owns the next-batter step — skip auto-prompt. */
-  const wicketSheetOpenRef = useRef(false);
-  const endInningsPromptDismissedRef = useRef(false);
   const pendingBatsmanPickerRef = useRef(false);
   const pendingBowlerRef = useRef(false);
   /** True while the wicket sheet's next-batter save is in flight. */
   const incomingBatterSaveInFlightRef = useRef(false);
-  /** Suppress auto incoming-batsman prompt after user backs out of the picker. */
-  const batsmanAutoPromptSuppressedKeyRef = useRef<string | null>(null);
   /** Suppress auto bowler prompt after user backs out of picker at this legalBalls count. */
   const bowlerAutoPromptSuppressedForBallsRef = useRef<number | null>(null);
   const skipNextFocusLoadRef = useRef(true);
@@ -193,9 +174,6 @@ export function useLiveScoring(
   }
   function setSaveStatus(value: ScoringSaveStatus): void {
     dispatch({ type: 'SET_SAVE_STATUS', saveStatus: value });
-  }
-  function setSheetOpen(sheet: ScoringSheet, open: boolean): void {
-    dispatch({ type: 'SET_SHEET', sheet, open });
   }
 
   const dismissScoringBlocked = useCallback(() => {
@@ -296,17 +274,6 @@ export function useLiveScoring(
     }
   }
 
-  function openWicketSheet(): void {
-    wicketSheetOpenRef.current = true;
-    setSheetOpen('wicket', true);
-    sheetRefs.wicket.current?.present();
-  }
-
-  function wicketSheetOpened(): void {
-    wicketSheetOpenRef.current = true;
-    setSheetOpen('wicket', true);
-  }
-
   /** Crease needs the next batter — always the wicket sheet's Next batter step (never Select Batsman). */
   function openIncomingBatterFromWicketSheet(): void {
     if (incomingBatterSaveInFlightRef.current) return;
@@ -314,20 +281,9 @@ export function useLiveScoring(
       showScoringBlocked();
       return;
     }
-    batsmanAutoPromptSuppressedKeyRef.current = null;
     adapters.dismissBatterPick?.();
-    wicketSheetOpenRef.current = true;
-    setSheetOpen('wicket', true);
     // Re-present even if the sheet is already open (failed wicket → Retry left it on details).
-    sheetRefs.wicket.current?.presentIncoming();
-  }
-
-  function closeWicketSheetState(): void {
-    wicketSheetOpenRef.current = false;
-    setSheetOpen('wicket', false);
-    // Do NOT auto-open Select Batsman here. After a wicket the sheet owns the
-    // next-batter step; abandoning it leaves the crease empty until the scorer
-    // taps the bat icon / empty crease (openIncomingBatterFromWicketSheet).
+    adapters.presentIncomingBatter();
   }
 
   function openBatsmanPicker(
@@ -340,7 +296,7 @@ export function useLiveScoring(
       openIncomingBatterFromWicketSheet();
       return;
     }
-    if (wicketSheetOpenRef.current || incomingBatterSaveInFlightRef.current) return;
+    if (adapters.isWicketSheetOpen() || incomingBatterSaveInFlightRef.current) return;
     if (!isMatchScoringAllowed(match)) {
       showScoringBlocked();
       return;
@@ -366,7 +322,6 @@ export function useLiveScoring(
             : null
         : null;
 
-    batsmanAutoPromptSuppressedKeyRef.current = null;
     adapters.requestBatterPick({
       matchId,
       inningsId: liveInnings.inningsId,
@@ -413,11 +368,8 @@ export function useLiveScoring(
   /** Route pickers: guard against focus reload and re-prompt until the screen regains focus. */
   function beginRoutePicker(kind: 'batsman' | 'bowler'): void {
     if (kind === 'batsman') {
-      beginExplicitPickerNavigation(
-        pendingBatsmanPickerRef,
-        batsmanAutoPromptSuppressedKeyRef,
-        skipNextFocusLoadRef,
-      );
+      pendingBatsmanPickerRef.current = true;
+      skipNextFocusLoadRef.current = true;
     } else {
       beginExplicitPickerNavigation(
         pendingBowlerRef,
@@ -431,23 +383,16 @@ export function useLiveScoring(
     bowlerAutoPromptSuppressedForBallsRef.current = legalBalls;
   }
 
-  /** Batter picker dismissed while a crease is vacant — don't auto re-prompt for this state. */
-  function suppressIncomingBatterPrompt(): void {
-    if (inn && needIncomingBatter(inn)) {
-      batsmanAutoPromptSuppressedKeyRef.current = incomingBatterAutoPromptKey(inn);
-    }
-  }
-
   function syncFromCard(updated: ScorecardResponse, opts: PromptOpts = {}): void {
     const { promptBowlers = true } = opts;
-    // Keep the ref in sync immediately — callers (e.g. closeWicketSheetState)
-    // may read it before the next render applies the new card.
+    // Keep the ref in sync immediately — callers may read it before the next
+    // render applies the new card.
     cardRef.current = updated;
     dispatch({ type: 'SYNC_CARD', card: updated, match });
     const live = updated.innings.at(-1);
     if (!live) return;
     if (!needIncomingBatter(live)) {
-      clearPickerNavigationGuard(pendingBatsmanPickerRef, batsmanAutoPromptSuppressedKeyRef);
+      pendingBatsmanPickerRef.current = false;
     }
     if (live.currentBowlerId) {
       clearPickerNavigationGuard(pendingBowlerRef, bowlerAutoPromptSuppressedForBallsRef);
@@ -457,28 +402,65 @@ export function useLiveScoring(
     }
   }
 
-  /** Inline crease pick — same setInningsParticipants write as the full-page batsman picker. */
-  function selectBatterInline(
-    role: 'striker' | 'nonStriker',
-    userId: string,
-    ui: PickDialogUi = {},
-  ): void {
-    if (inn && needIncomingBatter(inn)) {
-      openIncomingBatterFromWicketSheet();
-      return;
+  /**
+   * The one setInningsParticipants write (R11). Callers run their guards and optimistic
+   * crease first. Save → sync; a 409 re-syncs from the server; `ui` closes on success.
+   */
+  async function savePick(
+    pick: BattingSlotPick,
+    snapshot: ScorecardResponse,
+    inningsId: string,
+    opts: {
+      ui?: PickDialogUi;
+      /** Auto-prompt the next bowler after the save (wicket sheet's Next batter). */
+      promptBowlers?: boolean;
+      bumpWicketEpoch?: boolean;
+      /** The card changed under the dialog — close it too. */
+      closeOnConflict?: boolean;
+      /** Undo the optimistic pick after a non-conflict failure. */
+      onRejected?: (err: unknown) => void;
+      fallbackError?: string;
+      /** The wicket sheet shows busy + errors itself: rethrow, and re-sync on any failure. */
+      rethrow?: boolean;
+    } = {},
+  ): Promise<void> {
+    if (!matchId) return;
+    const { ui = {}, rethrow = false } = opts;
+    if (!rethrow) {
+      setWorking(true);
+      ui.setConfirming?.(true);
+      setError(null);
     }
-    applyBatsmanPick(
-      {
-        kind: 'batsman',
-        role: role === 'striker' ? BatsmanPickerRole.Striker : BatsmanPickerRole.NonStriker,
-        userId,
-      },
-      ui,
-    );
+    try {
+      syncFromCard(
+        await setInningsParticipants(matchId, inningsId, participantsBodyFromPick(pick, snapshot.version)),
+        { promptBowlers: opts.promptBowlers ?? false },
+      );
+      if (opts.bumpWicketEpoch) dispatch({ type: 'BUMP_WICKET_EPOCH' });
+      ui.close?.();
+    } catch (err) {
+      if (rethrow) {
+        // Never keep an optimistic batter the server didn't save (cockpit + mobile).
+        syncFromCard(await getScorecard(matchId), { promptBowlers: false });
+        throw err;
+      }
+      reportWriteError(err, opts.fallbackError ?? 'Could not save player selection.');
+      if (err instanceof ApiRequestError && err.status === 409) {
+        syncFromCard(await getScorecard(matchId), { promptBowlers: false });
+        if (opts.closeOnConflict) ui.close?.();
+      } else {
+        opts.onRejected?.(err);
+      }
+    } finally {
+      if (!rethrow) {
+        setWorking(false);
+        ui.setConfirming?.(false);
+      }
+    }
   }
 
-  /** Select Batsman dialog / inline pick — same write path as the full-page picker. */
-  function applyBatsmanPick(pick: BattingSlotPick, ui: PickDialogUi = {}): void {
+  /** Select Batsman dialog / inline crease or bowler pick. */
+  function applyPick(pick: BattingSlotPick, ui: PickDialogUi = {}): void {
     const snapshot = card;
     const liveInnings = inn;
     const inningsId = liveInnings?.inningsId;
@@ -488,96 +470,45 @@ export function useLiveScoring(
       return;
     }
     dispatch({ type: 'APPLY_PICK', pick });
-    if (pick.kind === 'batsman') {
-      if (pick.incomingSlot === 'striker' || pick.role === BatsmanPickerRole.Striker) {
-        dispatch({ type: 'SET_CREASE', strikerId: pick.userId });
-      } else if (pick.incomingSlot === 'nonStriker' || pick.role === BatsmanPickerRole.NonStriker) {
-        dispatch({ type: 'SET_CREASE', nonStrikerId: pick.userId });
-      } else if (!liveInnings?.currentStrikerId) {
-        dispatch({ type: 'SET_CREASE', strikerId: pick.userId });
-      } else if (!liveInnings?.currentNonStrikerId) {
-        dispatch({ type: 'SET_CREASE', nonStrikerId: pick.userId });
-      }
+    if (pick.kind === 'bowler') {
+      dispatch({ type: 'SET_CREASE', bowlerId: pick.userId });
+    } else if (pick.incomingSlot === 'striker' || pick.role === BatsmanPickerRole.Striker) {
+      dispatch({ type: 'SET_CREASE', strikerId: pick.userId });
+    } else if (pick.incomingSlot === 'nonStriker' || pick.role === BatsmanPickerRole.NonStriker) {
+      dispatch({ type: 'SET_CREASE', nonStrikerId: pick.userId });
+    } else if (!liveInnings?.currentStrikerId) {
+      dispatch({ type: 'SET_CREASE', strikerId: pick.userId });
+    } else if (!liveInnings?.currentNonStrikerId) {
+      dispatch({ type: 'SET_CREASE', nonStrikerId: pick.userId });
     }
-    void (async () => {
-      setWorking(true);
-      ui.setConfirming?.(true);
-      setError(null);
-      try {
-        syncFromCard(
-          await setInningsParticipants(
-            matchId,
-            inningsId,
-            participantsBodyFromPick(pick, snapshot.version),
-          ),
-          { promptBowlers: false },
-        );
-        ui.close?.();
-      } catch (err) {
-        if (err instanceof ApiRequestError) {
-          if (isScoringNotAllowedError(err)) {
-            showScoringBlocked(err.message || SCORING_NOT_ALLOWED_MESSAGE);
-          } else {
-            setError(scoringWriteErrorMessage(err));
-          }
-          if (err.status === 409) {
-            syncFromCard(await getScorecard(matchId), { promptBowlers: false });
-            ui.close?.();
-          }
-        } else {
-          setError('Could not save player selection.');
-        }
-      } finally {
-        setWorking(false);
-        ui.setConfirming?.(false);
-      }
-    })();
+    void savePick(pick, snapshot, inningsId, {
+      ui,
+      closeOnConflict: true,
+      onRejected:
+        pick.kind === 'bowler'
+          ? () => dispatch({ type: 'SET_CREASE', bowlerId: liveInnings?.currentBowlerId ?? null })
+          : undefined,
+    });
   }
 
-  /** Inline bowler pick — same setInningsParticipants write as the full-page bowler picker. */
-  function selectBowlerInline(userId: string): void {
-    const snapshot = card;
-    const liveInnings = inn;
-    const inningsId = liveInnings?.inningsId;
-    if (!matchId || !snapshot || !inningsId) return;
-    if (!isMatchScoringAllowed(match)) {
-      showScoringBlocked();
+  /** Inline crease pick — same write as the Select Batsman dialog. */
+  function selectBatterInline(
+    role: 'striker' | 'nonStriker',
+    userId: string,
+    ui: PickDialogUi = {},
+  ): void {
+    if (inn && needIncomingBatter(inn)) {
+      openIncomingBatterFromWicketSheet();
       return;
     }
-    const pick: BattingSlotPick = { kind: 'bowler', userId };
-    dispatch({ type: 'SET_CREASE', bowlerId: userId });
-    void (async () => {
-      setWorking(true);
-      setError(null);
-      try {
-        syncFromCard(
-          await setInningsParticipants(
-            matchId,
-            inningsId,
-            participantsBodyFromPick(pick, snapshot.version),
-          ),
-          { promptBowlers: false },
-        );
-      } catch (err) {
-        if (err instanceof ApiRequestError) {
-          if (isScoringNotAllowedError(err)) {
-            showScoringBlocked(err.message || SCORING_NOT_ALLOWED_MESSAGE);
-          } else {
-            setError(scoringWriteErrorMessage(err));
-          }
-          if (err.status === 409) {
-            syncFromCard(await getScorecard(matchId), { promptBowlers: false });
-          } else {
-            dispatch({ type: 'SET_CREASE', bowlerId: liveInnings?.currentBowlerId ?? null });
-          }
-        } else {
-          setError('Could not save player selection.');
-          dispatch({ type: 'SET_CREASE', bowlerId: liveInnings?.currentBowlerId ?? null });
-        }
-      } finally {
-        setWorking(false);
-      }
-    })();
+    applyPick(
+      {
+        kind: 'batsman',
+        role: role === 'striker' ? BatsmanPickerRole.Striker : BatsmanPickerRole.NonStriker,
+        userId,
+      },
+      ui,
+    );
   }
 
   session.useFocusEffect(
@@ -601,48 +532,23 @@ export function useLiveScoring(
         if (pick.kind === 'bowler') {
           dispatch({ type: 'SET_CREASE', bowlerId: pick.userId });
           clearPickerNavigationGuard(pendingBowlerRef, bowlerAutoPromptSuppressedForBallsRef);
+          void savePick(pick, snapshot, inningsId, {
+            onRejected: (err) => {
+              dispatch({ type: 'SET_CREASE', bowlerId: liveInnings?.currentBowlerId ?? null });
+              if (
+                err instanceof ApiRequestError &&
+                liveInnings &&
+                needsBowlerSelection(liveInnings, liveInnings.currentBowlerId)
+              ) {
+                pendingBowlerRef.current = false;
+              }
+            },
+          });
         } else {
           dispatch({ type: 'APPLY_PICK', pick });
-          clearPickerNavigationGuard(pendingBatsmanPickerRef, batsmanAutoPromptSuppressedKeyRef);
+          pendingBatsmanPickerRef.current = false;
+          void savePick(pick, snapshot, inningsId);
         }
-
-        void (async () => {
-          setWorking(true);
-          setError(null);
-          try {
-            syncFromCard(
-              await setInningsParticipants(
-                matchId,
-                inningsId,
-                participantsBodyFromPick(pick, snapshot.version),
-              ),
-              { promptBowlers: false },
-            );
-          } catch (err) {
-            if (err instanceof ApiRequestError) {
-              if (isScoringNotAllowedError(err)) {
-                showScoringBlocked(err.message || SCORING_NOT_ALLOWED_MESSAGE);
-              } else {
-                setError(scoringWriteErrorMessage(err));
-              }
-              if (err.status === 409) {
-                syncFromCard(await getScorecard(matchId), { promptBowlers: false });
-              } else if (pick.kind === 'bowler') {
-                dispatch({ type: 'SET_CREASE', bowlerId: liveInnings?.currentBowlerId ?? null });
-                if (liveInnings && needsBowlerSelection(liveInnings, liveInnings.currentBowlerId)) {
-                  pendingBowlerRef.current = false;
-                }
-              }
-            } else {
-              setError('Could not save player selection.');
-              if (pick.kind === 'bowler') {
-                dispatch({ type: 'SET_CREASE', bowlerId: liveInnings?.currentBowlerId ?? null });
-              }
-            }
-          } finally {
-            setWorking(false);
-          }
-        })();
         return;
       }
 
@@ -657,16 +563,8 @@ export function useLiveScoring(
         );
       }
 
-      if (pendingBatsmanPickerRef.current) {
-        const liveOnReturn = cardRef.current?.innings.at(-1);
-        handlePickerDismissWithoutSelection(
-          pendingBatsmanPickerRef,
-          batsmanAutoPromptSuppressedKeyRef,
-          liveOnReturn && needIncomingBatter(liveOnReturn)
-            ? incomingBatterAutoPromptKey(liveOnReturn)
-            : null,
-        );
-      }
+      // Back from the batter picker without a pick.
+      pendingBatsmanPickerRef.current = false;
 
       if (matchId && !loading) {
         if (skipNextFocusLoadRef.current) {
@@ -808,84 +706,21 @@ export function useLiveScoring(
     }
   }
 
-  function closeMoreFlows(): void {
-    dispatch({ type: 'CLOSE_MORE_FLOWS' });
-  }
-
-  /**
-   * Called from More's onDismiss after the sheet has fully closed — present the
-   * follow-up sheet so the hand-off is More slide-down → next slide-up.
-   * Defer one frame so gorhom can finish unmounting More before the next present.
-   */
-  function handleMoreSelect(action: MoreOptionsAction): void {
-    setSheetOpen('more', false);
-    // Gorhom needs a beat after onDismiss before another modal present() sticks.
-    const presentNext = (): void => {
-      if (action === 'CHANGE_TARGET' && !canChangeTarget) {
-        sheetRefs.changeTargetBlocked.current?.present();
-        return;
-      }
-      if (action === 'END_INNINGS') {
-        endInningsPromptDismissedRef.current = false;
-        sheetRefs.endInnings.current?.present();
-        return;
-      }
-      if (action === 'SHORT_RUN') {
-        sheetRefs.shortRun.current?.present();
-        return;
-      }
-      if (action === 'PENALTY') {
-        sheetRefs.penalty.current?.present();
-        return;
-      }
-      if (action === 'CHANGE_TARGET') {
-        sheetRefs.changeTarget.current?.present();
-        return;
-      }
-      if (action === 'CHANGE_OVERS') {
-        sheetRefs.changeOvers.current?.present();
-      }
-    };
-    setTimeout(presentNext, 50);
-  }
-
   const inningsTransitionPending = useMemo(
     () => isInningsTransitionPending(match, card),
     [match, card],
   );
-
-  // After Cancel, keep dialog dismissed while the end condition still holds.
-  // If the scorer undoes out of the end condition, clear the dismiss so the
-  // dialog can auto-prompt again when the innings next becomes closable.
-  useEffect(() => {
-    if (!inningsTransitionPending) {
-      endInningsPromptDismissedRef.current = false;
-    }
-  }, [inningsTransitionPending]);
-
-  const showEndInningsConfirm = state.sheets.endInnings;
-  useEffect(() => {
-    if (
-      inningsTransitionPending &&
-      !showEndInningsConfirm &&
-      !working &&
-      !endInningsPromptDismissedRef.current
-    ) {
-      sheetRefs.endInnings.current?.present();
-    }
-  }, [inningsTransitionPending, showEndInningsConfirm, working]);
 
   const resultLine = useMemo(
     () => completedResultLine(match, card),
     [card?.result, card?.innings, match],
   );
 
-  async function confirmEndInnings(): Promise<void> {
+  /** `closeDialog` runs once the write is going ahead (after the guards). */
+  async function confirmEndInnings(closeDialog?: () => void): Promise<void> {
     const inningsId = inn?.inningsId;
     if (!matchId || !card || !inningsId) return;
-    setSheetOpen('endInnings', false);
-    closeMoreFlows();
-    sheetRefs.endInnings.current?.dismiss();
+    closeDialog?.();
     setWorking(true);
     setError(null);
     try {
@@ -916,12 +751,6 @@ export function useLiveScoring(
     } finally {
       setWorking(false);
     }
-  }
-
-  function cancelEndInningsConfirm(): void {
-    setSheetOpen('endInnings', false);
-    endInningsPromptDismissedRef.current = true;
-    closeMoreFlows();
   }
 
   async function applyMutation(
@@ -1019,7 +848,7 @@ export function useLiveScoring(
     dispatch({ type: 'BUMP_WICKET_EPOCH' });
     const live = updated.innings.at(-1);
     // Retry left the wicket sheet on Details — move to Next batter (first-try already does this via onConfirmWicket).
-    if (meta.fromRetry && live && needIncomingBatter(live) && wicketSheetOpenRef.current) {
+    if (meta.fromRetry && live && needIncomingBatter(live) && adapters.isWicketSheetOpen()) {
       openIncomingBatterFromWicketSheet();
     }
     if (adapters.onOverBoundaryAfterSave && meta.completesOver) {
@@ -1120,32 +949,17 @@ export function useLiveScoring(
       showScoringBlocked();
       return;
     }
-    const inningsId = inn.inningsId;
-    ui.setConfirming?.(true);
-    setWorking(true);
-    setError(null);
-    try {
-      if (inn.closed || !needsBowlerSelection(inn, inn.currentBowlerId)) {
-        ui.close?.();
-        return;
-      }
-      const afterBowler = await setInningsParticipants(matchId, inningsId, {
-        expectedVersion: card.version,
-        bowlerId: nextBowlerId,
-      });
-      syncFromCard(afterBowler, { promptBowlers: false });
-      dispatch({ type: 'BUMP_WICKET_EPOCH' });
+    if (inn.closed || !needsBowlerSelection(inn, inn.currentBowlerId)) {
+      setError(null);
       ui.close?.();
-    } catch (err) {
-      reportWriteError(err, 'Could not set the next bowler.');
-      if (err instanceof ApiRequestError && err.status === 409) {
-        syncFromCard(await getScorecard(matchId), { promptBowlers: false });
-      }
-      // Keep the next-bowler UI open — ball is already saved; never a half-updated over.
-    } finally {
-      ui.setConfirming?.(false);
-      setWorking(false);
+      return;
     }
+    // On failure the next-bowler UI stays open — ball is already saved; never a half-updated over.
+    await savePick({ kind: 'bowler', userId: nextBowlerId }, card, inn.inningsId, {
+      ui,
+      bumpWicketEpoch: true,
+      fallbackError: 'Could not set the next bowler.',
+    });
   }
 
   async function recordWicket(result: WicketDismissalResult): Promise<WicketConfirmOutcome> {
@@ -1252,25 +1066,19 @@ export function useLiveScoring(
       }
       // Await the write + apply fresh scorecard before the sheet closes so no
       // navigation decision runs on the post-wicket "one crease empty" state.
-      const updated = await setInningsParticipants(
-        matchId,
-        inningsId,
-        participantsBodyFromPick(pick, snapshot.version),
-      );
-      syncFromCard(updated, { promptBowlers: true });
-      dispatch({ type: 'BUMP_WICKET_EPOCH' });
-    } catch (err) {
-      // Never keep an optimistic batter the server didn't save (cockpit + mobile).
-      syncFromCard(await getScorecard(matchId), { promptBowlers: false });
-      throw err;
+      await savePick(pick, snapshot, inningsId, {
+        rethrow: true,
+        promptBowlers: true,
+        bumpWicketEpoch: true,
+      });
     } finally {
       incomingBatterSaveInFlightRef.current = false;
     }
   }
 
-  function changeTarget(target: number): void {
+  function changeTarget(target: number, closeDialog?: () => void): void {
     if (!matchId || !card) return;
-    closeMoreFlows();
+    closeDialog?.();
     void applyAdminMutation(() =>
       setDlsTarget(matchId, {
         dlsTarget: target,
@@ -1280,10 +1088,10 @@ export function useLiveScoring(
     );
   }
 
-  function changeOvers(oversAllotted: number): void {
+  function changeOvers(oversAllotted: number, closeDialog?: () => void): void {
     const inningsId = inn?.inningsId;
     if (!matchId || !card || !inningsId) return;
-    closeMoreFlows();
+    closeDialog?.();
     void applyAdminMutation(() =>
       setOversAllotted(matchId, {
         inningsId,
@@ -1339,9 +1147,6 @@ export function useLiveScoring(
     scoringBlockedOpen: state.scoringBlockedOpen,
     scoringBlockedMessage: state.scoringBlockedMessage,
     wicketPickerEpoch: state.wicketPickerEpoch,
-    sheets: state.sheets,
-    sheetRefs,
-    anySheetOpen: Object.values(state.sheets).some(Boolean),
 
     nameOf,
     battingSquad,
@@ -1353,6 +1158,8 @@ export function useLiveScoring(
       match?.oversPerInnings,
     ),
     canCompleteScoringSetup,
+    /** More → Change Target: false shows the blocked dialog instead. */
+    canChangeTarget,
     needsIncomingBatter,
     needsOpeningBatters,
     needsBowlerForNewOver,
@@ -1385,22 +1192,15 @@ export function useLiveScoring(
       dispatch({ type: 'SET_YOUTUBE_URL', youtubeUrl });
     },
 
-    setSheetOpen,
-    closeMoreFlows,
-    handleMoreSelect,
-    openWicketSheet,
-    wicketSheetOpened,
-    closeWicketSheetState,
     openIncomingBatterFromWicketSheet,
     openBatsmanPicker,
     openBatsmanPickerFromBatIcon,
     openBowlerPicker,
     beginRoutePicker,
     suppressBowlerPrompt,
-    suppressIncomingBatterPrompt,
     selectBatterInline,
-    applyBatsmanPick,
-    selectBowlerInline,
+    applyBatsmanPick: applyPick,
+    selectBowlerInline: (userId: string): void => applyPick({ kind: 'bowler', userId }),
     setNextOverBowler,
 
     recordRuns: (runs: number, isBoundary: boolean): void => {
@@ -1440,7 +1240,6 @@ export function useLiveScoring(
     retryFailedWrite,
     discardFailedWrite,
     confirmEndInnings,
-    cancelEndInningsConfirm,
     changeTarget,
     changeOvers,
     setShotPlacement,

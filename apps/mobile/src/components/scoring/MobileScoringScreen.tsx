@@ -10,6 +10,7 @@ import { LiveScoringPlayerCards } from './LiveScoringPlayerCards';
 import { LiveScoringScorecardTab } from './LiveScoringScorecardTab';
 import { ScoringSaveStatusBar } from './ScoringSaveStatusBar';
 import { canCorrectNonStriker } from './canCorrectNonStriker';
+import type { ScoringSheets } from './useScoringSheets';
 import { Button } from '../ui/Button';
 import { SegmentedControl } from '../ui/SegmentedControl';
 import { Text } from '../ui/Text';
@@ -41,6 +42,7 @@ export function ScoringViewToggle({
 
 export interface MobileScoringScreenProps {
   scoring: LiveScoring;
+  sheets: ScoringSheets;
   user: AuthUser | null;
   viewTab: ScoringViewTab;
   /** Hook keypad gate, plus a cockpit End Over step left open across a resize. */
@@ -51,6 +53,7 @@ export interface MobileScoringScreenProps {
 /** Phone / narrow-web scoring body: header card, crease cards, prompt banner, keypad. */
 export function MobileScoringScreen({
   scoring,
+  sheets,
   user,
   viewTab,
   keypadNotReady,
@@ -68,8 +71,8 @@ export function MobileScoringScreen({
     battingSlots,
     nonStrikerId,
     bowlerId,
-    sheetRefs,
   } = scoring;
+  const sheetRefs = sheets.refs;
   const noop = (): void => undefined;
 
   const teamsLabel =
@@ -236,7 +239,7 @@ export function MobileScoringScreen({
                 pendingLabel={scoring.pendingBallLabel}
                 pendingFailed={scoring.pendingFailed}
                 onRuns={scoring.recordRuns}
-                onWicket={scoring.openWicketSheet}
+                onWicket={sheets.openWicketSheet}
                 onWide={() => sheetRefs.wide.current?.present()}
                 onNoBall={() => sheetRefs.noBall.current?.present()}
                 onLegBye={() => sheetRefs.legByes.current?.present()}

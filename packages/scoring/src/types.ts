@@ -11,21 +11,6 @@ export type DeliveryBody = Omit<RecordDeliveryRequest, 'expectedVersion'>;
 
 export type PromptOpts = { promptBowlers?: boolean };
 
-/** Imperative handle the hook drives (gorhom sheet today; any modal with present/dismiss). */
-export type SheetHandle = { present: () => void; dismiss: () => void };
-
-export type WicketSheetHandle = SheetHandle & {
-  /** Open directly on the Next batter step (after a wicket when the sheet was closed). */
-  presentIncoming: () => void;
-};
-
-export type MoreOptionsAction =
-  | 'END_INNINGS'
-  | 'PENALTY'
-  | 'CHANGE_TARGET'
-  | 'CHANGE_OVERS'
-  | 'SHORT_RUN';
-
 export interface WicketDismissalResult {
   flowType: WicketFlowType;
   dismissalType: DismissalType;

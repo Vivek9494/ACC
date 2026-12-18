@@ -2,9 +2,12 @@ import { forwardRef, type ReactElement } from 'react';
 
 import { ExtrasSheet, type ExtrasSheetHandle } from './ExtrasSheet';
 
-import type { MoreOptionsAction } from '@acc/scoring';
-
-export type { MoreOptionsAction };
+export type MoreOptionsAction =
+  | 'END_INNINGS'
+  | 'PENALTY'
+  | 'CHANGE_TARGET'
+  | 'CHANGE_OVERS'
+  | 'SHORT_RUN';
 
 export type MoreOptionsModalHandle = ExtrasSheetHandle;
 

@@ -31,36 +31,13 @@ import {
 import { ScoringCockpit } from './cockpit/ScoringCockpit';
 import { SelectBatsmanDialog } from './cockpit/SelectBatsmanDialog';
 import {
-  canCaptureBoundaryClips,
   findLatestAutoClipDeliveryId,
   isAutoClipWorthy,
   scheduleBoundaryClipCapture,
 } from './cockpit/boundary-clip-capture';
-import { hasAscObsBridge } from '../../lib/asc-broadcast-bridge';
+import type { ScoringSheets } from './useScoringSheets';
+import type { CockpitCapabilities } from '../../lib/cockpit-environment';
 import { confirmDestructiveDeleteAlert } from '../../lib/confirm-destructive-delete';
-import type { AscBroadcastApi, AscObsBridge } from '../../types/asc-broadcast';
-
-/** What the cockpit host can do beyond a plain desktop browser. */
-export type CockpitCapabilities = {
-  /** OBS bridge (ASC Broadcast only). */
-  obs: AscObsBridge | undefined;
-  /** Broadcast overlay controls (theme menu, start over / new match). */
-  overlays: boolean;
-  /** Auto boundary clips via OBS replay buffer. */
-  clips: boolean;
-  /** Electron window API (return to Match-ID entry, logout). */
-  nativeWindow: AscBroadcastApi | undefined;
-};
-
-export function cockpitCapabilities(): CockpitCapabilities {
-  const nativeWindow = hasAscObsBridge() ? window.ascBroadcast : undefined;
-  return {
-    obs: nativeWindow?.obs,
-    overlays: nativeWindow != null,
-    clips: canCaptureBoundaryClips(),
-    nativeWindow,
-  };
-}
 
 type BatsmanDialogState = {
   role: BatsmanPickerRoleValue;
@@ -239,6 +216,7 @@ export function CockpitHeaderTrailing({
 
 export interface CockpitScoringScreenProps {
   scoring: LiveScoring;
+  sheets: ScoringSheets;
   cockpit: CockpitScoring;
   matchId: string;
   match: MatchDetail;
@@ -252,6 +230,7 @@ export interface CockpitScoringScreenProps {
 /** Desktop / ASC Broadcast scoring body. */
 export function CockpitScoringScreen({
   scoring,
+  sheets,
   cockpit,
   matchId,
   match,
@@ -259,7 +238,7 @@ export function CockpitScoringScreen({
   keypadNotReady,
   dialogOpen,
 }: CockpitScoringScreenProps): React.ReactElement {
-  const { card, inn, strikerId, nonStrikerId, bowlerId, keypadBusy, sheetRefs } = scoring;
+  const { card, inn, strikerId, nonStrikerId, bowlerId, keypadBusy } = scoring;
   const inningsLabels = card?.display.innings.find(
     (row) => inn?.inningsId != null && row.inningsId === inn.inningsId,
   );
@@ -306,11 +285,11 @@ export function CockpitScoringScreen({
       onNoBall={scoring.recordNoBall}
       onBye={scoring.recordBye}
       onLegBye={scoring.recordLegBye}
-      onWicket={scoring.openWicketSheet}
-      onOpenCatchDrop={() => sheetRefs.catchDrop.current?.present()}
-      onOpenBonus={() => sheetRefs.bonus.current?.present()}
-      onOpenMore={scoring.rainPaused ? () => undefined : () => sheetRefs.more.current?.present()}
-      onPenalty={() => scoring.handleMoreSelect('PENALTY')}
+      onWicket={sheets.openWicketSheet}
+      onOpenCatchDrop={() => sheets.refs.catchDrop.current?.present()}
+      onOpenBonus={() => sheets.refs.bonus.current?.present()}
+      onOpenMore={scoring.rainPaused ? () => undefined : () => sheets.refs.more.current?.present()}
+      onPenalty={() => sheets.handleMoreSelect('PENALTY')}
       onUndo={scoring.undo}
       onSelectStriker={(userId) =>
         scoring.selectBatterInline('striker', userId, cockpit.batsmanPickUi)
@@ -378,10 +357,7 @@ export function CockpitScoringDialogs({
         otherSlotUserId={cockpit.batsmanDialog?.otherSlotUserId ?? null}
         incomingSlot={cockpit.batsmanDialog?.incomingSlot ?? null}
         confirming={cockpit.batsmanDialogConfirming}
-        onCancel={() => {
-          scoring.suppressIncomingBatterPrompt();
-          cockpit.setBatsmanDialog(null);
-        }}
+        onCancel={() => cockpit.setBatsmanDialog(null)}
         onConfirm={(result) => {
           scoring.applyBatsmanPick(
             {

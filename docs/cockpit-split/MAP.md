@@ -1,32 +1,35 @@
 # Cockpit / Mobile coupling map (Plan A — Step 0)
 
-Originally a read-only survey (Step 0). Updated through Step **1e** (2026-12-17):
+Originally a read-only survey (Step 0). Updated through Step **1f** (2026-12-18):
 
 - **1b** — dead dialogs removed; §2 / §6 / R7 / R10.
 - **1c** — end-of-over aligned (ball saved first); cockpit no-ball + byes/LB; Electron always cockpit + `minWidth` 1024; Retry shares post-save prompts with first save. R1 / R2 resolved; R3 mitigated for Electron.
 - **1c-2** — behaviour fixes from characterization: targeted undo + conflict re-ask; Retry rebuilds crease from fresh live state; next-batter conflict clears optimistic pick; undo first ball restores openers; one mobile prompt at a time; retired-hurt before ball 1 → incoming; catch no longer uses crossed/promoteSurvivor; mobile innings-end banner (`All out — runs/wkt (ov)` / Target reached / Innings complete). API undo: `deliveryId` must be last (else 409) / belong to innings (else 404); legacy omit-`deliveryId` still undoes last ball with version check + warn (`x-app-version` / `x-app-platform` via `@acc/api-client`). Mobile/cockpit app version **1.1.0** (`app.json` + ios `buildNumber` / android `versionCode`). **Remove the legacy no-`deliveryId` undo path once the legacy-undo warning count reaches 0 (all clients ≥ 1.1.0).**
 - **1d** — data layer moved to `@acc/api-client` (`createApiClient` + fetch/session/live-socket/scoring helpers). Mobile boots via `configure-api-client.ts`. web-admin still uses its own fetch layer (identity headers only).
 - **1e** — scoring brain extracted to `@acc/scoring` (`useLiveScoring` + pure prompts/writes/reducer, 36 unit tests). `score.tsx` 2,354 → **421 lines**: mode switch + adapters + shared dialog mounts. UI split into `MobileScoringScreen` / `CockpitScoringScreen`. No behaviour change: the 163 characterization tests pass with their files unchanged. Wicket flow constants (`WicketFlowType`, …) now live in `@acc/types`. **Step 1 complete.**
+- **1f** — tidy-up, no behaviour change (the 163 characterization tests are unchanged). The five participants writes go through one `savePick` (R11). The dead batter suppress key is gone. Electron is checked once, in `lib/cockpit-environment.ts`. Sheet refs, open flags, the More hand-off and the end-innings auto-prompt moved to `useScoringSheets` (mobile). The package has no `SheetHandle` left. 18 `renderHook` tests for `useLiveScoring` in `test/scoring/use-live-scoring.test.tsx`. `WicketDismissalSheet` lint fixed.
 
 §0 is the current layout. §1 describes the **pre-1e** `score.tsx` monolith (line numbers approximate after 1c-2) and is kept as the coupling record; §0.4 maps each tag to its new home.
 
 ---
 
-## 0. Step 1e layout (current)
+## 0. Step 1f layout (current)
 
 ### 0.1 Files
 
 | File | Lines | Role |
 |---|---|---|
-| `apps/mobile/app/matches/[matchId]/score.tsx` | 421 | Route. **Only place that decides `useCockpit`.** Builds route adapters, calls `useCockpitScoring` + `useLiveScoring`, renders loading / blocked / scorecard-only, header, Mobile-or-Cockpit body, every shared sheet/dialog (props straight from the hook), cockpit dialogs |
-| `apps/mobile/src/components/scoring/MobileScoringScreen.tsx` | 257 | Mobile body (no-innings setup, header card, crease cards, prompt banner, scorecard tab, save bar + keypad) + `ScoringViewToggle` |
-| `apps/mobile/src/components/scoring/CockpitScoringScreen.tsx` | 399 | `cockpitCapabilities()`, `useCockpitScoring` (End Over / Next Bowler / Select Batsman / settings state + cockpit adapters + OBS subscription + clip scheduling), `CockpitHeaderTrailing`, `CockpitScoringScreen` (→ `ScoringCockpit`), `CockpitScoringDialogs` |
-| `packages/scoring/src/use-live-scoring.ts` | ~1,450 | `useLiveScoring` — all shared state, effects and handlers |
+| `apps/mobile/app/matches/[matchId]/score.tsx` | 429 | Route. **Only place that decides `useCockpit`** (`isCockpitEnvironment`). Builds route adapters, calls `useCockpitScoring` + `useLiveScoring` + `useScoringSheets`, renders loading / blocked / scorecard-only, header, Mobile-or-Cockpit body, every shared sheet/dialog, cockpit dialogs |
+| `apps/mobile/src/components/scoring/useScoringSheets.ts` | 194 | Screen-side sheets: 14 refs (`SheetHandle` / `WicketSheetHandle`), open flags, `closeMoreFlows`, `handleMoreSelect` (50 ms gorhom hand-off), end-innings auto-prompt + Cancel memory, the two wicket-sheet adapters |
+| `apps/mobile/src/lib/cockpit-environment.ts` | 37 | `isCockpitEnvironment(isDesktop)`, `getCockpitCapabilities()` — the one Electron check |
+| `apps/mobile/src/components/scoring/MobileScoringScreen.tsx` | 260 | Mobile body (no-innings setup, header card, crease cards, prompt banner, scorecard tab, save bar + keypad) + `ScoringViewToggle` |
+| `apps/mobile/src/components/scoring/CockpitScoringScreen.tsx` | 375 | `useCockpitScoring` (End Over / Next Bowler / Select Batsman / settings state + cockpit adapters + OBS subscription + clip scheduling), `CockpitHeaderTrailing`, `CockpitScoringScreen` (→ `ScoringCockpit`), `CockpitScoringDialogs` |
+| `packages/scoring/src/use-live-scoring.ts` | 1,247 | `useLiveScoring` — shared scoring state, effects and handlers (no sheets) |
 | `packages/scoring/src/prompts.ts` | 174 | `needIncomingBatter`, `needOpeningBatters`, `needsBowlerSelection`, `isInningsAllOut`, `isInningsTransitionPending`, `completedResultLine`, `scoringPrompt` (priority order), `lastTimelineDeliveryId` |
 | `packages/scoring/src/writes.ts` | 100 | `participantsBodyFromPick`, `deliverySaveMeta`, `withLiveCrease`, `undoConflictRetry`, `scoringWriteFailureMessage` |
-| `packages/scoring/src/scoring-reducer.ts` | 253 | Former `useState` fields as one reducer (useState-style bail-out); `creaseOnLoad` |
+| `packages/scoring/src/scoring-reducer.ts` | 193 | Former `useState` fields as one reducer (useState-style bail-out); `creaseOnLoad` |
 | `packages/scoring/src/picker-navigation.ts` | 39 | Route-picker guards (moved from `lib/scoring-picker-navigation.ts`) |
-| `packages/scoring/src/types.ts` | 45 | `ScoringSaveStatus`, `DeliveryBody`, `SheetHandle`, `MoreOptionsAction`, `WicketDismissalResult`, … (mobile components re-export these) |
+| `packages/scoring/src/types.ts` | 30 | `ScoringSaveStatus`, `DeliveryBody`, `PromptOpts`, `WicketDismissalResult`, `WicketConfirmOutcome` (`MoreOptionsAction` now lives in `MoreOptionsModal`) |
 
 `@acc/scoring` depends on `@acc/api-client`, `@acc/types` and peer `react`. It has no imports from react-native, Expo, Platform or Electron. It builds to `dist` (Metro + tsc). Jest maps it to `src`. Mobile `predev` / `eas-build-post-install` and root `dev:mobile` build it.
 
@@ -48,6 +51,8 @@ Originally a read-only survey (Step 0). Updated through Step **1e** (2026-12-17)
 | `requestBowlerPick(req)` | `beginRoutePicker('bowler')` + push `/select-bowler` | — (inherits route: R4) |
 | `requestNextOverBowler?(live)` | — | open Next Bowler dialog |
 | `onOverBoundaryAfterSave?(finishedBowlerId)` | — | open End Over confirm. When set, the hook holds the bowler auto-prompt |
+| `presentIncomingBatter()` | `useScoringSheets`: mark wicket sheet open + `presentIncoming()` | |
+| `isWicketSheetOpen()` | `useScoringSheets` (sync ref) — batter pickers stay shut while it is open | |
 | `dismissBatterPick?()` | close `SelectBatsmanDialog` (both modes, as before) | |
 | `onMatchCompleted()` | `router.replace('/scorecard')` unless Electron | |
 | `scheduleClipAfterDelivery?` | — | OBS boundary clip (only when `capabilities.clips`) |
@@ -57,19 +62,20 @@ Handlers are plain per-render functions, as they were in `score.tsx`. An async a
 
 **Returns** (one flat object, `LiveScoring`):
 
-- **State:** `matchId`, `match`, `card`, `inn`, `loading`, `working`, `sessionBlocked`, `error`, `displayError`, `saveStatus`, `strikerId` / `nonStrikerId` / `bowlerId`, `battingSlots`, scorer-revoked + scoring-blocked dialog state, `wicketPickerEpoch`, `sheets` (open flags), `sheetRefs` (14 imperative handles), `anySheetOpen`.
-- **Derived:** `nameOf`, `battingSquad`, `bowlingSquad`, `penaltyTeamOptions`, `totalOvers`, `canCompleteScoringSetup`, `needsIncomingBatter`, `needsOpeningBatters`, `needsBowlerForNewOver`, `openersReady`, `inningsTransitionPending`, `completedResultLine`, `scoringPrompt`, `rainPaused`, `keypadNotReady` (screen ORs in cockpit `endOverStep`), `keypadBusy`, `pendingBallLabel`, `pendingFailed`.
+- **State:** `matchId`, `match`, `card`, `inn`, `loading`, `working`, `sessionBlocked`, `error`, `displayError`, `saveStatus`, `strikerId` / `nonStrikerId` / `bowlerId`, `battingSlots`, scorer-revoked + scoring-blocked dialog state, `wicketPickerEpoch`.
+- **Derived:** `nameOf`, `battingSquad`, `bowlingSquad`, `penaltyTeamOptions`, `totalOvers`, `canCompleteScoringSetup`, `canChangeTarget`, `needsIncomingBatter`, `needsOpeningBatters`, `needsBowlerForNewOver`, `openersReady`, `inningsTransitionPending`, `completedResultLine`, `scoringPrompt`, `rainPaused`, `keypadNotReady` (screen ORs in cockpit `endOverStep`), `keypadBusy`, `pendingBallLabel`, `pendingFailed`.
 - **Actions:**
   - *Lifecycle:* `load`, `syncFromCard`, `getCard`, `completeScoringSetup`, `startOver`, `setYoutubeUrl`.
   - *Dialogs:* `showScoringBlocked` / `dismissScoringBlocked`, `dismissScorerRevoked` (route navigates home).
-  - *Sheets:* `setSheetOpen`, `closeMoreFlows`, `handleMoreSelect`, `openWicketSheet`, `wicketSheetOpened`, `closeWicketSheetState`, `openIncomingBatterFromWicketSheet`.
-  - *Pickers:* `openBatsmanPicker(FromBatIcon)`, `openBowlerPicker`, `beginRoutePicker`, `suppressBowlerPrompt`, `suppressIncomingBatterPrompt`, `selectBatterInline`, `applyBatsmanPick`, `selectBowlerInline`, `setNextOverBowler` (cockpit dialogs pass `PickDialogUi { setConfirming, close }`).
+  - *Pickers:* `openIncomingBatterFromWicketSheet`, `openBatsmanPicker(FromBatIcon)`, `openBowlerPicker`, `beginRoutePicker`, `suppressBowlerPrompt`, `selectBatterInline`, `applyBatsmanPick`, `selectBowlerInline`, `setNextOverBowler` (cockpit dialogs pass `PickDialogUi { setConfirming, close }`). Every participants write — these plus the route-pick focus effect and `confirmIncomingFromWicketSheet` — goes through the internal `savePick`.
   - *Writes:* `recordRuns` / `Wide` / `NoBall` / `Bye` / `LegBye` / `CatchDrop` / `Bonus` / `Penalty` / `ShortRun`, `recordWicket`, `confirmIncomingFromWicketSheet`, `undo`, `retryFailedWrite`, `discardFailedWrite`, `setShotPlacement`.
-  - *Admin:* `confirmEndInnings`, `cancelEndInningsConfirm`, `changeTarget`, `changeOvers`.
+  - *Admin:* `confirmEndInnings(closeDialog?)`, `changeTarget(target, closeDialog?)`, `changeOvers(overs, closeDialog?)` — `closeDialog` runs after the guards, where the hook used to close the sheets itself.
+
+**`useScoringSheets(scoring)`** (mobile, called right after `useLiveScoring` so its effects run after the hook's): `refs`, `open`, `anyOpen`, `setSheetOpen`, `closeMoreFlows`, `setWicketOpen`, `openWicketSheet`, `handleMoreSelect`, `cancelEndInnings`, `closeEndInnings`, `adapters` (`presentIncomingBatter`, `isWicketSheetOpen`). Passed to both screen bodies as `sheets`.
 
 ### 0.3 Cockpit capabilities
 
-`cockpitCapabilities()` → `{ obs, overlays, clips, nativeWindow }`. `nativeWindow` = `window.ascBroadcast` when `hasAscObsBridge()`. `obs` = its OBS bridge. `overlays` = bridge present (header menus). `clips` = `canCaptureBoundaryClips()`. `score.tsx` uses `nativeWindow` for `goToRoleHome` / `onMatchCompleted` / the `(inn || nativeWindow)` cockpit mount.
+`lib/cockpit-environment.ts`: `isCockpitEnvironment(isDesktop)` = web **and** (Electron **or** ≥1024px). `getCockpitCapabilities()` → `{ obs, overlays, clips, nativeWindow }`. Both read Electron through one `hasAscObsBridge()` helper. `nativeWindow` = `window.ascBroadcast` when the bridge is present. `obs` = its OBS bridge. `overlays` = bridge present (header menus). `clips` = `canCaptureBoundaryClips()`. `score.tsx` uses `nativeWindow` for `goToRoleHome` / `onMatchCompleted` / the `(inn || nativeWindow)` cockpit mount.
 
 ### 0.4 Where each §1 tag went
 
@@ -78,20 +84,27 @@ Handlers are plain per-render functions, as they were in `score.tsx`. An async a
 | SHARED | `useLiveScoring` (+ pure `prompts` / `writes` / reducer) |
 | MOBILE | `MobileScoringScreen`; route adapters + `scoringViewTab` in `score.tsx`; route guards in the hook (`beginRoutePicker`, focus effect) |
 | COCKPIT | `CockpitScoringScreen` / `useCockpitScoring` (state still created in `score.tsx`'s render so it survives a resize) |
-| ELECTRON | `cockpitCapabilities()`; `useCockpit` still includes `hasAscObsBridge()` |
+| ELECTRON | `lib/cockpit-environment.ts` (`isCockpitEnvironment` + `getCockpitCapabilities`) |
 | SPLIT | gone — every former `useCockpit` branch is an adapter |
 
-### 0.5 Leftovers (not clean yet)
+### 0.5 Leftovers
+
+Done in 1f:
+
+- ~~**R11:** five `setInningsParticipants` write paths~~ → one internal `savePick` (options keep each caller's conflict/retry behaviour). Public wrappers stay.
+- ~~Write-only batter suppress key + `suppressIncomingBatterPrompt`~~ → deleted (the bowler suppress and `pendingBatsmanPickerRef` stay).
+- ~~`useCockpit` and `cockpitCapabilities()` each call `hasAscObsBridge()`~~ → one check in `lib/cockpit-environment.ts`.
+- ~~Hook owns sheet refs / open flags~~ → `useScoringSheets` (mobile). The hook reaches sheets through the two adapters and `closeDialog` arguments.
+- ~~`WicketDismissalSheet.tsx` lint (`_battingSquad`, 11px font)~~ → fixed (`TYPE.caption`, 12px).
+
+Remaining:
 
 - **R4:** cockpit `openBowlerPicker` off an over boundary still pushes the mobile `/select-bowler` route (inherits `requestBowlerPick`).
-- **R6:** the shared sheets/dialogs (§2) are still mobile gorhom components mounted by `score.tsx`. The hook owns their 14 refs and open flags. Step 2 needs them as a package or desktop modals.
-- **R11:** five `setInningsParticipants` write paths (inline batter, inline bowler, route-pick focus effect, next-over bowler, wicket-sheet incoming). All are in the hook now but not collapsed.
-- The batter auto-prompt suppress key is **write-only** (nothing reads it since the wicket sheet owns the next batter). Safe to delete with `suppressIncomingBatterPrompt`.
-- Hook surface is wide (sheet refs, `setSheetOpen`, `PickDialogUi`). Shrink it when Step 2 picks its dialog tech.
-- `useCockpit` and `cockpitCapabilities()` each call `hasAscObsBridge()` (R5 narrowed, not gone).
+- **R6:** the shared sheets/dialogs (§2) are still mobile gorhom components mounted by `score.tsx` with the 50 ms hand-off, now owned by `useScoringSheets`. Step 2 needs them as a package or desktop modals.
+- Other `hasAscObsBridge()` callers outside the scoring route (login, `_layout`, `Select`, `ScoringCockpit`'s OBS panel, `configure-api-client`, broadcast-home) are unchanged.
+- `incomingBatterAutoPromptKey` in `@acc/api-client` is now unused by the app (still exported).
 - OBS settings subscription now registers before the load effect (`useCockpitScoring` runs first). The two are independent.
 - web-admin not migrated to `@acc/api-client` / `@acc/scoring` (Step 2).
-- Pre-existing lint errors in `WicketDismissalSheet.tsx` (`_battingSquad` unused, 11px font) — untouched.
 
 **Scope:** `apps/mobile` serves two front ends from one codebase:
 
@@ -415,13 +428,13 @@ The web session lives in `localStorage` (origin-scoped). A cockpit on a new doma
 
 | Area | Tests | Covers |
 |---|---|---|
-| `apps/mobile` | `test/scoring/*` (Step 1a–1c-2): jest-expo characterization of the `score.tsx` route in both modes. Whole mobile jest run: **8 suites / 163 tests**, unchanged through 1e. `pnpm test:mobile` | Deliveries (incl. first-ball undo + nb+byes/LB), wickets (catch strike, retired-hurt pre-ball), end-of-over, innings-end banners, conflict + targeted undo Retry + fresh-crease Retry |
-| `packages/scoring` | `src/*.test.ts` (node:test via tsx, **9 suites / 36 tests**). `pnpm --filter @acc/scoring test` | Reducer (load / crease / save status / sheets / bail-out), prompt priority + predicates, write helpers (save meta, live crease, undo conflict, participants body) |
+| `apps/mobile` | `test/scoring/*` (Step 1a–1c-2): jest-expo characterization of the `score.tsx` route in both modes. 163 characterization tests, unchanged through 1f. Plus `use-live-scoring.test.tsx` (1f): 18 `renderHook` tests of `useLiveScoring` + `useScoringSheets`. Whole mobile jest run: **9 suites / 181 tests**. `pnpm test:mobile` | Deliveries (incl. first-ball undo + nb+byes/LB), wickets (catch strike, retired-hurt pre-ball), end-of-over, innings-end banners, conflict + targeted undo Retry + fresh-crease Retry. Hook: save → prompt order, wicket → incoming → bowler, next-over bowler, conflict Retry/Discard, targeted undo, innings end, live-card merge, sheet flags / More hand-off / end-innings auto-prompt |
+| `packages/scoring` | `src/*.test.ts` (node:test via tsx, **9 suites / 35 tests**). `pnpm --filter @acc/scoring test` | Reducer (load / crease / save status / bail-out), prompt priority + predicates, write helpers (save meta, live crease, undo conflict, participants body) |
 | `apps/api` | engine + scoring service specs (~3,200 lines) | Server rules |
 | `apps/web-admin` | scorecard / match-setup / overlay helpers | admin display |
 | End-to-end | none | — |
 
-**Still thin / not unit-tested in isolation:** `@acc/api-client` delivery builders (`buildNoBallDelivery`, `buildRunOutDelivery`, `syncBattingSlots`, …) and `useLiveScoring` itself, which is only covered through the route characterization.
+**Still thin / not unit-tested in isolation:** `@acc/api-client` delivery builders (`buildNoBallDelivery`, `buildRunOutDelivery`, `syncBattingSlots`, …).
 
 ---
 
@@ -435,7 +448,7 @@ The earlier verbal estimate was **1.5–3 weeks**. This map raises it.
 |---|---|
 | Add a test runner to `apps/mobile`. Move pure helpers into one module with unit tests | 2 days |
 | ~~Extract `useLiveScoring`: state, write pipeline, 409 recovery, wicket/incoming, admin, end innings, auto-prompts. Mode differences as adapters~~ (**1e done:** `@acc/scoring`) | — |
-| ~~Delete dead dialogs~~ (1b). ~~Align end-over / nb extras / Electron width / Retry path~~ (1c). ~~1c-2 characterization bugs~~. Collapse duplicated pick-write paths (R11) | 0.5 day remaining |
+| ~~Delete dead dialogs~~ (1b). ~~Align end-over / nb extras / Electron width / Retry path~~ (1c). ~~1c-2 characterization bugs~~. ~~Collapse duplicated pick-write paths (R11)~~ (1f) | — |
 | ~~Split into thin `MobileScoringView` and `CockpitScoringView`~~ (**1e done:** `MobileScoringScreen` / `CockpitScoringScreen`) | — |
 | ~~Make the API client portable → `packages/api-client`~~ (**1d done:** fetch/session/live-socket/scoring helpers + `createApiClient` singleton; web-admin identity-only) | — |
 | Manual regression of both modes | 2–3 days |
@@ -463,12 +476,12 @@ The earlier verbal estimate was **1.5–3 weeks**. This map raises it.
 | R2 | ~~Cockpit couldn’t record nb + byes / leg-byes~~ | **Resolved (1c):** Bat/Byes/LB toggle → `buildNoBallDelivery` (same payloads as mobile) |
 | R3 | Mode by window width; Electron `minWidth` was 960 → could drop to mobile mid-match and lose dialog state | **Mitigated (1c):** `useCockpit = hasAscObsBridge() \|\| isDesktop`; Electron `minWidth: 1024`. **Remaining:** browser Expo web can still resize below 1024 and switch modes |
 | R4 | Cockpit still depends on mobile routes (`/select-bowler` fallthrough, scorecard-only, role home) | Open — cockpit inherits route `requestBowlerPick`; scorecard-only + `goToRoleHome` in `score.tsx` |
-| R5 | Two independent switches (`useCockpit` vs `hasAscObsBridge`) | Narrowed (1e) — `useCockpit` only in `score.tsx`; bridge checks go through `cockpitCapabilities()` |
-| R6 | Shared dialogs are mobile bottom sheets (gorhom + 50 ms hand-off) | Open — hook owns refs/flags; dialogs still in `apps/mobile` |
-| R7 | ~~No client-side tests~~ | **Mitigated (1a–1e):** 163 mobile jest tests + 36 `@acc/scoring` unit tests; still no E2E |
+| R5 | Two independent switches (`useCockpit` vs `hasAscObsBridge`) | **Resolved for the scoring route (1f):** `isCockpitEnvironment` + `getCockpitCapabilities` share one Electron check (`lib/cockpit-environment.ts`) |
+| R6 | Shared dialogs are mobile bottom sheets (gorhom + 50 ms hand-off) | Open — refs/flags now in `useScoringSheets` (mobile), not the package; dialogs still in `apps/mobile` |
+| R7 | ~~No client-side tests~~ | **Mitigated (1a–1f):** 163 characterization + 18 hook tests (mobile jest) + 35 `@acc/scoring` unit tests; still no E2E |
 | R8 | Electron bridge contract duplicated by hand | Open |
 | R9 | Auth drags native push; new cockpit domain logs everyone out | Open |
 | R10 | ~~Dead dialog code~~ | **Resolved (1b)** |
-| R11 | Duplicated pick-write paths and prompt copy inside `score.tsx` | Partly resolved (1e) — prompt copy is one `scoringPrompt` in `@acc/scoring`; clip scheduling is one adapter; the five participants write paths are all in the hook but not collapsed |
+| R11 | ~~Duplicated pick-write paths and prompt copy inside `score.tsx`~~ | **Resolved (1e + 1f):** prompt copy is one `scoringPrompt`; clip scheduling is one adapter; the five participants writes go through one `savePick` |
 | R12 | ~~Stale undo / Retry / catch crossed~~ | **Resolved (1c-2):** undo sends `deliveryId` (409 if not last); Retry asks about new last ball; delivery Retry uses live crease; catch always new batter on strike |
 | R13 | Legacy undo without `deliveryId` | **Compat kept:** warn with `x-app-version` / `x-app-platform`. **Remove when warning count is 0 (all clients ≥ 1.1.0).** |

@@ -19,32 +19,6 @@ import {
 
 import type { ScoringSaveStatus } from './types';
 
-export type ScoringSheet =
-  | 'wicket'
-  | 'wide'
-  | 'noBall'
-  | 'legByes'
-  | 'byes'
-  | 'bonus'
-  | 'catchDrop'
-  | 'more'
-  | 'shortRun'
-  | 'penalty'
-  | 'changeTarget'
-  | 'changeOvers'
-  | 'changeTargetBlocked'
-  | 'endInnings';
-
-/** More menu and the sheets it hands off to — closed together. */
-const MORE_FLOW_SHEETS = [
-  'more',
-  'shortRun',
-  'penalty',
-  'changeTarget',
-  'changeOvers',
-  'changeTargetBlocked',
-] as const satisfies readonly ScoringSheet[];
-
 export type LiveScoringState = {
   match: MatchDetail | null;
   card: ScorecardResponse | null;
@@ -64,7 +38,6 @@ export type LiveScoringState = {
   scoringBlockedMessage: string;
   /** Bumps so the wicket sheet refreshes preloaded fielder / incoming lists. */
   wicketPickerEpoch: number;
-  sheets: Record<ScoringSheet, boolean>;
 };
 
 export type LiveScoringEvent =
@@ -85,9 +58,7 @@ export type LiveScoringEvent =
   | { type: 'SCORER_REVOKED_DISMISSED' }
   | { type: 'SCORING_BLOCKED'; message: string }
   | { type: 'SCORING_BLOCKED_DISMISSED' }
-  | { type: 'BUMP_WICKET_EPOCH' }
-  | { type: 'SET_SHEET'; sheet: ScoringSheet; open: boolean }
-  | { type: 'CLOSE_MORE_FLOWS' };
+  | { type: 'BUMP_WICKET_EPOCH' };
 
 export function initialLiveScoringState(): LiveScoringState {
   return {
@@ -107,22 +78,6 @@ export function initialLiveScoringState(): LiveScoringState {
     scoringBlockedOpen: false,
     scoringBlockedMessage: SCORING_NOT_ALLOWED_MESSAGE,
     wicketPickerEpoch: 0,
-    sheets: {
-      wicket: false,
-      wide: false,
-      noBall: false,
-      legByes: false,
-      byes: false,
-      bonus: false,
-      catchDrop: false,
-      more: false,
-      shortRun: false,
-      penalty: false,
-      changeTarget: false,
-      changeOvers: false,
-      changeTargetBlocked: false,
-      endInnings: false,
-    },
   };
 }
 
@@ -157,17 +112,6 @@ function patch(state: LiveScoringState, next: Partial<LiveScoringState>): LiveSc
     (key) => !Object.is(state[key], next[key]),
   );
   return changed ? { ...state, ...next } : state;
-}
-
-function setSheets(
-  state: LiveScoringState,
-  names: readonly ScoringSheet[],
-  open: boolean,
-): LiveScoringState {
-  if (names.every((name) => state.sheets[name] === open)) return state;
-  const sheets = { ...state.sheets };
-  for (const name of names) sheets[name] = open;
-  return { ...state, sheets };
 }
 
 export function scoringReducer(state: LiveScoringState, event: LiveScoringEvent): LiveScoringState {
@@ -241,10 +185,6 @@ export function scoringReducer(state: LiveScoringState, event: LiveScoringEvent)
       return patch(state, { scoringBlockedOpen: false });
     case 'BUMP_WICKET_EPOCH':
       return { ...state, wicketPickerEpoch: state.wicketPickerEpoch + 1 };
-    case 'SET_SHEET':
-      return setSheets(state, [event.sheet], event.open);
-    case 'CLOSE_MORE_FLOWS':
-      return setSheets(state, MORE_FLOW_SHEETS, false);
     default: {
       const exhaustive: never = event;
       return exhaustive;

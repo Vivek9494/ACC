@@ -63,6 +63,7 @@ import {
 } from '@acc/api-client';
 import type { WicketConfirmOutcome, WicketDismissalResult } from '@acc/scoring';
 import { radius } from '../../theme/radius';
+import { TYPE } from '../../theme/typography';
 
 const SELECT_HOLD_MS = 120;
 const FADE_OUT_MS = 100;
@@ -341,7 +342,6 @@ export const WicketDismissalSheet = forwardRef<
     strikerId,
     nonStrikerId,
     bowlerId,
-    battingSquad: _battingSquad,
     bowlingSquad,
     nameOf,
     pickerEpoch = 0,
@@ -1461,7 +1461,7 @@ const styles = StyleSheet.create({
   },
   sectionLabel: {
     fontFamily: 'Montserrat_600SemiBold',
-    fontSize: 11,
+    fontSize: TYPE.caption,
     letterSpacing: 0.6,
     textTransform: 'uppercase',
     color: '#5B6B7A',
