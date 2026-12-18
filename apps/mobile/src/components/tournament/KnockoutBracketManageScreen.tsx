@@ -27,7 +27,7 @@ import {
   generateKnockoutBracket,
   getKnockoutBracket,
   getKnockoutQualification,
-} from '../../lib/api';
+} from '@acc/api-client';
 import { useAuth } from '../../lib/auth-context';
 import { confirmActionAlert } from '../../lib/confirm-action-alert';
 import { tournamentSubpathHref } from '../../lib/tournament-detail-route';

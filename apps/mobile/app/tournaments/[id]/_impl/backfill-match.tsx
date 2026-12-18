@@ -27,7 +27,7 @@ import { Text } from '../../../../src/components/ui/Text';
 import { TextInput } from '../../../../src/components/ui/TextInput';
 import { TimeField } from '../../../../src/components/ui/TimeField';
 import { TournamentLocationField } from '../../../../src/components/ui/TournamentLocationField';
-import { ApiRequestError, createBackfillMatch, getTournament } from '../../../../src/lib/api';
+import { ApiRequestError, createBackfillMatch, getTournament } from '@acc/api-client';
 import { useAuth } from '../../../../src/lib/auth-context';
 import { tournamentDetailHref } from '../../../../src/lib/tournament-detail-route';
 import { TOURNAMENT_DETAIL_TAB } from '../../../../src/lib/tournament-detail-tabs';

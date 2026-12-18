@@ -19,7 +19,7 @@ import { ScreenHeader } from '../ui/ScreenHeader';
 import { Text } from '../ui/Text';
 import { TextInput } from '../ui/TextInput';
 import { TournamentDashboardCard } from '../ui/TournamentDashboardCard';
-import { ApiRequestError, listPublicTournaments } from '../../lib/api';
+import { ApiRequestError, listPublicTournaments } from '@acc/api-client';
 import { useGuestProvince } from '../../lib/guest-province-context';
 import { useSafeNavigate } from '../../lib/use-safe-navigate';
 

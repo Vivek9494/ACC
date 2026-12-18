@@ -1,10 +1,18 @@
 import 'reflect-metadata';
 
-import { type AuthUser, DeliveryType, DismissalType, STALE_SCORECARD_ERROR } from '@acc/types';
-import { BadRequestException, ConflictException } from '@nestjs/common';
+import {
+  type AuthUser,
+  DeliveryType,
+  DismissalType,
+  Permission,
+  STALE_SCORECARD_ERROR,
+} from '@acc/types';
+import { BadRequestException, ConflictException, Logger, NotFoundException } from '@nestjs/common';
 
+import { REQUIRE_PERMISSION_KEY } from '../authz/require-permission.decorator';
 import { ScorecardDisplayBuilder } from './scorecard-display.builder';
 import { ScorecardReader } from './scorecard-reader';
+import { ScoringController } from './scoring.controller';
 import { ScoringService } from './scoring.service';
 
 /** Wires a ScoringService over the in-memory prisma mock with no-op deps. */
@@ -894,6 +902,173 @@ describe('ScoringService — append-only persistence & derivation', () => {
         expectedVersion: version(),
       }),
     ).rejects.toThrow(BadRequestException);
+  });
+});
+
+describe('ScoringService — targeted undo (deliveryId)', () => {
+  async function startWithOneBall() {
+    const { prisma, matches, deliveries, innings } = makeDb();
+    seedMatch(matches);
+    const service = makeService(prisma);
+    await service.startInnings(scorer, 'match-1', { expectedVersion: 0 });
+    const inningsId = (await prisma.innings.findMany({ where: { matchId: 'match-1' } }))[0]!
+      .id as string;
+    const version = (): number => matches.get('match-1')!.scorecardVersion as number;
+    await service.recordDelivery(scorer, 'match-1', inningsId, {
+      type: DeliveryType.Legal,
+      strikerId: 'A',
+      nonStrikerId: 'B',
+      bowlerId: 'X',
+      runsBat: 1,
+      expectedVersion: version(),
+    });
+    const lastId = [...deliveries.values()].find((d) => !d.isVoided)!.id as string;
+    return { prisma, matches, deliveries, innings, service, inningsId, version, lastId };
+  }
+
+  it('undoes when deliveryId is the current last ball and bumps version', async () => {
+    const { service, inningsId, version, lastId, deliveries, matches } = await startWithOneBall();
+    const before = version();
+
+    const card = await service.undoLastDelivery(scorer, 'match-1', inningsId, {
+      expectedVersion: before,
+      deliveryId: lastId,
+    });
+
+    expect(card.version).toBe(before + 1);
+    expect(matches.get('match-1')!.scorecardVersion).toBe(before + 1);
+    expect(deliveries.get(lastId)!.isVoided).toBe(true);
+    expect(card.innings[0]!.legalBalls).toBe(0);
+    expect(card.innings[0]!.runs).toBe(0);
+  });
+
+  it('returns 409 and voids nothing when deliveryId is no longer last', async () => {
+    const { service, inningsId, version, lastId, deliveries } = await startWithOneBall();
+    await service.recordDelivery(scorer, 'match-1', inningsId, {
+      type: DeliveryType.Legal,
+      strikerId: 'B',
+      nonStrikerId: 'A',
+      bowlerId: 'X',
+      runsBat: 0,
+      expectedVersion: version(),
+    });
+    const secondId = [...deliveries.values()].find((d) => !d.isVoided && d.id !== lastId)!
+      .id as string;
+
+    await expect(
+      service.undoLastDelivery(scorer, 'match-1', inningsId, {
+        expectedVersion: version(),
+        deliveryId: lastId,
+      }),
+    ).rejects.toThrow(ConflictException);
+
+    expect(deliveries.get(lastId)!.isVoided).toBe(false);
+    expect(deliveries.get(secondId)!.isVoided).toBe(false);
+    expect((await service.getScorecard('match-1')).innings[0]!.legalBalls).toBe(2);
+  });
+
+  it('returns 404 and voids nothing for an unknown deliveryId', async () => {
+    const { service, inningsId, version, lastId, deliveries } = await startWithOneBall();
+
+    await expect(
+      service.undoLastDelivery(scorer, 'match-1', inningsId, {
+        expectedVersion: version(),
+        deliveryId: 'missing-delivery',
+      }),
+    ).rejects.toThrow(NotFoundException);
+
+    expect(deliveries.get(lastId)!.isVoided).toBe(false);
+  });
+
+  it('returns 404 and voids nothing for a delivery from another innings', async () => {
+    const { service, inningsId, version, lastId, deliveries } = await startWithOneBall();
+    deliveries.set('foreign-del', {
+      id: 'foreign-del',
+      inningsId: 'other-innings',
+      isVoided: false,
+      sequence: 99,
+      type: DeliveryType.Legal,
+    });
+
+    await expect(
+      service.undoLastDelivery(scorer, 'match-1', inningsId, {
+        expectedVersion: version(),
+        deliveryId: 'foreign-del',
+      }),
+    ).rejects.toThrow(NotFoundException);
+
+    expect(deliveries.get(lastId)!.isVoided).toBe(false);
+    expect(deliveries.get('foreign-del')!.isVoided).toBe(false);
+  });
+
+  it('returns 409 on a stale match version and voids nothing', async () => {
+    const { service, inningsId, lastId, deliveries, matches } = await startWithOneBall();
+    const stale = (matches.get('match-1')!.scorecardVersion as number) - 1;
+
+    await expect(
+      service.undoLastDelivery(scorer, 'match-1', inningsId, {
+        expectedVersion: stale,
+        deliveryId: lastId,
+      }),
+    ).rejects.toThrow(ConflictException);
+
+    expect(deliveries.get(lastId)!.isVoided).toBe(false);
+  });
+
+  it('first-ball undo restores openers and the opening bowler at the crease', async () => {
+    const { service, inningsId, version, lastId } = await startWithOneBall();
+
+    const card = await service.undoLastDelivery(scorer, 'match-1', inningsId, {
+      expectedVersion: version(),
+      deliveryId: lastId,
+    });
+
+    expect(card.innings[0]).toMatchObject({
+      legalBalls: 0,
+      runs: 0,
+      currentStrikerId: 'A',
+      currentNonStrikerId: 'B',
+      currentBowlerId: 'X',
+    });
+  });
+
+  it('legacy undo without deliveryId still voids the last ball (version required) and warns', async () => {
+    const { service, inningsId, version, lastId, deliveries } = await startWithOneBall();
+    const warn = jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
+
+    const card = await service.undoLastDelivery(
+      scorer,
+      'match-1',
+      inningsId,
+      { expectedVersion: version() },
+      { clientAppVersion: '1.0.0', clientAppPlatform: 'ios' },
+    );
+
+    expect(deliveries.get(lastId)!.isVoided).toBe(true);
+    expect(card.innings[0]!.legalBalls).toBe(0);
+    expect(warn).toHaveBeenCalledWith(
+      expect.stringContaining(
+        'Legacy undo without deliveryId (clientAppVersion=1.0.0 platform=ios)',
+      ),
+    );
+    warn.mockRestore();
+  });
+
+  it('legacy undo without deliveryId still 409s on a stale version', async () => {
+    const { service, inningsId, lastId, deliveries, matches } = await startWithOneBall();
+    const stale = (matches.get('match-1')!.scorecardVersion as number) - 1;
+
+    await expect(
+      service.undoLastDelivery(scorer, 'match-1', inningsId, { expectedVersion: stale }),
+    ).rejects.toThrow(ConflictException);
+
+    expect(deliveries.get(lastId)!.isVoided).toBe(false);
+  });
+
+  it('undo route still requires SCORE_BALL (permissions unchanged)', () => {
+    expect(
+      Reflect.getMetadata(REQUIRE_PERMISSION_KEY, ScoringController.prototype.undoLastDelivery),
+    ).toBe(Permission.SCORE_BALL);
   });
 });
 

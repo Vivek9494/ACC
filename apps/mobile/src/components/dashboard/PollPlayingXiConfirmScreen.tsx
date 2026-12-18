@@ -32,7 +32,7 @@ import {
   confirmPollPlayingXi,
   getPlayingXiConfirmFromPoll,
   lockPlayingXi,
-} from '../../lib/api';
+} from '@acc/api-client';
 import { showAppToast } from '../../lib/app-toast';
 import { openConfirmSheet } from '../ui/ConfirmSheetProvider';
 import {

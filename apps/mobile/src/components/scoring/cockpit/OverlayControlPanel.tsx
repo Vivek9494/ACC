@@ -9,7 +9,7 @@ import { BallType, scorecardHasBallByBall } from '@acc/types';
 import { createElement, useEffect, useMemo, useState, type ChangeEvent } from 'react';
 import { Pressable, ScrollView, View, type ViewStyle } from 'react-native';
 
-import { listTeams } from '../../../lib/api';
+import { listTeams } from '@acc/api-client';
 import { colors } from '../../../theme/colors';
 import { TYPE } from '../../../theme/typography';
 import { Text } from '../../ui/Text';

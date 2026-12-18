@@ -15,7 +15,7 @@ import {
 
 export type { SignupFieldKey };
 
-import type { ApiRequestError } from './api';
+import type { ApiRequestError } from '@acc/api-client';
 
 export type SignupFieldErrors = Partial<Record<SignupFieldKey, string>>;
 

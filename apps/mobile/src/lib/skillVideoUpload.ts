@@ -7,7 +7,7 @@ import type {
 import {
   completePlayerSkillVideoUpload,
   createPlayerSkillVideoUploadSession,
-} from './api';
+} from '@acc/api-client';
 import { uploadViaPresignedPut } from './presignedUpload';
 
 export interface SkillVideoUploadProgress {

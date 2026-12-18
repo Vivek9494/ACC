@@ -2,6 +2,8 @@
  * Production geofence task for match attendance (Phase 1).
  * Region identifier format: `acc-match-{matchId}`.
  */
+import '../lib/configure-api-client';
+
 import * as Location from 'expo-location';
 import * as TaskManager from 'expo-task-manager';
 

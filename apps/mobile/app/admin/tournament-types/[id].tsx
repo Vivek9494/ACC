@@ -23,7 +23,7 @@ import {
   listCentersAdmin,
   listProvincesAdmin,
   updateTournamentTypeDefinition,
-} from '../../../src/lib/api';
+} from '@acc/api-client';
 
 const BALL_TYPE_OPTIONS = [
   { value: BallType.Tennis, label: 'Tennis Ball' },

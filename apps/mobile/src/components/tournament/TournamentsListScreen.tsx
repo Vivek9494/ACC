@@ -49,7 +49,7 @@ import {
   getCenters,
   getProvinces,
   listTournamentBrowseEntries,
-} from '../../lib/api';
+} from '@acc/api-client';
 import { useAuth } from '../../lib/auth-context';
 import {
   canCreateTournament,

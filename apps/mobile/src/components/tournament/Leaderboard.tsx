@@ -2,7 +2,7 @@ import type { LeaderboardTeamOption, TournamentLeaderboard } from '@acc/types';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, View } from 'react-native';
 
-import { ApiRequestError, getTournamentLeaderboard } from '../../lib/api';
+import { ApiRequestError, getTournamentLeaderboard } from '@acc/api-client';
 import { FIELD_ORANGE } from '../ui/fieldStyles';
 import { PillTabBar } from '../ui/PillTabBar';
 import { Select } from '../ui/Select';

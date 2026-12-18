@@ -15,7 +15,7 @@ import {
   View,
 } from 'react-native';
 
-import { ApiRequestError, startScoring } from '../../../lib/api';
+import { ApiRequestError, startScoring } from '@acc/api-client';
 import { Button } from '../../ui/Button';
 import { TeamAvatar } from '../../ui/TeamAvatar';
 import { Text } from '../../ui/Text';

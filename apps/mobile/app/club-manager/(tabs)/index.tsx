@@ -16,7 +16,7 @@ import { YourPerformanceSection } from '../../../src/components/dashboard/YourPe
 import { AssignScorerDialog } from '../../../src/components/scoring/AssignScorerDialog';
 import { Text } from '../../../src/components/ui/Text';
 import { TournamentDashboardCard } from '../../../src/components/ui/TournamentDashboardCard';
-import { getClubManagerDashboard } from '../../../src/lib/api';
+import { getClubManagerDashboard } from '@acc/api-client';
 import { prependBroadcastSection } from '../../../src/lib/dashboard-broadcast';
 import {
   subscribeHomeDashboardRefresh,

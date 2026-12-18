@@ -17,7 +17,7 @@ import * as Device from 'expo-device';
 import * as Notifications from 'expo-notifications';
 import { Platform } from 'react-native';
 
-import { registerPushToken, unregisterPushToken } from './api';
+import { registerPushToken, unregisterPushToken } from '@acc/api-client';
 
 /** Remembered so we can unregister the exact token on logout. */
 let lastRegisteredToken: string | null = null;

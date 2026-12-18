@@ -1,7 +1,7 @@
 import type { PlayerSkillVideoPlaybackView, VerifiedRegisteredPlayerRow } from '@acc/types';
 import { useCallback, useState } from 'react';
 
-import { ApiRequestError, getPlayerSkillVideoPlayback } from '../lib/api';
+import { ApiRequestError, getPlayerSkillVideoPlayback } from '@acc/api-client';
 
 export interface SkillVideoPlaybackState {
   visible: boolean;

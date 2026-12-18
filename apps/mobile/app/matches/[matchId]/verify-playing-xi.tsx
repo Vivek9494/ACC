@@ -28,7 +28,7 @@ import {
   getMatch,
   getSquadCandidates,
   lockPlayingXi,
-} from '../../../src/lib/api';
+} from '@acc/api-client';
 import { showAppToast } from '../../../src/lib/app-toast';
 import { useAuth } from '../../../src/lib/auth-context';
 import {

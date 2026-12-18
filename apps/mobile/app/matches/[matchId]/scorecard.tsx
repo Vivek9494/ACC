@@ -36,7 +36,7 @@ import {
   getScorecard,
   getScorecardConfirmEligibility,
   getScorecardConfirmation,
-} from '../../../src/lib/api';
+} from '@acc/api-client';
 
 import { useScorecardResolvers } from '../../../src/hooks/useMatchResolvers';
 import { useAuth } from '../../../src/lib/auth-context';

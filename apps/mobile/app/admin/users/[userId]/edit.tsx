@@ -35,7 +35,7 @@ import {
   type AdminUserFieldErrors,
   type AdminUserFieldKey,
 } from '../../../../src/lib/admin-user-form-validation';
-import { ApiRequestError, getAdminUser, updateAdminUser } from '../../../../src/lib/api';
+import { ApiRequestError, getAdminUser, updateAdminUser } from '@acc/api-client';
 import { loginMobileForApi } from '../../../../src/lib/login-messages';
 import { useSignupGeography } from '../../../../src/lib/signup-geography';
 

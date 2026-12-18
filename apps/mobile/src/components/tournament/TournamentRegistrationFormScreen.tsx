@@ -37,7 +37,7 @@ import {
   lateRegisterPlayer,
   listRegistrationFields,
   submitRegistration,
-} from '../../lib/api';
+} from '@acc/api-client';
 import { useAuth } from '../../lib/auth-context';
 import { tournamentDetailHref, tournamentSubpathHref } from '../../lib/tournament-detail-route';
 import { TOURNAMENT_DETAIL_TAB } from '../../lib/tournament-detail-tabs';

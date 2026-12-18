@@ -20,7 +20,7 @@ import { Text } from '../../../src/components/ui/Text';
 import { FIELD_ORANGE } from '../../../src/components/ui/fieldStyles';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { ApiRequestError, getMatch, getSquadCandidates, lockPlayingXi } from '../../../src/lib/api';
+import { ApiRequestError, getMatch, getSquadCandidates, lockPlayingXi } from '@acc/api-client';
 import { showAppToast } from '../../../src/lib/app-toast';
 import {
   PLAYING_XI_FULL_TOAST,

@@ -12,9 +12,9 @@ import { StatusPill } from '../../../src/components/ui/StatusPill';
 import { Text } from '../../../src/components/ui/Text';
 import { FIELD_ORANGE } from '../../../src/components/ui/fieldStyles';
 import { useScorecardResolvers } from '../../../src/hooks/useMatchResolvers';
-import { ApiRequestError, getMatch, getScorecard } from '../../../src/lib/api';
+import { ApiRequestError, getMatch, getScorecard } from '@acc/api-client';
 import { useAuth } from '../../../src/lib/auth-context';
-import { freshestScorecard, useLiveScore } from '../../../src/lib/live-socket';
+import { freshestScorecard, useLiveScore } from '@acc/api-client';
 import {
   defaultInningsTabIndex,
   INNINGS_TAB_COUNT,

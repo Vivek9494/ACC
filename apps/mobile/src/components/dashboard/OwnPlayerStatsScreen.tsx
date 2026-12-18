@@ -4,7 +4,7 @@ import { useCallback, useState } from 'react';
 import { ActivityIndicator, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { ApiRequestError, getOwnPlayerStats } from '../../lib/api';
+import { ApiRequestError, getOwnPlayerStats } from '@acc/api-client';
 import { PlayerMomStatsCard } from '../stats/PlayerMomStatsCard';
 import { StatsProfileHeader } from '../stats/StatsProfileHeader';
 import { PlayerCareerStatsContent } from '../tournament/player-profile/PlayerCareerStatsContent';

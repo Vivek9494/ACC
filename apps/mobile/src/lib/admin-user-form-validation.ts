@@ -1,6 +1,6 @@
 import { mapAdminUserApiErrorToFields, type AdminUserFieldErrors } from '@acc/types';
 
-import type { ApiRequestError } from './api';
+import type { ApiRequestError } from '@acc/api-client';
 
 export {
   ADMIN_USER_CREATE_FIELD_ORDER,

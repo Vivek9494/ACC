@@ -14,7 +14,7 @@ import { Select } from '../ui/Select';
 import { Text } from '../ui/Text';
 import { TextInput } from '../ui/TextInput';
 import { FIELD_ORANGE, INPUT_SHADOW_STYLE } from '../ui/fieldStyles';
-import { ApiRequestError, addExternalBowler } from '../../lib/api';
+import { ApiRequestError, addExternalBowler } from '@acc/api-client';
 
 export interface AddExternalBowlerDialogProps {
   visible: boolean;

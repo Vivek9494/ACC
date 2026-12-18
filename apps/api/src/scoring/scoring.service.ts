@@ -30,6 +30,7 @@ import {
   BadRequestException,
   ConflictException,
   Injectable,
+  Logger,
   NotFoundException,
 } from '@nestjs/common';
 import type { Delivery, Innings, Match, Prisma } from '@prisma/client';
@@ -109,6 +110,8 @@ interface DeliveryDraft {
 
 @Injectable()
 export class ScoringService {
+  private readonly logger = new Logger(ScoringService.name);
+
   constructor(
     private readonly prisma: PrismaService,
     private readonly live: LiveService,
@@ -329,6 +332,7 @@ export class ScoringService {
     matchId: string,
     inningsId: string,
     req: UndoDeliveryRequest,
+    opts?: { clientAppVersion?: string | null; clientAppPlatform?: string | null },
   ): Promise<ScorecardResponse> {
     const match = await this.requireMatch(matchId);
     this.assertVersion(match, req.expectedVersion);
@@ -347,6 +351,14 @@ export class ScoringService {
       const lastEvent = lastDelivery != null ? toScoringEvent(lastDelivery) : null;
       const voidLastCreaseEvent =
         lastEvent != null && deliveryVacatedCrease(lastEvent);
+      if (voidLastCreaseEvent && lastDelivery) {
+        await this.assertUndoTargetsLastDelivery(
+          inningsId,
+          req.deliveryId,
+          lastDelivery.id,
+          opts,
+        );
+      }
 
       const participantClear: Prisma.InningsUpdateInput = {
         selectedStrikerUserId: null,
@@ -405,11 +417,14 @@ export class ScoringService {
     }
 
     const last = live.at(-1)!;
+    await this.assertUndoTargetsLastDelivery(inningsId, req.deliveryId, last.id, opts);
     const lastEvent = toScoringEvent(last);
     // Voiding a wicket / retired-hurt restores the pair named on that delivery so
     // the dismissed batter returns without a Select Batsman prompt — even when
     // selected* were cleared by a later ball that was already undone.
-    const restoreCreaseFromVoided = deliveryVacatedCrease(lastEvent);
+    // Undoing the innings' only ball also restores openers + opening bowler.
+    const restoreCreaseFromVoided =
+      deliveryVacatedCrease(lastEvent) || live.length === 1;
     const creaseCols = restoreCreaseFromVoided
       ? await this.participantColumns(matchId)
       : null;
@@ -427,6 +442,12 @@ export class ScoringService {
             selectedStrikerExternalId: creaseCols.extCol(lastEvent.strikerId),
             selectedNonStrikerUserId: creaseCols.userCol(lastEvent.nonStrikerId),
             selectedNonStrikerExternalId: creaseCols.extCol(lastEvent.nonStrikerId),
+            ...(live.length === 1 && lastEvent.bowlerId
+              ? {
+                  selectedBowlerUserId: creaseCols.userCol(lastEvent.bowlerId),
+                  selectedBowlerExternalId: creaseCols.extCol(lastEvent.bowlerId),
+                }
+              : {}),
           },
         });
       }
@@ -1652,6 +1673,40 @@ export class ScoringService {
   private assertVersion(match: Match, expected: number): void {
     if (match.scorecardVersion !== expected) {
       // §12.3: the exact, user-facing concurrency message.
+      throw new ConflictException({
+        message: STALE_SCORECARD_ERROR,
+        error: 'SCORECARD_VERSION_CONFLICT',
+      });
+    }
+  }
+
+  /**
+   * Client-targeted undo: only void if the named ball is still last.
+   * Missing `deliveryId` = legacy clients — undo last ball, warn with app version.
+   */
+  private async assertUndoTargetsLastDelivery(
+    inningsId: string,
+    requestedId: string | undefined,
+    lastDeliveryId: string,
+    client?: { clientAppVersion?: string | null; clientAppPlatform?: string | null },
+  ): Promise<void> {
+    if (requestedId == null) {
+      // shortcut: drop when legacy-undo warning count reaches 0 (all clients ≥ 1.1.0) — see MAP.md
+      const appVersion = client?.clientAppVersion ?? 'unknown';
+      const platform = client?.clientAppPlatform ?? 'unknown';
+      this.logger.warn(
+        `Legacy undo without deliveryId (clientAppVersion=${appVersion} platform=${platform})`,
+      );
+      return;
+    }
+    const target = await this.prisma.delivery.findUnique({ where: { id: requestedId } });
+    if (!target || target.inningsId !== inningsId || target.isVoided) {
+      throw new NotFoundException({
+        message: 'Delivery not found',
+        error: 'DELIVERY_NOT_FOUND',
+      });
+    }
+    if (target.id !== lastDeliveryId) {
       throw new ConflictException({
         message: STALE_SCORECARD_ERROR,
         error: 'SCORECARD_VERSION_CONFLICT',

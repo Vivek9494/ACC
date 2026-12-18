@@ -33,7 +33,7 @@ import {
   ApiRequestError,
   getMatch,
   upsertScorecardSummary,
-} from '../../../src/lib/api';
+} from '@acc/api-client';
 import { confirmDestructiveDeleteAlert } from '../../../src/lib/confirm-destructive-delete';
 import { useAuth } from '../../../src/lib/auth-context';
 import { tournamentDetailHref } from '../../../src/lib/tournament-detail-route';
@@ -1057,12 +1057,12 @@ export default function ScorecardOnlyEntryScreen(): React.ReactElement {
                 const status = batter.isOut
                   ? formatDismissalShort(
                       {
-                        dismissalType: batter.dismissalType,
-                        bowlerId: batter.bowlerId,
-                        fielderId: batter.fielderId,
+                        dismissalType: batter.dismissalType ?? null,
+                        bowlerId: batter.bowlerId ?? null,
+                        fielderId: batter.fielderId ?? null,
                       },
                       (id) =>
-                        dismissalBowlerOpts.find((o) => o.value === id)?.label ?? null,
+                        dismissalBowlerOpts.find((o) => o.value === id)?.label ?? '—',
                     ) || 'out'
                   : 'not out';
                 const menuActions: OverflowMenuAction[] = [

@@ -12,7 +12,7 @@ import { KeyboardAwareFormScrollView } from '../src/components/ui/KeyboardAwareF
 import { ScreenHeader } from '../src/components/ui/ScreenHeader';
 import { Text } from '../src/components/ui/Text';
 import { TextInput } from '../src/components/ui/TextInput';
-import { ApiRequestError, changePassword } from '../src/lib/api';
+import { ApiRequestError, changePassword } from '@acc/api-client';
 import { useAuth } from '../src/lib/auth-context';
 
 export default function ChangePasswordScreen(): React.ReactElement {

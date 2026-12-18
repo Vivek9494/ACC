@@ -11,8 +11,7 @@ import {
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { io, type Socket } from 'socket.io-client';
 
-import { API_BASE_URL } from '../../../lib/api';
-import type { LiveConnectionStatus } from '../../../lib/live-socket';
+import { getApiBaseUrl, type LiveConnectionStatus } from '@acc/api-client';
 
 export function useGraphicsCommandRelay(matchId: string): {
   status: LiveConnectionStatus;
@@ -25,7 +24,7 @@ export function useGraphicsCommandRelay(matchId: string): {
   const skipEchoRef = useRef(false);
 
   useEffect(() => {
-    const socket = io(`${API_BASE_URL}${LIVE_NAMESPACE}`, {
+    const socket = io(`${getApiBaseUrl()}${LIVE_NAMESPACE}`, {
       transports: ['websocket', 'polling'],
       forceNew: true,
       reconnection: true,

@@ -14,7 +14,7 @@ import { KeyboardAwareFormScrollView } from '../src/components/ui/KeyboardAwareF
 import { PasswordToggle } from '../src/components/ui/PasswordToggle';
 import { Text } from '../src/components/ui/Text';
 import { TextInput } from '../src/components/ui/TextInput';
-import { ApiRequestError, SessionExpiredError } from '../src/lib/api';
+import { ApiRequestError, SessionExpiredError } from '@acc/api-client';
 import { hasAscObsBridge } from '../src/lib/asc-broadcast-bridge';
 import { useAuth } from '../src/lib/auth-context';
 import {

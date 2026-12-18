@@ -11,25 +11,37 @@ import {
 } from 'react';
 
 import {
+  clearPersistedAuthUser,
+  clearTokens,
   getMe,
   getProfile,
   isSessionExpiredError,
-  login as apiLogin,
-  logout as apiLogout,
-  signup as apiSignup,
-  setAuthToken,
-  setUnauthorizedHandler,
-} from './api';
-import { registerDeviceForPush, unregisterDeviceForPush } from './push-registration';
-import {
-  clearPersistedAuthUser,
-  clearTokens,
   loadPersistedAuthUser,
   loadTokens,
+  login as apiLogin,
+  logout as apiLogout,
   savePersistedAuthUser,
   saveTokens,
-} from './session';
+  setAuthToken,
+  setUnauthorizedHandler,
+  signup as apiSignup,
+} from '@acc/api-client';
+import { Platform } from 'react-native';
+
 import { clearRememberMePreferences } from './remember-me';
+
+/** Native-only push; web/cockpit never loads push-registration. */
+async function registerDeviceForPush(): Promise<void> {
+  if (Platform.OS === 'web') return;
+  const m = await import('./push-registration');
+  await m.registerDeviceForPush();
+}
+
+async function unregisterDeviceForPush(): Promise<void> {
+  if (Platform.OS === 'web') return;
+  const m = await import('./push-registration');
+  await m.unregisterDeviceForPush();
+}
 
 export type AuthStatus = 'loading' | 'authenticated' | 'unauthenticated';
 

@@ -258,7 +258,8 @@ function createWindow() {
   mainWindow = new BrowserWindow({
     width: 1280,
     height: 900,
-    minWidth: 960,
+    // Match cockpit DESKTOP_BREAKPOINT_PX (1024) so Electron never drops into mobile scoring UI.
+    minWidth: 1024,
     minHeight: 680,
     title: 'ASC Broadcast',
     backgroundColor: '#f4f1ec',

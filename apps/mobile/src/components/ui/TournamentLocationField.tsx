@@ -23,7 +23,7 @@ import {
   placesDetails,
   placesResolveMapsLink,
   placesReverse,
-} from '../../lib/api';
+} from '@acc/api-client';
 import { createPlacesSessionToken } from '../../lib/places-session';
 import { FIELD_ORANGE, INPUT_SHADOW_STYLE } from './fieldStyles';
 import { FormErrorText } from './FormErrorText';

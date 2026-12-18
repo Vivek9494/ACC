@@ -9,7 +9,7 @@ import { FIELD_ORANGE } from '../../src/components/ui/fieldStyles';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { StatusPill } from '../../src/components/ui/StatusPill';
-import { ApiRequestError, listTournaments } from '../../src/lib/api';
+import { ApiRequestError, listTournaments } from '@acc/api-client';
 import { useAuth } from '../../src/lib/auth-context';
 import { tournamentNewHref } from '../../src/lib/tournament-detail-route';
 import {

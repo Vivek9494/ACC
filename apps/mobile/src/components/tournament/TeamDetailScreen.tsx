@@ -10,7 +10,7 @@ import {
   assignTeamRoles,
   getTeamDetail,
   removePlayerFromTeam,
-} from '../../lib/api';
+} from '@acc/api-client';
 import { useAuth } from '../../lib/auth-context';
 import { confirmDestructiveDeleteAlert } from '../../lib/confirm-destructive-delete';
 import { tournamentSubpathHref } from '../../lib/tournament-detail-route';

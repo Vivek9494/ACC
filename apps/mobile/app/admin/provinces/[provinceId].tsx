@@ -17,7 +17,7 @@ import {
   listCentersAdmin,
   listProvincesAdmin,
   updateCenter,
-} from '../../../src/lib/api';
+} from '@acc/api-client';
 import { confirmDestructiveDeleteAlert } from '../../../src/lib/confirm-destructive-delete';
 
 const CARD_CLASS =

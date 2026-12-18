@@ -8,7 +8,7 @@ import { PlayerProfileContent } from '../../../../../src/components/tournament/p
 import { ScreenHeader } from '../../../../../src/components/ui/ScreenHeader';
 import { Text } from '../../../../../src/components/ui/Text';
 import { FIELD_ORANGE } from '../../../../../src/components/ui/fieldStyles';
-import { ApiRequestError, getTournamentPlayerProfile } from '../../../../../src/lib/api';
+import { ApiRequestError, getTournamentPlayerProfile } from '@acc/api-client';
 
 /** Tournament-scoped player profile — Cap / VC / Manager and Club Managers (server-enforced). */
 export default function TournamentPlayerProfileScreen(): React.ReactElement {

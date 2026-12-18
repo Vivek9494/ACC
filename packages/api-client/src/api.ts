@@ -206,11 +206,13 @@ import {
   type UpsertScorecardSummaryResponse,
 } from '@acc/types';
 
+import {
+  getConfiguredBaseUrl,
+  getUnauthorizedHandler,
+  requireIdentityConfig,
+} from './config';
 import { loadTokens, saveTokens } from './session';
 import { noteServerDateHeader } from './server-clock';
-import { API_BASE_URL } from './api-base-url';
-
-export { API_BASE_URL } from './api-base-url';
 
 /** Serialize fetch/network errors for logs (Error objects often print as `{}`). */
 export function describeApiError(err: unknown): string {
@@ -227,25 +229,6 @@ export function describeApiError(err: unknown): string {
   }
 }
 
-function warnIfApiBaseUrlLooksMalformed(url: string): void {
-  if (!__DEV__) {
-    return;
-  }
-  try {
-    const parsed = new URL(url);
-    const lastLabel = parsed.hostname.split('.').pop() ?? '';
-    if (/^\d{4,5}$/.test(lastLabel) && !parsed.port) {
-      console.warn(
-        `[ACC] EXPO_PUBLIC_API_URL looks malformed (${url}). Use a colon before the port, e.g. http://192.168.x.x:3001`,
-      );
-    }
-  } catch {
-    console.warn(`[ACC] EXPO_PUBLIC_API_URL is not a valid URL: ${url}`);
-  }
-}
-
-warnIfApiBaseUrlLooksMalformed(API_BASE_URL);
-
 let authToken: string | null = null;
 
 /** Set (or clear) the JWT used for subsequent requests. */
@@ -258,19 +241,7 @@ export function getApiAuthToken(): string | null {
 }
 
 export function getApiBaseUrl(): string {
-  return API_BASE_URL;
-}
-
-type UnauthorizedHandler = () => void;
-let onUnauthorized: UnauthorizedHandler | null = null;
-
-/**
- * Register a callback invoked when the api rejects a request because the
- * access token's version no longer matches the server (single-device logout,
- * §3.2). The app uses this to clear tokens and route back to Login.
- */
-export function setUnauthorizedHandler(handler: UnauthorizedHandler | null): void {
-  onUnauthorized = handler;
+  return getConfiguredBaseUrl();
 }
 
 export interface ApiError {
@@ -458,7 +429,7 @@ async function ensureFreshAccessToken(): Promise<boolean> {
 }
 
 async function forceSessionLogout(): Promise<never> {
-  onUnauthorized?.();
+  getUnauthorizedHandler()?.();
   throw new SessionExpiredError();
 }
 
@@ -503,9 +474,12 @@ async function apiFetchInternal<T>(path: string, options: InternalRequestOptions
     ...rest
   } = options;
 
+  const identity = requireIdentityConfig();
   const finalHeaders: Record<string, string> = {
     'Content-Type': 'application/json',
     Accept: 'application/json',
+    'x-app-version': identity.appVersion,
+    'x-app-platform': identity.platform,
     ...(headers as Record<string, string> | undefined),
   };
 
@@ -548,7 +522,7 @@ async function apiFetchInternal<T>(path: string, options: InternalRequestOptions
 
   let response: Response;
   try {
-    response = await fetch(`${API_BASE_URL}${path}`, {
+    response = await fetch(`${getConfiguredBaseUrl()}${path}`, {
       ...rest,
       signal: abortSignal,
       headers: finalHeaders,
@@ -2307,5 +2281,5 @@ export function editPostConfirmDelivery(
 
 /** §16: absolute URL to the guest-accessible scorecard PDF export. */
 export function scorecardPdfUrl(matchId: string): string {
-  return `${API_BASE_URL}/matches/${matchId}/scorecard.pdf`;
+  return `${getConfiguredBaseUrl()}/matches/${matchId}/scorecard.pdf`;
 }

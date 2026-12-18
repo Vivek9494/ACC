@@ -6,7 +6,7 @@ import {
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, View } from 'react-native';
 
-import { ApiRequestError, getTournamentStats } from '../../lib/api';
+import { ApiRequestError, getTournamentStats } from '@acc/api-client';
 import { FIELD_ORANGE } from '../ui/fieldStyles';
 import { Select } from '../ui/Select';
 import { Text } from '../ui/Text';

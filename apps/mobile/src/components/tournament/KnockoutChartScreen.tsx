@@ -9,7 +9,7 @@ import { useCallback, useMemo, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { ApiRequestError, getKnockoutBracket } from '../../lib/api';
+import { ApiRequestError, getKnockoutBracket } from '@acc/api-client';
 import { Text } from '../ui/Text';
 import { TeamAvatar } from '../ui/TeamAvatar';
 import { ScreenHeader } from '../ui/ScreenHeader';

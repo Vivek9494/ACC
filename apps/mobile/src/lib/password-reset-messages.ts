@@ -1,6 +1,6 @@
 import { AuthErrorCode } from '@acc/types';
 
-import { ApiRequestError } from './api';
+import { ApiRequestError } from '@acc/api-client';
 
 export const PASSWORD_RESET_MESSAGES = {
   mobileRequired: 'Mobile number is required',

@@ -19,7 +19,7 @@ import { MarqueeText } from '../ui/MarqueeText';
 import { MomCardSurface } from '../ui/MomCardSurface';
 import { TeamAvatar } from '../ui/TeamAvatar';
 import { Text } from '../ui/Text';
-import { nowMs } from '../../lib/server-clock';
+import { nowMs } from '@acc/api-client';
 
 const META_ON_TEAL = 'rgba(255, 255, 255, 0.85)';
 const VS_ORANGE = '#FFB27A';

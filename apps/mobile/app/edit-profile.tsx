@@ -33,7 +33,7 @@ import { Select } from '../src/components/ui/Select';
 import { SuccessDialog } from '../src/components/ui/SuccessDialog';
 import { Text } from '../src/components/ui/Text';
 import { TextInput } from '../src/components/ui/TextInput';
-import { ApiRequestError, getProfile, updateProfile } from '../src/lib/api';
+import { ApiRequestError, getProfile, updateProfile } from '@acc/api-client';
 import { uploadProfilePhoto } from '../src/lib/imageUpload';
 import { useAuth } from '../src/lib/auth-context';
 import {

@@ -26,7 +26,7 @@ import {
   listLeatherInviteCandidates,
   listLeatherInvites,
   revokeLeatherInvite,
-} from '../../../../src/lib/api';
+} from '@acc/api-client';
 
 export default function LeatherInvitesScreen(): React.ReactElement {
   const { id: tournamentId } = useLocalSearchParams<{ id: string }>();

@@ -26,7 +26,7 @@ import {
   FIELD_ORANGE,
   INPUT_SHADOW_STYLE,
 } from '../../../../src/components/ui/fieldStyles';
-import { ApiRequestError, listLateRegisterCandidates } from '../../../../src/lib/api';
+import { ApiRequestError, listLateRegisterCandidates } from '@acc/api-client';
 import { useAuth } from '../../../../src/lib/auth-context';
 import { tournamentSubpathHref } from '../../../../src/lib/tournament-detail-route';
 import { tournamentIdFromParams } from '../../../../src/lib/tournament-route-params';

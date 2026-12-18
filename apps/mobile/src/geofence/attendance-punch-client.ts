@@ -1,6 +1,6 @@
 import type { AutoAttendancePunchResponse } from '@acc/types';
 
-import { loadAccessToken, loadTokens, saveTokens } from '../lib/session';
+import { loadAccessToken, loadTokens, saveTokens } from '@acc/api-client';
 import { API_BASE_URL } from '../lib/api-base-url';
 import { geofenceLog } from './geofence-log';
 

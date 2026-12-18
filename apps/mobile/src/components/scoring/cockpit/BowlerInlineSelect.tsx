@@ -13,7 +13,7 @@ import {
 import { Text } from '../../ui/Text';
 import { FIELD_ORANGE } from '../../ui/fieldStyles';
 import { colors } from '../../../theme/colors';
-import { ApiRequestError, getBowlerPicker } from '../../../lib/api';
+import { ApiRequestError, getBowlerPicker } from '@acc/api-client';
 
 /** Play Control bowler field width — header spacer must match exactly. */
 export const BOWLER_PLAY_CONTROL_DROPDOWN_W = 180;

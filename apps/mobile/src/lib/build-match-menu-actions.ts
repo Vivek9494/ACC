@@ -11,7 +11,7 @@ import {
 import type { Router } from 'expo-router';
 
 import { showAppToast } from './app-toast';
-import { deleteMatch } from './api';
+import { deleteMatch } from '@acc/api-client';
 import { confirmDestructiveDeleteAlert } from './confirm-destructive-delete';
 import { tournamentSubpathHref } from './tournament-detail-route';
 import type { OverflowMenuAction } from '../components/ui/OverflowMenu';

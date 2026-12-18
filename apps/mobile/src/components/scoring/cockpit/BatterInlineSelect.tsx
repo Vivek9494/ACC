@@ -19,7 +19,7 @@ import {
 import { Text } from '../../ui/Text';
 import { FIELD_ORANGE } from '../../ui/fieldStyles';
 import { colors } from '../../../theme/colors';
-import { ApiRequestError, getBatsmanPicker } from '../../../lib/api';
+import { ApiRequestError, getBatsmanPicker } from '@acc/api-client';
 
 const STATUS_SORT: Record<BatsmanPickerStatus, number> = {
   [BatsmanPickerStatus.YetToBat]: 0,
@@ -44,6 +44,11 @@ export interface BatterInlineSelectProps {
    * swaps after the batter has faced a ball / scored).
    */
   changeAllowed?: boolean;
+  /**
+   * When set, field press calls this instead of opening the dropdown
+   * (post-wicket incoming batter → wicket sheet Next batter step).
+   */
+  onOpenInstead?: () => void;
 }
 
 interface AnchorRect {
@@ -78,6 +83,7 @@ export function BatterInlineSelect({
   selectedUserId,
   onSelect,
   changeAllowed = true,
+  onOpenInstead,
 }: BatterInlineSelectProps): React.ReactElement {
   const fieldRef = useRef<RNView>(null);
   const [open, setOpen] = useState(false);
@@ -113,6 +119,10 @@ export function BatterInlineSelect({
 
   function openDropdown(): void {
     if (!inningsId || !changeAllowed) return;
+    if (onOpenInstead) {
+      onOpenInstead();
+      return;
+    }
     fieldRef.current?.measureInWindow((x, y, width, height) => {
       setAnchor({ x, y, width, height });
       setOpen(true);

@@ -21,7 +21,7 @@ import {
   ApiRequestError,
   getTournamentScorersSelection,
   setTournamentScorers,
-} from '../../../../src/lib/api';
+} from '@acc/api-client';
 
 export default function AssignTournamentScorersScreen(): React.ReactElement {
   const { id: tournamentId } = useLocalSearchParams<{ id: string }>();

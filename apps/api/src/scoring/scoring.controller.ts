@@ -9,7 +9,18 @@ import {
   type EnterScoringSessionResponse,
   type UpsertScorecardSummaryResponse,
 } from '@acc/types';
-import { Body, Controller, Get, Param, Patch, Post, Put, Query, UseGuards } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  Headers,
+  Param,
+  Patch,
+  Post,
+  Put,
+  Query,
+  UseGuards,
+} from '@nestjs/common';
 
 import { CurrentUser } from '../auth/current-user.decorator';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
@@ -188,8 +199,13 @@ export class ScoringController {
     @Param('matchId') matchId: string,
     @Param('inningsId') inningsId: string,
     @Body() dto: UndoDeliveryDto,
+    @Headers('x-app-version') clientAppVersion?: string,
+    @Headers('x-app-platform') clientAppPlatform?: string,
   ): Promise<ScorecardResponse> {
-    return this.scoring.undoLastDelivery(user, matchId, inningsId, dto);
+    return this.scoring.undoLastDelivery(user, matchId, inningsId, dto, {
+      clientAppVersion,
+      clientAppPlatform,
+    });
   }
 
   @Post('scoring/reset')

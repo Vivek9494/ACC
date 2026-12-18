@@ -3,7 +3,7 @@
     "name": "ASC",
     "slug": "acc",
     "scheme": "acc",
-    "version": "0.0.0",
+    "version": "1.1.0",
     "orientation": "portrait",
     "userInterfaceStyle": "light",
     "icon": "./assets/acc_icon_1024.png",
@@ -15,6 +15,7 @@
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "com.atmiya.acc",
+      "buildNumber": "2",
       "appleTeamId": "YUZ2DTL3T9",
       "googleServicesFile": "./GoogleService-Info.plist",
       "config": {
@@ -39,6 +40,7 @@
     },
     "android": {
       "package": "com.atmiya.acc",
+      "versionCode": 2,
       "adaptiveIcon": {
         "foregroundImage": "./assets/acc_adaptive_foreground.png",
         "backgroundColor": "#01406D"

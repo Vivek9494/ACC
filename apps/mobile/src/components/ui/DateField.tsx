@@ -73,7 +73,7 @@ export interface DateFieldProps {
   onChange: (isoDate: string) => void;
   placeholder?: string;
   /** When set, shows primary-orange border and optionally the message below. */
-  error?: string;
+  error?: string | null;
   /** When false, still applies error border but hides the message (pair-level copy). Default true. */
   showErrorMessage?: boolean;
   containerClassName?: string;

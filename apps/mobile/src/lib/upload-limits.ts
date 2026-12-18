@@ -1,7 +1,7 @@
 import type { UploadLimits } from '@acc/types';
 import { defaultUploadLimits } from '@acc/types';
 
-import { getUploadLimits as fetchUploadLimits } from './api';
+import { getUploadLimits as fetchUploadLimits } from '@acc/api-client';
 
 let cached: UploadLimits | null = null;
 let inflight: Promise<UploadLimits> | null = null;

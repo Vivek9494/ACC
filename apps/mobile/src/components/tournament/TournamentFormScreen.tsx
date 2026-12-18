@@ -61,7 +61,7 @@ import {
   getTournamentEditForm,
   listTournamentTypeCatalog,
   updateTournament,
-} from '../../lib/api';
+} from '@acc/api-client';
 import { uploadTournamentPoster } from '../../lib/imageUpload';
 import { isLocalImageUri, type PickedImageFile } from '../../lib/imagePicker';
 import { useAuth } from '../../lib/auth-context';

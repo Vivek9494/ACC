@@ -41,7 +41,7 @@ import {
   listLeatherRegisteredPlayers,
   listVerifiedRegisteredPlayers,
   setRegistrationFavourite,
-} from '../../../../src/lib/api';
+} from '@acc/api-client';
 import { useAuth } from '../../../../src/lib/auth-context';
 import { tournamentSubpathHref } from '../../../../src/lib/tournament-detail-route';
 

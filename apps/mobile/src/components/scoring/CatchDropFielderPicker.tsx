@@ -31,7 +31,7 @@ import {
 } from '../ui/AppBottomSheet';
 import { Button } from '../ui/Button';
 import { Text } from '../ui/Text';
-import { ApiRequestError, getFielderPicker } from '../../lib/api';
+import { ApiRequestError, getFielderPicker } from '@acc/api-client';
 
 const CLOSE_SIZE = 36;
 const CLOSE_HIT_SLOP = Math.ceil((44 - CLOSE_SIZE) / 2);

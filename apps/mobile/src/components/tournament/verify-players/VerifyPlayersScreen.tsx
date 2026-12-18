@@ -21,7 +21,7 @@ import {
   getRegistrationVerificationQueue,
   getTournament,
   revertRegistrationToWaitlist,
-} from '../../../lib/api';
+} from '@acc/api-client';
 import { useAuth } from '../../../lib/auth-context';
 import { tournamentSubpathHref } from '../../../lib/tournament-detail-route';
 import { EmptyState } from '../../ui/EmptyState';

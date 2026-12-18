@@ -25,7 +25,7 @@ import { Pressable, View } from 'react-native';
 import { useEffect, useMemo, useState } from 'react';
 import type { TextStyle, ViewStyle } from 'react-native';
 
-import { getSquadCandidates } from '../../../lib/api';
+import { getSquadCandidates } from '@acc/api-client';
 import { Text } from '../../ui/Text';
 import { colors } from '../../../theme/colors';
 import { TYPE } from '../../../theme/typography';
@@ -95,7 +95,6 @@ const STAT_BLANK: TextStyle = {
 const SR_VALUE: TextStyle = {
   ...STAT_VALUE,
   width: COL_SR,
-  whiteSpace: 'nowrap' as TextStyle['whiteSpace'],
 };
 
 /** Play Control parity: O M R W Eco Wd NB — fixed widths, Econ won't wrap. */
@@ -519,11 +518,11 @@ function StatCell({
   value,
   width,
   blank,
-  nowrap,
 }: {
   value: string;
   width: number;
   blank?: boolean;
+  /** Retained for call-site compatibility; truncation is via numberOfLines. */
   nowrap?: boolean;
 }): React.ReactElement {
   return (
@@ -531,7 +530,6 @@ function StatCell({
       style={{
         ...(blank ? STAT_BLANK : STAT_VALUE),
         width,
-        ...(nowrap ? { whiteSpace: 'nowrap' as TextStyle['whiteSpace'] } : null),
       }}
       numberOfLines={1}
     >

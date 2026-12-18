@@ -1,7 +1,17 @@
+import { createApiClient } from '@acc/api-client';
 import { AuthErrorCode, type AuthTokens } from '@acc/types';
 
 const API_BASE = (import.meta.env.VITE_API_URL ?? '/api').replace(/\/$/, '');
 const REFRESH_TOKEN_KEY = 'acc-admin.refreshToken';
+
+/** Keep in sync with apps/web-admin/package.json `version`. */
+const WEB_ADMIN_APP_VERSION = '0.1.0';
+
+const apiClient = createApiClient({
+  appVersion: WEB_ADMIN_APP_VERSION,
+  platform: 'web',
+  baseUrl: API_BASE,
+});
 
 export class ApiError extends Error {
   /** Every message the api returned (validation errors arrive as a list). */
@@ -122,7 +132,10 @@ export function refreshSession(): Promise<boolean> {
     try {
       const res = await fetch(`${API_BASE}/auth/refresh`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          ...apiClient.identityHeaders(),
+        },
         body: JSON.stringify({ refreshToken }),
       });
       if (!res.ok) {
@@ -155,7 +168,10 @@ async function request(
   allowRetry: boolean,
 ): Promise<Response> {
   const { method = 'GET', body, auth = true, signal } = options;
-  const headers: Record<string, string> = { Accept: 'application/json' };
+  const headers: Record<string, string> = {
+    Accept: 'application/json',
+    ...apiClient.identityHeaders(),
+  };
   if (body !== undefined) headers['Content-Type'] = 'application/json';
   if (auth && accessToken) headers.Authorization = `Bearer ${accessToken}`;
 

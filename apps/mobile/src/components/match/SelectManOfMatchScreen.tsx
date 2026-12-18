@@ -13,7 +13,7 @@ import {
   getMatch,
   getScorecard,
   selectManOfMatch,
-} from '../../lib/api';
+} from '@acc/api-client';
 import { showAppToast } from '../../lib/app-toast';
 import { confirmActionAlert } from '../../lib/confirm-action-alert';
 import {

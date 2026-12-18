@@ -2,7 +2,7 @@ import type { MatchDetail, MatchSquadRole, SquadPlayerView } from '@acc/types';
 import { useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Modal, Pressable, View } from 'react-native';
 
-import { ApiRequestError, assignScorer, getMatch } from '../../lib/api';
+import { ApiRequestError, assignScorer, getMatch } from '@acc/api-client';
 import { Button } from '../ui/Button';
 import { Select } from '../ui/Select';
 import { Text } from '../ui/Text';

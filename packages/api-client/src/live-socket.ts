@@ -15,7 +15,7 @@ import {
 import { useEffect, useRef, useState } from 'react';
 import { io, type Socket } from 'socket.io-client';
 
-import { API_BASE_URL } from './api';
+import { getConfiguredBaseUrl } from './config';
 
 export type LiveConnectionStatus = 'connecting' | 'live' | 'offline';
 
@@ -68,7 +68,7 @@ export function useLiveScore(
     if (!matchId) {
       return;
     }
-    const socket = io(`${API_BASE_URL}${LIVE_NAMESPACE}`, {
+    const socket = io(`${getConfiguredBaseUrl()}${LIVE_NAMESPACE}`, {
       transports: ['websocket'],
       forceNew: true,
     });
@@ -121,7 +121,7 @@ export function useMatchScorerRevokeListener(
       return;
     }
 
-    const socket = io(`${API_BASE_URL}${LIVE_NAMESPACE}`, {
+    const socket = io(`${getConfiguredBaseUrl()}${LIVE_NAMESPACE}`, {
       transports: ['websocket'],
       forceNew: true,
     });

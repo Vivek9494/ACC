@@ -8,7 +8,7 @@ import { PlayerMomMatchListCard } from '../../src/components/stats/PlayerMomMatc
 import { ScreenHeader } from '../../src/components/ui/ScreenHeader';
 import { Text } from '../../src/components/ui/Text';
 import { FIELD_ORANGE } from '../../src/components/ui/fieldStyles';
-import { ApiRequestError, getOwnPlayerMomMatches } from '../../src/lib/api';
+import { ApiRequestError, getOwnPlayerMomMatches } from '@acc/api-client';
 
 function parseBallType(value: string | string[] | undefined): BallType {
   const raw = Array.isArray(value) ? value[0] : value;

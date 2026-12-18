@@ -12,7 +12,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { getParticipationPollTally, movePollPendingToIn } from '../../lib/api';
+import { getParticipationPollTally, movePollPendingToIn } from '@acc/api-client';
 import { showAppToast } from '../../lib/app-toast';
 import { formatPollCloseLine } from '../../lib/venue-time';
 import { PlayerAvatar } from '../tournament/PlayerAvatar';

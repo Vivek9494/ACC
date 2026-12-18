@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, FlatList, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { getAdminPasswordResetOtpByDay } from '../../lib/api';
+import { getAdminPasswordResetOtpByDay } from '@acc/api-client';
 import { logFetchError } from '../../lib/fetch-error';
 import { PlayerAvatar } from '../tournament/PlayerAvatar';
 import { ScreenHeader } from '../ui/ScreenHeader';

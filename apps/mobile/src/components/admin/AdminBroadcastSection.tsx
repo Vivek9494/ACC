@@ -19,7 +19,7 @@ import {
   getAdminBroadcast,
   postBroadcast,
   removeActiveBroadcast,
-} from '../../lib/api';
+} from '@acc/api-client';
 import { uploadBroadcastImage } from '../../lib/imageUpload';
 import { broadcastImagePickOptions, ensureUploadableUri, pickImage, type PickedImageFile } from '../../lib/imagePicker';
 import { getUploadLimits } from '../../lib/upload-limits';

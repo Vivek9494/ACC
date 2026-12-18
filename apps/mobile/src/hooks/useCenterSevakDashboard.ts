@@ -2,7 +2,7 @@ import type { CenterSevakDashboard } from '@acc/types';
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 
-import { getCenterSevakDashboard } from '../lib/api';
+import { getCenterSevakDashboard } from '@acc/api-client';
 import {
   subscribeHomeDashboardRefresh,
   subscribePendingManOfMatchCleared,

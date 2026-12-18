@@ -28,7 +28,7 @@ import {
   type AdminUserFieldErrors,
   type AdminUserFieldKey,
 } from '../../../src/lib/admin-user-form-validation';
-import { ApiRequestError, createAdminUser } from '../../../src/lib/api';
+import { ApiRequestError, createAdminUser } from '@acc/api-client';
 import { loginMobileForApi } from '../../../src/lib/login-messages';
 import { useSignupGeography } from '../../../src/lib/signup-geography';
 

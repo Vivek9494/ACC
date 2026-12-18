@@ -17,7 +17,7 @@ import { KeyboardAwareFormScrollView } from '../src/components/ui/KeyboardAwareF
 import { Text } from '../src/components/ui/Text';
 import { TextInput } from '../src/components/ui/TextInput';
 import { FIELD_ORANGE } from '../src/components/ui/fieldStyles';
-import { ApiRequestError, completeForcedPasswordChange } from '../src/lib/api';
+import { ApiRequestError, completeForcedPasswordChange } from '@acc/api-client';
 import { hasAscObsBridge } from '../src/lib/asc-broadcast-bridge';
 import { useAuth } from '../src/lib/auth-context';
 import { homeRouteForUser } from '../src/lib/home-route';

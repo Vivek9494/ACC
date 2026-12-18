@@ -14,7 +14,7 @@ import {
 import { ScreenHeader } from '../ui/ScreenHeader';
 import { Text } from '../ui/Text';
 import { FIELD_ORANGE } from '../ui/fieldStyles';
-import { ApiRequestError, getBowlerPicker } from '../../lib/api';
+import { ApiRequestError, getBowlerPicker } from '@acc/api-client';
 import { setScoringPickResult } from '../../lib/scoring-pick-session';
 
 export interface SelectBowlerScreenProps {

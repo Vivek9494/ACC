@@ -1,10 +1,10 @@
 import type { AuthTokens, AuthUser } from '@acc/types';
 import { UserRole } from '@acc/types';
 
-import { deleteSecureItem, getSecureItem, setSecureItem } from './secure-storage';
+import { getTokenStorage } from './config';
 
 /**
- * Token + auth-user persistence — SecureStore on native, localStorage on web (auth v1).
+ * Token + auth-user persistence via injected {@link TokenStorage}.
  */
 
 const ACCESS_TOKEN_KEY = 'acc.accessToken';
@@ -20,20 +20,22 @@ type PersistedAuthUserEnvelope = {
 };
 
 export async function loadAccessToken(): Promise<string | null> {
-  return getSecureItem(ACCESS_TOKEN_KEY);
+  return getTokenStorage().get(ACCESS_TOKEN_KEY);
 }
 
 export async function saveTokens(tokens: AuthTokens): Promise<void> {
+  const storage = getTokenStorage();
   await Promise.all([
-    setSecureItem(ACCESS_TOKEN_KEY, tokens.accessToken),
-    setSecureItem(REFRESH_TOKEN_KEY, tokens.refreshToken),
+    storage.set(ACCESS_TOKEN_KEY, tokens.accessToken),
+    storage.set(REFRESH_TOKEN_KEY, tokens.refreshToken),
   ]);
 }
 
 export async function loadTokens(): Promise<AuthTokens | null> {
+  const storage = getTokenStorage();
   const [accessToken, refreshToken] = await Promise.all([
-    getSecureItem(ACCESS_TOKEN_KEY),
-    getSecureItem(REFRESH_TOKEN_KEY),
+    storage.get(ACCESS_TOKEN_KEY),
+    storage.get(REFRESH_TOKEN_KEY),
   ]);
   if (!accessToken || !refreshToken) {
     return null;
@@ -42,10 +44,8 @@ export async function loadTokens(): Promise<AuthTokens | null> {
 }
 
 export async function clearTokens(): Promise<void> {
-  await Promise.all([
-    deleteSecureItem(ACCESS_TOKEN_KEY),
-    deleteSecureItem(REFRESH_TOKEN_KEY),
-  ]);
+  const storage = getTokenStorage();
+  await Promise.all([storage.clear(ACCESS_TOKEN_KEY), storage.clear(REFRESH_TOKEN_KEY)]);
 }
 
 function isUsableCachedAuthUser(user: AuthUser): boolean {
@@ -65,7 +65,7 @@ export async function savePersistedAuthUser(user: AuthUser): Promise<void> {
     version: AUTH_USER_VERSION,
     user,
   };
-  await setSecureItem(AUTH_USER_KEY, JSON.stringify(envelope));
+  await getTokenStorage().set(AUTH_USER_KEY, JSON.stringify(envelope));
 }
 
 /**
@@ -73,7 +73,7 @@ export async function savePersistedAuthUser(user: AuthUser): Promise<void> {
  * or provinceId is absent for a non-admin (forces getMe refresh).
  */
 export async function loadPersistedAuthUser(): Promise<AuthUser | null> {
-  const raw = await getSecureItem(AUTH_USER_KEY);
+  const raw = await getTokenStorage().get(AUTH_USER_KEY);
   if (!raw) {
     return null;
   }
@@ -95,5 +95,5 @@ export async function loadPersistedAuthUser(): Promise<AuthUser | null> {
 }
 
 export async function clearPersistedAuthUser(): Promise<void> {
-  await deleteSecureItem(AUTH_USER_KEY);
+  await getTokenStorage().clear(AUTH_USER_KEY);
 }

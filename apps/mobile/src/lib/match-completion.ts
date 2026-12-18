@@ -5,7 +5,6 @@ import {
   formatBowlerOmRw,
   formatLeaderboardEconomy,
   formatLeaderboardStrikeRate,
-  InningsType,
   type BatterCard,
   type BowlerCard,
   type MatchDetail,
@@ -233,33 +232,4 @@ function toCandidate(player: SquadPlayerView, card: ScorecardResponse): ManOfMat
     bowlingLine:
       bowling && bowling.legalBalls > 0 ? formatCandidateBowlingLine(bowling) : null,
   };
-}
-
-/** Innings is closed and the chase / completion step has not run yet. */
-export function isInningsTransitionPending(
-  match: MatchDetail | null,
-  card: ScorecardResponse | null,
-): boolean {
-  if (!match || !card || match.state !== 'LIVE') return false;
-  const live = card.innings.at(-1);
-  if (!live?.closed || !live.inningsId) return false;
-
-  const normals = card.innings.filter((i) => i.inningsType === InningsType.Normal);
-  if (normals.length === 1 && live.inningsType === InningsType.Normal && live.sequence === 1) {
-    return true;
-  }
-
-  if (
-    normals.length >= 2 &&
-    live.inningsType === InningsType.Normal &&
-    live.sequence === normals[1]?.sequence
-  ) {
-    return true;
-  }
-
-  if (live.inningsType === InningsType.SuperOver) {
-    return true;
-  }
-
-  return false;
 }

@@ -9,7 +9,7 @@ import type {
 } from '@acc/types';
 import { IMAGE_UPLOAD_MIME_TYPE } from '@acc/types';
 
-import { apiFetch } from './api';
+import { apiFetch } from '@acc/api-client';
 import { uploadViaPresignedPut } from './presignedUpload';
 
 async function createImageUploadSession(

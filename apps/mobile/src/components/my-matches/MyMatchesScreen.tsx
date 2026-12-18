@@ -16,7 +16,7 @@ import {
   View,
 } from 'react-native';
 
-import { ApiRequestError, getMyMatches } from '../../lib/api';
+import { ApiRequestError, getMyMatches } from '@acc/api-client';
 import { useAuth } from '../../lib/auth-context';
 import { canCreateTournamentRole } from '../../lib/can-create-tournament';
 import { subscribeMatchDataInvalidation } from '../../lib/match-data-invalidation';

@@ -1,7 +1,7 @@
 import { haversineDistanceMeters, isWithinGeofence, type AttendanceMonitoringTarget } from '@acc/types';
 import * as Location from 'expo-location';
 
-import { autoAttendancePunch, getAttendanceMonitoring } from '../lib/api';
+import { autoAttendancePunch, getAttendanceMonitoring } from '@acc/api-client';
 import { MATCH_GEOFENCE_TASK, matchGeofenceRegionId } from './match-geofence-task';
 import { geofenceLog } from './geofence-log';
 

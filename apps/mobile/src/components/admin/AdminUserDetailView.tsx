@@ -13,7 +13,7 @@ import {
   getRevealedTempPassword,
   setRevealedTempPassword,
 } from '../../lib/admin-temp-password-session';
-import { ApiRequestError, generateAdminTemporaryPassword, getAdminUser } from '../../lib/api';
+import { ApiRequestError, generateAdminTemporaryPassword, getAdminUser } from '@acc/api-client';
 import { useAuth } from '../../lib/auth-context';
 import { AdminUserProfileHeader } from './AdminUserProfileHeader';
 import { AdminUserProfileTab } from './AdminUserProfileTab';

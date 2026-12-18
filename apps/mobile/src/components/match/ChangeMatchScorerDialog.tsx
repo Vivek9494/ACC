@@ -2,7 +2,7 @@ import type { TournamentScorerRow } from '@acc/types';
 import { useState } from 'react';
 import { Modal, Pressable, View } from 'react-native';
 
-import { ApiRequestError, swapMatchScorer } from '../../lib/api';
+import { ApiRequestError, swapMatchScorer } from '@acc/api-client';
 import { Button } from '../ui/Button';
 import { Select } from '../ui/Select';
 import { Text } from '../ui/Text';

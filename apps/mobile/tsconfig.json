@@ -5,6 +5,7 @@
     "jsx": "react-native",
     "module": "preserve",
     "moduleResolution": "bundler",
+    "resolveJsonModule": true,
     "baseUrl": ".",
     "paths": {
       "@/*": [
@@ -19,6 +20,7 @@
   "include": [
     "**/*.ts",
     "**/*.tsx",
+    "app.json",
     "expo-env.d.ts",
     ".expo/types/**/*.ts",
     "nativewind-env.d.ts"

@@ -12,6 +12,7 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@acc/api-client": "workspace:*",
     "@acc/theme": "workspace:*",
     "@acc/types": "workspace:*",
     "@fontsource/montserrat": "^5.2.5",

@@ -22,7 +22,7 @@ import { SuccessDialog } from '../../../../src/components/ui/SuccessDialog';
 import { TeamLogoField } from '../../../../src/components/ui/TeamLogoField';
 import { Text } from '../../../../src/components/ui/Text';
 import { TextInput } from '../../../../src/components/ui/TextInput';
-import { ApiRequestError, createTeam, listTeams } from '../../../../src/lib/api';
+import { ApiRequestError, createTeam, listTeams } from '@acc/api-client';
 import { uploadTeamLogo } from '../../../../src/lib/imageUpload';
 import { useAuth } from '../../../../src/lib/auth-context';
 import { TOURNAMENT_DETAIL_TAB } from '../../../../src/lib/tournament-detail-tabs';

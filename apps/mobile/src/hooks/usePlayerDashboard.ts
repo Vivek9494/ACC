@@ -2,7 +2,7 @@ import type { PlayerDashboard } from '@acc/types';
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 
-import { getPlayerDashboard } from '../lib/api';
+import { getPlayerDashboard } from '@acc/api-client';
 import { useAuth } from '../lib/auth-context';
 import { dashboardFetchError, logFetchError } from '../lib/fetch-error';
 import { canUsePlayerDashboard } from '../lib/player-dashboard-access';

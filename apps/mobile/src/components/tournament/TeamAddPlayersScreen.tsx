@@ -19,7 +19,7 @@ import {
   ApiRequestError,
   addPlayersToTeam,
   listTeamAddPlayerCandidates,
-} from '../../lib/api';
+} from '@acc/api-client';
 import { openConfirmSheet } from '../ui/ConfirmSheetProvider';
 import { PlayerAvatar } from '../tournament/PlayerAvatar';
 import { VerifyPlayerRatingsRow } from '../tournament/verify-players/VerifyPlayerRatingsRow';

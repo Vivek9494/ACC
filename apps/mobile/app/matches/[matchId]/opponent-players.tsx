@@ -20,7 +20,7 @@ import { ScreenHeader } from '../../../src/components/ui/ScreenHeader';
 import { TextInput } from '../../../src/components/ui/TextInput';
 import { Text } from '../../../src/components/ui/Text';
 import { FIELD_ORANGE } from '../../../src/components/ui/fieldStyles';
-import { addOpponentPlayer, ApiRequestError, getMatch, removeOpponentPlayer } from '../../../src/lib/api';
+import { addOpponentPlayer, ApiRequestError, getMatch, removeOpponentPlayer } from '@acc/api-client';
 import { useAuth } from '../../../src/lib/auth-context';
 import { tournamentDetailHref } from '../../../src/lib/tournament-detail-route';
 import { TOURNAMENT_DETAIL_TAB } from '../../../src/lib/tournament-detail-tabs';

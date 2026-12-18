@@ -13,7 +13,7 @@ import {
   type TournamentType,
 } from '@acc/types';
 
-import type { ApiRequestError } from './api';
+import type { ApiRequestError } from '@acc/api-client';
 
 export type { CreateTournamentFormInput, TournamentFormFieldErrors, TournamentFormFieldKey };
 export {
@@ -28,14 +28,14 @@ export {
   type TournamentWizardStep,
 } from '@acc/types';
 
-export interface TournamentFormValues extends Omit<CreateTournamentFormInput, 'hasPoster'> {
+export interface TournamentFormValues
+  extends Omit<CreateTournamentFormInput, 'hasPoster' | 'leatherFromDate' | 'leatherEndDate'> {
   /** When omitted, derived from posterUri. */
   hasPoster?: boolean;
   posterUri: string | null;
   defaultProvinceId: string | null;
   leatherFromDate?: string;
   leatherEndDate?: string;
-  venueTimezone?: string;
   initialLeatherFromDate?: string;
   initialLeatherEndDate?: string;
 }

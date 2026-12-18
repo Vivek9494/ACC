@@ -9,6 +9,8 @@ import {
 import type { Request, Response } from 'express';
 import { randomUUID } from 'node:crypto';
 
+import { clientAppMeta, formatClientAppMeta } from '../client-app-meta';
+
 interface ErrorResponseBody {
   data: null;
   error: {
@@ -65,7 +67,7 @@ export class AllExceptionsFilter implements ExceptionFilter {
 
     if (statusCode >= HttpStatus.INTERNAL_SERVER_ERROR) {
       this.logger.error(
-        `[${requestId}] ${request.method} ${request.url} -> ${statusCode}`,
+        `[${requestId}] ${request.method} ${request.url} -> ${statusCode} ${formatClientAppMeta(clientAppMeta(request))}`,
         exception instanceof Error ? exception.stack : undefined,
       );
     }

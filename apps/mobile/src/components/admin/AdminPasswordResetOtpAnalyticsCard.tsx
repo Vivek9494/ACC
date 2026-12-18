@@ -12,7 +12,7 @@ import {
   View,
 } from 'react-native';
 
-import { getAdminPasswordResetOtpDaily } from '../../lib/api';
+import { getAdminPasswordResetOtpDaily } from '@acc/api-client';
 import { logFetchError } from '../../lib/fetch-error';
 import { Card } from '../ui/Card';
 import { Select } from '../ui/Select';

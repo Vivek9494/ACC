@@ -18,7 +18,7 @@ import { KeyboardAwareFormScrollView } from '../src/components/ui/KeyboardAwareF
 import { Select, type SelectOption } from '../src/components/ui/Select';
 import { Text } from '../src/components/ui/Text';
 import { TextInput } from '../src/components/ui/TextInput';
-import { ApiRequestError, getBroadcastEntryMatches, getBroadcastEntryTournaments } from '../src/lib/api';
+import { ApiRequestError, getBroadcastEntryMatches, getBroadcastEntryTournaments } from '@acc/api-client';
 import { hasAscObsBridge } from '../src/lib/asc-broadcast-bridge';
 import { useAuth } from '../src/lib/auth-context';
 import { confirmActionAlert } from '../src/lib/confirm-action-alert';

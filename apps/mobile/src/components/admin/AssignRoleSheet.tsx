@@ -8,7 +8,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useCallback, useEffect, useRef, useState, type ReactElement } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import { ApiRequestError, updateAdminUserRole } from '../../lib/api';
+import { ApiRequestError, updateAdminUserRole } from '@acc/api-client';
 import { openAfterMenuClose } from '../../lib/open-after-menu-close';
 import { colors } from '../../theme/colors';
 import { radius } from '../../theme/radius';

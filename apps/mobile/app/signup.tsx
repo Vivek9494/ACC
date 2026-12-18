@@ -34,7 +34,7 @@ import { SectionCard } from '../src/components/ui/SectionCard';
 import { Select } from '../src/components/ui/Select';
 import { Text } from '../src/components/ui/Text';
 import { TextInput } from '../src/components/ui/TextInput';
-import { ApiRequestError } from '../src/lib/api';
+import { ApiRequestError } from '@acc/api-client';
 import {
   ensureUploadableUri,
   isLocalImageUri,

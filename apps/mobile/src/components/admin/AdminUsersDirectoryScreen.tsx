@@ -36,7 +36,7 @@ import {
   listProvincesAdmin,
   unlockAdminAccount,
   updateAdminUserStatus,
-} from '../../lib/api';
+} from '@acc/api-client';
 import { useAuth } from '../../lib/auth-context';
 import { confirmActionAlert } from '../../lib/confirm-action-alert';
 import { confirmDestructiveDeleteAlert } from '../../lib/confirm-destructive-delete';

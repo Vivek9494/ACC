@@ -54,7 +54,7 @@ import {
   getPlayingXiConfirmFromPoll,
   revokeScorer,
   updateManualMatchStatus,
-} from '../../../src/lib/api';
+} from '@acc/api-client';
 import { useAuth } from '../../../src/lib/auth-context';
 import { buildMatchMenuActions } from '../../../src/lib/build-match-menu-actions';
 import { canManageUpcomingMatchSchedule } from '../../../src/lib/can-schedule-matches';

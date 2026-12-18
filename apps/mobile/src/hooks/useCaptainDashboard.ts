@@ -2,7 +2,7 @@ import type { CaptainDashboard } from '@acc/types';
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 
-import { getCaptainDashboard } from '../lib/api';
+import { getCaptainDashboard } from '@acc/api-client';
 import { useAuth } from '../lib/auth-context';
 import { canUseCaptainDashboard } from '../lib/captain-dashboard-access';
 import {

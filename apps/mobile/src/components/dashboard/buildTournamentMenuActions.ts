@@ -2,7 +2,7 @@ import type { AuthUser, TournamentDashboardPermissions } from '@acc/types';
 import type { Router } from 'expo-router';
 import { Alert } from 'react-native';
 
-import { deleteTournament } from '../../lib/api';
+import { deleteTournament } from '@acc/api-client';
 import { confirmDestructiveDeleteAlert } from '../../lib/confirm-destructive-delete';
 import { tournamentSubpathHref } from '../../lib/tournament-detail-route';
 import type { OverflowMenuAction } from '../ui/OverflowMenu';

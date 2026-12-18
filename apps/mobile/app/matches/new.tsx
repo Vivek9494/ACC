@@ -11,7 +11,7 @@ import { FIELD_ORANGE } from '../../src/components/ui/fieldStyles';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { OptionSelector } from '../../src/components/OptionSelector';
-import { ApiRequestError, createMatch, getTournament } from '../../src/lib/api';
+import { ApiRequestError, createMatch, getTournament } from '@acc/api-client';
 
 type OpponentMode = 'TEAM' | 'EXTERNAL';
 

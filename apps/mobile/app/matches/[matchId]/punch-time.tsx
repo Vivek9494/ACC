@@ -12,7 +12,7 @@ import { PunchTimeScreen } from '../../../src/components/attendance/PunchTimeScr
 import { ScreenHeader } from '../../../src/components/ui/ScreenHeader';
 import { TabEmptyState, TabEmptyStateIconCircle } from '../../../src/components/ui/TabEmptyState';
 import { FIELD_ORANGE } from '../../../src/components/ui/fieldStyles';
-import { ApiRequestError, getMatch } from '../../../src/lib/api';
+import { ApiRequestError, getMatch } from '@acc/api-client';
 import { useAuth } from '../../../src/lib/auth-context';
 
 function PunchTimeRouteShell({

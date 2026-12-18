@@ -10,7 +10,7 @@ import {
 } from '../ui/EmptyState';
 import { FIELD_ORANGE } from '../ui/fieldStyles';
 import { Text } from '../ui/Text';
-import { ApiRequestError, getAdminUserStats } from '../../lib/api';
+import { ApiRequestError, getAdminUserStats } from '@acc/api-client';
 
 export interface AdminUserStatsTabProps {
   userId: string;

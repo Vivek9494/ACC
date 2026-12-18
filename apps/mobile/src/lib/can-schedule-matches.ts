@@ -4,7 +4,7 @@ import {
   canScheduleTournamentMatchesAsOrganizer as canScheduleTournamentMatchesAsOrganizerFromTypes,
   leaderTeamIdsInTournament,
   type AuthUser,
-  type BallTypeValue,
+  type BallType as BallTypeValue,
 } from '@acc/types';
 
 export { leaderTeamIdsInTournament };

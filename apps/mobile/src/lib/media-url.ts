@@ -1,6 +1,6 @@
 import { isMediaStorageKey } from '@acc/types';
 
-import { API_BASE_URL } from './api';
+import { getApiBaseUrl } from '@acc/api-client';
 
 /**
  * Stable object identity for a media URL or storage key — path without signed
@@ -15,7 +15,7 @@ export function mediaUrlStorageKey(url: string | null | undefined): string | nul
     return trimmed;
   }
   try {
-    const parsed = new URL(trimmed, API_BASE_URL);
+    const parsed = new URL(trimmed, getApiBaseUrl());
     const path = decodeURIComponent(parsed.pathname).replace(/^\//, '');
     return path.length > 0 ? path : null;
   } catch {
@@ -44,7 +44,7 @@ export function resolveMediaDisplayUrl(url: string | null | undefined): string |
   }
   if (trimmed.startsWith('/')) {
     try {
-      return new URL(trimmed, API_BASE_URL).toString();
+      return new URL(trimmed, getApiBaseUrl()).toString();
     } catch {
       return trimmed;
     }
@@ -54,7 +54,7 @@ export function resolveMediaDisplayUrl(url: string | null | undefined): string |
     if (media.hostname !== 'localhost' && media.hostname !== '127.0.0.1') {
       return trimmed;
     }
-    const api = new URL(API_BASE_URL);
+    const api = new URL(getApiBaseUrl());
     media.protocol = api.protocol;
     media.hostname = api.hostname;
     media.port = api.port;

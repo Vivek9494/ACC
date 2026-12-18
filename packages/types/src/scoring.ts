@@ -300,9 +300,16 @@ export interface SetInningsParticipantsRequest {
   expectedVersion: number;
 }
 
-/** Reverse the most recently appended delivery (re-derive all state). */
+/**
+ * Reverse a delivery that must still be the last live ball.
+ * - With `deliveryId`: 404 if unknown / wrong innings; 409 if no longer last.
+ * - Without `deliveryId` (legacy clients): undoes the current last ball; still
+ *   requires a matching `expectedVersion` (stale → 409).
+ */
 export interface UndoDeliveryRequest {
   expectedVersion: number;
+  /** Timeline delivery id the client intends to undo (omit = legacy last-ball undo). */
+  deliveryId?: string;
 }
 
 /**

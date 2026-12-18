@@ -10,7 +10,7 @@ import { ActivityIndicator, Modal, Pressable, ScrollView, View } from 'react-nat
 import { Button } from '../../ui/Button';
 import { Text } from '../../ui/Text';
 import { FIELD_ORANGE, INPUT_SHADOW_STYLE } from '../../ui/fieldStyles';
-import { ApiRequestError, getBatsmanPicker } from '../../../lib/api';
+import { ApiRequestError, getBatsmanPicker } from '@acc/api-client';
 import type { IncomingCreaseSlot } from '../../../lib/scoring-pick-session';
 
 export interface SelectBatsmanDialogProps {

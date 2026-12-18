@@ -31,13 +31,21 @@ export default defineConfig(({ command, mode }) => {
                   new URL('../../packages/theme/src/index.ts', import.meta.url),
                 ),
               },
+              {
+                find: /^@acc\/api-client$/,
+                replacement: fileURLToPath(
+                  new URL('../../packages/api-client/src/index.ts', import.meta.url),
+                ),
+              },
             ] as const)
           : []),
       ],
     },
     // Workspace packages ship CommonJS (dist) — production build converts via commonjsOptions.
     build: {
-      commonjsOptions: { include: [/packages[\\/]types/, /packages[\\/]theme/, /node_modules/] },
+      commonjsOptions: {
+        include: [/packages[\\/]types/, /packages[\\/]theme/, /packages[\\/]api-client/, /node_modules/],
+      },
     },
     server: {
       port: 5180,

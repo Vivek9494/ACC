@@ -255,8 +255,9 @@ function ScoreHeader({
   }
 
   const showProjection =
-    showLiveContext && !innings.closed && stats.ratesReady && !stats.isChase;
-  const showChase = showLiveContext && !innings.closed && stats.isChase && stats.chaseNeedsLine != null;
+    showLiveContext && !innings.closed && stats != null && stats.ratesReady && !stats.isChase;
+  const showChase =
+    showLiveContext && !innings.closed && stats != null && stats.isChase && stats.chaseNeedsLine != null;
   const showCrease = showLiveContext && crease.length > 0;
 
   return (
@@ -298,7 +299,7 @@ function ScoreHeader({
                   ))
                 : null}
             </View>
-            {showProjection ? (
+            {showProjection && stats ? (
               <View className="items-end gap-0.5">
                 <Text className="font-sans-semibold text-caption uppercase tracking-wider text-secondary">
                   Projected
@@ -311,7 +312,7 @@ function ScoreHeader({
                 </Text>
               </View>
             ) : null}
-            {showChase ? (
+            {showChase && stats ? (
               <View className="max-w-[45%] items-end gap-0.5">
                 <Text className="font-sans-semibold text-caption uppercase tracking-wider text-secondary">
                   Chase

@@ -14,7 +14,7 @@ import { Button } from '../src/components/ui/Button';
 import { KeyboardAwareFormScrollView } from '../src/components/ui/KeyboardAwareFormScrollView';
 import { ScreenHeader } from '../src/components/ui/ScreenHeader';
 import { Text } from '../src/components/ui/Text';
-import { forgotPassword, verifyResetOtp } from '../src/lib/api';
+import { forgotPassword, verifyResetOtp } from '@acc/api-client';
 import { FIELD_ORANGE } from '@/components/ui/fieldStyles';
 import {
   mapPasswordResetApiError,

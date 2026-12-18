@@ -3,7 +3,7 @@ import { parseYoutubeVideoId } from '@acc/types';
 import { useEffect, useState } from 'react';
 import { Modal, Pressable, View } from 'react-native';
 
-import { updateMatchYoutubeUrl } from '../../../lib/api';
+import { updateMatchYoutubeUrl } from '@acc/api-client';
 import { Button } from '../../ui/Button';
 import { Text } from '../../ui/Text';
 import { TextInput } from '../../ui/TextInput';

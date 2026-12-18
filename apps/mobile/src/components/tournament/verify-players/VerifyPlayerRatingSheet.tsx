@@ -9,7 +9,7 @@ import {
 import { useEffect, useState } from 'react';
 import { Modal, Pressable, ScrollView, View } from 'react-native';
 
-import { ApiRequestError, updateRegistrationRatings } from '../../../lib/api';
+import { ApiRequestError, updateRegistrationRatings } from '@acc/api-client';
 import { Button } from '../../ui/Button';
 import { INPUT_SHADOW_STYLE } from '../../ui/fieldStyles';
 import { RadioGroup } from '../../ui/RadioGroup';

@@ -29,7 +29,7 @@ import {
   getTeamDetail,
   listTeams,
   updateTeam,
-} from '../../../../../../src/lib/api';
+} from '@acc/api-client';
 import { uploadTeamLogo } from '../../../../../../src/lib/imageUpload';
 import {
   ensureUploadableUri,

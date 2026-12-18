@@ -12,7 +12,7 @@ import {
   ApiRequestError,
   getManOfMatchEligibility,
   getScorecard,
-} from '../../lib/api';
+} from '@acc/api-client';
 import {
   isManOfMatchApplicable,
   shouldOfferManOfMatch,

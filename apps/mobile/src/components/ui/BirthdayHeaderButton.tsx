@@ -10,7 +10,7 @@ import {
 
 import { useAuth } from '../../lib/auth-context';
 import { resolveBirthdaysHref } from '../../lib/birthday-route';
-import { getBirthdayTodayCount } from '../../lib/api';
+import { getBirthdayTodayCount } from '@acc/api-client';
 import { useSafeNavigate } from '../../lib/use-safe-navigate';
 import { Text } from './Text';
 

@@ -1,7 +1,7 @@
 import type { CenterSummary, ProvinceSummary } from '@acc/types';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
-import { API_BASE_URL, describeApiError, getCenters, getProvinces } from './api';
+import { describeApiError, getApiBaseUrl, getCenters, getProvinces } from '@acc/api-client';
 import {
   GEOGRAPHY_CACHE_TTL_MS,
   isGeographyFresh,
@@ -93,7 +93,7 @@ async function fetchCentersFromNetwork(provinceId: string, force: boolean): Prom
 function networkMessage(resource: 'provinces' | 'centers', err: unknown): string {
   const detail = describeApiError(err);
   if (/timed out|timeout|failed to connect|network request failed|could not connect/i.test(detail)) {
-    return `Couldn't reach the API at ${API_BASE_URL}. Run pnpm dev:api and use the same Wi‑Fi as this phone. Test in Safari: ${API_BASE_URL}/health`;
+    return `Couldn't reach the API at ${getApiBaseUrl()}. Run pnpm dev:api and use the same Wi‑Fi as this phone. Test in Safari: ${getApiBaseUrl()}/health`;
   }
   return `Couldn't load ${resource}. Check your connection and that the API is running.`;
 }
@@ -145,7 +145,7 @@ export function useSignupGeography(selectedProvinceId: string | null): {
       }
     } catch (err: unknown) {
       console.error('Failed to load provinces for signup', {
-        apiUrl: API_BASE_URL,
+        apiUrl: getApiBaseUrl(),
         error: describeApiError(err),
       });
       setProvincesFetchError(err);
@@ -180,7 +180,7 @@ export function useSignupGeography(selectedProvinceId: string | null): {
       }
     } catch (err: unknown) {
       console.error('Failed to load centers for signup', {
-        apiUrl: API_BASE_URL,
+        apiUrl: getApiBaseUrl(),
         error: describeApiError(err),
       });
       setCentersFetchError(err);

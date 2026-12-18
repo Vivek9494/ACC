@@ -1,4 +1,4 @@
-import { ApiRequestError, isSessionExpiredError } from './api';
+import { ApiRequestError, isSessionExpiredError } from '@acc/api-client';
 
 /**
  * Maps a fetch failure to a user-visible message, or null when the session

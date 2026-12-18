@@ -17,7 +17,7 @@ import {
   listProvincesAdmin,
   listTournamentTypeDefinitions,
   updateProvince,
-} from '../../lib/api';
+} from '@acc/api-client';
 import { confirmDestructiveDeleteAlert } from '../../lib/confirm-destructive-delete';
 import { NameFormSheet, type NameFormTarget } from './NameFormSheet';
 

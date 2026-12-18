@@ -1,7 +1,7 @@
 import type { ActiveBroadcast } from '@acc/types';
 import { useCallback, useEffect, useState } from 'react';
 
-import { getActiveBroadcast } from '../lib/api';
+import { getActiveBroadcast } from '@acc/api-client';
 import { logFetchError } from '../lib/fetch-error';
 
 export interface UseActiveBroadcastResult {

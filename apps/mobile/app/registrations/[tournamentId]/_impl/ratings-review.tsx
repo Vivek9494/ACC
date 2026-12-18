@@ -9,11 +9,12 @@ import {
 } from '@acc/types';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, View } from 'react-native';
+import { ActivityIndicator, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ScreenHeader } from '../../../../src/components/ui/ScreenHeader';
 import { Button } from '../../../../src/components/ui/Button';
+import { EmptyState } from '../../../../src/components/ui/EmptyState';
 import { FIELD_ORANGE, INPUT_SHADOW_STYLE } from '../../../../src/components/ui/fieldStyles';
 import { RadioGroup } from '../../../../src/components/ui/RadioGroup';
 import { Select, type SelectOption } from '../../../../src/components/ui/Select';
@@ -23,7 +24,7 @@ import {
   getTournament,
   listRegistrations,
   updateRegistrationRatings,
-} from '../../../../src/lib/api';
+} from '@acc/api-client';
 import { tournamentIdFromParams } from '../../../../src/lib/tournament-route-params';
 
 function ratingOptions(
@@ -212,10 +213,9 @@ export default function RegistrationRatingsReviewScreen(): React.ReactElement {
             ))
           : null}
 
-        {windowClosed && rows.length === 0 ? (
-          <Text className="py-8 text-center font-sans text-sm text-on-surface-variant">
-            No registrations yet for this tournament.
-          </Text>
+        {/* Managers only — never replaces a non-empty list (rows render above). */}
+        {canManage && rows.length === 0 ? (
+          <EmptyState size="compact" title="No registrations yet for this tournament." />
         ) : null}
       </ScrollView>
     </SafeAreaView>

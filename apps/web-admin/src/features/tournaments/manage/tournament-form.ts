@@ -11,7 +11,6 @@ import {
   buildUpdateTournamentRequest,
   mapApiFieldsToTournamentForm,
   resolveTournamentFormDates,
-  supportsKnockoutStage,
   supportsKnockoutStageOnCreate,
   splitIsoToLocalDateAndTime,
   tournamentFeeToInputString,

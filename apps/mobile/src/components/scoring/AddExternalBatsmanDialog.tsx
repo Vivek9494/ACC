@@ -13,7 +13,7 @@ import { Select } from '../ui/Select';
 import { Text } from '../ui/Text';
 import { TextInput } from '../ui/TextInput';
 import { FIELD_ORANGE, INPUT_SHADOW_STYLE } from '../ui/fieldStyles';
-import { ApiRequestError, addExternalBatsman } from '../../lib/api';
+import { ApiRequestError, addExternalBatsman } from '@acc/api-client';
 
 export interface AddExternalBatsmanDialogProps {
   visible: boolean;

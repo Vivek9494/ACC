@@ -338,7 +338,22 @@ export function LiveScoringPlayerCards({
           {
             id: bowlerId,
             name: nameOf(bowlerId),
-            card: currentBowlerCard,
+            card:
+              currentBowlerCard ??
+              ({
+                playerId: bowlerId,
+                legalBalls: 0,
+                oversText: '0.0',
+                runsConceded: 0,
+                wickets: 0,
+                maidens: 0,
+                dotBalls: 0,
+                wides: 0,
+                noBalls: 0,
+                fours: 0,
+                sixes: 0,
+                economy: 0,
+              } satisfies BowlerCard),
             highlightName: true,
             nameSuffix: '*',
           },

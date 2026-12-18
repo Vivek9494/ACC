@@ -2,13 +2,12 @@ import type { ReactElement } from 'react';
 import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text as RNText, View } from 'react-native';
 
+import type { ScoringSaveStatus } from '@acc/scoring';
+
 import { Text } from '../ui/Text';
 import { radius } from '../../theme/radius';
 
-export type ScoringSaveStatus =
-  | { kind: 'idle' }
-  | { kind: 'saving'; label: string }
-  | { kind: 'failed'; label: string; message: string };
+export type { ScoringSaveStatus };
 
 /** Show “Syncing…” only after the write has been pending this long. */
 const SYNCING_HINT_DELAY_MS = 2_500;

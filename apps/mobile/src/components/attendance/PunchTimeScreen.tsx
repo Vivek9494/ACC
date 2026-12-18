@@ -18,7 +18,7 @@ import {
   setAttendancePunch,
   unverifyLateAttendancePunch,
   verifyLateAttendancePunch,
-} from '../../lib/api';
+} from '@acc/api-client';
 import { EditPunchTimeDialog } from '../attendance/EditPunchTimeDialog';
 import { PlayerAvatar } from '../tournament/PlayerAvatar';
 import { CARD_ELEVATION_STYLE } from '../ui/Card';

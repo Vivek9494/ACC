@@ -9,7 +9,7 @@ import {
   groupMemberDiffHasChanges,
 } from './AddGroupTeamsModal';
 import { TournamentGroupCard, type GroupCardTeam } from './TournamentGroupCard';
-import { ApiRequestError, deleteGroup, updateGroupMembers } from '../../lib/api';
+import { ApiRequestError, deleteGroup, updateGroupMembers } from '@acc/api-client';
 import { confirmDestructiveDeleteAlert } from '../../lib/confirm-destructive-delete';
 import { groupDeleteBlockedMessage } from '../../lib/group-delete-messages';
 import { Button } from '../ui/Button';

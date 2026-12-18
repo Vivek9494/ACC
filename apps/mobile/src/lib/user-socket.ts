@@ -6,9 +6,8 @@ import { USER_NAMESPACE, UserEvent } from '@acc/types';
 import { useEffect, useRef } from 'react';
 import { io, type Socket } from 'socket.io-client';
 
-import { API_BASE_URL } from './api';
+import { getApiBaseUrl, loadAccessToken } from '@acc/api-client';
 import { useAuth } from './auth-context';
-import { loadAccessToken } from './session';
 
 /** Refetch the dashboard when this user gains per-match scoring access mid-match. */
 export function useUserScorerAssignedListener(onAssigned: () => void): void {
@@ -29,7 +28,7 @@ export function useUserScorerAssignedListener(onAssigned: () => void): void {
         return;
       }
 
-      socket = io(`${API_BASE_URL}${USER_NAMESPACE}`, {
+      socket = io(`${getApiBaseUrl()}${USER_NAMESPACE}`, {
         transports: ['websocket'],
         auth: { token },
         forceNew: true,

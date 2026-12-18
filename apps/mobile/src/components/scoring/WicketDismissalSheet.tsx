@@ -5,6 +5,8 @@ import {
   BatsmanPickerStatus,
   DeliveryType,
   DismissalType,
+  isBowlerCreditedStrikerOutFlow,
+  WicketFlowType,
   type BattingStyle,
   type BatsmanPickerPlayerRow,
   type BatsmanPickerResponse,
@@ -44,7 +46,6 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AddExternalBatsmanDialog } from './AddExternalBatsmanDialog';
 import { AddExternalBowlerDialog } from './AddExternalBowlerDialog';
 import { PlayerSelectRow } from './PlayerSelectRow';
-import type { RunOutExtraOption } from './RunOutDetailsDialog';
 import {
   APP_BOTTOM_SHEET_HANDLE_HEIGHT,
   AppBottomSheet,
@@ -54,7 +55,13 @@ import {
 import { Button } from '../ui/Button';
 import { Text } from '../ui/Text';
 import { FIELD_ORANGE } from '../ui/fieldStyles';
-import { ApiRequestError, getBatsmanPicker, getFielderPicker } from '../../lib/api';
+import {
+  ApiRequestError,
+  getBatsmanPicker,
+  getFielderPicker,
+  type RunOutExtraOption,
+} from '@acc/api-client';
+import type { WicketConfirmOutcome, WicketDismissalResult } from '@acc/scoring';
 import { radius } from '../../theme/radius';
 
 const SELECT_HOLD_MS = 120;
@@ -65,18 +72,13 @@ const SNAP_LIST = 1;
 /** Provisional step-1 sheet height until onLayout locks the measured value. */
 const STEP1_SNAP_FALLBACK = 420;
 
-/** UI dismissal choices (Mankad maps to RUN_OUT in the engine; spec §30.3 keeps no Mankad enum). */
-export const WicketFlowType = {
-  Bowled: 'BOWLED',
-  Caught: 'CAUGHT',
-  Stumped: 'STUMPED',
-  Lbw: 'LBW',
-  RunOut: 'RUN_OUT',
-  HitWicket: 'HIT_WICKET',
-  Retired: 'RETIRED',
-  Mankad: 'MANKAD',
-} as const;
-export type WicketFlowType = (typeof WicketFlowType)[keyof typeof WicketFlowType];
+export type { RunOutExtraOption } from '@acc/api-client';
+export type { WicketConfirmOutcome, WicketDismissalResult } from '@acc/scoring';
+export {
+  BOWLER_CREDITED_STRIKER_OUT_FLOWS,
+  isBowlerCreditedStrikerOutFlow,
+  WicketFlowType,
+} from '@acc/types';
 
 export const WICKET_FLOW_TYPE_LABELS: Record<WicketFlowType, string> = {
   BOWLED: 'Bowled',
@@ -97,35 +99,6 @@ export const WICKET_TYPE_GRID: readonly (readonly WicketFlowType[])[] = [
   [WicketFlowType.Retired, WicketFlowType.Mankad],
 ] as const;
 
-/** Bowler-credited dismissals of the on-strike batter. */
-export const BOWLER_CREDITED_STRIKER_OUT_FLOWS: readonly WicketFlowType[] = [
-  WicketFlowType.Bowled,
-  WicketFlowType.Lbw,
-  WicketFlowType.HitWicket,
-] as const;
-
-export function isBowlerCreditedStrikerOutFlow(flow: WicketFlowType): boolean {
-  return BOWLER_CREDITED_STRIKER_OUT_FLOWS.includes(flow);
-}
-
-export interface WicketDismissalResult {
-  flowType: WicketFlowType;
-  dismissalType: DismissalType;
-  dismissedId: string;
-  fielderId: string | null;
-  fielder2Id?: string | null;
-  runsBat: number;
-  /** Caught / run-out — batters crossed when the wicket fell (Law 18.12). */
-  batsmenCrossed: boolean;
-  isRetiredHurt: boolean;
-  /** Stumped only — stumping occurred off a wide delivery. */
-  stumpedOffWide?: boolean;
-  /** Run-out only — extra delivery type; NONE = legal ball with runs off bat. */
-  runOutExtraType?: RunOutExtraOption;
-}
-
-export type WicketConfirmOutcome = 'need-incoming' | 'done';
-
 type SheetStep = 'type' | 'details' | 'next-batter';
 
 const CLOSE_SIZE = 36;
@@ -142,6 +115,8 @@ const RUN_OUT_EXTRAS: readonly { value: RunOutExtraOption; label: string }[] = [
 
 export interface WicketDismissalSheetHandle {
   present: () => void;
+  /** Open directly on the Next batter step (after a wicket when the sheet was closed). */
+  presentIncoming: () => void;
   dismiss: () => void;
 }
 
@@ -160,6 +135,11 @@ export interface WicketDismissalSheetProps {
    * batter lists stay fresh (no TanStack Query in this app — in-memory cache).
    */
   pickerEpoch?: number;
+  /**
+   * Crease already vacant after a saved wicket (incl. Retry) — Details Confirm
+   * stays disabled so the same dismissal cannot be submitted twice.
+   */
+  wicketAlreadySaved?: boolean;
   /** Backdrop / swipe / ✕ — never records a wicket. */
   onCancel: () => void;
   /** Called when the sheet opens (for keypad/dialog gating). */
@@ -365,6 +345,7 @@ export const WicketDismissalSheet = forwardRef<
     bowlingSquad,
     nameOf,
     pickerEpoch = 0,
+    wicketAlreadySaved = false,
     onCancel,
     onOpen,
     onConfirmWicket,
@@ -496,12 +477,27 @@ export const WicketDismissalSheet = forwardRef<
         void loadFielders();
         void loadIncomingBatters();
       },
+      presentIncoming: () => {
+        skipCancelOnDismissRef.current = false;
+        clearAdvanceTimer();
+        setFlowType(null);
+        setSubmitError(null);
+        setSubmitting(false);
+        setIncomingId(null);
+        setShowAddBatsman(false);
+        setStep('next-batter');
+        contentOpacity.value = 1;
+        onOpen?.();
+        sheetRef.current?.present();
+        sheetRef.current?.snapToIndex(SNAP_LIST);
+        void loadIncomingBatters();
+      },
       dismiss: () => {
         skipCancelOnDismissRef.current = true;
         sheetRef.current?.dismiss();
       },
     }),
-    [loadFielders, loadIncomingBatters, onOpen, resetSelection],
+    [clearAdvanceTimer, contentOpacity, loadFielders, loadIncomingBatters, onOpen, resetSelection],
   );
 
   const runContentFade = useCallback(
@@ -631,7 +627,7 @@ export const WicketDismissalSheet = forwardRef<
   }
 
   function canConfirmDetails(): boolean {
-    if (!flowType || submitting) return false;
+    if (!flowType || submitting || wicketAlreadySaved) return false;
     switch (flowType) {
       case WicketFlowType.Bowled:
       case WicketFlowType.Lbw:

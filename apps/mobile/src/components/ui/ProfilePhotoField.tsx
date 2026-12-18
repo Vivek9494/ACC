@@ -75,12 +75,13 @@ export function ProfilePhotoField({
         style={INPUT_SHADOW_STYLE}
       >
         {uri ? (
-          <Image
-            source={{ uri }}
-            className="h-14 w-14 rounded-full"
-            pointerEvents="none"
-            accessibilityIgnoresInvertColors
-          />
+          <View pointerEvents="none">
+            <Image
+              source={{ uri }}
+              className="h-14 w-14 rounded-full"
+              accessibilityIgnoresInvertColors
+            />
+          </View>
         ) : (
           <View
             className="h-14 w-14 items-center justify-center rounded-full bg-primary-50"

@@ -22,6 +22,7 @@ import {
   LIVE_SCORECARD_INNINGS_TAB_LABELS,
   showLiveScorecardInningsTabs,
 } from '../../lib/scorecardInningsTabs';
+import type { NameResolver } from '../LiveScorecard';
 import { DroppedCatchCardSection } from './DroppedCatchCardSection';
 import { BallByBallCollapsibleSection } from './BallByBallCollapsibleSection';
 import { ScorecardPrimaryGradientCard } from './ScorecardPrimaryGradientCard';
@@ -120,7 +121,7 @@ function PartnershipCard({
   title,
 }: {
   innings: InningsScorecard;
-  nameOf: (id: string | null) => string;
+  nameOf: NameResolver;
   title: string;
 }): React.ReactElement | null {
   const partnership = innings.partnership;
@@ -223,7 +224,7 @@ function PartnershipRow({
   nameOf,
 }: {
   stand: CompletedPartnership;
-  nameOf: (id: string | null) => string;
+  nameOf: NameResolver;
 }): React.ReactElement {
   const leftId = stand.batterIds[0];
   const rightId = stand.batterIds[1];
@@ -283,7 +284,7 @@ function PartnershipsList({
   nameOf,
 }: {
   innings: InningsScorecard;
-  nameOf: (id: string | null) => string;
+  nameOf: NameResolver;
 }): React.ReactElement | null {
   const stands = useMemo(() => partnershipStandRowsForDisplay(innings), [innings]);
   if (stands.length === 0) {
@@ -310,7 +311,7 @@ function FallOfWicketsList({
   nameOf,
 }: {
   innings: InningsScorecard;
-  nameOf: (id: string | null) => string;
+  nameOf: NameResolver;
 }): React.ReactElement | null {
   if (innings.fallOfWickets.length === 0) {
     return null;
@@ -339,7 +340,7 @@ interface InningsScorecardBodyProps {
   match: MatchDetail | null;
   innings: InningsScorecard;
   teamName: string;
-  nameOf: (id: string | null) => string;
+  nameOf: NameResolver;
   user: AuthUser | null | undefined;
 }
 

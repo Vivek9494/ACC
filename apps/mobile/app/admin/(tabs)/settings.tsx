@@ -24,7 +24,7 @@ import {
   ApiRequestError,
   getAdminSettings,
   updateAdminSettings,
-} from '../../../src/lib/api';
+} from '@acc/api-client';
 import { invalidateUploadLimitsCache } from '../../../src/lib/upload-limits';
 
 export default function AdminSettingsTabScreen(): React.ReactElement {

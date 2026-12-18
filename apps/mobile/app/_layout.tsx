@@ -1,4 +1,6 @@
 import '../global.css';
+// Configure shared API client before AuthProvider / any fetch or socket import.
+import '../src/lib/configure-api-client';
 
 import {
   Montserrat_400Regular,

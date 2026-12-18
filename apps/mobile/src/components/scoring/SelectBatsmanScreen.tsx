@@ -16,7 +16,7 @@ import { MarqueeText } from '../ui/MarqueeText';
 import { ScreenHeader } from '../ui/ScreenHeader';
 import { Text } from '../ui/Text';
 import { FIELD_ORANGE } from '../ui/fieldStyles';
-import { ApiRequestError, getBatsmanPicker } from '../../lib/api';
+import { ApiRequestError, getBatsmanPicker } from '@acc/api-client';
 import { setScoringPickResult, type IncomingCreaseSlot } from '../../lib/scoring-pick-session';
 
 export interface SelectBatsmanScreenProps {

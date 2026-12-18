@@ -10,7 +10,7 @@ import {
   type ReactNode,
 } from 'react';
 
-import { getProvinces } from './api';
+import { getProvinces } from '@acc/api-client';
 import { detectGuestProvinceFromLocation } from './detect-guest-province';
 import {
   loadGuestProvincePreference,

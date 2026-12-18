@@ -17,7 +17,7 @@ import { KeyboardAwareFormScrollView } from '../src/components/ui/KeyboardAwareF
 import { ScreenHeader } from '../src/components/ui/ScreenHeader';
 import { Text } from '../src/components/ui/Text';
 import { TextInput } from '../src/components/ui/TextInput';
-import { ApiRequestError, resetPassword } from '../src/lib/api';
+import { ApiRequestError, resetPassword } from '@acc/api-client';
 import { FIELD_ORANGE } from '@/components/ui/fieldStyles';
 import {
   mapPasswordResetApiError,

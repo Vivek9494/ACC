@@ -5,7 +5,7 @@ import {
   type ScorecardResponse,
 } from '@acc/types';
 
-import { attachDeliveryVideo, getScorecard } from '../../../lib/api';
+import { attachDeliveryVideo, getScorecard } from '@acc/api-client';
 import type { AscObsBridge, AscObsStatus } from '../../../types/asc-broadcast';
 import { resolveBoundaryClipSavePayload } from './clip-storage-paths';
 

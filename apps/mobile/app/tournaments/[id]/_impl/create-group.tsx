@@ -26,7 +26,7 @@ import { SuccessDialog } from '../../../../src/components/ui/SuccessDialog';
 import { TeamAvatar } from '../../../../src/components/ui/TeamAvatar';
 import { Text } from '../../../../src/components/ui/Text';
 import { TextInput } from '../../../../src/components/ui/TextInput';
-import { ApiRequestError, createGroup, listGroups, listTeams } from '../../../../src/lib/api';
+import { ApiRequestError, createGroup, listGroups, listTeams } from '@acc/api-client';
 import { useAuth } from '../../../../src/lib/auth-context';
 import { TOURNAMENT_DETAIL_TAB } from '../../../../src/lib/tournament-detail-tabs';
 import { tournamentDetailHref } from '../../../../src/lib/tournament-detail-route';

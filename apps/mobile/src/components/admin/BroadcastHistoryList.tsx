@@ -5,7 +5,7 @@ import { ActivityIndicator, View } from 'react-native';
 import { AnnouncementCard } from '../ui/AnnouncementCard';
 import { Text } from '../ui/Text';
 import { FIELD_ORANGE } from '../ui/fieldStyles';
-import { ApiRequestError, listBroadcastHistory } from '../../lib/api';
+import { ApiRequestError, listBroadcastHistory } from '@acc/api-client';
 
 export interface BroadcastHistoryListProps {
   refreshKey?: number;

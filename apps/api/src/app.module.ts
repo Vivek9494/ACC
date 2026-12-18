@@ -1,6 +1,8 @@
-import { Module } from '@nestjs/common';
+import { MiddlewareConsumer, Module, NestModule } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { ScheduleModule } from '@nestjs/schedule';
+
+import { HttpRequestLoggingMiddleware } from './common/http-request-logging.middleware';
 
 import { LateArrivalPenaltyModule } from './late-arrival-penalty/late-arrival-penalty.module';
 import { SuspensionModule } from './suspension/suspension.module';
@@ -102,4 +104,8 @@ import { KnockoutSeedingModule } from './knockout-seeding/knockout-seeding.modul
     PlacesModule,
   ],
 })
-export class AppModule {}
+export class AppModule implements NestModule {
+  configure(consumer: MiddlewareConsumer): void {
+    consumer.apply(HttpRequestLoggingMiddleware).forRoutes('*');
+  }
+}

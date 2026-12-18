@@ -21,7 +21,7 @@ import {
   getTournament,
   listRegistrations,
   updateRegistrationAvailability,
-} from '../../../../src/lib/api';
+} from '@acc/api-client';
 import { tournamentIdFromParams } from '../../../../src/lib/tournament-route-params';
 
 const SORTS: { key: RegistrationSortKey; label: string }[] = [

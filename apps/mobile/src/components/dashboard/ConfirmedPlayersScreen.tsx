@@ -18,7 +18,7 @@ import {
   ApiRequestError,
   getMatch,
   getPollPlayingXiSelection,
-} from '../../lib/api';
+} from '@acc/api-client';
 import { useAuth } from '../../lib/auth-context';
 import { joinDefined } from '../../lib/join-defined';
 import { canLockPlayingXiForTeam } from '../../lib/team-lead-access';

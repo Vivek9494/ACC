@@ -15,7 +15,7 @@ import { Button } from '../ui/Button';
 import { Text } from '../ui/Text';
 import { TextInput } from '../ui/TextInput';
 import { INPUT_SHADOW_STYLE } from '../ui/fieldStyles';
-import { ApiRequestError, renameExternalPlayer } from '../../lib/api';
+import { ApiRequestError, renameExternalPlayer } from '@acc/api-client';
 
 const TOP_SHEET_MARGIN = 16;
 

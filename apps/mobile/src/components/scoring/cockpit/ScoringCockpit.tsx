@@ -11,16 +11,17 @@ import {
   type SquadPlayerView,
 } from '@acc/types';
 import type { ViewStyle } from 'react-native';
-import { View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
 import { useScoringKeyboardShortcuts } from '../../../hooks/useScoringKeyboardShortcuts';
 import { COCKPIT_MAX_WIDTH_PX } from '../../../lib/desktop-layout';
-import { freshestScorecard, useLiveScore } from '../../../lib/live-socket';
+import { freshestScorecard, useLiveScore } from '@acc/api-client';
 import { Text } from '../../ui/Text';
 import {
   ScoringSaveStatusBar,
   type ScoringSaveStatus,
 } from '../ScoringSaveStatusBar';
+import type { NoBallSelection } from '../NoBallDialog';
 import { BallByBallPanel } from './BallByBallPanel';
 import { BroadcastObsPanel, hasAscObsBridge } from './BroadcastObsPanel';
 import { formatMatchFolderStamp } from './clip-storage-paths';
@@ -207,7 +208,7 @@ export interface ScoringCockpitProps {
   resultLine?: string | null;
   onRuns: (runs: number, isBoundary: boolean) => void;
   onWide: (ranPortion: number) => void;
-  onNoBall: (runsBat: number) => void;
+  onNoBall: (selection: NoBallSelection) => void;
   onBye: (extraRuns: number) => void;
   onLegBye: (extraRuns: number) => void;
   onWicket: () => void;
@@ -219,6 +220,9 @@ export interface ScoringCockpitProps {
   onSelectStriker: (userId: string) => void;
   onSelectNonStriker: (userId: string) => void;
   onSelectBowler: (userId: string) => void;
+  /** Vacant crease after a wicket — open wicket sheet Next batter. */
+  needsIncomingBatter?: boolean;
+  onPickIncomingBatter?: () => void;
   working?: boolean;
   onSetShotPlacement: (
     target: { deliveryId?: string; sequence: number },
@@ -271,6 +275,8 @@ export function ScoringCockpit({
   onSelectStriker,
   onSelectNonStriker,
   onSelectBowler,
+  needsIncomingBatter = false,
+  onPickIncomingBatter,
   working,
   onSetShotPlacement,
   onTossRecorded,
@@ -291,7 +297,8 @@ export function ScoringCockpit({
     onRuns,
     onWicket,
     onWide: () => onWide(0),
-    onNoBall: () => onNoBall(0),
+    // N = plain no-ball off the bat (same default as mobile sheet). Nb+byes/LB via the Bat/Byes/LB toggle.
+    onNoBall: () => onNoBall({ branch: 'OFF_BAT', runsBat: 0 }),
     onBye: () => onBye(1),
     onLegBye: () => onLegBye(1),
     onUndo,
@@ -315,11 +322,17 @@ export function ScoringCockpit({
             className="mx-2 mt-1"
           />
           {prompt ? (
-            <View className="mx-2 mt-1 rounded-control border border-primary bg-primary-container px-3 py-1.5">
+            <Pressable
+              disabled={!needsIncomingBatter || !onPickIncomingBatter}
+              onPress={onPickIncomingBatter}
+              className="mx-2 mt-1 rounded-control border border-primary bg-primary-container px-3 py-1.5"
+              accessibilityRole={needsIncomingBatter ? 'button' : undefined}
+              accessibilityLabel={needsIncomingBatter ? 'Select incoming batter' : undefined}
+            >
               <Text className="font-sans-semibold text-caption text-on-primary-container">
                 {prompt}
               </Text>
-            </View>
+            </Pressable>
           ) : null}
 
           <View style={COCKPIT_ROOT}>
@@ -341,6 +354,8 @@ export function ScoringCockpit({
                   onSelectStriker={onSelectStriker}
                   onSelectNonStriker={onSelectNonStriker}
                   onSelectBowler={onSelectBowler}
+                  needsIncomingBatter={needsIncomingBatter}
+                  onPickIncomingBatter={onPickIncomingBatter}
                   onUndo={onUndo}
                   working={working}
                   pendingLabel={pendingLabel}

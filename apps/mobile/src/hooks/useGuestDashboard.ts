@@ -1,7 +1,7 @@
 import type { GuestDashboard } from '@acc/types';
 import { useCallback, useEffect, useState } from 'react';
 
-import { getGuestDashboard } from '../lib/api';
+import { getGuestDashboard } from '@acc/api-client';
 import { dashboardFetchError, logFetchError } from '../lib/fetch-error';
 import { useGuestProvince } from '../lib/guest-province-context';
 

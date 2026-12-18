@@ -66,6 +66,10 @@ describe('api-client', () => {
       message: 'Current password is incorrect',
     });
     expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(fetchMock.mock.calls[0]?.[1]?.headers).toMatchObject({
+      'x-app-version': '0.1.0',
+      'x-app-platform': 'web',
+    });
     expect(sessionEnded).not.toHaveBeenCalled();
     expect(tokenStore.getRefreshToken()).toBe('refresh');
   });

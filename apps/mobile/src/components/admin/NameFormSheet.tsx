@@ -3,7 +3,7 @@ import { BottomSheetTextInput } from '@gorhom/bottom-sheet';
 import { useCallback, useEffect, useRef, useState, type ReactElement } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import { ApiRequestError } from '../../lib/api';
+import { ApiRequestError } from '@acc/api-client';
 import { openAfterMenuClose } from '../../lib/open-after-menu-close';
 import { colors } from '../../theme/colors';
 import { radius } from '../../theme/radius';

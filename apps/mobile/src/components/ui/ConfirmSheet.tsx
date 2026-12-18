@@ -2,7 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useCallback, useEffect, useRef, useState, type ReactElement } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import { describeApiError } from '../../lib/api';
+import { describeApiError } from '@acc/api-client';
 import { openAfterMenuClose } from '../../lib/open-after-menu-close';
 import { colors } from '../../theme/colors';
 import { TYPE } from '../../theme/typography';

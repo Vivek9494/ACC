@@ -1,6 +1,8 @@
+import { useState } from 'react';
 import type { ViewStyle } from 'react-native';
 import { Pressable, View } from 'react-native';
 
+import type { NoBallBranch, NoBallSelection } from '../NoBallDialog';
 import { Text } from '../../ui/Text';
 import { CockpitPanel } from './CockpitPanel';
 
@@ -14,6 +16,12 @@ const WIDE_RAN: readonly (readonly number[])[] = [
 const NO_BALL_OFF_BAT: readonly (readonly number[])[] = [
   [0, 1, 2],
   [3, 4, 6],
+] as const;
+
+/** Bye / leg-bye runs on a no-ball (same as NoBallDialog `NO_BALL_EXTRA_VALUES`). */
+const NO_BALL_EXTRA_RUNS: readonly (readonly number[])[] = [
+  [1, 2, 3],
+  [4, 6],
 ] as const;
 
 const BYE_VALUES: readonly (readonly number[])[] = [
@@ -39,6 +47,12 @@ const RUNS_OFF_BAT: readonly (readonly { runs: number; boundary: boolean }[])[] 
   ],
 ] as const;
 
+const NO_BALL_SOURCE_OPTIONS: readonly { value: NoBallBranch; label: string }[] = [
+  { value: 'OFF_BAT', label: 'Bat' },
+  { value: 'BYE', label: 'Byes' },
+  { value: 'LEG_BYE', label: 'LB' },
+] as const;
+
 export interface ScoringInputPanelProps {
   disabled: boolean;
   /** Saving — ignore presses, keep full opacity. */
@@ -46,8 +60,8 @@ export interface ScoringInputPanelProps {
   onRuns: (runs: number, isBoundary: boolean) => void;
   /** Wide — same event as WideBallDialog (`extraRuns: 1 + ranPortion`). */
   onWide: (ranPortion: number) => void;
-  /** No-ball off bat — same as NoBallDialog OFF_BAT branch. */
-  onNoBall: (runsBat: number) => void;
+  /** No-ball — same branches as NoBallDialog (off bat / byes / leg-byes). */
+  onNoBall: (selection: NoBallSelection) => void;
   /** Bye — same as ByesDialog. */
   onBye: (extraRuns: number) => void;
   /** Leg bye — same as LegByesDialog. */
@@ -111,15 +125,20 @@ function KeyCap({
 function Cluster({
   label,
   children,
+  headerTrailing,
 }: {
   label: string;
   children: React.ReactNode;
+  headerTrailing?: React.ReactNode;
 }): React.ReactElement {
   return (
     <View className="gap-0.5">
-      <Text className="font-sans text-[8px] uppercase tracking-wider text-on-surface-variant">
-        {label}
-      </Text>
+      <View className="flex-row items-center justify-between gap-1">
+        <Text className="font-sans text-[8px] uppercase tracking-wider text-on-surface-variant">
+          {label}
+        </Text>
+        {headerTrailing}
+      </View>
       <View style={CLUSTER_GRID}>{children}</View>
     </View>
   );
@@ -129,8 +148,27 @@ function formatWideLabel(ranPortion: number): string {
   return ranPortion === 0 ? 'wd' : `wd+${ranPortion}`;
 }
 
-function formatNbLabel(runsBat: number): string {
+function formatNbOffBatLabel(runsBat: number): string {
   return runsBat === 0 ? 'nb' : `nb+${runsBat}`;
+}
+
+function formatNbByeLabel(runs: number): string {
+  return `${runs}B nb`;
+}
+
+function formatNbLegByeLabel(runs: number): string {
+  return `${runs}LB nb`;
+}
+
+function noBallSelection(branch: NoBallBranch, runs: number): NoBallSelection {
+  switch (branch) {
+    case 'OFF_BAT':
+      return { branch: 'OFF_BAT', runsBat: runs };
+    case 'BYE':
+      return { branch: 'BYE', byeRuns: runs };
+    case 'LEG_BYE':
+      return { branch: 'LEG_BYE', legByeRuns: runs };
+  }
 }
 
 export function ScoringInputPanel({
@@ -147,6 +185,16 @@ export function ScoringInputPanel({
   onOpenMore,
   onPenalty,
 }: ScoringInputPanelProps): React.ReactElement {
+  const [noBallSource, setNoBallSource] = useState<NoBallBranch>('OFF_BAT');
+
+  const noBallValues = noBallSource === 'OFF_BAT' ? NO_BALL_OFF_BAT : NO_BALL_EXTRA_RUNS;
+  const noBallLabel =
+    noBallSource === 'OFF_BAT'
+      ? formatNbOffBatLabel
+      : noBallSource === 'BYE'
+        ? formatNbByeLabel
+        : formatNbLegByeLabel;
+
   return (
     <CockpitPanel title="Scoring" live bodyNoPad fitContent>
       <View className="flex-row flex-wrap items-end gap-x-2.5 gap-y-2 px-1.5 py-1.5">
@@ -178,14 +226,42 @@ export function ScoringInputPanel({
           ))}
         </Cluster>
 
-        <Cluster label="No ball">
-          {NO_BALL_OFF_BAT.flat().map((runsBat) => (
+        <Cluster
+          label="No ball"
+          headerTrailing={
+            <View className="flex-row overflow-hidden rounded border border-outline-variant">
+              {NO_BALL_SOURCE_OPTIONS.map((option) => {
+                const active = noBallSource === option.value;
+                return (
+                  <Pressable
+                    key={option.value}
+                    disabled={disabled || busy}
+                    onPress={() => setNoBallSource(option.value)}
+                    className={`px-1 py-0.5 ${active ? 'bg-secondary-800' : 'bg-surface-container-low'}`}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected: active }}
+                    accessibilityLabel={`No-ball source ${option.label}`}
+                  >
+                    <Text
+                      className={`font-sans-bold text-[8px] uppercase ${
+                        active ? 'text-text-inverse' : 'text-on-surface-variant'
+                      }`}
+                    >
+                      {option.label}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+          }
+        >
+          {noBallValues.flat().map((runs) => (
             <KeyCap
-              key={runsBat}
-              label={formatNbLabel(runsBat)}
+              key={`${noBallSource}-${runs}`}
+              label={noBallLabel(runs)}
               disabled={disabled}
               busy={busy}
-              onPress={() => onNoBall(runsBat)}
+              onPress={() => onNoBall(noBallSelection(noBallSource, runs))}
               className="bg-secondary-800"
               textClassName="text-text-inverse"
             />

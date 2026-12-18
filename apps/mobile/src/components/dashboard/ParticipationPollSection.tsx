@@ -13,7 +13,7 @@ import {
   View,
 } from 'react-native';
 
-import { submitParticipationPollVote } from '../../lib/api';
+import { submitParticipationPollVote } from '@acc/api-client';
 import { showAppToast } from '../../lib/app-toast';
 import { formatPollCloseLine } from '../../lib/venue-time';
 import { radius } from '../../theme/radius';

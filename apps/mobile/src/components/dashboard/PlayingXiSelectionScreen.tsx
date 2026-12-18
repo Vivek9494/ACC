@@ -32,7 +32,7 @@ import {
   confirmPollPlayingXi,
   getPollPlayingXiSelection,
   ApiRequestError,
-} from '../../lib/api';
+} from '@acc/api-client';
 import { showAppToast } from '../../lib/app-toast';
 import { openConfirmSheet } from '../ui/ConfirmSheetProvider';
 import { refreshHomeDashboards } from '../../lib/dashboard-refresh';

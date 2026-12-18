@@ -90,7 +90,7 @@ import {
   getTournament,
   listGroups,
   updateMatch,
-} from '../../../../src/lib/api';
+} from '@acc/api-client';
 import { formatTournamentMatchDay, sortTournamentDates } from '../../../../src/lib/tournament-display';
 import { parseIsoDateLocal } from '../../../../src/lib/tournament-datetime';
 import { useAuth } from '../../../../src/lib/auth-context';

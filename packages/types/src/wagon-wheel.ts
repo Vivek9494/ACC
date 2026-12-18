@@ -55,7 +55,9 @@ export function timelineEntryAcceptsShotPlacement(entry: TimelineEntry): boolean
 }
 
 /** Off-bat runs for wagon-wheel line colouring (derived, never stored as a region). */
-export function wagonWheelRunsFromEntry(entry: TimelineEntry): number {
+export function wagonWheelRunsFromEntry(
+  entry: Pick<TimelineEntry, 'runsBat' | 'code'>,
+): number {
   if (entry.runsBat != null && entry.runsBat > 0) {
     return entry.runsBat;
   }

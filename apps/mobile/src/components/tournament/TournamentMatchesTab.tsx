@@ -30,7 +30,7 @@ import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, View } from 'react-native';
 
-import { ApiRequestError, listMatches, selectMatchSchedulingFormat } from '../../lib/api';
+import { ApiRequestError, listMatches, selectMatchSchedulingFormat } from '@acc/api-client';
 import { useAuth } from '../../lib/auth-context';
 import { subscribeMatchDataInvalidation } from '../../lib/match-data-invalidation';
 import { shouldShowKnockoutChartEntry } from './KnockoutBracketManageScreen';

@@ -52,6 +52,9 @@ export interface ScoreSummaryPanelProps {
   onSelectStriker: (userId: string) => void;
   onSelectNonStriker: (userId: string) => void;
   onSelectBowler: (userId: string) => void;
+  /** Vacant crease after a wicket — open wicket sheet Next batter (not the inline dropdown). */
+  needsIncomingBatter?: boolean;
+  onPickIncomingBatter?: () => void;
   /** Live undo last delivery (same as keyboard Backspace). */
   onUndo: () => void;
   working?: boolean;
@@ -405,6 +408,8 @@ export function ScoreSummaryPanel({
   onSelectStriker,
   onSelectNonStriker,
   onSelectBowler,
+  needsIncomingBatter = false,
+  onPickIncomingBatter,
   onUndo,
   working,
   pendingLabel = null,
@@ -540,6 +545,9 @@ export function ScoreSummaryPanel({
               displayName={strikerName}
               selectedUserId={strikerId}
               onSelect={onSelectStriker}
+              onOpenInstead={
+                needsIncomingBatter && !strikerId ? onPickIncomingBatter : undefined
+              }
             />
             <StatValues values={batterStats(strikerCard)} />
           </View>
@@ -555,6 +563,9 @@ export function ScoreSummaryPanel({
               selectedUserId={nonStrikerId}
               onSelect={onSelectNonStriker}
               changeAllowed={nonStrikerChangeAllowed}
+              onOpenInstead={
+                needsIncomingBatter && !nonStrikerId ? onPickIncomingBatter : undefined
+              }
             />
             <StatValues values={batterStats(nonStrikerCard)} />
           </View>

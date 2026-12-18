@@ -10,7 +10,7 @@ import { useCallback, useMemo, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { ApiRequestError, getBirthdayDirectory } from '../../lib/api';
+import { ApiRequestError, getBirthdayDirectory } from '@acc/api-client';
 import { PlayerAvatar } from '../tournament/PlayerAvatar';
 import { EMPTY_BIRTHDAYS_ILLUSTRATION, EmptyState } from '../ui/EmptyState';
 import { ScreenHeader } from '../ui/ScreenHeader';

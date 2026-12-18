@@ -6,7 +6,7 @@ import { MaterialIcons } from '@expo/vector-icons';
 import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, View } from 'react-native';
 
-import { getAdminUsersByGeography } from '../../lib/api';
+import { getAdminUsersByGeography } from '@acc/api-client';
 import { logFetchError } from '../../lib/fetch-error';
 import { Card } from '../ui/Card';
 import { FIELD_ORANGE, INPUT_SHADOW_STYLE } from '../ui/fieldStyles';

@@ -5,7 +5,7 @@ import { ActivityIndicator, Modal, Pressable, ScrollView, View } from 'react-nat
 import { Button } from '../../ui/Button';
 import { Text } from '../../ui/Text';
 import { FIELD_ORANGE, INPUT_SHADOW_STYLE } from '../../ui/fieldStyles';
-import { ApiRequestError, getBowlerPicker } from '../../../lib/api';
+import { ApiRequestError, getBowlerPicker } from '@acc/api-client';
 
 export interface EndOverConfirmDialogProps {
   visible: boolean;
@@ -13,7 +13,7 @@ export interface EndOverConfirmDialogProps {
   onYes: () => void;
 }
 
-/** Dialog 1 — confirm ending the over before any over-transition is committed. */
+/** Dialog 1 — confirm ending the over after the 6th ball is already saved. */
 export function EndOverConfirmDialog({
   visible,
   onNo,
@@ -63,17 +63,14 @@ export interface ConfirmNextBowlerDialogProps {
   inningsId: string;
   /** Over number about to start (N). */
   upcomingOver: number;
-  /**
-   * Bowler who just finished (or is finishing) the previous over — always disabled
-   * for consecutive-over rule even if the 6th ball is not yet persisted.
-   */
+  /** Bowler who finished the previous over — disabled for the consecutive-over rule. */
   previousOverBowlerId: string | null;
   onCancel: () => void;
   onConfirm: (bowlerId: string) => void;
   confirming?: boolean;
 }
 
-/** Dialog 2 — pick the bowler for the upcoming over, then commit. */
+/** Dialog 2 — pick the bowler for the upcoming over (ball already saved). */
 export function ConfirmNextBowlerDialog({
   visible,
   matchId,

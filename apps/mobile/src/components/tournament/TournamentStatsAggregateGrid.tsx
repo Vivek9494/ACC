@@ -1,6 +1,6 @@
 import type { TournamentAggregateStats } from '@acc/types';
 import { formatPlayerProfileInteger } from '@acc/types';
-import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
+import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import type { ComponentProps } from 'react';
 import { useMemo } from 'react';
@@ -16,18 +16,25 @@ import {
 } from './statCardPalette';
 
 type IoniconName = ComponentProps<typeof Ionicons>['name'];
-type MaterialIconName = ComponentProps<typeof MaterialCommunityIcons>['name'];
+
+/** Matches Ionicons size={22} so emoji and glyph icons share one vertical rhythm. */
+const AGGREGATE_ICON_SIZE = 22;
 
 interface AggregateStatCardConfig {
   key: keyof TournamentAggregateStats;
   label: string;
-  icon: IoniconName | MaterialIconName;
-  iconLibrary?: 'ionicons' | 'material-community';
+  /** Ionicons glyph (most cards). */
+  icon?: IoniconName;
+  /**
+   * Emoji when no Ionicons cricket glyph exists.
+   * Same 🎯 as web-admin Most Wickets / bowling leader cards (🏏 is used elsewhere for cricket/general).
+   */
+  emoji?: string;
 }
 
 const STAT_CARDS: AggregateStatCardConfig[] = [
   { key: 'totalRuns', label: 'Total Runs', icon: 'trending-up-outline' },
-  { key: 'totalWickets', label: 'Total Wickets', icon: 'cricket', iconLibrary: 'material-community' },
+  { key: 'totalWickets', label: 'Total Wickets', emoji: '🎯' },
   { key: 'sixes', label: 'Sixes', icon: 'flash-outline' },
   { key: 'fours', label: 'Fours', icon: 'grid-outline' },
   { key: 'fifties', label: '50s', icon: 'ribbon-outline' },
@@ -39,13 +46,13 @@ function AggregateStatCard({
   label,
   value,
   icon,
-  iconLibrary = 'ionicons',
+  emoji,
   palette,
 }: {
   label: string;
   value: string;
-  icon: IoniconName | MaterialIconName;
-  iconLibrary?: 'ionicons' | 'material-community';
+  icon?: IoniconName;
+  emoji?: string;
   palette: StatCardPalette;
 }): React.ReactElement {
   const titleColor = withAlpha(palette.text, 0.8);
@@ -58,10 +65,19 @@ function AggregateStatCard({
         end={{ x: 0.5, y: 1 }}
         style={[styles.cardInner, { borderColor: palette.border }]}
       >
-        {iconLibrary === 'material-community' ? (
-          <MaterialCommunityIcons name={icon as MaterialIconName} size={22} color={FIELD_ORANGE} />
+        {emoji ? (
+          <Text
+            accessibilityLabel={label}
+            style={{
+              fontSize: AGGREGATE_ICON_SIZE,
+              lineHeight: AGGREGATE_ICON_SIZE,
+              height: AGGREGATE_ICON_SIZE,
+            }}
+          >
+            {emoji}
+          </Text>
         ) : (
-          <Ionicons name={icon as IoniconName} size={22} color={FIELD_ORANGE} />
+          <Ionicons name={icon!} size={AGGREGATE_ICON_SIZE} color={FIELD_ORANGE} />
         )}
         <Text
           className="mt-2 font-sans-medium text-[13px] uppercase tracking-wider"
@@ -109,8 +125,8 @@ export function TournamentStatsAggregateGrid({
             label={card.label}
             value={formatPlayerProfileInteger(aggregates[card.key])}
             icon={card.icon}
-            iconLibrary={card.iconLibrary}
-            palette={palettes[index] ?? palettes[0]}
+            emoji={card.emoji}
+            palette={palettes[index] ?? palettes[0]!}
           />
         </View>
       ))}

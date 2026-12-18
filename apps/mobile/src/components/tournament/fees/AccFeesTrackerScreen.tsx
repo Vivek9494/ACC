@@ -16,7 +16,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, FlatList, SectionList, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { ApiRequestError, getTournamentFeesTracker, markTournamentFeePaid } from '../../../lib/api';
+import { ApiRequestError, getTournamentFeesTracker, markTournamentFeePaid } from '@acc/api-client';
 import { openConfirmSheet } from '../../ui/ConfirmSheetProvider';
 import { EmptyState } from '../../ui/EmptyState';
 import { ErrorState } from '../../ui/ErrorState';

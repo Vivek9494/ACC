@@ -38,7 +38,7 @@ import { TournamentPosterBanner } from '../../src/components/ui/TournamentPoster
 import { StatusPill } from '../../src/components/ui/StatusPill';
 import { TournamentVenueCardContent } from '../../src/components/ui/TournamentVenueCard';
 import { FIELD_ORANGE } from '../../src/components/ui/fieldStyles';
-import { ApiRequestError, getMyRegistration, getRegistrationVerificationQueue, getTournament, isSessionExpiredError } from '../../src/lib/api';
+import { ApiRequestError, getMyRegistration, getRegistrationVerificationQueue, getTournament, isSessionExpiredError } from '@acc/api-client';
 import { useAuth } from '../../src/lib/auth-context';
 import { mediaUrlStorageKey } from '../../src/lib/media-url';
 import {

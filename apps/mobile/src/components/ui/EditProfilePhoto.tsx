@@ -50,12 +50,13 @@ export function EditProfilePhoto({
       >
         <View className="relative">
           {uri ? (
-            <Image
-              source={{ uri }}
-              className="h-28 w-28 rounded-full"
-              pointerEvents="none"
-              accessibilityIgnoresInvertColors
-            />
+            <View pointerEvents="none">
+              <Image
+                source={{ uri }}
+                className="h-28 w-28 rounded-full"
+                accessibilityIgnoresInvertColors
+              />
+            </View>
           ) : (
             <View
               className="h-28 w-28 items-center justify-center rounded-full bg-primary-50"
