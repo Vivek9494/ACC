@@ -293,10 +293,8 @@ function createWindow() {
   mainWindow.webContents.once('did-finish-load', () => {
     // Login first (BrowserView). Authenticated sessions redirect to broadcast home.
     showLoginGate();
+    // OBS stays disconnected until the operator presses Connect.
     pushObsStatus();
-    void lifecycle.ensureSession().catch(() => {
-      // Status already pushed (wrong password / timeout / missing OBS).
-    });
   });
 }
 
@@ -353,7 +351,9 @@ function buildAppMenu() {
         {
           label: 'Disconnect OBS',
           click: () => {
-            void obs.disconnect();
+            void lifecycle.shutdown({ stopStream: true }).catch((err) => {
+              console.warn('[ASC Broadcast] OBS shutdown failed', err);
+            });
           },
         },
         ...(!isMac
@@ -507,7 +507,7 @@ function registerIpc() {
     return lifecycle.snapshot();
   });
   handleTrusted('asc:obs-disconnect', async () => {
-    await obs.disconnect();
+    await lifecycle.shutdown({ stopStream: true });
     return lifecycle.snapshot();
   });
   handleTrusted('asc:obs-start-stream', async () => {

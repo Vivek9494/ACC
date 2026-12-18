@@ -314,12 +314,13 @@ class ObsLifecycle {
       }
     }
 
+    await this.obs.disconnect({ silent: true });
+
     if (this.launchedByApp) {
       await quitObsApp();
       this.launchedByApp = false;
     }
 
-    await this.obs.disconnect({ silent: true });
     this.setPhase('idle');
   }
 }

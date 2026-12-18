@@ -84,8 +84,11 @@ On **Windows**, OBS defaults to `C:\Program Files\obs-studio\bin\64bit\obs64.exe
 
 1. App opens → sign in → broadcast home (tournament + match dropdowns, Log out,
    OBS Settings). `⌘O` returns to broadcast home.
-2. **Auto-launch OBS** in the background (`open -g -j`), wait for websocket,
-   auto-connect. If OBS is already running, connect to that instance.
+2. OBS stays disconnected until the operator presses **Connect** in the
+   Broadcast/OBS block. Connect launches OBS in the background if needed
+   (`open -g -j`), waits for the websocket and connects. If OBS is already
+   running, it connects to that instance. **Disconnect** stops any stream and
+   quits OBS if ASC Broadcast launched it (an OBS you opened yourself stays open).
 3. **Settings** (`⌘,` or Broadcast/OBS → Settings) — host / port / password, OBS
    app path, optional scene collection + profile, Instant Replay scene/source
    names. Stored in userData (`obs-connection.json`). Also available from
