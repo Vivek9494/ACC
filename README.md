@@ -125,9 +125,12 @@ local-only (`practice1` by default, or set `PRACTICE_PASSWORD`).
 
 - Android emulator: `PRACTICE_API_URL=http://10.0.2.2:3001 pnpm dev:mobile:local`.
   A physical phone needs your LAN IP.
-- `dev:mobile:local` overrides `EXPO_PUBLIC_API_URL` from `apps/mobile/.env` for that
-  run only and clears the Metro cache. Restart without it to return to the
-  configured API.
+- Expo web takes `EXPO_PUBLIC_*` from `apps/mobile/.env` and ignores shell overrides.
+  So `dev:mobile:local` moves `.env` to `.env.practice-backup`, writes a copy with
+  only `EXPO_PUBLIC_API_URL` changed, clears the Metro cache, and restores the
+  original when Expo exits. If Expo is killed hard (`kill -9`), the next run reuses
+  the backup; otherwise restore it by hand with
+  `mv apps/mobile/.env.practice-backup apps/mobile/.env`.
 - Guard: the seed exits unless `DATABASE_URL` and `REDIS_URL` are on localhost and
   not Railway, and `NODE_ENV` is not `production`. Always run it via `pnpm seed:practice`.
 

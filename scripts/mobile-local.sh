@@ -1,0 +1,28 @@
+#!/usr/bin/env bash
+# Expo against the local practice API. Expo web reads EXPO_PUBLIC_* from apps/mobile/.env
+# regardless of shell overrides, so .env is swapped for a local copy and restored on exit.
+set -euo pipefail
+cd "$(dirname "$0")/../apps/mobile"
+API_URL="${PRACTICE_API_URL:-http://localhost:3001}"
+BACKUP=.env.practice-backup
+
+# A leftover backup (e.g. after kill -9) is the real .env; never overwrite it.
+if [ ! -f "$BACKUP" ] && [ -f .env ]; then
+  mv .env "$BACKUP"
+fi
+restore() {
+  if [ -f "$BACKUP" ]; then
+    mv "$BACKUP" .env
+  else
+    rm -f .env
+  fi
+}
+trap restore EXIT INT TERM
+
+{
+  if [ -f "$BACKUP" ]; then grep -v '^EXPO_PUBLIC_API_URL=' "$BACKUP" || true; fi
+  echo "EXPO_PUBLIC_API_URL=${API_URL}"
+} > .env
+echo "apps/mobile/.env temporarily points at ${API_URL} (restored on exit)."
+
+pnpm dev --clear "$@"
