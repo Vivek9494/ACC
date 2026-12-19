@@ -159,7 +159,10 @@ export function ConfirmSheet(props: ConfirmSheetProps): ReactElement {
   );
 }
 
-/** Cockpit confirm: centred modal; Esc / backdrop cancel (not while saving), Enter confirms. */
+/**
+ * Cockpit confirm: centred modal; Esc / backdrop cancel (not while saving). Enter confirms
+ * non-destructive requests; destructive ones need the red button focused.
+ */
 export function ConfirmModal(props: ConfirmSheetProps): ReactElement {
   const hide = useCallback(() => undefined, []);
   const dialog = useConfirmDialog(props, hide);
@@ -167,7 +170,9 @@ export function ConfirmModal(props: ConfirmSheetProps): ReactElement {
     <ModalShell
       visible={props.request != null}
       onRequestClose={dialog.close}
-      onSubmit={() => void dialog.confirm()}
+      onSubmit={
+        props.request?.confirmVariant === 'destructive' ? undefined : () => void dialog.confirm()
+      }
       dismissOnBackdrop={!dialog.saving}
     >
       <ConfirmContent dialog={dialog} />

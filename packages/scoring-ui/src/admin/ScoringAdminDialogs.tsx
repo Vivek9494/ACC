@@ -1,7 +1,7 @@
 import { fonts, radius } from '@acc/theme';
 import {
   isOversRevisionAllowed,
-  minimumOversAllotmentFromLegalBalls,
+  oversBelowBowledMessage,
   SCORER_REVOKED_MATCH_CANCELLED_MESSAGE,
   SCORER_REVOKED_MID_MATCH_MESSAGE,
   ScorerRevokedReason,
@@ -206,9 +206,8 @@ function createEndInnings(modal: boolean) {
         resetLocal: noReset,
       });
       useImperativeHandle(ref, () => dialog.handle, [dialog.handle]);
-      return render(<EndInningsContent dialog={dialog} onConfirm={onConfirm} />, () =>
-        dialog.closeThen(onConfirm),
-      );
+      // Destructive: no Enter shortcut; only the focused End Inning button confirms.
+      return render(<EndInningsContent dialog={dialog} onConfirm={onConfirm} />);
     },
   );
 }
@@ -367,10 +366,7 @@ export function validateOvers(
   const parsed = Number.parseInt(value, 10);
   if (!Number.isFinite(parsed) || parsed < 1) return { overs: null };
   if (isOversRevisionAllowed(legalBalls, parsed)) return { overs: parsed };
-  return {
-    overs: null,
-    error: `Total overs cannot be less than overs already bowled (${minimumOversAllotmentFromLegalBalls(legalBalls)}).`,
-  };
+  return { overs: null, error: oversBelowBowledMessage(legalBalls) };
 }
 
 export function ChangeOversContent({

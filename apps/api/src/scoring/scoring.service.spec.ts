@@ -1535,14 +1535,31 @@ describe('ScoringService — overs revision (§12.2)', () => {
     return { service, prisma, matches, inningsId, version };
   }
 
-  it('closes the innings when overs are reduced below whole overs already bowled', async () => {
+  it('rejects fewer overs than already bowled, rounding partial overs up', async () => {
+    const { service, inningsId, version } = await setupActiveInnings(15);
+    await expect(
+      service.setOversAllotted(scorer, 'match-1', {
+        inningsId,
+        oversAllotted: 2,
+        expectedVersion: version(),
+      }),
+    ).rejects.toMatchObject({
+      response: {
+        error: 'OVERS_BELOW_BOWLED',
+        message:
+          "Can't set fewer than overs already bowled (2.3). To finish the innings now, use End Innings.",
+      },
+    });
+  });
+
+  it('closes the innings when overs are reduced to exactly the overs bowled', async () => {
     const { service, inningsId, version } = await setupActiveInnings(18);
     const card = await service.setOversAllotted(scorer, 'match-1', {
       inningsId,
-      oversAllotted: 2,
+      oversAllotted: 3,
       expectedVersion: version(),
     });
-    expect(card.innings[0]!.oversAllotted).toBe(2);
+    expect(card.innings[0]!.oversAllotted).toBe(3);
     expect(card.innings[0]!.closed).toBe(true);
     expect(card.innings[0]!.closeReason).toBe('OVERS_COMPLETE');
   });
@@ -1599,7 +1616,7 @@ describe('ScoringService — overs revision (§12.2)', () => {
     expect(card.innings[1]!.oversAllotted).toBe(12);
   });
 
-  it('closes the chase when overs are reduced below balls already bowled (15.2 -> 15)', async () => {
+  it('closes the chase when overs are reduced to exactly the overs bowled (15.0 -> 15)', async () => {
     const { service, inningsId, version } = await setupActiveInnings(5);
     await service.recordDelivery(scorer, 'match-1', inningsId, {
       type: DeliveryType.Legal,
@@ -1618,7 +1635,7 @@ describe('ScoringService — overs revision (§12.2)', () => {
       bowlerId: 'X',
       expectedVersion: version(),
     });
-    for (let i = 0; i < 92; i += 1) {
+    for (let i = 0; i < 90; i += 1) {
       await service.recordDelivery(scorer, 'match-1', chaseId, {
         type: DeliveryType.Legal,
         strikerId: 'A',
@@ -1635,7 +1652,7 @@ describe('ScoringService — overs revision (§12.2)', () => {
     });
     const chase = card.innings[1]!;
     expect(chase.oversAllotted).toBe(15);
-    expect(chase.legalBalls).toBe(92);
+    expect(chase.legalBalls).toBe(90);
     expect(chase.closed).toBe(true);
     expect(chase.closeReason).toBe('OVERS_COMPLETE');
     expect(card.result.decided).toBe(true);

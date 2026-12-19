@@ -240,12 +240,40 @@ describe('Change Overs', () => {
     expect(onConfirm).toHaveBeenCalledWith(15);
   });
 
+  it('blocks fewer overs than already bowled and points at End Innings', () => {
+    const ref = createRef<DialogHandle>();
+    const onConfirm = jest.fn();
+    render(
+      <ChangeOversModal
+        ref={ref}
+        currentOvers={20}
+        legalBalls={75}
+        onCancel={jest.fn()}
+        onConfirm={onConfirm}
+      />,
+    );
+    present(ref);
+    fireEvent.changeText(screen.getByDisplayValue('20'), '12');
+    expect(
+      screen.getByText(
+        "Can't set fewer than overs already bowled (12.3). To finish the innings now, use End Innings.",
+      ),
+    ).toBeTruthy();
+    fireEvent.press(screen.getByText('Confirm'));
+    expect(onConfirm).not.toHaveBeenCalled();
+
+    fireEvent.changeText(screen.getByDisplayValue('12'), '13');
+    fireEvent.press(screen.getByText('Confirm'));
+    expect(onConfirm).toHaveBeenCalledWith(13);
+  });
+
   it('validateOvers', () => {
     expect(validateOvers('', 0)).toEqual({ overs: null });
     expect(validateOvers('20', 60)).toEqual({ overs: 20 });
     expect(validateOvers('abc', 60)).toEqual({ overs: null });
-    // Below overs bowled is a rain reduction that ends the innings — allowed.
-    expect(validateOvers('9', 60)).toEqual({ overs: 9 });
+    // Exactly the completed overs is a rain reduction that ends the innings — allowed.
+    expect(validateOvers('10', 60)).toEqual({ overs: 10 });
+    expect(validateOvers('9', 60).error).toMatch(/\(10\.0\)/);
   });
 });
 

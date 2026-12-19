@@ -81,6 +81,31 @@ function useEnterToSubmit(
   }, [active, onSubmitRef]);
 }
 
+/**
+ * Web: where focus lands when a dialog opens (or the host swaps content). Dialogs with
+ * a safe primary action focus their text field or the card, so Enter confirms; destructive
+ * ones focus the first button (✕ / Cancel), so Enter can never fire the red action by default.
+ */
+function useInitialFocus(
+  visible: boolean,
+  focusKey: string | undefined,
+  submittable: boolean,
+  cardId: string,
+): void {
+  useEffect(() => {
+    if (Platform.OS !== 'web' || !visible || typeof document === 'undefined') return;
+    // After react-native-web's focus trap has made its own first pick.
+    const frame = requestAnimationFrame(() => {
+      const card = document.getElementById(cardId);
+      const target = submittable
+        ? (card?.querySelector<HTMLElement>('input, textarea') ?? card)
+        : card?.querySelector<HTMLElement>('[role="button"]:not([aria-disabled="true"])');
+      target?.focus();
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [visible, focusKey, submittable, cardId]);
+}
+
 /** Taps on the card must not reach the backdrop. */
 function swallowPress(event: GestureResponderEvent | undefined): void {
   event?.stopPropagation();
@@ -90,18 +115,23 @@ export interface ModalShellProps {
   visible: boolean;
   /** ✕-equivalent: Esc, Android back, backdrop tap. */
   onRequestClose: () => void;
-  /** Enter (web) — the dialog's primary action, when it has one. */
+  /**
+   * Enter (web) — the dialog's primary action. Leave unset for destructive dialogs:
+   * Enter then only works on the focused button.
+   */
   onSubmit?: () => void;
   /** Default true. */
   dismissOnBackdrop?: boolean;
   cardStyle?: StyleProp<ViewStyle>;
+  /** Changes when the host swaps to another dialog (re-applies initial focus). */
+  focusKey?: string;
   children: ReactNode;
 }
 
 /**
  * Cockpit dialog chrome: centred card (max-width 560, radius 15) on the navy backdrop.
- * Esc / backdrop close; react-native-web's Modal traps focus. The card is the first
- * tab stop so Enter confirms until the operator tabs onto a specific button.
+ * Esc / backdrop close; react-native-web's Modal traps focus. With `onSubmit` the card
+ * takes the initial focus so Enter confirms; without it, the first button does.
  */
 export function ModalShell({
   visible,
@@ -109,11 +139,15 @@ export function ModalShell({
   onSubmit,
   dismissOnBackdrop = true,
   cardStyle,
+  focusKey,
   children,
 }: ModalShellProps): ReactElement {
   const onSubmitRef = useRef(onSubmit);
   onSubmitRef.current = onSubmit;
   useEnterToSubmit(visible, onSubmitRef);
+  const cardId = useId();
+  const submittable = onSubmit != null;
+  useInitialFocus(visible, focusKey, submittable, cardId);
 
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onRequestClose}>
@@ -126,7 +160,8 @@ export function ModalShell({
         <Pressable
           style={[modalStyles.card, cardStyle]}
           onPress={swallowPress}
-          tabIndex={0}
+          nativeID={cardId}
+          tabIndex={submittable ? 0 : -1}
           accessibilityViewIsModal
         >
           {children}
@@ -173,6 +208,7 @@ export function ScoringModalHost({ children }: { children: ReactNode }): ReactEl
     }),
     [],
   );
+  const activeId = entries.at(-1)?.[0];
   const active = entries.at(-1)?.[1] ?? null;
   // Keep the last card on screen while the modal fades out.
   const lastRef = useRef<HostedEntry | null>(null);
@@ -188,6 +224,7 @@ export function ScoringModalHost({ children }: { children: ReactNode }): ReactEl
         onSubmit={active?.onSubmit}
         dismissOnBackdrop={active?.dismissOnBackdrop}
         cardStyle={shown?.cardStyle}
+        focusKey={activeId}
       >
         {shown?.content}
       </ModalShell>

@@ -8,6 +8,7 @@ import {
   isOversRevisionPastNewLimit,
   LIVE_STATS_MIN_LEGAL_BALLS,
   minimumOversAllotmentFromLegalBalls,
+  oversBelowBowledMessage,
   oversFromLegalBalls,
   PROJECTED_SCORE_REFERENCE_RPO,
   resolveOversAllotment,
@@ -27,9 +28,15 @@ describe('deriveChaseEquation', () => {
 });
 
 describe('isOversRevisionAllowed', () => {
-  it('allows reducing below whole overs bowled when already past the new limit', () => {
-    expect(isOversRevisionAllowed(92, 15)).toBe(true);
-    expect(isOversRevisionPastNewLimit(92, 15)).toBe(true);
+  it('rejects fewer overs than already bowled (partial overs round up)', () => {
+    expect(isOversRevisionAllowed(92, 15)).toBe(false);
+    expect(isOversRevisionAllowed(75, 12)).toBe(false);
+    expect(isOversRevisionAllowed(75, 13)).toBe(true);
+  });
+
+  it('allows exactly the completed overs (rain reduction that ends the innings)', () => {
+    expect(isOversRevisionAllowed(72, 12)).toBe(true);
+    expect(isOversRevisionPastNewLimit(72, 12)).toBe(true);
   });
 
   it('allows a standard reduction above whole overs bowled', () => {
@@ -39,6 +46,14 @@ describe('isOversRevisionAllowed', () => {
 
   it('rejects non-positive overs', () => {
     expect(isOversRevisionAllowed(18, 0)).toBe(false);
+  });
+});
+
+describe('oversBelowBowledMessage', () => {
+  it('shows overs bowled as cricket overs and points at End Innings', () => {
+    expect(oversBelowBowledMessage(75)).toBe(
+      "Can't set fewer than overs already bowled (12.3). To finish the innings now, use End Innings.",
+    );
   });
 });
 

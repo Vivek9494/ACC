@@ -6,8 +6,8 @@ import {
   type EndInningsRequest,
   InningsType,
   MatchState,
-  minimumOversAllotmentFromLegalBalls,
   isOversRevisionAllowed,
+  oversBelowBowledMessage,
   SUPER_OVER_OVERS,
   formatMatchResultNote,
   resolveMatchWinnerDisplayName,
@@ -831,12 +831,9 @@ export class ScoringService {
       });
     }
 
-    const minOvers = minimumOversAllotmentFromLegalBalls(derived.legalBalls);
-    if (
-      !isOversRevisionAllowed(derived.legalBalls, req.oversAllotted)
-    ) {
+    if (!isOversRevisionAllowed(derived.legalBalls, req.oversAllotted)) {
       throw new BadRequestException({
-        message: `Total overs cannot be less than overs already bowled (${minOvers}).`,
+        message: oversBelowBowledMessage(derived.legalBalls),
         error: 'OVERS_BELOW_BOWLED',
       });
     }

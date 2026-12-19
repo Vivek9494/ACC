@@ -1,4 +1,4 @@
-import { BALLS_PER_OVER } from './scoring';
+import { BALLS_PER_OVER, formatOversTextFromLegalBalls } from './scoring';
 
 /** Reference run rate shown beside the current-rate projection (runs per over). */
 export const PROJECTED_SCORE_REFERENCE_RPO = 10;
@@ -62,9 +62,9 @@ export function isOversRevisionPastNewLimit(
 }
 
 /**
- * Whether a mid-innings overs revision is allowed. Any whole over count ≥ 1 is
- * valid; a value below whole overs already bowled is allowed only when the
- * innings is already at or past the new limit (rain reduction ends the innings).
+ * Whether a mid-innings overs revision is allowed: a whole over count ≥ 1 and not
+ * below the overs already bowled (partial overs round up). Setting it to exactly the
+ * completed overs is a rain reduction that ends the innings.
  */
 export function isOversRevisionAllowed(
   legalBalls: number,
@@ -73,10 +73,12 @@ export function isOversRevisionAllowed(
   if (!Number.isInteger(oversAllotted) || oversAllotted < 1) {
     return false;
   }
-  return (
-    oversAllotted >= minimumOversAllotmentFromLegalBalls(legalBalls) ||
-    isOversRevisionPastNewLimit(legalBalls, oversAllotted)
-  );
+  return oversAllotted >= minimumOversAllotmentFromLegalBalls(legalBalls);
+}
+
+/** Shown (client and server) when a revision is below the overs already bowled. */
+export function oversBelowBowledMessage(legalBalls: number): string {
+  return `Can't set fewer than overs already bowled (${formatOversTextFromLegalBalls(legalBalls)}). To finish the innings now, use End Innings.`;
 }
 
 /**
