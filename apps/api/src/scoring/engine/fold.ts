@@ -167,6 +167,10 @@ function oversText(legalBalls: number): string {
   return `${Math.floor(legalBalls / BALLS_PER_OVER)}.${legalBalls % BALLS_PER_OVER}`;
 }
 
+/** Cricket ball number of the nth legal ball (1-based): 0.1 … 0.6, then 1.1. */
+function legalBallLabel(nth: number): string {
+  return `${Math.floor((nth - 1) / BALLS_PER_OVER)}.${((nth - 1) % BALLS_PER_OVER) + 1}`;
+}
 
 /**
  * Compact code for a wicket delivery (spec §28).
@@ -709,7 +713,7 @@ export function deriveInnings(events: ScoringEvent[], ctx: InningsContext = {}):
       ballNumber: e.ballNumber,
       ...(e.deliveryId ? { deliveryId: e.deliveryId } : {}),
       deliveryType: e.type,
-      label: e.overNumber !== null && e.ballNumber !== null ? `${e.overNumber}.${e.ballNumber}` : '',
+      label: isLegalBall(e.type) ? legalBallLabel(legalBalls) : '',
       code: deliveryCode(e),
       runs:
         e.type === DeliveryType.PenaltyRuns && !penaltyCountsForInnings(e, ctx.battingTeamId)

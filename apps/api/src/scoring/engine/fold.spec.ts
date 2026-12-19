@@ -693,6 +693,36 @@ describe('Scoring engine — live display derivations (§28)', () => {
     expect(card.partnership?.balls).toBe(3);
     expect(card.batters.find((b) => b.playerId === 'A')?.balls).toBe(3);
   });
+
+  it('numbers legal balls only (0.1 … 0.6, 1.1); wides, no-balls and drops get no number', () => {
+    const card = deriveInnings(
+      innings([
+        { type: DeliveryType.Wide, extraRuns: 1 },
+        dot(),
+        { type: DeliveryType.NoBall, extraRuns: 1, runsBat: 4, isBoundary: true },
+        dot(),
+        { type: DeliveryType.CatchDrop, fielderId: 'F1' },
+        dot(),
+        dot(),
+        dot(),
+        dot(),
+        dot(),
+      ]),
+    );
+    expect(card.timeline.map((t) => t.label)).toEqual([
+      '',
+      '0.1',
+      '',
+      '0.2',
+      '',
+      '0.3',
+      '0.4',
+      '0.5',
+      '0.6',
+      '1.1',
+    ]);
+    expect(card.timeline[2]?.code).toBe('Nb+4');
+  });
 });
 
 describe('Scoring engine — scorer edit window (§12.2)', () => {

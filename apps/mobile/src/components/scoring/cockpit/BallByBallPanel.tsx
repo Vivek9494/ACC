@@ -1,3 +1,4 @@
+import { recentBallChipStyle } from '@acc/scoring-ui';
 import { groupTimelineByOver, type InningsScorecard, type TimelineEntry } from '@acc/types';
 import { createElement, useEffect, useState, type CSSProperties, type ReactNode } from 'react';
 import type { ViewStyle } from 'react-native';
@@ -7,7 +8,6 @@ import type { AscObsStatus } from '../../../types/asc-broadcast';
 import { TYPE } from '../../../theme/typography';
 import { CockpitPanel } from './CockpitPanel';
 import { canPlayBoundaryClips, isOnAirReplayBusy } from './boundary-clip-capture';
-import { extrasTypeFromCode, isExtraCode } from './cockpit-stats';
 import { radius } from '../../../theme/radius';
 
 /**
@@ -20,10 +20,16 @@ function ballParticipantLabel(id: string | null, nameOf: (id: string | null) => 
   return label === 'Player' ? '—' : label;
 }
 
-/** Extra label for the Extras column — empty when the ball is not an extra. */
-function extrasCellLabel(code: string): string {
-  const label = extrasTypeFromCode(code);
-  return label === '—' ? '' : label;
+/** Extras / event marker ("nb+4", "wd", "drop", "bonus+2") — empty for plain runs and bare wickets. */
+export function extrasCellLabel(code: string): string {
+  const base = code.endsWith('+W') ? code.slice(0, -2) : code;
+  if (base === 'W' || base === '·' || /^\d+$/.test(base)) return '';
+  return recentBallChipStyle(base, false).label;
+}
+
+/** Runs column — blank for events that aren't a ball (drop, retired hurt, impact player, end). */
+export function runsCellLabel(entry: Pick<TimelineEntry, 'code' | 'runs'>): string {
+  return ['Drop', 'RH', 'IMP', 'End'].includes(entry.code) ? '' : String(entry.runs);
 }
 
 function groupEntriesByOver(timeline: InningsScorecard['timeline']): {
@@ -408,14 +414,10 @@ export function BallByBallPanel({
           createElement(
             'tr',
             { key: entry.sequence },
-            createElement('td', { style: TD_STYLE }, entry.label || '—'),
+            createElement('td', { style: TD_STYLE }, entry.label),
             createElement('td', { style: TD_ELLIPSIS, title: batter }, batter),
             createElement('td', { style: TD_ELLIPSIS, title: bowler }, bowler),
-            createElement(
-              'td',
-              { style: TD_RUNS },
-              isExtraCode(entry.code) ? '—' : String(entry.runs),
-            ),
+            createElement('td', { style: TD_RUNS }, runsCellLabel(entry)),
             createElement('td', { style: TD_EXTRAS }, extrasCellLabel(entry.code)),
             createElement(
               'td',

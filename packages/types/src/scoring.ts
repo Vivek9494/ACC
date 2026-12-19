@@ -407,7 +407,7 @@ export interface TimelineEntry {
   sequence: number;
   overNumber: number | null;
   ballNumber: number | null;
-  /** Position label, e.g. "12.3"; empty for non-ball events. */
+  /** Legal-ball number, e.g. "12.3" (first ball "0.1"); empty for wides, no-balls and non-ball events. */
   label: string;
   /** Compact code shown in the overs strip: "·", "1", "4", "6", "W", "1+W", "Wd", "Wd+1+W", "Nb", "B", "Lb". */
   code: string;

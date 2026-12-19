@@ -39,6 +39,9 @@ import { WagonWheelPanel } from './WagonWheelPanel';
  * without waiting on RN-web Dimensions. Outer centers only when the viewport exceeds
  * COCKPIT_MAX_WIDTH_PX (never alignSelf on the width:100% node).
  */
+/** One prompt banner: mt-1 + py-1.5 + caption line + border. */
+const BANNER_SLOT_H = 34;
+
 const COCKPIT_OUTER: ViewStyle = {
   flex: 1,
   minHeight: 0,
@@ -307,30 +310,33 @@ export function ScoringCockpit({
     <View style={COCKPIT_OUTER}>
       <View style={COCKPIT_SHELL}>
         <View className="min-h-0 min-w-0 flex-1 bg-background" style={{ width: '100%' }}>
-          {error ? (
-            <View className="mx-2 mt-1 rounded-control bg-primary-50 px-3 py-1.5">
-              <Text className="font-sans text-caption text-primary">{error}</Text>
-            </View>
-          ) : null}
-          <ScoringSaveStatusBar
-            status={saveStatus}
-            onRetry={onRetrySave ?? (() => {})}
-            onDiscard={onDiscardSave ?? (() => {})}
-            className="mx-2 mt-1"
-          />
-          {prompt ? (
-            <Pressable
-              disabled={!needsIncomingBatter || !onPickIncomingBatter}
-              onPress={onPickIncomingBatter}
-              className="mx-2 mt-1 rounded-control border border-primary bg-primary-container px-3 py-1.5"
-              accessibilityRole={needsIncomingBatter ? 'button' : undefined}
-              accessibilityLabel={needsIncomingBatter ? 'Select incoming batter' : undefined}
-            >
-              <Text className="font-sans-semibold text-caption text-on-primary-container">
-                {prompt}
-              </Text>
-            </Pressable>
-          ) : null}
+          {/* Reserves one banner's height so prompts appearing/clearing don't shift the panels. */}
+          <View style={{ minHeight: BANNER_SLOT_H }}>
+            {error ? (
+              <View className="mx-2 mt-1 rounded-control bg-primary-50 px-3 py-1.5">
+                <Text className="font-sans text-caption text-primary">{error}</Text>
+              </View>
+            ) : null}
+            <ScoringSaveStatusBar
+              status={saveStatus}
+              onRetry={onRetrySave ?? (() => {})}
+              onDiscard={onDiscardSave ?? (() => {})}
+              className="mx-2 mt-1"
+            />
+            {prompt ? (
+              <Pressable
+                disabled={!needsIncomingBatter || !onPickIncomingBatter}
+                onPress={onPickIncomingBatter}
+                className="mx-2 mt-1 rounded-control border border-primary bg-primary-container px-3 py-1.5"
+                accessibilityRole={needsIncomingBatter ? 'button' : undefined}
+                accessibilityLabel={needsIncomingBatter ? 'Select incoming batter' : undefined}
+              >
+                <Text className="font-sans-semibold text-caption text-on-primary-container">
+                  {prompt}
+                </Text>
+              </Pressable>
+            ) : null}
+          </View>
 
           <View style={COCKPIT_ROOT}>
             <View style={TOP_GRID}>

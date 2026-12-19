@@ -47,17 +47,12 @@ export function lastWicketLine(
   return `${fow.wicketNumber}-${fow.teamRuns} (${nameOf(fow.playerId)}, ${fow.oversText})`;
 }
 
-export function currentOverSummary(innings: InningsScorecard): OverSummary | null {
-  const last = innings.recentOvers.at(-1);
-  return last ?? null;
-}
-
-export function thisOverBallsText(innings: InningsScorecard): string {
-  const over = currentOverSummary(innings);
-  if (!over || over.balls.length === 0) {
-    return '—';
-  }
-  return over.balls.join('  ');
+/** The over in progress; null once its sixth legal ball is bowled (the next over hasn't started). */
+export function currentOverSummary(
+  innings: Pick<InningsScorecard, 'legalBalls' | 'recentOvers'>,
+): OverSummary | null {
+  if (innings.legalBalls > 0 && innings.legalBalls % BALLS_PER_OVER === 0) return null;
+  return innings.recentOvers.at(-1) ?? null;
 }
 
 /**
@@ -89,23 +84,4 @@ export function partnershipBoundaryCounts(innings: InningsScorecard): {
     }
   }
   return { fours, sixes };
-}
-
-export function extrasTypeFromCode(code: string): string {
-  if (
-    code.startsWith('Wd') ||
-    code.includes('Nb') ||
-    code.startsWith('Lb') ||
-    code.startsWith('pen')
-  ) {
-    return code;
-  }
-  if (/^B\d/.test(code)) {
-    return code;
-  }
-  return '—';
-}
-
-export function isExtraCode(code: string): boolean {
-  return extrasTypeFromCode(code) !== '—';
 }

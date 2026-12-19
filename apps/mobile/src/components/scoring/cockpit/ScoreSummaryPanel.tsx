@@ -8,8 +8,8 @@ import {
 } from '@acc/types';
 import { Ionicons } from '@expo/vector-icons';
 import type { ViewStyle } from 'react-native';
-import { Pressable, View } from 'react-native';
-import { useState } from 'react';
+import { Pressable, ScrollView, View } from 'react-native';
+import { useRef, useState } from 'react';
 
 import { Text, Button, FIELD_ORANGE } from '@acc/ui';
 import { colors } from '../../../theme/colors';
@@ -114,7 +114,7 @@ const PLAY_COL: ViewStyle = {
 
 /** Fixed-width numeric columns so R/B/4/6 and O/M/R/W line up. */
 const STAT_CELL_W = 28;
-/** Left column — fits "Non-Striker"; keeps batter dropdowns aligned. */
+/** Left column — fits "Non-striker"; keeps batter dropdowns aligned. */
 const ROW_LABEL_W = 80;
 /** Right Play Control column — shorter labels sit flush to dropdowns. */
 const ROW_LABEL_W_RIGHT = 70;
@@ -195,8 +195,7 @@ function RowLabel({
         width,
         textAlign: compact ? 'right' : 'left',
       }}
-      className="shrink-0 font-sans text-caption uppercase tracking-wide text-on-surface-variant"
-      numberOfLines={1}
+      className="shrink-0 font-sans text-caption text-on-surface-variant"
     >
       {label}
     </Text>
@@ -304,14 +303,23 @@ function ThisOverBalls({
   pendingLabel?: string | null;
   pendingFailed?: boolean;
 }): React.ReactElement {
+  const scrollRef = useRef<ScrollView>(null);
   if (balls.length === 0 && !pendingLabel) {
     return (
       <Text className="min-w-0 flex-1 font-sans-medium text-[12px] text-on-surface-variant">—</Text>
     );
   }
 
+  // One scrolling row (pinned to the newest ball) so a long over never grows the panel.
   return (
-    <View className="min-w-0 flex-1 flex-row flex-wrap items-center gap-1">
+    <ScrollView
+      ref={scrollRef}
+      horizontal
+      showsHorizontalScrollIndicator={false}
+      style={{ flex: 1, minWidth: 0 }}
+      contentContainerStyle={{ alignItems: 'center', gap: 4 }}
+      onContentSizeChange={() => scrollRef.current?.scrollToEnd({ animated: false })}
+    >
       {balls.map((code, index) => {
         const chip = recentBallChipStyle(code, false);
         const textSize =
@@ -347,7 +355,7 @@ function ThisOverBalls({
           </Text>
         </View>
       ) : null}
-    </View>
+    </ScrollView>
   );
 }
 
@@ -485,7 +493,7 @@ export function ScoreSummaryPanel({
           <Text className="mt-0.5 font-sans text-xs text-on-surface-variant" numberOfLines={1}>
             {innings.sequence > 1 && innings.target != null
               ? `Target ${innings.target}`
-              : `${bowlingTeamName} to bat`}
+              : `${battingTeamName} to bat`}
           </Text>
           {toss ? (
             <Text className="mt-0.5 font-sans text-xs text-on-surface-variant" numberOfLines={1}>
@@ -537,13 +545,17 @@ export function ScoreSummaryPanel({
               displayName={strikerName}
               selectedUserId={strikerId}
               onSelect={onSelectStriker}
-              onOpenInstead={needsIncomingBatter && !strikerId ? onPickIncomingBatter : undefined}
+              onOpenInstead={
+                innings.closed || (needsIncomingBatter && !strikerId)
+                  ? onPickIncomingBatter
+                  : undefined
+              }
             />
             <StatValues values={batterStats(strikerCard)} />
           </View>
 
           <View style={ROW_LABEL_GAP}>
-            <RowLabel label="Non-Striker" />
+            <RowLabel label="Non-striker" />
             <BatterInlineSelect
               matchId={matchId}
               inningsId={inningsId}
@@ -554,7 +566,9 @@ export function ScoreSummaryPanel({
               onSelect={onSelectNonStriker}
               changeAllowed={nonStrikerChangeAllowed}
               onOpenInstead={
-                needsIncomingBatter && !nonStrikerId ? onPickIncomingBatter : undefined
+                innings.closed || (needsIncomingBatter && !nonStrikerId)
+                  ? onPickIncomingBatter
+                  : undefined
               }
             />
             <StatValues values={batterStats(nonStrikerCard)} />
@@ -600,7 +614,7 @@ export function ScoreSummaryPanel({
           </View>
 
           <View style={ROW_LABEL_GAP}>
-            <RowLabel label="This Over" compact />
+            <RowLabel label="This over" compact />
             <ThisOverBalls
               balls={thisOverBalls}
               pendingLabel={pendingLabel}
