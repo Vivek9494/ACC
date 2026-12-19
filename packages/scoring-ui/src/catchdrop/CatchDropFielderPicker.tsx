@@ -258,8 +258,8 @@ export function CatchDropContent({
           style={styles.flexList}
           contentContainerStyle={styles.listPad}
           keyboardShouldPersistTaps="handled"
-          initialNumToRender={8}
-          windowSize={5}
+          // Squad-sized: mount every row so none is missing until scrolled (or unreachable by Tab).
+          initialNumToRender={picker.players.length}
           ListEmptyComponent={
             <Text className="py-3 text-center font-sans text-sm text-on-surface-variant">
               {picker.isExternalSide

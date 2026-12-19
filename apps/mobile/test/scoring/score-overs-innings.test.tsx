@@ -4,6 +4,7 @@
  * (cockpit keeps its End Over / Next Bowler dialogs; see MAP.md Step 1c).
  */
 import { DeliveryType, DismissalType } from '@acc/types';
+import { act } from '@testing-library/react-native';
 
 import { WicketFlowType } from '../../src/components/scoring/WicketDismissalSheet';
 import { ApiRequestError } from '@acc/api-client';
@@ -374,6 +375,38 @@ describe.each(MODES)('innings end (%s)', (mode) => {
       prompt: 'Select opening batters and bowler for the chase',
       keypadDisabled: true,
     });
+  });
+
+  it('a cancelled mid-innings End Innings never silences the all-out card; it shows the chase', async () => {
+    const server = new FakeScoringServer();
+    seedNineWickets(server);
+    const d = await renderScoreScreen(mode, server);
+    await d.more('END_INNINGS');
+    expect(d.opened().sheets).toContain('EndInningsConfirmDialog');
+    expect(probes.EndInningsConfirmDialog.props().summary).toBeNull();
+    await act(async () => probes.EndInningsConfirmDialog.props().onCancel());
+
+    await d.wicket(wicket(WicketFlowType.Bowled, { dismissedId: d.view().striker! }));
+
+    expect(d.opened().sheets).toContain('EndInningsConfirmDialog');
+    expect(probes.EndInningsConfirmDialog.props().summary).toEqual({
+      title: 'All out — 0/10 (1.4 ov)',
+      chaseLine: expect.stringMatching(/ need 1 run from \d+ balls$/),
+      actionLabel: 'Start 2nd innings',
+    });
+  });
+
+  it('after dismissing the all-out card, the batter picker reopens it instead', async () => {
+    const server = new FakeScoringServer();
+    seedNineWickets(server);
+    const d = await renderScoreScreen(mode, server);
+    await d.wicket(wicket(WicketFlowType.Bowled, { dismissedId: d.view().striker! }));
+    await act(async () => probes.EndInningsConfirmDialog.props().onCancel());
+
+    await d.openIncomingBatterPrompt();
+
+    expect(d.opened().sheets).toEqual(['EndInningsConfirmDialog']);
+    expect(d.opened().cockpitDialogs).toEqual([]);
   });
 
   it('target reached → End Innings prompt → match completes and leaves for the scorecard', async () => {

@@ -7,6 +7,7 @@ import {
   ScorerRevokedReason,
   type ScorerRevokedReason as ScorerRevokedReasonType,
 } from '@acc/types';
+import type { InningsEndSummary } from '@acc/scoring';
 import { AppBottomSheet, Button, Dialog, Text } from '@acc/ui';
 import { BottomSheetTextInput } from '@gorhom/bottom-sheet';
 import {
@@ -108,7 +109,7 @@ function AdminChrome({
   return (
     <>
       <DialogHeader title={title} subtitle={subtitle} subtitleLines={3} onClose={onClose} />
-      <View style={styles.body}>{children}</View>
+      {children ? <View style={styles.body}>{children}</View> : null}
       {footer ? <View style={styles.footer}>{footer}</View> : null}
     </>
   );
@@ -166,6 +167,8 @@ const noReset = (): void => undefined;
 // ——— End Innings ———
 
 export interface EndInningsConfirmDialogProps {
+  /** Set when the innings has already ended (all out / overs / target): the hand-off card. */
+  summary?: InningsEndSummary | null;
   onOpen?: () => void;
   onCancel: () => void;
   onConfirm: () => void;
@@ -173,23 +176,41 @@ export interface EndInningsConfirmDialogProps {
 
 export function EndInningsContent({
   dialog,
+  summary = null,
   onConfirm,
 }: {
   dialog: AdminDialogController;
+  summary?: InningsEndSummary | null;
   onConfirm: () => void;
 }): ReactElement {
   return (
     <AdminChrome
-      title="End Inning?"
-      subtitle="Are you sure you want to end this inning? This action cannot be undone."
+      title={summary ? summary.title : 'End Inning?'}
+      subtitle={
+        summary
+          ? (summary.chaseLine ?? undefined)
+          : 'Are you sure you want to end this inning? This action cannot be undone.'
+      }
       onClose={dialog.handleClose}
       footer={
-        <Button
-          label="End Inning"
-          variant="destructive"
-          onPress={() => dialog.closeThen(onConfirm)}
-          className="w-full"
-        />
+        <View style={styles.footerRow}>
+          <View style={styles.footerCell}>
+            <Button
+              label="Cancel"
+              variant="tertiary"
+              onPress={dialog.handleClose}
+              className="w-full"
+            />
+          </View>
+          <View style={styles.footerCell}>
+            <Button
+              label={summary ? summary.actionLabel : 'End Inning'}
+              variant={summary ? 'primary' : 'destructive'}
+              onPress={() => dialog.closeThen(onConfirm)}
+              className="w-full"
+            />
+          </View>
+        </View>
       }
     >
       <View />
@@ -199,15 +220,18 @@ export function EndInningsContent({
 
 function createEndInnings(modal: boolean) {
   return forwardRef<ScoringSheetHandle, EndInningsConfirmDialogProps>(
-    function EndInningsConfirmDialog({ onOpen, onCancel, onConfirm }, ref): ReactElement {
+    function EndInningsConfirmDialog({ summary, onOpen, onCancel, onConfirm }, ref): ReactElement {
       const { dialog, render } = useAdminPresentation(modal, {
         onOpen,
         onCancel,
         resetLocal: noReset,
       });
       useImperativeHandle(ref, () => dialog.handle, [dialog.handle]);
-      // Destructive: no Enter shortcut; only the focused End Inning button confirms.
-      return render(<EndInningsContent dialog={dialog} onConfirm={onConfirm} />);
+      // Ending a live innings is destructive (no Enter). Once it is over, handing off is safe.
+      return render(
+        <EndInningsContent dialog={dialog} summary={summary} onConfirm={onConfirm} />,
+        summary ? () => dialog.closeThen(onConfirm) : undefined,
+      );
     },
   );
 }
@@ -235,9 +259,7 @@ export function ChangeTargetBlockedContent({
       footer={
         <Button label="OK" variant="primary" onPress={dialog.handleClose} className="w-full" />
       }
-    >
-      <View />
-    </AdminChrome>
+    />
   );
 }
 
@@ -614,6 +636,13 @@ const styles = StyleSheet.create({
     paddingBottom: 8,
     borderTopWidth: StyleSheet.hairlineWidth,
     borderTopColor: OPTION_BORDER,
+  },
+  footerRow: {
+    flexDirection: 'row',
+    gap: 8,
+  },
+  footerCell: {
+    flex: 1,
   },
   fieldLabel: {
     fontFamily: fonts.rn.regular,

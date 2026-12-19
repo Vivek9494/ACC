@@ -134,6 +134,7 @@ export default function LiveScoringScreen(): React.ReactElement {
     dismissBatterPick: () => cockpit.setBatsmanDialog(null),
     presentIncomingBatter: () => sheets.adapters.presentIncomingBatter(),
     isWicketSheetOpen: () => sheets.adapters.isWicketSheetOpen(),
+    presentInningsEnd: () => sheets.adapters.presentInningsEnd(),
     onMatchCompleted: () => {
       // Final contest decided → leave live scoring (plain Chrome).
       // ASC Broadcast stays on the cockpit so Full Match Highlight can build + play.
@@ -399,6 +400,7 @@ export default function LiveScoringScreen(): React.ReactElement {
 
         <EndInningsDialog
           ref={refs.endInnings}
+          summary={scoring.inningsEnd}
           onOpen={() => sheets.setSheetOpen('endInnings', true)}
           onCancel={sheets.cancelEndInnings}
           onConfirm={() => {

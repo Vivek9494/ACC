@@ -167,6 +167,7 @@ function oversText(legalBalls: number): string {
   return `${Math.floor(legalBalls / BALLS_PER_OVER)}.${legalBalls % BALLS_PER_OVER}`;
 }
 
+
 /**
  * Compact code for a wicket delivery (spec §28).
  * Bare "W" when nothing was scored with the wicket; otherwise prefix completed
@@ -217,8 +218,11 @@ function deliveryCode(e: ScoringEvent): string {
       return `B${e.extraRuns}`;
     case DeliveryType.LegBye:
       return `Lb${e.extraRuns}`;
-    case DeliveryType.PenaltyRuns:
-      return e.extraRuns >= 0 ? `pen+${e.extraRuns}` : `pen${e.extraRuns}`;
+    case DeliveryType.PenaltyRuns: {
+      // A penalty names the team it is awarded to; a bonus adjustment does not.
+      const prefix = e.penaltyBeneficiaryTeamId ? 'pen' : 'bonus';
+      return e.extraRuns >= 0 ? `${prefix}+${e.extraRuns}` : `${prefix}${e.extraRuns}`;
+    }
     case DeliveryType.RetiredHurt:
       return 'RH';
     case DeliveryType.RetiredOut:
@@ -246,7 +250,9 @@ function deliveryDescription(e: ScoringEvent): string {
   if (e.type === DeliveryType.ImpactPlayerIn) return 'Impact Player In';
   if (e.isBoundary && e.runsBat === 6) return 'SIX';
   if (e.isBoundary && e.runsBat === 4) return 'FOUR';
-  if (e.type === DeliveryType.PenaltyRuns) return `${e.extraRuns} penalty run(s)`;
+  if (e.type === DeliveryType.PenaltyRuns) {
+    return `${e.extraRuns} ${e.penaltyBeneficiaryTeamId ? 'penalty' : 'bonus'} run(s)`;
+  }
   if (e.type !== DeliveryType.Legal) {
     const total = e.runsBat + e.extraRuns;
     return total > 0 ? `${DELIVERY_TYPE_LABELS[e.type]} +${total}` : DELIVERY_TYPE_LABELS[e.type];
@@ -333,8 +339,12 @@ export function deriveInnings(events: ScoringEvent[], ctx: InningsContext = {}):
   const timeline: TimelineEntry[] = [];
   const droppedCatchCounts = new Map<string, number>();
   const droppedCatchEvents: DroppedCatchEventView[] = [];
-  let legalBallsAtLastWicket = 0;
-  const batterRunsAtLastWicket = new Map<string, number>();
+  /** Balls faced by the batting side (legal + no-balls), as on the batters' cards. */
+  let ballsFaced = 0;
+  /** Where the active stand started: a wicket or a retirement ends a stand. */
+  let ballsFacedAtStandStart = 0;
+  let runsAtStandStart = 0;
+  const batterRunsAtStandStart = new Map<string, number>();
   /** Continuing batter (left/orange) and incoming batter (right/brown) for the active stand. */
   let standLeftBatterId: string | null = null;
   let standRightBatterId: string | null = null;
@@ -501,8 +511,9 @@ export function deriveInnings(events: ScoringEvent[], ctx: InningsContext = {}):
     // Batter figures: credit off-bat runs and a faced ball to the striker
     // (including completed runs on a run-out — Laws: the batter who faced the ball).
     const strikerCard = ensureBatter(striker);
-    if (strikerCard && countsAsFaced(e.type)) {
-      strikerCard.balls += 1;
+    if (countsAsFaced(e.type)) {
+      ballsFaced += 1;
+      if (strikerCard) strikerCard.balls += 1;
     }
     if (e.type === DeliveryType.Legal || e.type === DeliveryType.NoBall) {
       if (strikerCard) {
@@ -559,12 +570,11 @@ export function deriveInnings(events: ScoringEvent[], ctx: InningsContext = {}):
       overBowlerRuns += runsToBowler(e);
     }
 
-    // Wickets + fall-of-wicket.
-    if (isWicketEvent(e)) {
+    // A wicket or a retirement ends the stand; the survivor carries on with the incoming batter.
+    const closeStand = (leavingId: string | null): void => {
       const pairIds: string[] = [striker, nonStriker].filter((id): id is string => id !== null);
-      const prevRuns = fallOfWickets.at(-1)?.teamRuns ?? 0;
-      const standRuns = runs - prevRuns;
-      const standBalls = legalBalls - legalBallsAtLastWicket;
+      const standRuns = runs - runsAtStandStart;
+      const standBalls = ballsFaced - ballsFacedAtStandStart;
       if (pairIds.length > 0 && (standRuns > 0 || standBalls > 0)) {
         const standBatterIds: string[] = (() => {
           if (standLeftBatterId && standRightBatterId && standLeftBatterId !== standRightBatterId) {
@@ -582,15 +592,29 @@ export function deriveInnings(events: ScoringEvent[], ctx: InningsContext = {}):
           batterIds: standBatterIds,
           batterRuns: standBatterIds.map((id) => ({
             playerId: id,
-            runs: (batters.get(id)?.runs ?? 0) - (batterRunsAtLastWicket.get(id) ?? 0),
+            runs: (batters.get(id)?.runs ?? 0) - (batterRunsAtStandStart.get(id) ?? 0),
           })),
           runs: standRuns,
           balls: standBalls,
         });
       }
+      ballsFacedAtStandStart = ballsFaced;
+      runsAtStandStart = runs;
+      for (const [id, b] of batters) {
+        batterRunsAtStandStart.set(id, b.runs);
+      }
+      standLeftBatterId =
+        leavingId && pairIds.length === 2
+          ? (pairIds.find((id) => id !== leavingId) ?? null)
+          : (pairIds[0] ?? null);
+      standRightBatterId = null;
+    };
 
-      wickets += 1;
+    // Wickets + fall-of-wicket.
+    if (isWicketEvent(e)) {
       const dismissedId: string | null = e.dismissedId ?? striker;
+      closeStand(dismissedId);
+      wickets += 1;
       const card = ensureBatter(dismissedId);
       if (card) {
         card.isOut = true;
@@ -606,10 +630,6 @@ export function deriveInnings(events: ScoringEvent[], ctx: InningsContext = {}):
         teamRuns: runs,
         oversText: oversText(legalBalls),
       });
-      legalBallsAtLastWicket = legalBalls;
-      for (const [id, b] of batters) {
-        batterRunsAtLastWicket.set(id, b.runs);
-      }
       // Whoever is dismissed leaves; their crease is filled by incomingBatterId
       // on this event (if stamped) or by selected* / the next delivery.
       // Run-out: Law 18.12 end assignment (completed crossings + crossed-on-dismissal).
@@ -632,18 +652,12 @@ export function deriveInnings(events: ScoringEvent[], ctx: InningsContext = {}):
       } else if (dismissedId && dismissedId === nonStriker) {
         nonStriker = null;
       }
-
-      const standSurvivorId: string | null =
-        dismissedId && pairIds.length === 2
-          ? (pairIds.find((id) => id !== dismissedId) ?? null)
-          : (pairIds[0] ?? null);
-      standLeftBatterId = standSurvivorId;
-      standRightBatterId = null;
     }
 
     // Retired hurt (not a wicket): leaves the crease but may return (§12.1).
     if (e.type === DeliveryType.RetiredHurt) {
       const retiredId: string | null = e.dismissedId ?? striker;
+      closeStand(retiredId);
       const card = ensureBatter(retiredId);
       if (card) {
         card.retiredHurt = true;
@@ -695,8 +709,7 @@ export function deriveInnings(events: ScoringEvent[], ctx: InningsContext = {}):
       ballNumber: e.ballNumber,
       ...(e.deliveryId ? { deliveryId: e.deliveryId } : {}),
       deliveryType: e.type,
-      label:
-        e.overNumber !== null && e.ballNumber !== null ? `${e.overNumber}.${e.ballNumber}` : '',
+      label: e.overNumber !== null && e.ballNumber !== null ? `${e.overNumber}.${e.ballNumber}` : '',
       code: deliveryCode(e),
       runs:
         e.type === DeliveryType.PenaltyRuns && !penaltyCountsForInnings(e, ctx.battingTeamId)
@@ -817,8 +830,7 @@ export function deriveInnings(events: ScoringEvent[], ctx: InningsContext = {}):
     };
   });
 
-  // Current partnership: runs/balls since the last wicket between the pair (§28).
-  const lastWicketRuns = fallOfWickets.at(-1)?.teamRuns ?? 0;
+  // Current partnership: runs / balls faced since the last wicket or retirement (§28).
   const partnershipIds =
     standLeftBatterId && standRightBatterId
       ? [standLeftBatterId, standRightBatterId]
@@ -829,12 +841,12 @@ export function deriveInnings(events: ScoringEvent[], ctx: InningsContext = {}):
     legalBalls === 0 && timeline.length === 0
       ? null
       : {
-          runs: runs - lastWicketRuns,
-          balls: legalBalls - legalBallsAtLastWicket,
+          runs: runs - runsAtStandStart,
+          balls: ballsFaced - ballsFacedAtStandStart,
           batterIds: partnershipIds,
           batterRuns: partnershipIds.map((id) => ({
             playerId: id,
-            runs: (batters.get(id)?.runs ?? 0) - (batterRunsAtLastWicket.get(id) ?? 0),
+            runs: (batters.get(id)?.runs ?? 0) - (batterRunsAtStandStart.get(id) ?? 0),
           })),
         };
 

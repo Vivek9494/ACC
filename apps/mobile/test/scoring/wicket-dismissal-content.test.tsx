@@ -326,7 +326,10 @@ describe('dismissal types', () => {
     await open();
     await pick('Run Out');
     expect(screen.getByLabelText('Confirm Wicket')).toBeDisabled();
+    expect(screen.getByText('Hari One out')).toBeTruthy();
     fireEvent.press(screen.getByText('Non-striker Hari Two'));
+    // The header follows the batter picked as out.
+    expect(screen.getByText('Hari Two out')).toBeTruthy();
     fireEvent.press(screen.getByText('2'));
     fireEvent.press(screen.getByText('Wide'));
     // Fielder list first, then the "Assisted by" rows (fielder excluded).
@@ -347,14 +350,46 @@ describe('dismissal types', () => {
     );
   });
 
+  it('Run Out: every fielder of a full XI is mounted, the 11th included', async () => {
+    const xi = Array.from({ length: 11 }, (_, i) => ({
+      ...fielder('a3'),
+      userId: `x${i + 1}`,
+      firstName: 'Fielder',
+      lastName: `No${i + 1}`,
+    }));
+    jest.mocked(getFielderPicker).mockResolvedValue({
+      matchId: 'm1',
+      inningsId: 'i1',
+      bowlingTeamId: 't2',
+      bowlingTeamName: 'Away',
+      bowlingSideIsExternal: false,
+      externalPlayingXiConfirmed: false,
+      currentBowlerId: null,
+      players: xi,
+    });
+    setup();
+    await open();
+    await pick('Run Out');
+    for (const row of xi) {
+      expect(screen.getAllByLabelText(`Fielder ${row.lastName}`).length).toBeGreaterThan(0);
+    }
+    expect(screen.getByText('Fielder No11 · Fielder')).toBeTruthy();
+  });
+
   it('Retired: needs hurt / out choice', async () => {
     const props = setup();
     await open();
     await pick('Retired');
     expect(screen.getByLabelText('Confirm Wicket')).toBeDisabled();
+    fireEvent.press(screen.getByText('Retired Out'));
+    expect(screen.getByLabelText('Confirm Wicket')).not.toBeDisabled();
+    // Retired Hurt is not a dismissal: a plain "Confirm Retirement", not the wicket button.
     fireEvent.press(screen.getByText('Retired Hurt'));
     expect(screen.getByText('Hari One retired hurt')).toBeTruthy();
-    await confirmWicket();
+    expect(screen.queryByLabelText('Confirm Wicket')).toBeNull();
+    await act(async () => {
+      fireEvent.press(screen.getByLabelText('Confirm Retirement'));
+    });
     expect(props.onConfirmWicket).toHaveBeenCalledWith(
       expect.objectContaining({
         flowType: WicketFlowType.Retired,

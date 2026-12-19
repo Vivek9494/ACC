@@ -61,6 +61,7 @@ import {
 } from './picker-navigation';
 import {
   completedResultLine,
+  inningsEndSummary,
   isInningsTransitionPending,
   lastTimelineDeliveryId,
   needIncomingBatter,
@@ -117,6 +118,8 @@ export type LiveScoringAdapters = {
   isWicketSheetOpen: () => boolean;
   /** The wicket sheet's Next batter step takes over — close any batter picker. */
   dismissBatterPick?: () => void;
+  /** The innings is over: show its end card (chase / result) instead of a batter picker. */
+  presentInningsEnd?: () => void;
   /** The final innings ended and the match is Completed. */
   onMatchCompleted: () => void;
   scheduleClipAfterDelivery?: (body: DeliveryBody, updated: ScorecardResponse) => void;
@@ -277,6 +280,10 @@ export function useLiveScoring(
   /** Crease needs the next batter — always the wicket sheet's Next batter step (never Select Batsman). */
   function openIncomingBatterFromWicketSheet(): void {
     if (incomingBatterSaveInFlightRef.current) return;
+    if (inn?.closed) {
+      if (inningsTransitionPending) adapters.presentInningsEnd?.();
+      return;
+    }
     if (!isMatchScoringAllowed(match)) {
       showScoringBlocked();
       return;
@@ -291,6 +298,10 @@ export function useLiveScoring(
     liveInnings: InningsScorecard | null = inn,
   ): void {
     if (!matchId || !liveInnings?.inningsId || pendingBatsmanPickerRef.current) return;
+    if (liveInnings.closed) {
+      if (inningsTransitionPending) adapters.presentInningsEnd?.();
+      return;
+    }
     // Post-wicket vacant crease: wicket sheet Next batter only — never Select Batsman.
     if (needIncomingBatter(liveInnings)) {
       openIncomingBatterFromWicketSheet();
@@ -733,6 +744,7 @@ export function useLiveScoring(
     () => isInningsTransitionPending(match, card),
     [match, card],
   );
+  const inningsEnd = useMemo(() => inningsEndSummary(match, card), [match, card]);
 
   const resultLine = useMemo(
     () => completedResultLine(match, card),
@@ -1195,6 +1207,8 @@ export function useLiveScoring(
     needsBowlerForNewOver,
     openersReady,
     inningsTransitionPending,
+    /** The closed innings' end card (title, chase target, hand-off action), or null. */
+    inningsEnd,
     completedResultLine: resultLine,
     scoringPrompt: scoringPrompt({
       rainPaused,

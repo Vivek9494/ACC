@@ -666,6 +666,33 @@ describe('Scoring engine — live display derivations (§28)', () => {
     // Only the single run since the wicket counts toward the live partnership.
     expect(card.partnership).toMatchObject({ runs: 1, balls: 1 });
   });
+
+  it('retired hurt ends the stand without a wicket; the incoming batter starts a new one', () => {
+    const card = deriveInnings(
+      innings([
+        { type: DeliveryType.Legal, runsBat: 2 },
+        { type: DeliveryType.RetiredHurt, dismissedId: 'A', incomingBatterId: 'C' },
+        { type: DeliveryType.Legal, runsBat: 1, strikerId: 'C' },
+      ]),
+    );
+    expect(card.wickets).toBe(0);
+    expect(card.partnerships).toEqual([expect.objectContaining({ runs: 2, balls: 1 })]);
+    expect(card.partnership).toMatchObject({ runs: 1, balls: 1 });
+    expect(card.partnership?.batterIds).toEqual(expect.arrayContaining(['B', 'C']));
+  });
+
+  it('partnership balls count no-balls faced, like the batters do (wides excluded)', () => {
+    const card = deriveInnings(
+      innings([
+        { type: DeliveryType.Legal, runsBat: 0 },
+        { type: DeliveryType.NoBall, extraRuns: 1 },
+        { type: DeliveryType.Wide, extraRuns: 1 },
+        { type: DeliveryType.Legal, runsBat: 0 },
+      ]),
+    );
+    expect(card.partnership?.balls).toBe(3);
+    expect(card.batters.find((b) => b.playerId === 'A')?.balls).toBe(3);
+  });
 });
 
 describe('Scoring engine — scorer edit window (§12.2)', () => {

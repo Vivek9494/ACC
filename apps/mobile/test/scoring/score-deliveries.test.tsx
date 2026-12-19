@@ -269,7 +269,7 @@ describe.each(MODES)('deliveries (%s)', (mode) => {
       score: '2/0',
       overs: '0.0',
       extras: { penalties: 2 },
-      balls: ['pen+2'],
+      balls: ['bonus+2'],
     });
 
     await undoToStart(d, 2);

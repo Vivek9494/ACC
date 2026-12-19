@@ -31,6 +31,11 @@ interface PlayerProfile {
 
 const SCORABLE_STATES: MatchState[] = [MatchState.Live];
 
+/** Who can bat: the Playing XI only — never the 12th man / substitutes. */
+export function battingRosterIds(players: { userId: string; role: string }[]): string[] {
+  return players.filter((p) => p.role === MatchSquadRole.PlayingXi).map((p) => p.userId);
+}
+
 @Injectable()
 export class BatsmanPickerService {
   constructor(
@@ -204,9 +209,7 @@ export class BatsmanPickerService {
       });
     }
 
-    const playingXi = squad.players.filter((p) => p.role === MatchSquadRole.PlayingXi);
-    const substitutes = squad.players.filter((p) => p.role === MatchSquadRole.Substitute);
-    const rosterIds = [...playingXi.map((p) => p.userId), ...substitutes.map((p) => p.userId)];
+    const rosterIds = battingRosterIds(squad.players);
 
     const profiles = await this.loadProfiles(match.tournamentId, rosterIds);
     const allSquadUserIds = match.squads.flatMap((s) => s.players.map((p) => p.userId));

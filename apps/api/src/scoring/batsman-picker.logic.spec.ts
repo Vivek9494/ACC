@@ -3,7 +3,22 @@ import {
   BatsmanPickerStatus,
   DismissalType,
   formatDismissalShort,
+  MatchSquadRole,
 } from '@acc/types';
+
+import { battingRosterIds } from './batsman-picker.service';
+
+describe('battingRosterIds', () => {
+  it('offers the Playing XI only, never substitutes', () => {
+    expect(
+      battingRosterIds([
+        { userId: 'a', role: MatchSquadRole.PlayingXi },
+        { userId: 'sub', role: MatchSquadRole.Substitute },
+        { userId: 'b', role: MatchSquadRole.PlayingXi },
+      ]),
+    ).toEqual(['a', 'b']);
+  });
+});
 
 describe('formatDismissalShort', () => {
   const nameOf = (id: string | null): string => {

@@ -94,6 +94,43 @@ export function isInningsTransitionPending(
   return false;
 }
 
+export interface InningsEndSummary {
+  /** "All out — 49/10 (8.1 ov)" / "Innings complete" / "Target reached". */
+  title: string;
+  /** After the first innings: "ACC 6 need 50 runs from 150 balls". */
+  chaseLine: string | null;
+  /** Primary action: the first innings hands over to the chase. */
+  actionLabel: string;
+}
+
+/** The closed innings waiting for its hand-off (chase or result), or null. */
+export function inningsEndSummary(
+  match: MatchDetail | null,
+  card: ScorecardResponse | null,
+): InningsEndSummary | null {
+  if (!isInningsTransitionPending(match, card)) return null;
+  const live = card?.innings.at(-1);
+  if (!match || !card || !live) return null;
+  const title =
+    live.closeReason === InningsCloseReason.AllOut
+      ? `All out — ${live.runs}/${live.wickets} (${live.oversText} ov)`
+      : live.closeReason === InningsCloseReason.TargetReached
+        ? 'Target reached'
+        : 'Innings complete';
+  const firstInnings = live.inningsType === InningsType.Normal && live.sequence === 1;
+  if (!firstInnings) return { title, chaseLine: null, actionLabel: 'Finish innings' };
+
+  const chasingTeam =
+    card.display.innings.find((row) => row.inningsId === live.inningsId)?.bowlingTeamName ??
+    match.squads.find((s) => s.teamId === live.bowlingTeamId)?.teamName ??
+    'Chasing side';
+  const target = card.effectiveTarget ?? live.runs + 1;
+  const overs = live.oversAllotted ?? match.oversPerInnings ?? match.tournamentOversPerInnings;
+  const need = `${chasingTeam} need ${target} run${target === 1 ? '' : 's'}`;
+  const chaseLine = overs != null ? `${need} from ${overs * 6} balls` : `${need} to win`;
+  return { title, chaseLine, actionLabel: 'Start 2nd innings' };
+}
+
 export function completedResultLine(
   match: MatchDetail | null,
   card: ScorecardResponse | null,

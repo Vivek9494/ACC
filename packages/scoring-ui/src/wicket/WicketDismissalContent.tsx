@@ -620,7 +620,18 @@ export function useWicketDismissal(props: WicketDismissalProps, surface: WicketD
           flowType != null &&
           !isBowlerCreditedStrikerOutFlow(flowType) &&
           flowType !== WicketFlowType.Retired
-        ? `${nameOf(strikerId)} out`
+        ? `${nameOf(flowType === WicketFlowType.RunOut ? dismissedId : strikerId)} out`
+        : undefined;
+
+  /** Retired Hurt is not a dismissal: its confirm is a plain (non-red) action. */
+  const isRetiredHurtConfirm = flowType === WicketFlowType.Retired && retiredHurt === true;
+
+  /** Enter on web. Recording a wicket is destructive, so only the safe steps confirm. */
+  const enterAction =
+    step === 'next-batter' && incomingId != null && !submitting
+      ? () => void handleConfirmIncoming()
+      : step === 'details' && isRetiredHurtConfirm && canConfirmDetails()
+        ? () => void handleConfirmWicket()
         : undefined;
 
   const showAddFielderByName =
@@ -722,6 +733,8 @@ export function useWicketDismissal(props: WicketDismissalProps, surface: WicketD
     submitError,
     summary: shouldShowSummary() ? buildSummary() : '',
     canConfirmDetails: canConfirmDetails(),
+    isRetiredHurtConfirm,
+    enterAction,
     handleConfirmWicket,
     handleConfirmIncoming,
     wicketKeeperId,
@@ -781,7 +794,7 @@ function DismissalOptionButton({
     <Button
       variant={selected ? 'primary' : 'tertiary'}
       accessibilityLabel={label}
-      accessibilityState={{ selected }}
+      aria-selected={selected}
       onPress={() => {
         void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => undefined);
         onPress();
@@ -826,7 +839,7 @@ function ChipButton({
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
-      accessibilityState={{ selected }}
+      aria-selected={selected}
       style={[
         styles.chip,
         flex ? { flex: 1 } : undefined,
@@ -1340,8 +1353,7 @@ export function WicketDismissalContent({
               style={styles.flexList}
               contentContainerStyle={listPad}
               keyboardShouldPersistTaps="handled"
-              initialNumToRender={8}
-              windowSize={5}
+              initialNumToRender={w.batsmanData?.players.length ?? 0}
               renderItem={renderBatsmanItem}
               ListFooterComponent={
                 w.showAddBatsmanByName ? (
@@ -1369,8 +1381,8 @@ export function WicketDismissalContent({
           style={styles.flexList}
           contentContainerStyle={listPad}
           keyboardShouldPersistTaps="handled"
-          initialNumToRender={8}
-          windowSize={5}
+          // Squad-sized: mount every row so none is missing until scrolled (or unreachable by Tab).
+          initialNumToRender={w.fielderPlayers.length}
           ListEmptyComponent={
             w.fielderError ? null : (
               <Text className="py-3 text-center font-sans text-sm text-on-surface-variant">
@@ -1416,8 +1428,14 @@ export function WicketDismissalContent({
       <View style={styles.inlineConfirm}>
         {renderSummaryAndError()}
         <Button
-          label={w.submitting ? 'Saving…' : 'Confirm Wicket'}
-          variant="destructive"
+          label={
+            w.submitting
+              ? 'Saving…'
+              : w.isRetiredHurtConfirm
+                ? 'Confirm Retirement'
+                : 'Confirm Wicket'
+          }
+          variant={w.isRetiredHurtConfirm ? 'primary' : 'destructive'}
           onPress={() => void w.handleConfirmWicket()}
           disabled={!w.canConfirmDetails}
           loading={w.submitting}

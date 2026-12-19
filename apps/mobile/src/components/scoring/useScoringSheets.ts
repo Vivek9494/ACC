@@ -147,7 +147,8 @@ export function useScoringSheets(scoring: LiveScoring, moreHandoffMs = 50) {
 
   function cancelEndInnings(): void {
     setSheetOpen('endInnings', false);
-    endInningsPromptDismissedRef.current = true;
+    // A manual End Innings cancelled mid-innings must not silence the all-out prompt later.
+    endInningsPromptDismissedRef.current = scoring.inningsTransitionPending;
     closeMoreFlows();
   }
 
@@ -182,6 +183,10 @@ export function useScoringSheets(scoring: LiveScoring, moreHandoffMs = 50) {
       refs.wicket.current?.presentIncoming();
     },
     isWicketSheetOpen: (): boolean => wicketOpenRef.current,
+    presentInningsEnd: (): void => {
+      endInningsPromptDismissedRef.current = false;
+      refs.endInnings.current?.present();
+    },
   } satisfies Partial<LiveScoringAdapters>;
 
   return {
