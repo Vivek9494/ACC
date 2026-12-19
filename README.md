@@ -102,6 +102,35 @@ pnpm dev:mobile
 # (placeholder until apps/mobile is scaffolded in a later phase)
 ```
 
+## Local practice environment (live scoring)
+
+A throwaway scoring setup that never touches Railway. The API runs against the
+local Docker Postgres (its own `acc_practice` database) and Redis db 1. Every
+other setting (JWT secrets etc.) still comes from `apps/api/.env`.
+
+```bash
+pnpm dev:local                    # docker postgres+redis up, migrate deploy, API on :3001
+pnpm seed:practice                # idempotent practice data (second terminal)
+pnpm seed:practice --reset-match  # put the practice match back at ball 0
+pnpm dev:mobile:local             # Expo against http://localhost:3001 (press w = web cockpit, i = iOS)
+pnpm dev:broadcast                # Electron cockpit; loads the Expo web server on :8081
+```
+
+The seed creates a province and centre, a Leather (ACC) tournament, two teams of
+12 players (ACC 3 and ACC 6), and accounts for an Admin, a Captain and a Scorer.
+It also creates match `PRACTICE-1`: both Playing 11s are confirmed, ACC 3 has won
+the toss and bats, the scorer is assigned, and innings 1 is open with no balls.
+The seed prints the logins, the match URL and the password. The password is
+local-only (`practice1` by default, or set `PRACTICE_PASSWORD`).
+
+- Android emulator: `PRACTICE_API_URL=http://10.0.2.2:3001 pnpm dev:mobile:local`.
+  A physical phone needs your LAN IP.
+- `dev:mobile:local` overrides `EXPO_PUBLIC_API_URL` from `apps/mobile/.env` for that
+  run only and clears the Metro cache. Restart without it to return to the
+  configured API.
+- Guard: the seed exits unless `DATABASE_URL` and `REDIS_URL` are on localhost and
+  not Railway, and `NODE_ENV` is not `production`. Always run it via `pnpm seed:practice`.
+
 ## Shared tooling
 
 - **TypeScript** — strict base config in `tsconfig.base.json`, extended per package
