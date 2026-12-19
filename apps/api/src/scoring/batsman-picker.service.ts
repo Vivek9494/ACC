@@ -14,11 +14,7 @@ import {
   MatchState,
   type InningsScorecard,
 } from '@acc/types';
-import {
-  BadRequestException,
-  Injectable,
-  NotFoundException,
-} from '@nestjs/common';
+import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 
 import { AuditService } from '../audit/audit.service';
 import { PrismaService } from '../prisma/prisma.service';
@@ -91,7 +87,14 @@ export class BatsmanPickerService {
     }
 
     if (inningsRow.battingIsExternal) {
-      return this.getExternalPicker(matchId, inningsId, match.externalOpponentName, inn, role, options);
+      return this.getExternalPicker(
+        matchId,
+        inningsId,
+        match.externalOpponentName,
+        inn,
+        role,
+        options,
+      );
     }
 
     return this.getRegisteredPicker(match, inn, inningsId, role, options);
@@ -105,7 +108,10 @@ export class BatsmanPickerService {
   ): Promise<ExternalPlayerView> {
     const name = dto.name.trim();
     if (!name) {
-      throw new BadRequestException({ message: 'Batsman name is required', error: 'NAME_REQUIRED' });
+      throw new BadRequestException({
+        message: 'Batsman name is required',
+        error: 'NAME_REQUIRED',
+      });
     }
 
     const match = await this.prisma.match.findFirst({ where: activeMatchFirstWhere(matchId) });
@@ -257,8 +263,7 @@ export class BatsmanPickerService {
           where: activeMatchFirstWhere(matchId),
           select: { tournamentId: true },
         })
-      )
-        .tournamentId,
+      ).tournamentId,
       allSquadUserIds,
     );
     const nameOf = this.buildNameResolver(nameProfiles, externalNameMap);
@@ -411,11 +416,12 @@ export class BatsmanPickerService {
       status = BatsmanPickerStatus.YetToBat;
     }
 
-    const dismissalText = isOut && card
-      ? `${card.runs} (${card.balls}) • ${formatDismissalShort(card, nameOf)}`
-      : card?.retiredHurt
-        ? `${card.runs} (${card.balls}) • Retired hurt`
-        : null;
+    const dismissalText =
+      isOut && card
+        ? `${card.runs} (${card.balls}) • ${formatDismissalShort(card, nameOf)}`
+        : card?.retiredHurt
+          ? `${card.runs} (${card.balls}) • Retired hurt`
+          : null;
 
     const selected =
       status === BatsmanPickerStatus.AtCrease ||

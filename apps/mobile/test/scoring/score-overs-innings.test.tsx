@@ -10,7 +10,14 @@ import { ApiRequestError } from '@acc/api-client';
 import { router } from '../mocks/expo-router';
 import { FakeScoringServer, MATCH_ID } from './fake-scoring-server';
 import { probes } from './probes';
-import { MODES, api, lastDeliveryBody, renderScoreScreen, wicket, type ScoreDriver } from './score-harness';
+import {
+  MODES,
+  api,
+  lastDeliveryBody,
+  renderScoreScreen,
+  wicket,
+  type ScoreDriver,
+} from './score-harness';
 
 /** One prompt at a time — mid-innings over-end is only "Select next bowler". */
 const MOBILE_BOWLER_PROMPT = 'Select next bowler';
@@ -77,7 +84,12 @@ describe('end of over — mobile', () => {
   it('undo of the 6th ball brings the bowler back', async () => {
     await d.runs(0);
     await d.undo();
-    expect(d.view()).toMatchObject({ overs: '0.5', bowler: 'a1', prompt: null, keypadDisabled: false });
+    expect(d.view()).toMatchObject({
+      overs: '0.5',
+      bowler: 'a1',
+      prompt: null,
+      keypadDisabled: false,
+    });
   });
 
   it('undo after the new bowler’s first ball keeps the new bowler', async () => {
@@ -240,7 +252,11 @@ describe('last-ball wicket → next batter → new bowler', () => {
       expectedVersion: 7,
       nonStrikerId: 'h3',
     });
-    expect(d.view()).toMatchObject({ striker: 'h2', nonStriker: 'h3', prompt: MOBILE_BOWLER_PROMPT });
+    expect(d.view()).toMatchObject({
+      striker: 'h2',
+      nonStriker: 'h3',
+      prompt: MOBILE_BOWLER_PROMPT,
+    });
     expect(d.opened().route).toBe('/matches/[matchId]/select-bowler');
 
     await d.chooseNextBowler('a3');
@@ -316,7 +332,9 @@ function seedNineWickets(server: FakeScoringServer): void {
       dismissal: { type: DismissalType.Bowled, dismissedId: live.currentStrikerId! },
     });
     const after = server.getScorecard().innings.at(-1)!;
-    server.externalParticipants(after.currentStrikerId ? { nonStrikerId: `h${i + 3}` } : { strikerId: `h${i + 3}` });
+    server.externalParticipants(
+      after.currentStrikerId ? { nonStrikerId: `h${i + 3}` } : { strikerId: `h${i + 3}` },
+    );
     if (!after.currentBowlerId) server.externalParticipants({ bowlerId: 'a3' });
   }
 }
@@ -342,7 +360,9 @@ describe.each(MODES)('innings end (%s)', (mode) => {
 
     await d.confirmEndInnings();
 
-    expect(api.endInnings).toHaveBeenLastCalledWith(MATCH_ID, 'inn-1', { expectedVersion: server.version - 1 });
+    expect(api.endInnings).toHaveBeenLastCalledWith(MATCH_ID, 'inn-1', {
+      expectedVersion: server.version - 1,
+    });
     expect(router.replace).not.toHaveBeenCalled();
     expect(d.view()).toMatchObject({
       inningsSequence: 2,
@@ -358,18 +378,32 @@ describe.each(MODES)('innings end (%s)', (mode) => {
 
   it('target reached → End Innings prompt → match completes and leaves for the scorecard', async () => {
     const server = new FakeScoringServer();
-    server.externalDelivery({ type: DeliveryType.Legal, runsBat: 4, isBoundary: true, strikerId: 'h1', nonStrikerId: 'h2', bowlerId: 'a1' });
+    server.externalDelivery({
+      type: DeliveryType.Legal,
+      runsBat: 4,
+      isBoundary: true,
+      strikerId: 'h1',
+      nonStrikerId: 'h2',
+      bowlerId: 'a1',
+    });
     server.externalEndInnings();
     server.externalParticipants({ strikerId: 'a1', nonStrikerId: 'a2', bowlerId: 'h1' });
     const d = await renderScoreScreen(mode, server);
-    expect(d.view()).toMatchObject({ inningsSequence: 2, score: '0/0', striker: 'a1', bowler: 'h1' });
+    expect(d.view()).toMatchObject({
+      inningsSequence: 2,
+      score: '0/0',
+      striker: 'a1',
+      bowler: 'h1',
+    });
 
     await d.runs(6);
 
     expect(d.view()).toMatchObject({ score: '6/0', overs: '0.1', closed: true });
     expect(d.opened().sheets).toContain('EndInningsConfirmDialog');
     const resultLine =
-      mode === 'cockpit' ? probes.ScoringCockpit.props().resultLine : probes.LiveScoringHeader.props().resultLine;
+      mode === 'cockpit'
+        ? probes.ScoringCockpit.props().resultLine
+        : probes.LiveScoringHeader.props().resultLine;
     expect(resultLine).toBe('ACC 6 won by 10 wickets');
     if (mode === 'cockpit') expect(d.view().prompt).toBe('ACC 6 won by 10 wickets');
 

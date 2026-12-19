@@ -92,7 +92,12 @@ export function partnershipBoundaryCounts(innings: InningsScorecard): {
 }
 
 export function extrasTypeFromCode(code: string): string {
-  if (code.startsWith('Wd') || code.includes('Nb') || code.startsWith('Lb') || code.startsWith('pen')) {
+  if (
+    code.startsWith('Wd') ||
+    code.includes('Nb') ||
+    code.startsWith('Lb') ||
+    code.startsWith('pen')
+  ) {
     return code;
   }
   if (/^B\d/.test(code)) {

@@ -6,10 +6,7 @@ import { View } from 'react-native';
 import type { AscObsStatus } from '../../../types/asc-broadcast';
 import { TYPE } from '../../../theme/typography';
 import { CockpitPanel } from './CockpitPanel';
-import {
-  canPlayBoundaryClips,
-  isOnAirReplayBusy,
-} from './boundary-clip-capture';
+import { canPlayBoundaryClips, isOnAirReplayBusy } from './boundary-clip-capture';
 import { extrasTypeFromCode, isExtraCode } from './cockpit-stats';
 import { radius } from '../../../theme/radius';
 
@@ -17,10 +14,7 @@ import { radius } from '../../../theme/radius';
  * Same naming authority as scorecard tables (`nameOf` from display.players + squads).
  * Null or unresolvable ids render "—" — never invent a label.
  */
-function ballParticipantLabel(
-  id: string | null,
-  nameOf: (id: string | null) => string,
-): string {
+function ballParticipantLabel(id: string | null, nameOf: (id: string | null) => string): string {
   if (!id) return '—';
   const label = nameOf(id);
   return label === 'Player' ? '—' : label;

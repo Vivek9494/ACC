@@ -91,7 +91,14 @@ function batter(
 }
 
 /** Stub row: forwards every press so the content's own selectable guard is exercised. */
-function StubRow({ userId, firstName, lastName, subtitle, selected, onPress }: WicketPlayerRowProps): ReactElement {
+function StubRow({
+  userId,
+  firstName,
+  lastName,
+  subtitle,
+  selected,
+  onPress,
+}: WicketPlayerRowProps): ReactElement {
   return (
     <Pressable
       accessibilityLabel={`${firstName} ${lastName}`}
@@ -202,7 +209,16 @@ describe('How-out step', () => {
     setup();
     await open();
     expect(screen.getByText('How was the batter out?')).toBeTruthy();
-    for (const label of ['Bowled', 'Caught', 'LBW', 'Run Out', 'Stumped', 'Hit Wicket', 'Retired', 'Mankad']) {
+    for (const label of [
+      'Bowled',
+      'Caught',
+      'LBW',
+      'Run Out',
+      'Stumped',
+      'Hit Wicket',
+      'Retired',
+      'Mankad',
+    ]) {
       expect(screen.getByLabelText(label)).toBeTruthy();
     }
     expect(screen.queryByText(/Free hit/)).toBeNull();
@@ -240,7 +256,13 @@ describe('dismissal types', () => {
     expect(screen.getByText(summary)).toBeTruthy();
     await confirmWicket();
     expect(props.onConfirmWicket).toHaveBeenCalledWith(
-      expect.objectContaining({ flowType, dismissalType, dismissedId: 'h1', fielderId: null, runsBat: 0 }),
+      expect.objectContaining({
+        flowType,
+        dismissalType,
+        dismissedId: 'h1',
+        fielderId: null,
+        runsBat: 0,
+      }),
     );
     expect(surface.dismiss).toHaveBeenCalled();
     expect(props.onCancel).toHaveBeenCalled();
@@ -260,7 +282,12 @@ describe('dismissal types', () => {
     expect(screen.getByText('c Anil Fielder b Ajay Bowler')).toBeTruthy();
     await confirmWicket();
     expect(props.onConfirmWicket).toHaveBeenCalledWith(
-      expect.objectContaining({ flowType: WicketFlowType.Caught, dismissalType: DismissalType.Caught, dismissedId: 'h1', fielderId: 'a3' }),
+      expect.objectContaining({
+        flowType: WicketFlowType.Caught,
+        dismissalType: DismissalType.Caught,
+        dismissedId: 'h1',
+        fielderId: 'a3',
+      }),
     );
   });
 
@@ -271,7 +298,9 @@ describe('dismissal types', () => {
     fireEvent.press(screen.getByLabelText('Caught & Bowled'));
     expect(screen.getByText('c & b Ajay Bowler')).toBeTruthy();
     await confirmWicket();
-    expect(props.onConfirmWicket).toHaveBeenCalledWith(expect.objectContaining({ fielderId: 'a1' }));
+    expect(props.onConfirmWicket).toHaveBeenCalledWith(
+      expect.objectContaining({ fielderId: 'a1' }),
+    );
   });
 
   it('Stumped: defaults to the match wicketkeeper, wide toggle', async () => {
@@ -283,7 +312,12 @@ describe('dismissal types', () => {
     fireEvent.press(screen.getByText('Yes'));
     await confirmWicket();
     expect(props.onConfirmWicket).toHaveBeenCalledWith(
-      expect.objectContaining({ flowType: WicketFlowType.Stumped, dismissalType: DismissalType.Stumped, fielderId: 'a2', stumpedOffWide: true }),
+      expect.objectContaining({
+        flowType: WicketFlowType.Stumped,
+        dismissalType: DismissalType.Stumped,
+        fielderId: 'a2',
+        stumpedOffWide: true,
+      }),
     );
   });
 
@@ -322,7 +356,12 @@ describe('dismissal types', () => {
     expect(screen.getByText('Hari One retired hurt')).toBeTruthy();
     await confirmWicket();
     expect(props.onConfirmWicket).toHaveBeenCalledWith(
-      expect.objectContaining({ flowType: WicketFlowType.Retired, dismissalType: DismissalType.RetiredOut, dismissedId: 'h1', isRetiredHurt: true }),
+      expect.objectContaining({
+        flowType: WicketFlowType.Retired,
+        dismissalType: DismissalType.RetiredOut,
+        dismissedId: 'h1',
+        isRetiredHurt: true,
+      }),
     );
   });
 
@@ -333,7 +372,12 @@ describe('dismissal types', () => {
     expect(screen.getByText('Hari Two out')).toBeTruthy();
     await confirmWicket();
     expect(props.onConfirmWicket).toHaveBeenCalledWith(
-      expect.objectContaining({ flowType: WicketFlowType.Mankad, dismissalType: DismissalType.RunOut, dismissedId: 'h2', fielderId: 'a1' }),
+      expect.objectContaining({
+        flowType: WicketFlowType.Mankad,
+        dismissalType: DismissalType.RunOut,
+        dismissedId: 'h2',
+        fielderId: 'a1',
+      }),
     );
   });
 });
@@ -387,9 +431,10 @@ describe('no double save', () => {
   it('a second press while saving does not submit again', async () => {
     let finish: (outcome: 'done') => void = () => undefined;
     const onConfirmWicket = jest.fn(
-      () => new Promise<'done'>((resolve) => {
-        finish = resolve;
-      }),
+      () =>
+        new Promise<'done'>((resolve) => {
+          finish = resolve;
+        }),
     );
     setup({ onConfirmWicket });
     await open();

@@ -624,8 +624,7 @@ export function useWicketDismissal(props: WicketDismissalProps, surface: WicketD
         : undefined;
 
   const showAddFielderByName =
-    fielderData?.bowlingSideIsExternal === true &&
-    fielderData.externalPlayingXiConfirmed !== true;
+    fielderData?.bowlingSideIsExternal === true && fielderData.externalPlayingXiConfirmed !== true;
 
   const showAddBatsmanByName = batsmanData?.battingSideIsExternal === true;
 
@@ -640,13 +639,9 @@ export function useWicketDismissal(props: WicketDismissalProps, surface: WicketD
 
   const bowlerRow = allFielders.find((p) => p.isCurrentBowler || p.userId === bowlerId);
   const wkFromFielders =
-    wicketKeeperId != null
-      ? allFielders.find((p) => p.userId === wicketKeeperId)
-      : undefined;
+    wicketKeeperId != null ? allFielders.find((p) => p.userId === wicketKeeperId) : undefined;
   const wkFromSquad =
-    wicketKeeperId != null
-      ? bowlingSquad.find((p) => p.userId === wicketKeeperId)
-      : undefined;
+    wicketKeeperId != null ? bowlingSquad.find((p) => p.userId === wicketKeeperId) : undefined;
   /** Prefer picker row (has photo); fall back to squad name when picker hasn't loaded. */
   const wkRow = wkFromFielders;
   const wkCard = wkFromFielders
@@ -935,11 +930,7 @@ const MemoFielderRow = memo(function MemoFielderRow({
       lastName={row.lastName}
       profilePhotoUrl={row.profilePhotoUrl}
       subtitle={
-        row.isCurrentBowler
-          ? 'Bowler'
-          : row.userId === wicketKeeperId
-            ? 'Wicketkeeper'
-            : 'Fielder'
+        row.isCurrentBowler ? 'Bowler' : row.userId === wicketKeeperId ? 'Wicketkeeper' : 'Fielder'
       }
       selectable
       selected={selected}

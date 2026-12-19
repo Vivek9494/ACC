@@ -3,7 +3,12 @@ import 'reflect-metadata';
 import { DeliveryType, DismissalType, InningsCloseReason } from '@acc/types';
 
 import { deriveInnings, deliveryVacatedCrease, resolveLiveParticipants } from './fold';
-import { currentOverNumber, editWindowAllows, nextBallPosition, currentEventPosition } from './position';
+import {
+  currentOverNumber,
+  editWindowAllows,
+  nextBallPosition,
+  currentEventPosition,
+} from './position';
 import { occupiesBallSlot } from './fold';
 import { isConsecutiveOverViolation } from './validation';
 import type { ScoringEvent } from './types';
@@ -70,7 +75,14 @@ describe('Scoring engine — a full over with every extra (§12.1, §32)', () =>
   });
 
   it('breaks extras down correctly; byes/leg-byes are not charged to the bowler', () => {
-    expect(card.extras).toMatchObject({ wides: 1, noBalls: 1, byes: 1, legByes: 2, penalties: 0, total: 5 });
+    expect(card.extras).toMatchObject({
+      wides: 1,
+      noBalls: 1,
+      byes: 1,
+      legByes: 2,
+      penalties: 0,
+      total: 5,
+    });
     expect(card.bowlers[0]).toMatchObject({ playerId: 'X', runsConceded: 9 });
   });
 
@@ -123,9 +135,7 @@ describe('Scoring engine — free hit after a no-ball (§12.1)', () => {
 
 describe('Scoring engine — no-balls (§12.1)', () => {
   it('credits off-the-bat runs to the striker and the penalty to no-ball extras', () => {
-    const card = deriveInnings(
-      innings([{ type: DeliveryType.NoBall, extraRuns: 1, runsBat: 4 }]),
-    );
+    const card = deriveInnings(innings([{ type: DeliveryType.NoBall, extraRuns: 1, runsBat: 4 }]));
     expect(card.runs).toBe(5);
     expect(card.extras.noBalls).toBe(1);
     expect(card.extras.byes).toBe(0);
@@ -178,7 +188,9 @@ describe('Scoring engine — no-balls (§12.1)', () => {
   });
 
   it('rotates strike when off-the-bat or completed extra runs on a no-ball are odd', () => {
-    const offBatOdd = deriveInnings(innings([{ type: DeliveryType.NoBall, extraRuns: 1, runsBat: 1 }]));
+    const offBatOdd = deriveInnings(
+      innings([{ type: DeliveryType.NoBall, extraRuns: 1, runsBat: 1 }]),
+    );
     expect(offBatOdd.currentStrikerId).toBe('B');
 
     const legOdd = deriveInnings(
@@ -191,7 +203,9 @@ describe('Scoring engine — no-balls (§12.1)', () => {
     const plain = deriveInnings(innings([{ type: DeliveryType.NoBall, extraRuns: 1 }]));
     expect(plain.currentStrikerId).toBe('A');
 
-    const offBatEven = deriveInnings(innings([{ type: DeliveryType.NoBall, extraRuns: 1, runsBat: 4 }]));
+    const offBatEven = deriveInnings(
+      innings([{ type: DeliveryType.NoBall, extraRuns: 1, runsBat: 4 }]),
+    );
     expect(offBatEven.currentStrikerId).toBe('A');
 
     const legEven = deriveInnings(
@@ -211,7 +225,9 @@ describe('Scoring engine — dismissal modes (§12.1; §30.3 exclusions)', () =>
   ];
 
   it.each(bowlerCredited)('records %s as a wicket credited to the bowler', (mode) => {
-    const card = deriveInnings(innings([{ type: DeliveryType.Legal, dismissalType: mode, dismissedId: 'A' }]));
+    const card = deriveInnings(
+      innings([{ type: DeliveryType.Legal, dismissalType: mode, dismissedId: 'A' }]),
+    );
     expect(card.wickets).toBe(1);
     expect(card.bowlers[0]).toMatchObject({ wickets: 1 });
     const a = card.batters.find((b) => b.playerId === 'A');
@@ -219,31 +235,37 @@ describe('Scoring engine — dismissal modes (§12.1; §30.3 exclusions)', () =>
     expect(a?.dismissalType).toBe(mode);
   });
 
-  it.each([
-    DismissalType.Bowled,
-    DismissalType.Lbw,
-    DismissalType.HitWicket,
-  ])('records %s as a legal ball with no runs off the bat', (mode) => {
-    const card = deriveInnings(
-      innings([{ type: DeliveryType.Legal, runsBat: 0, dismissalType: mode, dismissedId: 'A' }]),
-    );
-    expect(card.wickets).toBe(1);
-    expect(card.legalBalls).toBe(1);
-    expect(card.runs).toBe(0);
-    expect(card.batters.find((b) => b.playerId === 'A')).toMatchObject({
-      balls: 1,
-      runs: 0,
-      isOut: true,
-      dismissalType: mode,
-      bowlerId: 'X',
-    });
-    expect(card.bowlers[0]).toMatchObject({ wickets: 1, legalBalls: 1 });
-    expect(card.currentStrikerId).toBeNull();
-  });
+  it.each([DismissalType.Bowled, DismissalType.Lbw, DismissalType.HitWicket])(
+    'records %s as a legal ball with no runs off the bat',
+    (mode) => {
+      const card = deriveInnings(
+        innings([{ type: DeliveryType.Legal, runsBat: 0, dismissalType: mode, dismissedId: 'A' }]),
+      );
+      expect(card.wickets).toBe(1);
+      expect(card.legalBalls).toBe(1);
+      expect(card.runs).toBe(0);
+      expect(card.batters.find((b) => b.playerId === 'A')).toMatchObject({
+        balls: 1,
+        runs: 0,
+        isOut: true,
+        dismissalType: mode,
+        bowlerId: 'X',
+      });
+      expect(card.bowlers[0]).toMatchObject({ wickets: 1, legalBalls: 1 });
+      expect(card.currentStrikerId).toBeNull();
+    },
+  );
 
   it('records a run out as a wicket NOT credited to the bowler', () => {
     const card = deriveInnings(
-      innings([{ type: DeliveryType.Legal, runsBat: 1, dismissalType: DismissalType.RunOut, dismissedId: 'A' }]),
+      innings([
+        {
+          type: DeliveryType.Legal,
+          runsBat: 1,
+          dismissalType: DismissalType.RunOut,
+          dismissedId: 'A',
+        },
+      ]),
     );
     expect(card.wickets).toBe(1);
     expect(card.bowlers[0]).toMatchObject({ wickets: 0 });
@@ -305,7 +327,13 @@ describe('Scoring engine — dismissal modes (§12.1; §30.3 exclusions)', () =>
       innings([
         { type: DeliveryType.Legal, runsBat: 1 },
         { type: DeliveryType.Legal, runsBat: 0 },
-        { type: DeliveryType.CatchDrop, fielderId: 'F1', strikerId: 'A', nonStrikerId: 'B', bowlerId: 'X' },
+        {
+          type: DeliveryType.CatchDrop,
+          fielderId: 'F1',
+          strikerId: 'A',
+          nonStrikerId: 'B',
+          bowlerId: 'X',
+        },
       ]),
     );
     expect(after.runs).toBe(before.runs);
@@ -375,7 +403,14 @@ describe('Scoring engine — dismissal modes (§12.1; §30.3 exclusions)', () =>
 
   it('handles the wide + stumping combination', () => {
     const card = deriveInnings(
-      innings([{ type: DeliveryType.Wide, extraRuns: 1, dismissalType: DismissalType.Stumped, dismissedId: 'A' }]),
+      innings([
+        {
+          type: DeliveryType.Wide,
+          extraRuns: 1,
+          dismissalType: DismissalType.Stumped,
+          dismissedId: 'A',
+        },
+      ]),
     );
     expect(card.wickets).toBe(1);
     expect(card.extras.wides).toBe(1);
@@ -385,7 +420,14 @@ describe('Scoring engine — dismissal modes (§12.1; §30.3 exclusions)', () =>
 
   it('handles the no-ball + run-out combination with a free hit armed', () => {
     const card = deriveInnings(
-      innings([{ type: DeliveryType.NoBall, extraRuns: 1, dismissalType: DismissalType.RunOut, dismissedId: 'A' }]),
+      innings([
+        {
+          type: DeliveryType.NoBall,
+          extraRuns: 1,
+          dismissalType: DismissalType.RunOut,
+          dismissedId: 'A',
+        },
+      ]),
     );
     expect(card.wickets).toBe(1);
     expect(card.bowlers[0]).toMatchObject({ wickets: 0 }); // run out not credited
@@ -406,42 +448,38 @@ describe('Scoring engine — overthrows as additional runs (§12.1)', () => {
 
 describe('Scoring engine — strike rotation (§32)', () => {
   it('swaps on an odd run', () => {
-    expect(deriveInnings(innings([{ type: DeliveryType.Legal, runsBat: 1 }])).currentStrikerId).toBe('B');
+    expect(
+      deriveInnings(innings([{ type: DeliveryType.Legal, runsBat: 1 }])).currentStrikerId,
+    ).toBe('B');
   });
 
   it('does not swap on an even run', () => {
-    expect(deriveInnings(innings([{ type: DeliveryType.Legal, runsBat: 2 }])).currentStrikerId).toBe('A');
+    expect(
+      deriveInnings(innings([{ type: DeliveryType.Legal, runsBat: 2 }])).currentStrikerId,
+    ).toBe('A');
   });
 
   it('keeps strike when batters ran 2 but 1 was short (credit 1, physical even)', () => {
-    const card = deriveInnings(
-      innings([{ type: DeliveryType.Legal, runsBat: 1, runsShort: 1 }]),
-    );
+    const card = deriveInnings(innings([{ type: DeliveryType.Legal, runsBat: 1, runsShort: 1 }]));
     expect(card.runs).toBe(1);
     expect(card.batters.find((b) => b.playerId === 'A')?.runs).toBe(1);
     expect(card.currentStrikerId).toBe('A');
   });
 
   it('swaps when batters ran 3 but 1 was short (credit 2, physical odd)', () => {
-    const card = deriveInnings(
-      innings([{ type: DeliveryType.Legal, runsBat: 2, runsShort: 1 }]),
-    );
+    const card = deriveInnings(innings([{ type: DeliveryType.Legal, runsBat: 2, runsShort: 1 }]));
     expect(card.runs).toBe(2);
     expect(card.currentStrikerId).toBe('B');
   });
 
   it('swaps when batters ran 1 but 1 was short (credit 0, physical odd)', () => {
-    const card = deriveInnings(
-      innings([{ type: DeliveryType.Legal, runsBat: 0, runsShort: 1 }]),
-    );
+    const card = deriveInnings(innings([{ type: DeliveryType.Legal, runsBat: 0, runsShort: 1 }]));
     expect(card.runs).toBe(0);
     expect(card.currentStrikerId).toBe('B');
   });
 
   it('rotates bye short runs on physical crossings, not credited byes', () => {
-    const card = deriveInnings(
-      innings([{ type: DeliveryType.Bye, extraRuns: 1, runsShort: 1 }]),
-    );
+    const card = deriveInnings(innings([{ type: DeliveryType.Bye, extraRuns: 1, runsShort: 1 }]));
     expect(card.runs).toBe(1);
     expect(card.extras.byes).toBe(1);
     expect(card.currentStrikerId).toBe('A'); // ran 2 physically
@@ -449,7 +487,8 @@ describe('Scoring engine — strike rotation (§32)', () => {
 
   it('does not swap on a boundary', () => {
     expect(
-      deriveInnings(innings([{ type: DeliveryType.Legal, runsBat: 4, isBoundary: true }])).currentStrikerId,
+      deriveInnings(innings([{ type: DeliveryType.Legal, runsBat: 4, isBoundary: true }]))
+        .currentStrikerId,
     ).toBe('A');
   });
 
@@ -467,10 +506,20 @@ describe('Scoring engine — strike rotation (§32)', () => {
   });
 
   it('credits a maiden over (byes do not break it; wides/no-balls do)', () => {
-    const maiden = deriveInnings(innings([dot(), dot(), { type: DeliveryType.Bye, extraRuns: 1 }, dot(), dot(), dot()]));
+    const maiden = deriveInnings(
+      innings([dot(), dot(), { type: DeliveryType.Bye, extraRuns: 1 }, dot(), dot(), dot()]),
+    );
     expect(maiden.bowlers[0]).toMatchObject({ maidens: 1 });
     const notMaiden = deriveInnings(
-      innings([dot(), dot(), { type: DeliveryType.Wide, extraRuns: 1 }, dot(), dot(), dot(), dot()]),
+      innings([
+        dot(),
+        dot(),
+        { type: DeliveryType.Wide, extraRuns: 1 },
+        dot(),
+        dot(),
+        dot(),
+        dot(),
+      ]),
     );
     expect(notMaiden.bowlers[0]).toMatchObject({ maidens: 0 });
   });
@@ -861,7 +910,12 @@ describe('Scoring engine — wides (§12.1)', () => {
     expect(card.extras.total).toBe(5);
     expect(card.legalBalls).toBe(1);
     expect(card.batters[0]).toMatchObject({ playerId: 'A', runs: 0, balls: 1 });
-    expect(card.bowlers[0]).toMatchObject({ playerId: 'X', runsConceded: 5, legalBalls: 1, wides: 1 });
+    expect(card.bowlers[0]).toMatchObject({
+      playerId: 'X',
+      runsConceded: 5,
+      legalBalls: 1,
+      wides: 1,
+    });
   });
 
   it('does not advance the over on a wide (re-bowled)', () => {
@@ -977,23 +1031,26 @@ describe('Scoring engine — penalty beneficiary (§12.2)', () => {
   it('credits penalty runs only to the nominated batting team', () => {
     expect(
       deriveInnings(
-        innings([{ type: DeliveryType.PenaltyRuns, extraRuns: 5, penaltyBeneficiaryTeamId: 'TEAM_A' }]),
+        innings([
+          { type: DeliveryType.PenaltyRuns, extraRuns: 5, penaltyBeneficiaryTeamId: 'TEAM_A' },
+        ]),
         { battingTeamId: 'TEAM_A' },
       ).runs,
     ).toBe(5);
     expect(
       deriveInnings(
-        innings([{ type: DeliveryType.PenaltyRuns, extraRuns: 5, penaltyBeneficiaryTeamId: 'TEAM_B' }]),
+        innings([
+          { type: DeliveryType.PenaltyRuns, extraRuns: 5, penaltyBeneficiaryTeamId: 'TEAM_B' },
+        ]),
         { battingTeamId: 'TEAM_A' },
       ).runs,
     ).toBe(0);
   });
 
   it('does not advance the over or credit batsman/bowler for a penalty', () => {
-    const card = deriveInnings(
-      innings([{ type: DeliveryType.PenaltyRuns, extraRuns: 5 }]),
-      { battingTeamId: 'TEAM_A' },
-    );
+    const card = deriveInnings(innings([{ type: DeliveryType.PenaltyRuns, extraRuns: 5 }]), {
+      battingTeamId: 'TEAM_A',
+    });
     expect(card.legalBalls).toBe(0);
     expect(card.extras.penalties).toBe(5);
     expect(card.batters[0]).toMatchObject({ runs: 0, balls: 0 });
@@ -1003,9 +1060,7 @@ describe('Scoring engine — penalty beneficiary (§12.2)', () => {
 
 describe('Scoring engine — penalty runs (§12.1)', () => {
   it('adds penalty runs to the team total without charging the bowler', () => {
-    const card = deriveInnings(
-      innings([{ type: DeliveryType.PenaltyRuns, extraRuns: 5 }]),
-    );
+    const card = deriveInnings(innings([{ type: DeliveryType.PenaltyRuns, extraRuns: 5 }]));
     expect(card.runs).toBe(5);
     expect(card.extras.penalties).toBe(5);
     expect(card.bowlers[0]?.runsConceded ?? 0).toBe(0);
@@ -1062,9 +1117,9 @@ describe('Scoring engine — undo via event removal', () => {
     expect(
       deliveryVacatedCrease({ type: DeliveryType.RetiredHurt, dismissalType: null } as never),
     ).toBe(true);
-    expect(
-      deliveryVacatedCrease({ type: DeliveryType.Legal, dismissalType: null } as never),
-    ).toBe(false);
+    expect(deliveryVacatedCrease({ type: DeliveryType.Legal, dismissalType: null } as never)).toBe(
+      false,
+    );
   });
 
   it('restores the exact prior derived state when the last delivery is removed', () => {
@@ -1185,7 +1240,13 @@ describe('Scoring engine — partnerships (§28)', () => {
   it('records completed stands at each wicket and tracks the current partnership', () => {
     const card = deriveInnings(
       innings([
-        { type: DeliveryType.Legal, runsBat: 50, isBoundary: true, strikerId: 'A', nonStrikerId: 'B' },
+        {
+          type: DeliveryType.Legal,
+          runsBat: 50,
+          isBoundary: true,
+          strikerId: 'A',
+          nonStrikerId: 'B',
+        },
         ...Array.from({ length: 5 }, () => dot()),
         {
           type: DeliveryType.Legal,

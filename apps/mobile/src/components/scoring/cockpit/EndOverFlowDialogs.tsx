@@ -160,12 +160,12 @@ export function ConfirmNextBowlerDialog({
                           key={row.userId}
                           disabled={disabled || confirming}
                           onPress={() => setSelectedId(row.userId)}
-                          className={`border-b border-outline-variant px-3 py-2.5 ${ active ? 'bg-primary-50' : '' } ${disabled ? 'opacity-45' : 'active:bg-surface-container-low'}`}
+                          className={`border-b border-outline-variant px-3 py-2.5 ${active ? 'bg-primary-50' : ''} ${disabled ? 'opacity-45' : 'active:bg-surface-container-low'}`}
                           accessibilityRole="button"
                           accessibilityState={{ disabled, selected: active }}
                         >
                           <Text
-                            className={`font-sans-semibold text-[13px] ${ active ? 'text-primary' : 'text-on-surface' }`}
+                            className={`font-sans-semibold text-[13px] ${active ? 'text-primary' : 'text-on-surface'}`}
                             numberOfLines={1}
                           >
                             {playerLabel(row)}

@@ -204,7 +204,10 @@ export function useLiveScoring(
     dispatch({ type: 'LOAD_START' });
     try {
       await enterScoringSession(matchId);
-      const [m, c] = await Promise.all([getMatch(matchId).catch(() => null), getScorecard(matchId)]);
+      const [m, c] = await Promise.all([
+        getMatch(matchId).catch(() => null),
+        getScorecard(matchId),
+      ]);
       dispatch({ type: 'LOAD_SUCCESS', match: m, card: c });
     } catch (err) {
       if (err instanceof ApiRequestError && err.status === 403) {
@@ -238,10 +241,7 @@ export function useLiveScoring(
   const inn = card?.innings.at(-1) ?? null;
 
   const canCompleteScoringSetup =
-    !inn &&
-    match?.state === 'LIVE' &&
-    match.tossWinner != null &&
-    match.tossDecision != null;
+    !inn && match?.state === 'LIVE' && match.tossWinner != null && match.tossDecision != null;
 
   async function completeScoringSetup(): Promise<void> {
     if (!matchId || !match?.tossWinner || !match.tossDecision) {
@@ -312,7 +312,7 @@ export function useLiveScoring(
         ? nonStrikerId
         : pickerRole === BatsmanPickerRole.NonStriker
           ? strikerId
-          : strikerId ?? nonStrikerId;
+          : (strikerId ?? nonStrikerId);
     const incomingSlot =
       role === 'incoming'
         ? !liveInnings.currentStrikerId
@@ -341,7 +341,8 @@ export function useLiveScoring(
 
   function promptBowlerIfNeeded(live: InningsScorecard): void {
     if (!needsBowlerSelection(live, live.currentBowlerId)) return;
-    if (isPickerAutoPromptSuppressed(bowlerAutoPromptSuppressedForBallsRef, live.legalBalls)) return;
+    if (isPickerAutoPromptSuppressed(bowlerAutoPromptSuppressedForBallsRef, live.legalBalls))
+      return;
     if (adapters.requestNextOverBowler) {
       adapters.requestNextOverBowler(live);
       return;
@@ -362,7 +363,11 @@ export function useLiveScoring(
       adapters.requestNextOverBowler(liveInnings);
       return;
     }
-    adapters.requestBowlerPick({ matchId, inningsId: liveInnings.inningsId, selectedBowlerId: bowlerId });
+    adapters.requestBowlerPick({
+      matchId,
+      inningsId: liveInnings.inningsId,
+      selectedBowlerId: bowlerId,
+    });
   }
 
   /** Route pickers: guard against focus reload and re-prompt until the screen regains focus. */
@@ -433,7 +438,11 @@ export function useLiveScoring(
     }
     try {
       syncFromCard(
-        await setInningsParticipants(matchId, inningsId, participantsBodyFromPick(pick, snapshot.version)),
+        await setInningsParticipants(
+          matchId,
+          inningsId,
+          participantsBodyFromPick(pick, snapshot.version),
+        ),
         { promptBowlers: opts.promptBowlers ?? false },
       );
       if (opts.bumpWicketEpoch) dispatch({ type: 'BUMP_WICKET_EPOCH' });
@@ -612,7 +621,14 @@ export function useLiveScoring(
       options.push({ teamId: bowlingTeamId, label: 'Bowling' });
     }
     return options;
-  }, [battingTeamId, bowlingTeamId, match?.awayTeamId, match?.awayTeamName, match?.homeTeamId, match?.homeTeamName]);
+  }, [
+    battingTeamId,
+    bowlingTeamId,
+    match?.awayTeamId,
+    match?.awayTeamName,
+    match?.homeTeamId,
+    match?.homeTeamName,
+  ]);
 
   const battingSquad = useMemo((): SquadPlayerView[] => {
     if (inn?.battingIsExternal) {
@@ -632,15 +648,14 @@ export function useLiveScoring(
         }));
     }
     const players =
-      match?.squads.find((s) => s.teamId === battingTeamId)?.players.filter(
-        (p) => p.role === MatchSquadRole.PlayingXi,
-      ) ?? [];
+      match?.squads
+        .find((s) => s.teamId === battingTeamId)
+        ?.players.filter((p) => p.role === MatchSquadRole.PlayingXi) ?? [];
     return players
       .slice()
       .sort(
         (a, b) =>
-          (a.battingOrder ?? 999) - (b.battingOrder ?? 999) ||
-          a.userId.localeCompare(b.userId),
+          (a.battingOrder ?? 999) - (b.battingOrder ?? 999) || a.userId.localeCompare(b.userId),
       );
   }, [battingTeamId, inn?.battingIsExternal, match?.externalPlayers, match?.squads]);
 
@@ -682,7 +697,15 @@ export function useLiveScoring(
     if (needsIncomingBatter) return;
     if (pendingBowlerRef.current) return;
     promptBowlerIfNeeded(inn);
-  }, [loading, inn?.inningsId, inn?.legalBalls, inn?.closed, inn?.currentBowlerId, bowlerId, needsIncomingBatter]);
+  }, [
+    loading,
+    inn?.inningsId,
+    inn?.legalBalls,
+    inn?.closed,
+    inn?.currentBowlerId,
+    bowlerId,
+    needsIncomingBatter,
+  ]);
 
   // No auto-navigate to Select Batsman for an empty crease after a wicket —
   // the wicket sheet (or bat-icon tap) owns that. Openers use the batting cards.
@@ -828,7 +851,11 @@ export function useLiveScoring(
           return null;
         }
       }
-      setSaveStatus({ kind: 'failed', label: write.label, message: scoringWriteFailureMessage(err) });
+      setSaveStatus({
+        kind: 'failed',
+        label: write.label,
+        message: scoringWriteFailureMessage(err),
+      });
       return null;
     } finally {
       setWorking(false);
@@ -892,7 +919,10 @@ export function useLiveScoring(
     setSaveStatus({ kind: 'idle' });
   }
 
-  async function record(body: DeliveryBody, opts: PromptOpts = {}): Promise<ScorecardResponse | null> {
+  async function record(
+    body: DeliveryBody,
+    opts: PromptOpts = {},
+  ): Promise<ScorecardResponse | null> {
     const isPenalty = body.type === DeliveryType.PenaltyRuns;
     const isCatchDrop = body.type === DeliveryType.CatchDrop;
     if (needsIncomingBatter) {
@@ -1175,7 +1205,8 @@ export function useLiveScoring(
     }),
     rainPaused,
     /** Keypad off: rain, crease/bowler not set, or innings closed without a pending transition. */
-    keypadNotReady: rainPaused || !openersReady || (Boolean(inn?.closed) && !inningsTransitionPending),
+    keypadNotReady:
+      rainPaused || !openersReady || (Boolean(inn?.closed) && !inningsTransitionPending),
     keypadBusy,
     pendingBallLabel,
     pendingFailed: saveStatus.kind === 'failed' && pendingBallLabel != null,

@@ -134,12 +134,13 @@ export function applyRunOutCreaseEnds(
 }
 
 function isRunOutBallEvent(e: ScoringEvent): boolean {
-  return (
-    e.dismissalType === DismissalType.RunOut && e.type !== DeliveryType.Mankad
-  );
+  return e.dismissalType === DismissalType.RunOut && e.type !== DeliveryType.Mankad;
 }
 
-function penaltyCountsForInnings(e: ScoringEvent, battingTeamId: string | null | undefined): boolean {
+function penaltyCountsForInnings(
+  e: ScoringEvent,
+  battingTeamId: string | null | undefined,
+): boolean {
   if (e.type !== DeliveryType.PenaltyRuns) {
     return false;
   }
@@ -566,11 +567,7 @@ export function deriveInnings(events: ScoringEvent[], ctx: InningsContext = {}):
       const standBalls = legalBalls - legalBallsAtLastWicket;
       if (pairIds.length > 0 && (standRuns > 0 || standBalls > 0)) {
         const standBatterIds: string[] = (() => {
-          if (
-            standLeftBatterId &&
-            standRightBatterId &&
-            standLeftBatterId !== standRightBatterId
-          ) {
+          if (standLeftBatterId && standRightBatterId && standLeftBatterId !== standRightBatterId) {
             return [standLeftBatterId, standRightBatterId];
           }
           if (standLeftBatterId) {
@@ -667,10 +664,7 @@ export function deriveInnings(events: ScoringEvent[], ctx: InningsContext = {}):
     // Incoming batter stamped on the crease-vacating delivery (after rotation so
     // they take the vacated end). Survives undo of later balls when selected*
     // have already been cleared by the next delivery.
-    if (
-      e.incomingBatterId &&
-      (isWicketEvent(e) || e.type === DeliveryType.RetiredHurt)
-    ) {
+    if (e.incomingBatterId && (isWicketEvent(e) || e.type === DeliveryType.RetiredHurt)) {
       if (striker === null && nonStriker !== e.incomingBatterId) {
         striker = e.incomingBatterId;
       } else if (nonStriker === null && striker !== e.incomingBatterId) {
@@ -701,7 +695,8 @@ export function deriveInnings(events: ScoringEvent[], ctx: InningsContext = {}):
       ballNumber: e.ballNumber,
       ...(e.deliveryId ? { deliveryId: e.deliveryId } : {}),
       deliveryType: e.type,
-      label: e.overNumber !== null && e.ballNumber !== null ? `${e.overNumber}.${e.ballNumber}` : '',
+      label:
+        e.overNumber !== null && e.ballNumber !== null ? `${e.overNumber}.${e.ballNumber}` : '',
       code: deliveryCode(e),
       runs:
         e.type === DeliveryType.PenaltyRuns && !penaltyCountsForInnings(e, ctx.battingTeamId)
@@ -885,9 +880,7 @@ export interface CreaseBatterFaceStats {
 }
 
 /** True when replacing this crease batter will not move any scoring history. */
-export function isSafeCreaseBatterSwap(
-  stats: CreaseBatterFaceStats | null | undefined,
-): boolean {
+export function isSafeCreaseBatterSwap(stats: CreaseBatterFaceStats | null | undefined): boolean {
   if (!stats) {
     return true;
   }
@@ -933,8 +926,7 @@ export function resolveLiveParticipants(
     nonStriker = ctx.selectedNonStrikerId;
   }
 
-  const atOverBoundary =
-    folded.legalBalls > 0 && folded.legalBalls % BALLS_PER_OVER === 0;
+  const atOverBoundary = folded.legalBalls > 0 && folded.legalBalls % BALLS_PER_OVER === 0;
 
   if (folded.legalBalls === 0 || atOverBoundary) {
     bowler = ctx.selectedBowlerId ?? null;

@@ -91,8 +91,7 @@ export const InningsCloseReason = {
   TargetReached: 'TARGET_REACHED',
   ManuallyEnded: 'MANUALLY_ENDED',
 } as const;
-export type InningsCloseReason =
-  (typeof InningsCloseReason)[keyof typeof InningsCloseReason];
+export type InningsCloseReason = (typeof InningsCloseReason)[keyof typeof InningsCloseReason];
 
 export const InningsType = {
   Normal: 'NORMAL',
@@ -709,7 +708,11 @@ export function formatDismissalShort(
       if (card.fielderId && card.bowlerId && card.fielderId === card.bowlerId && bowler) {
         return `c & b ${bowler}`;
       }
-      return fielder && bowler ? `c ${fielder} b ${bowler}` : fielder ? `c ${fielder}` : DISMISSAL_TYPE_LABELS.CAUGHT;
+      return fielder && bowler
+        ? `c ${fielder} b ${bowler}`
+        : fielder
+          ? `c ${fielder}`
+          : DISMISSAL_TYPE_LABELS.CAUGHT;
     case DismissalType.Lbw:
       return bowler ? `lbw b ${bowler}` : DISMISSAL_TYPE_LABELS.LBW;
     case DismissalType.RunOut:
@@ -732,10 +735,7 @@ export function formatDismissalShort(
 }
 
 /** Batting status for the scorecard table — dismissal text or "not out". */
-export function formatBatterStatus(
-  card: BatterCard,
-  nameOf: DismissalNameResolver,
-): string {
+export function formatBatterStatus(card: BatterCard, nameOf: DismissalNameResolver): string {
   if (card.retiredHurt && !card.isOut) {
     return 'retired hurt';
   }
@@ -746,10 +746,7 @@ export function formatBatterStatus(
 }
 
 /** Compact batter line for the score header, e.g. "88*(92)" or "42(35)". */
-export function formatBatterHeaderFigures(
-  card: BatterCard,
-  onStrike: boolean,
-): string {
+export function formatBatterHeaderFigures(card: BatterCard, onStrike: boolean): string {
   const runs = onStrike && !card.isOut ? `${card.runs}*` : String(card.runs);
   return `${runs} (${card.balls})`;
 }
@@ -843,7 +840,8 @@ export function wicketOrdinal(n: number): string {
     return `${n}TH`;
   }
   const mod10 = n % 10;
-  const suffix = mod10 === 1 ? suffixes[1] : mod10 === 2 ? suffixes[2] : mod10 === 3 ? suffixes[3] : suffixes[0];
+  const suffix =
+    mod10 === 1 ? suffixes[1] : mod10 === 2 ? suffixes[2] : mod10 === 3 ? suffixes[3] : suffixes[0];
   return `${n}${suffix}`;
 }
 
@@ -853,18 +851,12 @@ export function formatFallOfWicketHeadline(fow: FallOfWicket): string {
 }
 
 /** Line 2 — e.g. "R. Sharma, 16.4 ov". */
-export function formatFallOfWicketDetail(
-  fow: FallOfWicket,
-  nameOf: DismissalNameResolver,
-): string {
+export function formatFallOfWicketDetail(fow: FallOfWicket, nameOf: DismissalNameResolver): string {
   return `${nameOf(fow.playerId)}, ${fow.oversText} ov`;
 }
 
 /** Single-line fall-of-wickets entry (compact views). */
-export function formatFallOfWicketEntry(
-  fow: FallOfWicket,
-  nameOf: DismissalNameResolver,
-): string {
+export function formatFallOfWicketEntry(fow: FallOfWicket, nameOf: DismissalNameResolver): string {
   return `${formatFallOfWicketHeadline(fow)} ${formatFallOfWicketDetail(fow, nameOf)}`;
 }
 
@@ -967,8 +959,7 @@ export function resolveMatchWinnerDisplayName(
 ): string {
   const winnerId = result.winningTeamId;
   const homeName = match.homeTeamName?.trim() || 'Home';
-  const awayName =
-    match.awayTeamName?.trim() || match.externalOpponentName?.trim() || 'Away';
+  const awayName = match.awayTeamName?.trim() || match.externalOpponentName?.trim() || 'Away';
   const externalName = match.externalOpponentName?.trim() || null;
 
   if (winnerId != null && winnerId === match.homeTeamId) {
@@ -1027,7 +1018,11 @@ function labelForBattingSide(
   if (inn.battingTeamId != null && inn.battingTeamId === match.homeTeamId) {
     return homeName;
   }
-  if (inn.battingTeamId != null && match.awayTeamId != null && inn.battingTeamId === match.awayTeamId) {
+  if (
+    inn.battingTeamId != null &&
+    match.awayTeamId != null &&
+    inn.battingTeamId === match.awayTeamId
+  ) {
     return awayName;
   }
   return homeName;

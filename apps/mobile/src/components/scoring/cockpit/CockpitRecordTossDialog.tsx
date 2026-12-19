@@ -1,8 +1,4 @@
-import {
-  MatchSide,
-  type MatchDetail,
-  type TossDecision,
-} from '@acc/types';
+import { MatchSide, type MatchDetail, type TossDecision } from '@acc/types';
 import * as Haptics from 'expo-haptics';
 import { useEffect, useState } from 'react';
 import {
@@ -26,10 +22,7 @@ const SELECTED_LABEL = '#00858A';
 const NAVY = '#01406D';
 const CANCEL_ORANGE = '#FF7A0F';
 
-if (
-  Platform.OS === 'android' &&
-  UIManager.setLayoutAnimationEnabledExperimental != null
-) {
+if (Platform.OS === 'android' && UIManager.setLayoutAnimationEnabledExperimental != null) {
   UIManager.setLayoutAnimationEnabledExperimental(true);
 }
 
@@ -156,16 +149,10 @@ export function CockpitRecordTossDialog({
     { side: MatchSide.TeamB, name: teamBName, logoUrl: null as string | null },
   ];
   const winnerName =
-    tossWinner === MatchSide.TeamA
-      ? teamAName
-      : tossWinner === MatchSide.TeamB
-        ? teamBName
-        : null;
+    tossWinner === MatchSide.TeamA ? teamAName : tossWinner === MatchSide.TeamB ? teamBName : null;
   const decisionWord = tossDecision === 'BAT' ? 'bat' : tossDecision === 'BOWL' ? 'bowl' : null;
   const summaryLine =
-    winnerName && decisionWord
-      ? `${winnerName} won the toss and chose to ${decisionWord}`
-      : null;
+    winnerName && decisionWord ? `${winnerName} won the toss and chose to ${decisionWord}` : null;
 
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
@@ -244,11 +231,7 @@ export function CockpitRecordTossDialog({
 
             {canSubmit && summaryLine ? (
               <View className="gap-4">
-                <Text
-                  variant="body"
-                  className="text-center font-sans"
-                  style={{ color: NAVY }}
-                >
+                <Text variant="body" className="text-center font-sans" style={{ color: NAVY }}>
                   {summaryLine}
                 </Text>
                 <Button

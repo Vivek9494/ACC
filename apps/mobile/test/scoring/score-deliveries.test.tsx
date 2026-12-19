@@ -89,7 +89,10 @@ describe.each(MODES)('deliveries (%s)', (mode) => {
       batters: { h1: '1(1)', h2: '5(2)' },
     });
     // The second ball was sent with the crease as the server reported it.
-    expect(api.recordDelivery.mock.calls[1]?.[2]).toMatchObject({ strikerId: 'h2', nonStrikerId: 'h1' });
+    expect(api.recordDelivery.mock.calls[1]?.[2]).toMatchObject({
+      strikerId: 'h2',
+      nonStrikerId: 'h1',
+    });
 
     // Mid-innings undo rebuilds the crease from the remaining balls.
     await d.undo();
@@ -210,7 +213,12 @@ describe.each(MODES)('deliveries (%s)', (mode) => {
       ...CREASE,
     });
     // Strike follows the runs physically run, not the runs credited.
-    expect(d.view()).toMatchObject({ score, overs: '0.1', striker, batters: { h1: `${runsRun - runsShort}(1)` } });
+    expect(d.view()).toMatchObject({
+      score,
+      overs: '0.1',
+      striker,
+      batters: { h1: `${runsRun - runsShort}(1)` },
+    });
 
     await undoToStart(d, 2);
   });
@@ -246,7 +254,10 @@ describe.each(MODES)('deliveries (%s)', (mode) => {
     await d.more('PENALTY');
     await d.penalty(AWAY);
 
-    expect(lastDeliveryBody()).toMatchObject({ type: DeliveryType.PenaltyRuns, penaltyBeneficiaryTeamId: AWAY });
+    expect(lastDeliveryBody()).toMatchObject({
+      type: DeliveryType.PenaltyRuns,
+      penaltyBeneficiaryTeamId: AWAY,
+    });
     expect(d.view()).toMatchObject({ score: '0/0', overs: '0.0', extras: { penalties: 0 } });
   });
 
@@ -254,7 +265,12 @@ describe.each(MODES)('deliveries (%s)', (mode) => {
     await d.bonus(2);
 
     expect(lastDeliveryBody()).toEqual({ type: DeliveryType.PenaltyRuns, extraRuns: 2, ...CREASE });
-    expect(d.view()).toMatchObject({ score: '2/0', overs: '0.0', extras: { penalties: 2 }, balls: ['pen+2'] });
+    expect(d.view()).toMatchObject({
+      score: '2/0',
+      overs: '0.0',
+      extras: { penalties: 2 },
+      balls: ['pen+2'],
+    });
 
     await undoToStart(d, 2);
   });
@@ -263,7 +279,13 @@ describe.each(MODES)('deliveries (%s)', (mode) => {
     await d.runs(1);
     await d.catchDrop('a3');
 
-    expect(lastDeliveryBody()).toEqual({ type: DeliveryType.CatchDrop, fielderId: 'a3', strikerId: 'h2', nonStrikerId: 'h1', bowlerId: 'a1' });
+    expect(lastDeliveryBody()).toEqual({
+      type: DeliveryType.CatchDrop,
+      fielderId: 'a3',
+      strikerId: 'h2',
+      nonStrikerId: 'h1',
+      bowlerId: 'a1',
+    });
     expect(d.view()).toMatchObject({
       score: '1/0',
       overs: '0.1',
@@ -279,8 +301,22 @@ describe.each(MODES)('deliveries (%s)', (mode) => {
 
 describe.each(MODES)('no-ball + byes / leg-byes (%s)', (mode) => {
   it.each([
-    [{ branch: 'BYE', byeRuns: 2 } as const, { noBallByeRuns: 2 }, '3/0', 'h1', '2B+Nb', { byes: 2, noBalls: 1 }],
-    [{ branch: 'LEG_BYE', legByeRuns: 1 } as const, { noBallLegByeRuns: 1 }, '2/0', 'h2', '1Lb+Nb', { legByes: 1, noBalls: 1 }],
+    [
+      { branch: 'BYE', byeRuns: 2 } as const,
+      { noBallByeRuns: 2 },
+      '3/0',
+      'h1',
+      '2B+Nb',
+      { byes: 2, noBalls: 1 },
+    ],
+    [
+      { branch: 'LEG_BYE', legByeRuns: 1 } as const,
+      { noBallLegByeRuns: 1 },
+      '2/0',
+      'h2',
+      '1Lb+Nb',
+      { legByes: 1, noBalls: 1 },
+    ],
   ])('no-ball + %o', async (selection, runsField, score, striker, code, extras) => {
     const d = await renderScoreScreen(mode, new FakeScoringServer());
     await d.noBall(selection);

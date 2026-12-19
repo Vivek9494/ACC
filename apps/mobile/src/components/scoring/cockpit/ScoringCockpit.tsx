@@ -17,10 +17,7 @@ import { useScoringKeyboardShortcuts } from '../../../hooks/useScoringKeyboardSh
 import { COCKPIT_MAX_WIDTH_PX } from '../../../lib/desktop-layout';
 import { freshestScorecard, useLiveScore } from '@acc/api-client';
 import { Text } from '@acc/ui';
-import {
-  ScoringSaveStatusBar,
-  type ScoringSaveStatus,
-} from '../ScoringSaveStatusBar';
+import { ScoringSaveStatusBar, type ScoringSaveStatus } from '../ScoringSaveStatusBar';
 import type { NoBallSelection } from '../NoBallDialog';
 import { BallByBallPanel } from './BallByBallPanel';
 import { BroadcastObsPanel, hasAscObsBridge } from './BroadcastObsPanel';

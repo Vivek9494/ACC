@@ -163,14 +163,16 @@ export function BatterInlineSelect({
         >
           {displayName}
         </Text>
-        {changeAllowed ? (
-          <Ionicons name="chevron-down" size={12} color={colors.textMuted} />
-        ) : null}
+        {changeAllowed ? <Ionicons name="chevron-down" size={12} color={colors.textMuted} /> : null}
       </Pressable>
 
       <Modal visible={open} transparent animationType="fade" onRequestClose={closeDropdown}>
         <View className="flex-1">
-          <Pressable className="absolute inset-0" onPress={closeDropdown} accessibilityLabel="Close" />
+          <Pressable
+            className="absolute inset-0"
+            onPress={closeDropdown}
+            accessibilityLabel="Close"
+          />
           {anchor ? (
             <View
               className="absolute overflow-hidden rounded-control border border-outline-variant bg-surface"
