@@ -15,7 +15,7 @@ import { colors } from '../../../theme/colors';
 import { ApiRequestError, getBowlerPicker } from '@acc/api-client';
 
 /** Play Control bowler field width — header spacer must match exactly. */
-export const BOWLER_PLAY_CONTROL_DROPDOWN_W = 180;
+export const BOWLER_PLAY_CONTROL_DROPDOWN_W = 148;
 
 export interface BowlerInlineSelectProps {
   matchId: string;
@@ -117,7 +117,7 @@ export function BowlerInlineSelect({
   const menuLeft = anchor?.x ?? 0;
 
   return (
-    <View ref={fieldRef} className="min-w-0 w-[148px] shrink-0" collapsable={false}>
+    <View ref={fieldRef} className="min-w-0 shrink-0" style={{ width }} collapsable={false}>
       <Pressable
         onPress={openDropdown}
         accessibilityRole="button"

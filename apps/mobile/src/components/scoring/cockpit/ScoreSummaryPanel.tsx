@@ -94,10 +94,13 @@ const STAT_ROW: ViewStyle = {
   gap: 16,
 };
 
-/** Two equal Play Control columns (NV Play shape). */
+/** Bowler row: label 70 + dropdown 148 + figures 220 + two 5px gaps. */
+const PLAY_COL_MIN_W = 448;
+
+/** Two equal Play Control columns (NV Play shape); stacked when the panel can't fit both. */
 const PLAY_GRID: ViewStyle = {
   display: 'grid' as unknown as ViewStyle['display'],
-  gridTemplateColumns: '1fr 1fr',
+  gridTemplateColumns: `repeat(auto-fit, minmax(min(100%, ${PLAY_COL_MIN_W}px), 1fr))`,
   gap: 14,
   marginTop: 10,
   paddingTop: 8,
