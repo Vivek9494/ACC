@@ -10,7 +10,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { radius } from '../../theme/radius';
-import { Text } from '../ui/Text';
+import { Text } from '@acc/ui';
 
 export interface GuestProvinceExplainerSheetProps {
   visible: boolean;

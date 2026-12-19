@@ -14,11 +14,9 @@ import {
 
 import { TYPE } from '@/theme/typography';
 
-import { Button } from '../ui/Button';
+import { Button, TeamAvatar, Text } from '@acc/ui';
 import { MarqueeText } from '../ui/MarqueeText';
 import { MomCardSurface } from '../ui/MomCardSurface';
-import { TeamAvatar } from '../ui/TeamAvatar';
-import { Text } from '../ui/Text';
 import { nowMs } from '@acc/api-client';
 
 const META_ON_TEAL = 'rgba(255, 255, 255, 0.85)';

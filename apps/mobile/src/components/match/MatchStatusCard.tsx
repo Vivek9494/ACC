@@ -7,8 +7,7 @@ import {
 } from '@acc/types';
 import { StyleSheet, View } from 'react-native';
 
-import { Button } from '../ui/Button';
-import { Text } from '../ui/Text';
+import { Button, Text } from '@acc/ui';
 import { radius } from '../../theme/radius';
 
 const BADGE_STYLES: Record<

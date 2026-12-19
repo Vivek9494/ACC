@@ -7,9 +7,8 @@ import MapView, {
   type MarkerDragStartEndEvent,
 } from 'react-native-maps';
 
-import { FIELD_ORANGE, INPUT_SHADOW_STYLE } from './fieldStyles';
+import { FIELD_ORANGE, INPUT_SHADOW_STYLE, Text } from '@acc/ui';
 import type { MapRegion } from './map-region';
-import { Text } from './Text';
 import type {
   TournamentLocationMapHandle,
   TournamentLocationMapProps,

@@ -1,7 +1,7 @@
 import type { BowlerPickerPlayerRow } from '@acc/types';
 
 import { PlayerSelectRow } from './PlayerSelectRow';
-import { Text } from '../ui/Text';
+import { Text } from '@acc/ui';
 
 function typeAndFiguresLine(row: BowlerPickerPlayerRow): string {
   if (row.figuresOmRw) {

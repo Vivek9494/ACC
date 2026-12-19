@@ -5,11 +5,7 @@ import { useMemo, useState } from 'react';
 import { Modal, Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { TeamAvatar } from '../ui/TeamAvatar';
-import { Button } from '../ui/Button';
-import { INPUT_SHADOW_STYLE } from '../ui/fieldStyles';
-import { Text } from '../ui/Text';
-import { TextInput } from '../ui/TextInput';
+import { TeamAvatar, Button, INPUT_SHADOW_STYLE, Text, TextInput } from '@acc/ui';
 
 function TeamPickRow({
   team,

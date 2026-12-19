@@ -1,9 +1,7 @@
 import type { ReactNode } from 'react';
 import { View } from 'react-native';
 
-import { INPUT_SHADOW_STYLE } from '../ui/fieldStyles';
-import { TeamAvatar } from '../ui/TeamAvatar';
-import { Text } from '../ui/Text';
+import { INPUT_SHADOW_STYLE, TeamAvatar, Text } from '@acc/ui';
 import { ListRowIconButton } from '../ui/ListRowIconButton';
 
 export interface GroupCardTeam {

@@ -7,7 +7,7 @@ import { colors } from '@/theme/colors';
 import { PlayerAvatar } from '../tournament/PlayerAvatar';
 import { Card } from '../ui/Card';
 import { OverflowMenu, type OverflowMenuAction } from '../ui/OverflowMenu';
-import { Text } from '../ui/Text';
+import { Text } from '@acc/ui';
 import { AdminUserRoleChips } from './AdminUserRoleChips';
 import { AdminUserMobileContact } from './AdminUserMobileContact';
 

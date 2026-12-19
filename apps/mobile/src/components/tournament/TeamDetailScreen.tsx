@@ -20,13 +20,11 @@ import {
   momCardGradient,
 } from '../../theme/colors';
 import { radius } from '../../theme/radius';
-import { Button } from '../ui/Button';
+import { Button, EmptyState, Text, FIELD_ORANGE } from '@acc/ui';
 import { CircularAddButton } from '../ui/CircularAddButton';
-import { EMPTY_PLAYERS_ILLUSTRATION, EmptyState } from '../ui/EmptyState';
+import { EMPTY_PLAYERS_ILLUSTRATION } from '../ui/empty-state-illustrations';
 import { type OverflowMenuAction } from '../ui/OverflowMenu';
 import { ScreenHeader } from '../ui/ScreenHeader';
-import { Text } from '../ui/Text';
-import { FIELD_ORANGE } from '../ui/fieldStyles';
 import { TeamPlayerCard } from './TeamPlayerCard';
 
 type PlayerCategoryTab = 'fulltime' | 'parttime';

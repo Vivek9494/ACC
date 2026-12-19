@@ -36,7 +36,7 @@ jest.mock('../../src/components/ui/RadioGroup', () => {
   };
 });
 
-jest.mock('../../src/components/ui/Button', () => {
+jest.mock('@acc/ui/Button', () => {
   const { Text } = require('react-native');
   return {
     Button: ({ label }: { label: string }): React.ReactElement => <Text>{label}</Text>,

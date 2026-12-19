@@ -10,8 +10,7 @@ import { Pressable, Text as RNText, View } from 'react-native';
 import { LiveScoringBowlerTable } from './LiveScoringBowlerTable';
 import type { BowlerFiguresRow } from './BowlerFiguresScrollTable';
 import { BallTypeIcon } from '../ui/BallTypeIcon';
-import { Text } from '../ui/Text';
-import { FIELD_ORANGE, INPUT_SHADOW_STYLE } from '../ui/fieldStyles';
+import { Text, FIELD_ORANGE, INPUT_SHADOW_STYLE } from '@acc/ui';
 import { colors } from '@/theme/colors';
 
 /** Fixed stat column widths — sized to headers/values; name takes remaining flex space. */

@@ -13,10 +13,7 @@ import { openAfterMenuClose } from '../../lib/open-after-menu-close';
 import { colors } from '../../theme/colors';
 import { radius } from '../../theme/radius';
 import { TYPE } from '../../theme/typography';
-import { AppBottomSheet, type AppBottomSheetHandle } from '../ui/AppBottomSheet';
-import { Button } from '../ui/Button';
-import { FIELD_ORANGE } from '../ui/fieldStyles';
-import { Text } from '../ui/Text';
+import { AppBottomSheet, type AppBottomSheetHandle, Button, FIELD_ORANGE, Text } from '@acc/ui';
 
 const CLOSE_SIZE = 36;
 const CLOSE_HIT_SLOP = Math.ceil((44 - CLOSE_SIZE) / 2);

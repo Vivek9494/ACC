@@ -6,11 +6,9 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { TabbedInningsScorecard } from '../../../src/components/TabbedInningsScorecard';
 import { MatchTossSummaryLine } from '../../../src/components/match/MatchTossSummaryLine';
-import { Button } from '../../../src/components/ui/Button';
+import { Button, Text, FIELD_ORANGE } from '@acc/ui';
 import { ScreenHeader } from '../../../src/components/ui/ScreenHeader';
 import { StatusPill } from '../../../src/components/ui/StatusPill';
-import { Text } from '../../../src/components/ui/Text';
-import { FIELD_ORANGE } from '../../../src/components/ui/fieldStyles';
 import { useScorecardResolvers } from '../../../src/hooks/useMatchResolvers';
 import { ApiRequestError, getMatch, getScorecard } from '@acc/api-client';
 import { useAuth } from '../../../src/lib/auth-context';

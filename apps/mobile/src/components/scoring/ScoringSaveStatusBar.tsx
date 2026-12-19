@@ -4,7 +4,7 @@ import { Pressable, StyleSheet, Text as RNText, View } from 'react-native';
 
 import type { ScoringSaveStatus } from '@acc/scoring';
 
-import { Text } from '../ui/Text';
+import { Text } from '@acc/ui';
 import { radius } from '../../theme/radius';
 
 export type { ScoringSaveStatus };

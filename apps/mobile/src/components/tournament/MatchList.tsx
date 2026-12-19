@@ -15,10 +15,8 @@ import {
   formatMatchListDeletedAttribution,
 } from '../../lib/match-display';
 import { useSafeNavigate } from '../../lib/use-safe-navigate';
-import { Button } from '../ui/Button';
-import { INPUT_SHADOW_STYLE } from '../ui/fieldStyles';
+import { Button, INPUT_SHADOW_STYLE, Text } from '@acc/ui';
 import { MarqueeText } from '../ui/MarqueeText';
-import { Text } from '../ui/Text';
 import { venueLocationIsOpenable } from '../../lib/open-tournament-venue';
 import { GroundLocationLink } from '../match/GroundLocationLink';
 import { MatchHomeAwayBadge } from '../match/MatchHomeAwayBadge';

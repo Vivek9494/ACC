@@ -6,9 +6,13 @@ import { describeApiError } from '@acc/api-client';
 import { openAfterMenuClose } from '../../lib/open-after-menu-close';
 import { colors } from '../../theme/colors';
 import { TYPE } from '../../theme/typography';
-import { AppBottomSheet, type AppBottomSheetHandle } from './AppBottomSheet';
-import { Button, type ButtonVariant } from './Button';
-import { Text } from './Text';
+import {
+  AppBottomSheet,
+  type AppBottomSheetHandle,
+  Button,
+  type ButtonVariant,
+  Text,
+} from '@acc/ui';
 
 const CLOSE_SIZE = 36;
 const CLOSE_HIT_SLOP = Math.ceil((44 - CLOSE_SIZE) / 2);

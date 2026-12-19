@@ -41,14 +41,9 @@ import {
   SelectFormatSheet,
   type SelectFormatSheetHandle,
 } from '../ui/SelectFormatSheet';
-import { Button } from '../ui/Button';
-import {
-  EMPTY_PLAYERS_SMALL_ILLUSTRATION,
-  EmptyState,
-} from '../ui/EmptyState';
-import { FIELD_ORANGE } from '../ui/fieldStyles';
+import { Button, EmptyState, FIELD_ORANGE, Text } from '@acc/ui';
+import { EMPTY_PLAYERS_SMALL_ILLUSTRATION } from '../ui/empty-state-illustrations';
 import { Select } from '../ui/Select';
-import { Text } from '../ui/Text';
 import { MatchList } from './MatchList';
 import {
   MatchSortSheet,

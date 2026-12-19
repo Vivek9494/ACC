@@ -26,18 +26,16 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { buildTournamentMenuActions } from '../../src/components/dashboard/buildTournamentMenuActions';
 import { TournamentDetailTabBar } from '../../src/components/tournament/TournamentDetailTabBar';
 import { BallTypeIcon } from '../../src/components/ui/BallTypeIcon';
-import { Button } from '../../src/components/ui/Button';
+import { Button, Text, FIELD_ORANGE } from '@acc/ui';
 import {
   TournamentDetailInfoRow,
   TournamentDetailSectionCard,
 } from '../../src/components/ui/TournamentDetailSectionCard';
 import { OverflowMenu } from '../../src/components/ui/OverflowMenu';
 import { ScreenHeader } from '../../src/components/ui/ScreenHeader';
-import { Text } from '../../src/components/ui/Text';
 import { TournamentPosterBanner } from '../../src/components/ui/TournamentPosterBanner';
 import { StatusPill } from '../../src/components/ui/StatusPill';
 import { TournamentVenueCardContent } from '../../src/components/ui/TournamentVenueCard';
-import { FIELD_ORANGE } from '../../src/components/ui/fieldStyles';
 import { ApiRequestError, getMyRegistration, getRegistrationVerificationQueue, getTournament, isSessionExpiredError } from '@acc/api-client';
 import { useAuth } from '../../src/lib/auth-context';
 import { mediaUrlStorageKey } from '../../src/lib/media-url';

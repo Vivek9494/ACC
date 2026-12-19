@@ -7,8 +7,7 @@ import { View } from 'react-native';
 import { AdminUserSecuritySection } from './AdminUserSecuritySection';
 import { AdminUserMobileContact } from './AdminUserMobileContact';
 import { Card } from '../ui/Card';
-import { Text } from '../ui/Text';
-import { FIELD_ORANGE } from '../ui/fieldStyles';
+import { Text, FIELD_ORANGE } from '@acc/ui';
 
 type MaterialIconName = ComponentProps<typeof MaterialIcons>['name'];
 

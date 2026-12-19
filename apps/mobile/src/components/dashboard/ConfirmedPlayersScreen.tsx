@@ -23,17 +23,12 @@ import { useAuth } from '../../lib/auth-context';
 import { joinDefined } from '../../lib/join-defined';
 import { canLockPlayingXiForTeam } from '../../lib/team-lead-access';
 import { PlayerAvatar } from '../tournament/PlayerAvatar';
-import { Button } from '../ui/Button';
+import { Button, EmptyState, Text, ERROR_ALERT_SURFACE_CLASS, FIELD_ORANGE } from '@acc/ui';
 import { CARD_ELEVATION_STYLE } from '../ui/Card';
 import { ConfirmSheet, type ConfirmSheetRequest } from '../ui/ConfirmSheet';
-import {
-  EMPTY_PLAYERS_SMALL_ILLUSTRATION,
-  EmptyState,
-} from '../ui/EmptyState';
+import { EMPTY_PLAYERS_SMALL_ILLUSTRATION } from '../ui/empty-state-illustrations';
 import { MarqueeText } from '../ui/MarqueeText';
 import { ScreenHeader } from '../ui/ScreenHeader';
-import { Text } from '../ui/Text';
-import { ERROR_ALERT_SURFACE_CLASS, FIELD_ORANGE } from '../ui/fieldStyles';
 
 const XI_COLLAPSED_COUNT = 6;
 const PENALTY_SERVING_STATUS = 'Serving Penalty';

@@ -3,7 +3,7 @@ import type { ComponentProps } from 'react';
 import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { colors } from '@/theme/colors';
 
-import { Text } from '../ui/Text';
+import { Text } from '@acc/ui';
 import { RecentBallsStrip } from './RecentBallsStrip';
 import {
   SCORING_KEYPAD_FOUR_BG,

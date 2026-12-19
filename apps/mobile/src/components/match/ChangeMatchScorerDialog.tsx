@@ -3,9 +3,8 @@ import { useState } from 'react';
 import { Modal, Pressable, View } from 'react-native';
 
 import { ApiRequestError, swapMatchScorer } from '@acc/api-client';
-import { Button } from '../ui/Button';
+import { Button, Text } from '@acc/ui';
 import { Select } from '../ui/Select';
-import { Text } from '../ui/Text';
 
 export interface ChangeMatchScorerDialogProps {
   visible: boolean;

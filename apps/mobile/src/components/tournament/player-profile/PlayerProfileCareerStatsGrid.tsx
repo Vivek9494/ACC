@@ -6,7 +6,7 @@ import {
 } from '@acc/types';
 import { View } from 'react-native';
 
-import { Text } from '../../ui/Text';
+import { Text } from '@acc/ui';
 
 interface StatCardProps {
   label: string;

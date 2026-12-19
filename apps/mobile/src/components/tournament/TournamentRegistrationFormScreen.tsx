@@ -41,15 +41,12 @@ import {
 import { useAuth } from '../../lib/auth-context';
 import { tournamentDetailHref, tournamentSubpathHref } from '../../lib/tournament-detail-route';
 import { TOURNAMENT_DETAIL_TAB } from '../../lib/tournament-detail-tabs';
-import { Button } from '../ui/Button';
+import { Button, FIELD_ORANGE, Text, TextInput } from '@acc/ui';
 import { KeyboardAwareFormScrollView } from '../ui/KeyboardAwareFormScrollView';
 import { ScreenHeader } from '../ui/ScreenHeader';
 import { SuccessDialog } from '../ui/SuccessDialog';
-import { FIELD_ORANGE } from '../ui/fieldStyles';
 import { RadioGroup } from '../ui/RadioGroup';
 import { Select, type SelectOption } from '../ui/Select';
-import { Text } from '../ui/Text';
-import { TextInput } from '../ui/TextInput';
 
 function ratingOptions(options: readonly { value: number; label: string }[]): SelectOption[] {
   return options.map((option) => ({

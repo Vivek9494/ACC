@@ -2,7 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import type { ComponentProps } from 'react';
 import { Pressable, type PressableProps } from 'react-native';
 
-import { FIELD_ORANGE } from './fieldStyles';
+import { FIELD_ORANGE } from '@acc/ui';
 
 export interface ListRowIconButtonProps extends Omit<PressableProps, 'children'> {
   icon: ComponentProps<typeof Ionicons>['name'];

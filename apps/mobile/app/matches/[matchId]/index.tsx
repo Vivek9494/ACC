@@ -25,13 +25,11 @@ import {
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, Animated, ScrollView, View } from 'react-native';
-import { Button } from '../../../src/components/ui/Button';
+import { Button, Text, FIELD_ORANGE } from '@acc/ui';
 import { OverflowMenu } from '../../../src/components/ui/OverflowMenu';
 import { SegmentedTabs } from '../../../src/components/ui/SegmentedTabs';
 import { Select } from '../../../src/components/ui/Select';
 import { ScreenHeader } from '../../../src/components/ui/ScreenHeader';
-import { Text } from '../../../src/components/ui/Text';
-import { FIELD_ORANGE } from '../../../src/components/ui/fieldStyles';
 import { MomCardSurface } from '../../../src/components/ui/MomCardSurface';
 import {
   HIGHLIGHT_CARD_SHELL_STYLE,

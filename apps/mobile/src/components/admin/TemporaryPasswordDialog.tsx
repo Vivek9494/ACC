@@ -2,11 +2,9 @@ import { Ionicons } from '@expo/vector-icons';
 import { useCallback, useState } from 'react';
 import { View } from 'react-native';
 
-import { Button } from '@/components/ui/Button';
+import { Button, FIELD_ORANGE, Text } from '@acc/ui';
 import { Dialog } from '@/components/ui/Dialog';
-import { FIELD_ORANGE } from '@/components/ui/fieldStyles';
 import { copyTextToClipboard } from '@/lib/copy-text';
-import { Text } from '@/components/ui/Text';
 
 export interface TemporaryPasswordDialogProps {
   visible: boolean;

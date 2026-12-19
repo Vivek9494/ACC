@@ -7,8 +7,7 @@ import { colors } from '@/theme/colors';
 import { copyTextToClipboard } from '../../lib/copy-text';
 import { PlayerAvatar } from '../tournament/PlayerAvatar';
 import { OverflowMenu, type OverflowMenuAction } from '../ui/OverflowMenu';
-import { Text } from '../ui/Text';
-import { FIELD_ORANGE } from '../ui/fieldStyles';
+import { Text, FIELD_ORANGE } from '@acc/ui';
 
 export interface TeamPlayerCardProps {
   player: TeamDetailPlayerRow;

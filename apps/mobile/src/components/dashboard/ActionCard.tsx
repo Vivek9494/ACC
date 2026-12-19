@@ -1,9 +1,8 @@
 import type { ReactNode } from 'react';
 import { View } from 'react-native';
 
-import { Button } from '../ui/Button';
+import { Button, Text } from '@acc/ui';
 import { MomCardSurface } from '../ui/MomCardSurface';
-import { Text } from '../ui/Text';
 import {
   HIGHLIGHT_CARD_SHELL_STYLE,
   HIGHLIGHT_CARD_TITLE_CLASS,

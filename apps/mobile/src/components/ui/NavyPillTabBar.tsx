@@ -9,8 +9,7 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 
-import { ACCENT_GRADIENT } from './AccentGradientFill';
-import { Text } from './Text';
+import { ACCENT_GRADIENT, Text } from '@acc/ui';
 import { radius } from '../../theme/radius';
 
 export interface NavyPillTabOption<T extends string> {

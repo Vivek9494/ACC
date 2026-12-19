@@ -24,15 +24,12 @@ import {
 } from '@acc/api-client';
 import { useAuth } from '../../../lib/auth-context';
 import { tournamentSubpathHref } from '../../../lib/tournament-detail-route';
-import { EmptyState } from '../../ui/EmptyState';
+import { EmptyState, AccentGradientFill, FIELD_ORANGE, Text } from '@acc/ui';
 import { ErrorState } from '../../ui/ErrorState';
 import { openConfirmSheet } from '../../ui/ConfirmSheetProvider';
 import { PillTabBar } from '../../ui/PillTabBar';
-import { AccentGradientFill } from '../../ui/AccentGradientFill';
 import { ScreenHeader } from '../../ui/ScreenHeader';
 import { SuccessDialog } from '../../ui/SuccessDialog';
-import { FIELD_ORANGE } from '../../ui/fieldStyles';
-import { Text } from '../../ui/Text';
 import { VerifyNotRegisteredCard } from './VerifyNotRegisteredCard';
 import { VerifyPlayerCard } from './VerifyPlayerCard';
 import { VerifyPlayerRatingSheet } from './VerifyPlayerRatingSheet';

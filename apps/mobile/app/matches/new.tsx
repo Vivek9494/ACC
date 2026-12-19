@@ -3,11 +3,8 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, View } from 'react-native';
 import { ScreenHeader } from '../../src/components/ui/ScreenHeader';
-import { Button } from '../../src/components/ui/Button';
+import { Button, Text, TextInput, FIELD_ORANGE } from '@acc/ui';
 import { KeyboardAwareFormScrollView } from '../../src/components/ui/KeyboardAwareFormScrollView';
-import { Text } from '../../src/components/ui/Text';
-import { TextInput } from '../../src/components/ui/TextInput';
-import { FIELD_ORANGE } from '../../src/components/ui/fieldStyles';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { OptionSelector } from '../../src/components/OptionSelector';

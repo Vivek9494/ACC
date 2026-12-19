@@ -7,9 +7,7 @@ import {
   teamLogoPickOptions,
   type PickedImageFile,
 } from '../../lib/imagePicker';
-import { ERROR_BORDER_CLASS, FIELD_ORANGE, labelClassName } from './fieldStyles';
-import { FormErrorText } from './FormErrorText';
-import { Text } from './Text';
+import { ERROR_BORDER_CLASS, FIELD_ORANGE, labelClassName, FormErrorText, Text } from '@acc/ui';
 
 /** Square upload thumb — 112px baseline + 100px = 212×212. */
 const LOGO_PREVIEW_CLASS = 'h-[212px] w-[212px]';

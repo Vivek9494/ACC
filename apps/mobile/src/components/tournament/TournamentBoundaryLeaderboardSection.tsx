@@ -10,8 +10,8 @@ import Animated, {
 } from 'react-native-reanimated';
 
 import { InningsTabs } from '../InningsTabs';
-import { EMPTY_PLAYERS_SMALL_ILLUSTRATION, EmptyState } from '../ui/EmptyState';
-import { Text } from '../ui/Text';
+import { EmptyState, Text } from '@acc/ui';
+import { EMPTY_PLAYERS_SMALL_ILLUSTRATION } from '../ui/empty-state-illustrations';
 import { PlayerAvatar } from './PlayerAvatar';
 
 const LIST_CROSSFADE_MS = 200;

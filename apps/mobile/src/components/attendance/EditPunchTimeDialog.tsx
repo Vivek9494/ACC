@@ -4,8 +4,7 @@ import DateTimePicker, {
 import { useEffect, useState } from 'react';
 import { Modal, Platform, Pressable, View } from 'react-native';
 
-import { Button } from '../ui/Button';
-import { Text } from '../ui/Text';
+import { Button, Text } from '@acc/ui';
 
 /** UIDatePicker spinner needs explicit height or it may not lay out / receive events. */
 const IOS_SPINNER_HEIGHT = 216;

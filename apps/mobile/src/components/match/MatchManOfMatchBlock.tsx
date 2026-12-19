@@ -20,7 +20,7 @@ import {
 import { useScorecardResolvers } from '../../hooks/useMatchResolvers';
 import { ManOfMatchCard } from '../ManOfMatchCard';
 import { ManOfMatchActionCard } from '../scoring/ManOfMatchActionCard';
-import { Text } from '../ui/Text';
+import { Text } from '@acc/ui';
 
 const POST_MATCH_STATES = new Set(['COMPLETED', 'SCORECARD_LOCKED']);
 

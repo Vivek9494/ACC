@@ -6,8 +6,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { InningsTabs } from '../InningsTabs';
 import { ScreenHeader } from '../ui/ScreenHeader';
-import { Text } from '../ui/Text';
-import { FIELD_ORANGE } from '../ui/fieldStyles';
+import { Text, FIELD_ORANGE } from '@acc/ui';
 import {
   clearRevealedTempPassword,
   getRevealedTempPassword,

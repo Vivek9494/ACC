@@ -5,11 +5,9 @@ import { ActivityIndicator, Alert, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { NameFormSheet, type NameFormTarget } from '../../../src/components/admin/NameFormSheet';
-import { Button } from '../../../src/components/ui/Button';
+import { Button, FIELD_ORANGE, Text } from '@acc/ui';
 import { OverflowMenu } from '../../../src/components/ui/OverflowMenu';
 import { ScreenHeader } from '../../../src/components/ui/ScreenHeader';
-import { FIELD_ORANGE } from '../../../src/components/ui/fieldStyles';
-import { Text } from '../../../src/components/ui/Text';
 import {
   ApiRequestError,
   createCenter,

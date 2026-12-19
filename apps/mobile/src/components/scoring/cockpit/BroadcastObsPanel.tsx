@@ -3,7 +3,7 @@ import { Pressable, View, type ViewStyle } from 'react-native';
 
 import type { ScorecardResponse } from '@acc/types';
 
-import { Text } from '../../ui/Text';
+import { Text } from '@acc/ui';
 import type {
   AscInningsHighlightResult,
   AscObsBridge,

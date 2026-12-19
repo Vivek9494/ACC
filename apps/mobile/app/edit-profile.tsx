@@ -22,17 +22,14 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { Button } from '../src/components/ui/Button';
+import { Button, FIELD_ORANGE, Text, TextInput } from '@acc/ui';
 import { KeyboardAwareFormScrollView } from '../src/components/ui/KeyboardAwareFormScrollView';
 import { Checkbox } from '../src/components/ui/Checkbox';
 import { DateField } from '../src/components/ui/DateField';
 import { EditProfilePhoto } from '../src/components/ui/EditProfilePhoto';
-import { FIELD_ORANGE } from '../src/components/ui/fieldStyles';
 import { ScreenHeader } from '../src/components/ui/ScreenHeader';
 import { Select } from '../src/components/ui/Select';
 import { SuccessDialog } from '../src/components/ui/SuccessDialog';
-import { Text } from '../src/components/ui/Text';
-import { TextInput } from '../src/components/ui/TextInput';
 import { ApiRequestError, getProfile, updateProfile } from '@acc/api-client';
 import { uploadProfilePhoto } from '../src/lib/imageUpload';
 import { useAuth } from '../src/lib/auth-context';

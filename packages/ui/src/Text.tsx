@@ -1,6 +1,6 @@
 import { Text as RNText, type TextProps as RNTextProps } from 'react-native';
 
-import { TYPE_CLASS, type TypeToken } from '@/theme/typography';
+import { TYPE_CLASS, type TypeToken } from '@acc/theme';
 
 /** True when `className` already sets a NativeWind font-family utility. */
 function hasFontFamily(className?: string): boolean {

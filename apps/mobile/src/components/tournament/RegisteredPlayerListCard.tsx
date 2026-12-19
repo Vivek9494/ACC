@@ -6,8 +6,7 @@ import { colors } from '@/theme/colors';
 
 import { PlayerAvatar } from '../tournament/PlayerAvatar';
 import { VerifyPlayerRatingsRow } from '../tournament/verify-players/VerifyPlayerRatingsRow';
-import { Button } from '../ui/Button';
-import { Text } from '../ui/Text';
+import { Button, Text } from '@acc/ui';
 
 export interface RegisteredPlayerListCardProps {
   player: VerifiedRegisteredPlayerRow;

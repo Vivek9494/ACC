@@ -7,7 +7,7 @@ import {
   momCardGradient,
 } from '../../theme/colors';
 import { radius } from '../../theme/radius';
-import { AccentGradientFill } from './AccentGradientFill';
+import { AccentGradientFill } from '@acc/ui';
 
 export interface MomCardSurfaceProps {
   children: ReactNode;

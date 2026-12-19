@@ -25,14 +25,12 @@ import {
   buildManOfMatchCandidates,
   isManOfMatchApplicable,
 } from '../../lib/match-completion';
-import { Button } from '../ui/Button';
+import { Button, Text, FIELD_ORANGE } from '@acc/ui';
 import {
   KeyboardAwareFormContainer,
   KeyboardAwareFormScrollView,
 } from '../ui/KeyboardAwareFormScrollView';
 import { ScreenHeader } from '../ui/ScreenHeader';
-import { Text } from '../ui/Text';
-import { FIELD_ORANGE } from '../ui/fieldStyles';
 import { ManOfMatchCandidateRow } from './ManOfMatchCandidateRow';
 
 export interface SelectManOfMatchScreenProps {

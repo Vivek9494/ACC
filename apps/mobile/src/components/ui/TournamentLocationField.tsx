@@ -25,15 +25,12 @@ import {
   placesReverse,
 } from '@acc/api-client';
 import { createPlacesSessionToken } from '../../lib/places-session';
-import { FIELD_ORANGE, INPUT_SHADOW_STYLE } from './fieldStyles';
-import { FormErrorText } from './FormErrorText';
+import { FIELD_ORANGE, INPUT_SHADOW_STYLE, FormErrorText, Text, TextInput } from '@acc/ui';
 import {
   DEFAULT_MAP_REGION,
   regionForCoordinate,
   type MapRegion,
 } from './map-region';
-import { Text } from './Text';
-import { TextInput } from './TextInput';
 import {
   TournamentLocationMap,
   type TournamentLocationMapHandle,

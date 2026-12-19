@@ -7,8 +7,7 @@ import { TYPE } from '@/theme/typography';
 import { Card } from './Card';
 import { MarqueeText } from './MarqueeText';
 import { StatusPill } from './StatusPill';
-import { TeamAvatar } from './TeamAvatar';
-import { Text } from './Text';
+import { TeamAvatar, Text } from '@acc/ui';
 
 export interface LiveMatchCardProps {
   match: GuestFeaturedLiveMatch;

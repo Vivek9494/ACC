@@ -9,7 +9,7 @@ import { radius } from '@/theme/radius';
 import { TYPE } from '@/theme/typography';
 
 import { StatusPill } from '../ui/StatusPill';
-import { Text } from '../ui/Text';
+import { Text } from '@acc/ui';
 
 /**
  * Match list centre column width — caption badges stay within this so team

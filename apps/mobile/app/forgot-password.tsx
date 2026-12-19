@@ -5,13 +5,10 @@ import { useState } from 'react';
 import { View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { Button } from '../src/components/ui/Button';
+import { Button, Text, TextInput, FIELD_ORANGE } from '@acc/ui';
 import { KeyboardAwareFormScrollView } from '../src/components/ui/KeyboardAwareFormScrollView';
 import { ScreenHeader } from '../src/components/ui/ScreenHeader';
-import { Text } from '../src/components/ui/Text';
-import { TextInput } from '../src/components/ui/TextInput';
 import { ApiRequestError, forgotPassword } from '@acc/api-client';
-import { FIELD_ORANGE } from '@/components/ui/fieldStyles';
 import { loginMobileForApi, validateLoginMobile } from '../src/lib/login-messages';
 import {
   mapPasswordResetApiError,

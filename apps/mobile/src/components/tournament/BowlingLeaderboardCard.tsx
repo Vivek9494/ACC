@@ -4,7 +4,7 @@ import { View } from 'react-native';
 
 import { colors, palette } from '@/theme/colors';
 
-import { Text } from '../ui/Text';
+import { Text } from '@acc/ui';
 import {
   LEADERBOARD_TOP_RANK_ACCENT,
   LeaderboardTopRankSurface,

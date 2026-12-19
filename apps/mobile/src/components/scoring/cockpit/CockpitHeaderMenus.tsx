@@ -3,8 +3,7 @@ import { OVERLAY_THEME_CATALOG, type OverlayThemeKey } from '@acc/types';
 import { useRef, useState } from 'react';
 import { Modal, Pressable, View, type View as RNView } from 'react-native';
 
-import { Text } from '../../ui/Text';
-import { FIELD_ORANGE } from '../../ui/fieldStyles';
+import { Text, FIELD_ORANGE } from '@acc/ui';
 
 interface MenuItem {
   key: string;

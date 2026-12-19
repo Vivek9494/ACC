@@ -2,7 +2,7 @@ import { formatCanadianMobileForDisplay } from '@acc/types';
 import { Linking, Pressable } from 'react-native';
 
 import { copyTextToClipboard } from '../../lib/copy-text';
-import { Text } from '../ui/Text';
+import { Text } from '@acc/ui';
 
 export interface AdminUserMobileContactProps {
   /** Full E.164 — present only when the server grants admin PII access. */

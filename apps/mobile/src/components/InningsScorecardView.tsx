@@ -36,9 +36,7 @@ import {
 import { RecentBallsStrip } from './scoring/RecentBallsStrip';
 import { Card } from './ui/Card';
 import { StatusPill } from './ui/StatusPill';
-import { TeamAvatar } from './ui/TeamAvatar';
-import { Text } from './ui/Text';
-import { INPUT_SHADOW_STYLE } from './ui/fieldStyles';
+import { TeamAvatar, Text, INPUT_SHADOW_STYLE } from '@acc/ui';
 
 export interface InningsScorecardViewProps {
   card: ScorecardResponse;

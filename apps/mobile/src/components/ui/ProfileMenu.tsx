@@ -19,8 +19,8 @@ import {
   HEADER_PROFILE_AVATAR_INITIAL_CLASS,
   HEADER_PROFILE_AVATAR_SIZE_CLASS,
   INPUT_SHADOW_STYLE,
-} from './fieldStyles';
-import { Text } from './Text';
+  Text,
+} from '@acc/ui';
 
 const MENU_WIDTH = 192;
 const MENU_GAP = 8;

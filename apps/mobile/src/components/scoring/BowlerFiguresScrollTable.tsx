@@ -6,7 +6,7 @@ import {
   BOWLING_TABLE_METRICS,
   type BowlingTableDensity,
 } from './liveScoringScorecardTypography';
-import { Text } from '../ui/Text';
+import { Text } from '@acc/ui';
 
 /** Live scoring Bowling card — pinned name + scrollable stats. */
 export const LIVE_BOWLING_PINNED_COL_WIDTH = BOWLING_TABLE_METRICS.live.pinnedColWidth;

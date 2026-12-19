@@ -19,8 +19,7 @@ import { Image } from 'expo-image';
 import { palette } from '@/theme/colors';
 import { TYPE } from '@/theme/typography';
 import { radius } from '../../theme/radius';
-import { AppBottomSheet, type AppBottomSheetHandle } from '../ui/AppBottomSheet';
-import { Text } from '../ui/Text';
+import { AppBottomSheet, type AppBottomSheetHandle, Text } from '@acc/ui';
 
 export const MATCH_TEAM_FILTER_ALL = 'all' as const;
 

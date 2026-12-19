@@ -10,7 +10,7 @@ import { View } from 'react-native';
 import { ActionCard } from './ActionCard';
 import { ConfirmScorecardDashboardCard } from './ConfirmScorecardDashboardCard';
 import { ScorerStartMatchCard } from './ScorerStartMatchCard';
-import { Text } from '../ui/Text';
+import { Text } from '@acc/ui';
 import {
   handleScorerDashboardPress,
   scorerDashboardButtonLabel,

@@ -5,7 +5,7 @@ import type { ReactNode } from 'react';
 import { View } from 'react-native';
 
 import { PlayerAvatar } from '../PlayerAvatar';
-import { Text } from '../../ui/Text';
+import { Text } from '@acc/ui';
 import { colors } from '@/theme/colors';
 
 export interface PlayerProfileHeaderProps {

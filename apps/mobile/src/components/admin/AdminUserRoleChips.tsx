@@ -1,7 +1,7 @@
 import { ADMIN_USER_ROLE_LABELS, UserRole, type UserRole as UserRoleType } from '@acc/types';
 import { View } from 'react-native';
 
-import { Text } from '../ui/Text';
+import { Text } from '@acc/ui';
 
 /** Global roles that warrant a directory badge — Player and Cap/VC/Manager do not. */
 const DIRECTORY_BADGE_ROLES: ReadonlySet<UserRoleType> = new Set([

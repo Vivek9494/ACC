@@ -1,7 +1,6 @@
 import { Pressable, ScrollView, View } from 'react-native';
 
-import { AccentGradientFill, PRIMARY_CHIP_GLOW } from './AccentGradientFill';
-import { Text } from './Text';
+import { AccentGradientFill, PRIMARY_CHIP_GLOW, Text } from '@acc/ui';
 
 export interface PillTabOption<T extends string> {
   value: T;

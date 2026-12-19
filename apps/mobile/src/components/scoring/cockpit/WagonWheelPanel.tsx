@@ -9,7 +9,7 @@ import {
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, View } from 'react-native';
 
-import { Text } from '../../ui/Text';
+import { Text } from '@acc/ui';
 import { CockpitPanel } from './CockpitPanel';
 import { WagonWheelGround } from './WagonWheelGround';
 

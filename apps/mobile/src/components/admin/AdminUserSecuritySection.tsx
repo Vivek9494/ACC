@@ -8,10 +8,8 @@ import { useCallback, useEffect, useState } from 'react';
 import { Pressable, View } from 'react-native';
 
 import { copyTextToClipboard } from '../../lib/copy-text';
-import { Button } from '../ui/Button';
+import { Button, FIELD_ORANGE, Text } from '@acc/ui';
 import { Card } from '../ui/Card';
-import { FIELD_ORANGE } from '../ui/fieldStyles';
-import { Text } from '../ui/Text';
 
 export interface AdminUserSecuritySectionProps {
   user: AdminUserDetail;

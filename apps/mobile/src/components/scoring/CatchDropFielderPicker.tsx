@@ -28,9 +28,9 @@ import {
   AppBottomSheet,
   WICKET_SHEET_SNAP_TIMING,
   type AppBottomSheetHandle,
-} from '../ui/AppBottomSheet';
-import { Button } from '../ui/Button';
-import { Text } from '../ui/Text';
+  Button,
+  Text,
+} from '@acc/ui';
 import { ApiRequestError, getFielderPicker } from '@acc/api-client';
 
 const CLOSE_SIZE = 36;

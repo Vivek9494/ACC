@@ -1,0 +1,47 @@
+{
+  "name": "@acc/scoring-ui",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Shared scoring dialogs (content + mobile sheet / cockpit modal presentations). Shipped as source; NativeWind classes need each app's Tailwind content to include src.",
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "react-native": "./src/index.ts",
+  "exports": {
+    ".": {
+      "types": "./src/index.ts",
+      "default": "./src/index.ts"
+    }
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@acc/api-client": "workspace:*",
+    "@acc/scoring": "workspace:*",
+    "@acc/theme": "workspace:*",
+    "@acc/types": "workspace:*",
+    "@acc/ui": "workspace:*"
+  },
+  "peerDependencies": {
+    "@expo/vector-icons": ">=15",
+    "@gorhom/bottom-sheet": ">=5",
+    "expo-haptics": ">=15",
+    "react": ">=19",
+    "react-native": ">=0.81",
+    "react-native-reanimated": ">=4",
+    "react-native-safe-area-context": ">=5"
+  },
+  "devDependencies": {
+    "@expo/vector-icons": "15.1.1",
+    "@gorhom/bottom-sheet": "^5.2.14",
+    "@types/react": "~19.1.10",
+    "expo-haptics": "~15.0.8",
+    "nativewind": "^4.2.4",
+    "react": "19.1.0",
+    "react-native": "0.81.5",
+    "react-native-css-interop": "0.2.4",
+    "react-native-reanimated": "~4.1.7",
+    "react-native-safe-area-context": "~5.6.2",
+    "typescript": "^5.6.3"
+  }
+}

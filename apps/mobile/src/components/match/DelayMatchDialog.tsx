@@ -3,9 +3,8 @@ import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 
 import { BottomSheet } from '../ui/BottomSheet';
-import { Button } from '../ui/Button';
+import { Button, Text } from '@acc/ui';
 import { Select } from '../ui/Select';
-import { Text } from '../ui/Text';
 
 export interface DelayMatchDialogProps {
   visible: boolean;

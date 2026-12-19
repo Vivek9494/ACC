@@ -8,11 +8,9 @@ import {
   PRIMARY_GLOW_COMPACT,
   PRIMARY_GLOW_FILL,
   PRIMARY_GLOW_PRESSED,
-} from './AccentGradientFill';
-import {
   HEADER_PROFILE_AVATAR_ICON_SIZE,
   HEADER_PROFILE_AVATAR_SIZE_CLASS,
-} from './fieldStyles';
+} from '@acc/ui';
 import { radius } from '../../theme/radius';
 
 export type CircularHeaderIconButtonSize = 'default' | 'profileAvatar';

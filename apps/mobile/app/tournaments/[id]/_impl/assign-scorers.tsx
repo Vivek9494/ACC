@@ -10,13 +10,10 @@ import { ActivityIndicator, Pressable, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { TournamentScorerSelectCard } from '../../../../src/components/tournament/TournamentScorerSelectCard';
-import { Button } from '../../../../src/components/ui/Button';
+import { Button, Text, TextInput, FIELD_MUTED, FIELD_ORANGE } from '@acc/ui';
 import { KeyboardAwareFormScrollView } from '../../../../src/components/ui/KeyboardAwareFormScrollView';
 import { ScreenHeader } from '../../../../src/components/ui/ScreenHeader';
 import { SuccessDialog } from '../../../../src/components/ui/SuccessDialog';
-import { Text } from '../../../../src/components/ui/Text';
-import { TextInput } from '../../../../src/components/ui/TextInput';
-import { FIELD_MUTED, FIELD_ORANGE } from '../../../../src/components/ui/fieldStyles';
 import {
   ApiRequestError,
   getTournamentScorersSelection,

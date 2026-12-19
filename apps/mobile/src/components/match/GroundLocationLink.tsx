@@ -9,7 +9,7 @@ import {
   venueLocationIsOpenable,
   type OpenableVenueLocation,
 } from '../../lib/open-tournament-venue';
-import { Text } from '../ui/Text';
+import { Text } from '@acc/ui';
 
 export type GroundLocationLinkTone = 'default' | 'onLightOrange';
 

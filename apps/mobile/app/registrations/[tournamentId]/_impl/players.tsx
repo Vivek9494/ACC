@@ -8,9 +8,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, View } from 'react-native';
 import { ScreenHeader } from '../../../../src/components/ui/ScreenHeader';
-import { Button } from '../../../../src/components/ui/Button';
-import { Text } from '../../../../src/components/ui/Text';
-import { FIELD_ORANGE } from '../../../../src/components/ui/fieldStyles';
+import { Button, Text, FIELD_ORANGE } from '@acc/ui';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AvailabilityBar } from '../../../../src/components/AvailabilityBar';

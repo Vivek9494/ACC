@@ -2,8 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { forwardRef, useImperativeHandle } from 'react';
 import { View } from 'react-native';
 
-import { FIELD_ORANGE, INPUT_SHADOW_STYLE } from './fieldStyles';
-import { Text } from './Text';
+import { FIELD_ORANGE, INPUT_SHADOW_STYLE, Text } from '@acc/ui';
 import type {
   TournamentLocationMapHandle,
   TournamentLocationMapProps,

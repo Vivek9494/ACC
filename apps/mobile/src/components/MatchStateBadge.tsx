@@ -7,7 +7,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { palette } from '@/theme/colors';
 
-import { Text } from './ui/Text';
+import { Text } from '@acc/ui';
 
 /** Tailwind classes per match state (spec §5.2 badge on the match card). */
 const STATE_STYLES: Record<MatchState, string> = {

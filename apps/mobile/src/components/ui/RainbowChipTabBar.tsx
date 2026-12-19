@@ -20,7 +20,7 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 
-import { Text } from './Text';
+import { Text } from '@acc/ui';
 import { radius } from '../../theme/radius';
 
 const TAB_HEIGHT = 44;

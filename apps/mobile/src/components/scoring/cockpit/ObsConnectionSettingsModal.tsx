@@ -1,9 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Modal, Pressable, View } from 'react-native';
 
-import { Button } from '../../ui/Button';
-import { Text } from '../../ui/Text';
-import { TextInput } from '../../ui/TextInput';
+import { Button, Text, TextInput } from '@acc/ui';
 import { KeyboardAwareFormScrollView } from '../../ui/KeyboardAwareFormScrollView';
 import type { AscObsBridge, AscObsConfig } from '../../../types/asc-broadcast';
 

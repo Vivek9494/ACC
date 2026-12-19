@@ -17,7 +17,7 @@ import {
 import { resolveMediaDisplayUrl } from '../../lib/media-url';
 import { radius } from '../../theme/radius';
 import { StatusPill } from './StatusPill';
-import { Text } from './Text';
+import { Text } from '@acc/ui';
 
 const BANNER_ASPECT = 16 / 9;
 const CARD_BG = '#F5FEFE';

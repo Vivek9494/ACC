@@ -16,10 +16,7 @@ import {
 } from 'react-native';
 
 import { ApiRequestError, startScoring } from '@acc/api-client';
-import { Button } from '../../ui/Button';
-import { TeamAvatar } from '../../ui/TeamAvatar';
-import { Text } from '../../ui/Text';
-import { INPUT_SHADOW_STYLE } from '../../ui/fieldStyles';
+import { Button, TeamAvatar, Text, INPUT_SHADOW_STYLE } from '@acc/ui';
 import { radius } from '../../../theme/radius';
 
 const UNSELECTED_BORDER = '#DCEBEE';

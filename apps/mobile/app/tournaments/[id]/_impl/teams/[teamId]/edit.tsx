@@ -16,14 +16,11 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { Button } from '../../../../../../src/components/ui/Button';
+import { Button, FIELD_ORANGE, Text, TextInput } from '@acc/ui';
 import { KeyboardAwareFormScrollView } from '../../../../../../src/components/ui/KeyboardAwareFormScrollView';
-import { FIELD_ORANGE } from '../../../../../../src/components/ui/fieldStyles';
 import { ScreenHeader } from '../../../../../../src/components/ui/ScreenHeader';
 import { SuccessDialog } from '../../../../../../src/components/ui/SuccessDialog';
 import { TeamLogoField } from '../../../../../../src/components/ui/TeamLogoField';
-import { Text } from '../../../../../../src/components/ui/Text';
-import { TextInput } from '../../../../../../src/components/ui/TextInput';
 import {
   ApiRequestError,
   getTeamDetail,

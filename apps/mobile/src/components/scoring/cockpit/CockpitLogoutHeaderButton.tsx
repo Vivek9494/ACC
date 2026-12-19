@@ -4,7 +4,7 @@ import { Pressable } from 'react-native';
 
 import { useAuth } from '../../../lib/auth-context';
 import { confirmActionAlert } from '../../../lib/confirm-action-alert';
-import { FIELD_ORANGE } from '../../ui/fieldStyles';
+import { FIELD_ORANGE } from '@acc/ui';
 
 /** ASC Broadcast cockpit header: sign out and return to the /login gate. */
 export function CockpitLogoutHeaderButton(): React.ReactElement {

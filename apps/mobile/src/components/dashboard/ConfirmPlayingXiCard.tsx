@@ -5,9 +5,8 @@ import { View } from 'react-native';
 import { colors } from '@/theme/colors';
 
 import { GroundLocationLink } from '../match/GroundLocationLink';
-import { Button } from '../ui/Button';
+import { Button, Text } from '@acc/ui';
 import { Card } from '../ui/Card';
-import { Text } from '../ui/Text';
 
 export interface ConfirmPlayingXiCardProps {
   card: CaptainPlayingXiCardView;

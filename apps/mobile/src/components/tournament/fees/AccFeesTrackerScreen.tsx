@@ -18,14 +18,12 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ApiRequestError, getTournamentFeesTracker, markTournamentFeePaid } from '@acc/api-client';
 import { openConfirmSheet } from '../../ui/ConfirmSheetProvider';
-import { EmptyState } from '../../ui/EmptyState';
+import { EmptyState, FIELD_ORANGE, Text } from '@acc/ui';
 import { ErrorState } from '../../ui/ErrorState';
 import { RainbowChipTabBar } from '../../ui/RainbowChipTabBar';
 import { ScreenHeader } from '../../ui/ScreenHeader';
 import { SegmentedTabs } from '../../ui/SegmentedTabs';
 import { Select } from '../../ui/Select';
-import { FIELD_ORANGE } from '../../ui/fieldStyles';
-import { Text } from '../../ui/Text';
 import { FeePaidPlayerCard, FeeUnpaidPlayerCard } from './FeePlayerCard';
 
 type FeesTab = 'paid' | 'remaining';

@@ -34,19 +34,15 @@ import {
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BallTypeIcon } from '../ui/BallTypeIcon';
-import { Button } from '../ui/Button';
+import { Button, FIELD_ORANGE, labelClassName, FormErrorText, Text, TextInput } from '@acc/ui';
 import { KeyboardAwareFormScrollView } from '../ui/KeyboardAwareFormScrollView';
 import { Checkbox } from '../ui/Checkbox';
 import { DateField } from '../ui/DateField';
-import { FIELD_ORANGE, labelClassName } from '../ui/fieldStyles';
-import { FormErrorText } from '../ui/FormErrorText';
 import { MultiSelect, MultiSelectChips } from '../ui/MultiSelect';
 import { ScreenHeader } from '../ui/ScreenHeader';
 import { RadioGroup } from '../ui/RadioGroup';
 import { Select, type SelectOption } from '../ui/Select';
 import { SuccessDialog } from '../ui/SuccessDialog';
-import { Text } from '../ui/Text';
-import { TextInput } from '../ui/TextInput';
 import { TimeField } from '../ui/TimeField';
 import { TournamentDatesField } from '../ui/TournamentDatesField';
 import { TournamentLeatherDateRangeField } from '../ui/TournamentLeatherDateRangeField';

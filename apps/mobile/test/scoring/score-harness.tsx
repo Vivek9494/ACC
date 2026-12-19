@@ -33,8 +33,8 @@ jest.mock('../../src/lib/auth-context', () => require('../mocks/auth-context'));
 jest.mock('../../src/lib/desktop-layout', () => require('../mocks/desktop-layout'));
 jest.mock('../../src/lib/confirm-destructive-delete', () => ({ confirmDestructiveDeleteAlert: jest.fn() }));
 
-jest.mock('../../src/components/ui/Text', () => ({ Text: require('react-native').Text }));
-jest.mock('../../src/components/ui/Button', () => require('./probes').inertModule('Button'));
+jest.mock('@acc/ui/Text', () => ({ Text: require('react-native').Text }));
+jest.mock('@acc/ui/Button', () => require('./probes').inertModule('Button'));
 jest.mock('../../src/components/ui/SegmentedControl', () => require('./probes').inertModule('SegmentedControl'));
 jest.mock('../../src/components/ui/ScreenHeader', () => require('./probes').probeModule('ScreenHeader'));
 
@@ -84,6 +84,7 @@ jest.mock('../../src/components/scoring/WideBallDialog', () => require('./probes
 jest.mock('../../src/components/scoring/WicketDismissalSheet', () => ({
   ...jest.requireActual('../../src/components/scoring/WicketDismissalSheet'),
   ...require('./probes').probeModule('WicketDismissalSheet'),
+  WicketDismissalModal: require('./probes').probes.WicketDismissalSheet.Component,
 }));
 
 jest.mock('../../src/components/scoring/cockpit/ScoringCockpit', () =>

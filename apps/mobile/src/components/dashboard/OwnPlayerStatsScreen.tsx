@@ -8,10 +8,9 @@ import { ApiRequestError, getOwnPlayerStats } from '@acc/api-client';
 import { PlayerMomStatsCard } from '../stats/PlayerMomStatsCard';
 import { StatsProfileHeader } from '../stats/StatsProfileHeader';
 import { PlayerCareerStatsContent } from '../tournament/player-profile/PlayerCareerStatsContent';
-import { FIELD_ORANGE } from '../ui/fieldStyles';
+import { FIELD_ORANGE, Text } from '@acc/ui';
 import { BallTypeSwitch } from '../ui/BallTypeSwitch';
 import { ScreenHeader } from '../ui/ScreenHeader';
-import { Text } from '../ui/Text';
 
 function emptyStatsMessage(ballType: typeof BallType.Leather | typeof BallType.Tennis): string {
   return ballType === BallType.Leather ? 'No Leather stats yet' : 'No Tennis stats yet';

@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { View } from 'react-native';
 
 import { Card } from './Card';
-import { Text } from './Text';
+import { Text } from '@acc/ui';
 
 export interface TournamentDetailSectionCardProps {
   title: string;

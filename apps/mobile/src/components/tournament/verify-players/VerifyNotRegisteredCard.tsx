@@ -1,8 +1,7 @@
 import type { CenterPlayerRosterEntry } from '@acc/types';
 import { View } from 'react-native';
 
-import { INPUT_SHADOW_STYLE } from '../../ui/fieldStyles';
-import { Text } from '../../ui/Text';
+import { INPUT_SHADOW_STYLE, Text } from '@acc/ui';
 import { PlayerAvatarWithStatus } from './PlayerAvatarWithStatus';
 
 export function VerifyNotRegisteredCard({

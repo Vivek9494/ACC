@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { View } from 'react-native';
 
-import { Text } from './Text';
+import { Text } from '@acc/ui';
 
 export interface SectionCardProps {
   /** Orange icon rendered beside the heading. */

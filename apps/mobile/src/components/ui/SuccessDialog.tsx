@@ -4,9 +4,7 @@ import { Modal, Pressable, View } from 'react-native';
 
 import { colors } from '@/theme/colors';
 
-import { Button } from './Button';
-import { INPUT_SHADOW_STYLE } from './fieldStyles';
-import { Text } from './Text';
+import { Button, INPUT_SHADOW_STYLE, Text } from '@acc/ui';
 
 export interface SuccessDialogProps {
   visible: boolean;

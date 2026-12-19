@@ -4,7 +4,7 @@ import { useAuth } from '../../lib/auth-context';
 import { BirthdayHeaderButton } from './BirthdayHeaderButton';
 import { BroadcastMessageHeaderButton } from './BroadcastMessageHeaderButton';
 import { ProfileMenu } from './ProfileMenu';
-import { Text } from './Text';
+import { Text } from '@acc/ui';
 
 export interface DashboardHeaderProps {
   /** Shown when the user record is not yet loaded. */

@@ -8,9 +8,8 @@ import { View } from 'react-native';
 
 import { ChangeMatchScorerDialog } from './ChangeMatchScorerDialog';
 import { PlayerAvatar } from '../tournament/PlayerAvatar';
-import { Button } from '../ui/Button';
+import { Button, Text } from '@acc/ui';
 import { Select } from '../ui/Select';
-import { Text } from '../ui/Text';
 import { useAuth } from '../../lib/auth-context';
 import { tournamentSubpathHref } from '../../lib/tournament-detail-route';
 

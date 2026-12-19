@@ -5,10 +5,9 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { colors, palette } from '@/theme/colors';
 import { radius } from '@/theme/radius';
 
-import { FIELD_ORANGE } from '../ui/fieldStyles';
+import { FIELD_ORANGE, Text } from '@acc/ui';
 import { MarqueeText } from '../ui/MarqueeText';
 import { OverflowMenu, type OverflowMenuAction } from '../ui/OverflowMenu';
-import { Text } from '../ui/Text';
 
 const LOGO_SIZE = 52;
 const CARD_BG = '#F5FEFE';

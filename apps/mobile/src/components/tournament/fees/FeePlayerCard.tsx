@@ -2,9 +2,7 @@ import { formatFeeAmountCents, type TournamentFeeEntry } from '@acc/types';
 import { Image } from 'expo-image';
 import { View } from 'react-native';
 
-import { Button } from '../../ui/Button';
-import { INPUT_SHADOW_STYLE } from '../../ui/fieldStyles';
-import { Text } from '../../ui/Text';
+import { Button, INPUT_SHADOW_STYLE, Text } from '@acc/ui';
 
 function PlayerAvatar({
   firstName,

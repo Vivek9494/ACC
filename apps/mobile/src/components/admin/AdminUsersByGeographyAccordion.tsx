@@ -9,8 +9,7 @@ import { ActivityIndicator, Pressable, View } from 'react-native';
 import { getAdminUsersByGeography } from '@acc/api-client';
 import { logFetchError } from '../../lib/fetch-error';
 import { Card } from '../ui/Card';
-import { FIELD_ORANGE, INPUT_SHADOW_STYLE } from '../ui/fieldStyles';
-import { Text } from '../ui/Text';
+import { FIELD_ORANGE, INPUT_SHADOW_STYLE, Text } from '@acc/ui';
 
 function ProvinceAccordionRow({
   province,

@@ -18,14 +18,10 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { Button } from '../../../../src/components/ui/Button';
+import { Button, FIELD_ORANGE, labelClassName, TeamAvatar, Text, TextInput } from '@acc/ui';
 import { KeyboardAwareFormScrollView } from '../../../../src/components/ui/KeyboardAwareFormScrollView';
-import { FIELD_ORANGE, labelClassName } from '../../../../src/components/ui/fieldStyles';
 import { ScreenHeader } from '../../../../src/components/ui/ScreenHeader';
 import { SuccessDialog } from '../../../../src/components/ui/SuccessDialog';
-import { TeamAvatar } from '../../../../src/components/ui/TeamAvatar';
-import { Text } from '../../../../src/components/ui/Text';
-import { TextInput } from '../../../../src/components/ui/TextInput';
 import { ApiRequestError, createGroup, listGroups, listTeams } from '@acc/api-client';
 import { useAuth } from '../../../../src/lib/auth-context';
 import { TOURNAMENT_DETAIL_TAB } from '../../../../src/lib/tournament-detail-tabs';

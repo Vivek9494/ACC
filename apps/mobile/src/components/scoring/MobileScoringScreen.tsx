@@ -11,9 +11,8 @@ import { LiveScoringScorecardTab } from './LiveScoringScorecardTab';
 import { ScoringSaveStatusBar } from './ScoringSaveStatusBar';
 import { canCorrectNonStriker } from './canCorrectNonStriker';
 import type { ScoringSheets } from './useScoringSheets';
-import { Button } from '../ui/Button';
+import { Button, Text } from '@acc/ui';
 import { SegmentedControl } from '../ui/SegmentedControl';
-import { Text } from '../ui/Text';
 
 export type ScoringViewTab = 'live' | 'scorecard';
 

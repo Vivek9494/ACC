@@ -31,14 +31,11 @@ import {
 import { useAuth } from '../../lib/auth-context';
 import { confirmActionAlert } from '../../lib/confirm-action-alert';
 import { tournamentSubpathHref } from '../../lib/tournament-detail-route';
-import { Button } from '../ui/Button';
+import { Button, TeamAvatar, Text, FIELD_ORANGE, INPUT_SHADOW_STYLE } from '@acc/ui';
 import { KeyboardAwareFormScrollView } from '../ui/KeyboardAwareFormScrollView';
 import { ScreenHeader } from '../ui/ScreenHeader';
 import { SegmentedControl } from '../ui/SegmentedControl';
-import { TeamAvatar } from '../ui/TeamAvatar';
-import { Text } from '../ui/Text';
 import { colors } from '../../theme/colors';
-import { FIELD_ORANGE, INPUT_SHADOW_STYLE } from '../ui/fieldStyles';
 import { KnockoutManualBracketFill } from './KnockoutManualBracketFill';
 import { MatchCardDisplayBadge } from './MatchCardDisplayBadge';
 import {

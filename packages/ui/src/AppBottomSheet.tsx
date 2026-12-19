@@ -20,7 +20,7 @@ import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import { Easing, type WithSpringConfig, type WithTimingConfig } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { radius } from '../../theme/radius';
+import { radius } from '@acc/theme';
 
 /** ~300ms open spring — shared with tournament filter sheet. */
 export const APP_BOTTOM_SHEET_OPEN_SPRING = {

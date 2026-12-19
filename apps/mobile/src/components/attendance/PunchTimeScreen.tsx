@@ -23,9 +23,8 @@ import { EditPunchTimeDialog } from '../attendance/EditPunchTimeDialog';
 import { PlayerAvatar } from '../tournament/PlayerAvatar';
 import { CARD_ELEVATION_STYLE } from '../ui/Card';
 import { EditEmojiButton } from '../ui/EditEmojiButton';
-import { Text } from '../ui/Text';
+import { Text, FIELD_ORANGE } from '@acc/ui';
 import { PillTabBar } from '../ui/PillTabBar';
-import { FIELD_ORANGE } from '../ui/fieldStyles';
 import { colors } from '@/theme/colors';
 
 /** Player row chrome — matches Confirmed Playing 11 (p-2 + sm avatar). */

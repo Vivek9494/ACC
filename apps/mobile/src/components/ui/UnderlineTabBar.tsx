@@ -1,6 +1,6 @@
 import { Pressable, View } from 'react-native';
 
-import { Text } from './Text';
+import { Text } from '@acc/ui';
 
 export interface UnderlineTabOption<T extends string> {
   value: T;

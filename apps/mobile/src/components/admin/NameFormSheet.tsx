@@ -8,15 +8,16 @@ import { openAfterMenuClose } from '../../lib/open-after-menu-close';
 import { colors } from '../../theme/colors';
 import { radius } from '../../theme/radius';
 import { TYPE } from '../../theme/typography';
-import { AppBottomSheet, type AppBottomSheetHandle } from '../ui/AppBottomSheet';
-import { Button } from '../ui/Button';
 import {
+  AppBottomSheet,
+  type AppBottomSheetHandle,
+  Button,
   DEFAULT_PLACEHOLDER_COLOR,
   INPUT_SHADOW_STYLE,
   INPUT_TEXT_STYLE,
   labelClassName,
-} from '../ui/fieldStyles';
-import { Text } from '../ui/Text';
+  Text,
+} from '@acc/ui';
 
 const NAME_MAX = 120;
 const CLOSE_SIZE = 36;

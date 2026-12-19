@@ -14,9 +14,9 @@ import {
   mergeFieldClassName,
   applyFieldErrorBorder,
   type LabelVariant,
-} from './fieldStyles';
-import { FormErrorText } from './FormErrorText';
-import { Text } from './Text';
+  FormErrorText,
+  Text,
+} from '@acc/ui';
 
 function pad2(n: number): string {
   return String(n).padStart(2, '0');

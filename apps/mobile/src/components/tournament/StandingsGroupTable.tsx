@@ -1,7 +1,7 @@
 import type { StandingsTableSection } from '@acc/types';
 import { View } from 'react-native';
 
-import { INPUT_SHADOW_STYLE } from '../ui/fieldStyles';
+import { INPUT_SHADOW_STYLE } from '@acc/ui';
 import { TournamentGroupCardHeaderWithCount } from './TournamentGroupCard';
 import { StandingsPinnedSplitTableBody } from './StandingsTableStats';
 

@@ -17,9 +17,8 @@ import { Image } from 'expo-image';
 import { palette } from '@/theme/colors';
 import { TYPE } from '@/theme/typography';
 import { radius } from '../../theme/radius';
-import { INPUT_SHADOW_STYLE } from '../ui/fieldStyles';
+import { INPUT_SHADOW_STYLE, Text } from '@acc/ui';
 import { MarqueeText } from '../ui/MarqueeText';
-import { Text } from '../ui/Text';
 import type { MatchTeamFilterOption } from './MatchTeamFilterSheet';
 
 const CONTROL_SIZE = 48;

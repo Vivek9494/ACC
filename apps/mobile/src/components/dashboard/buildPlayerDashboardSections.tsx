@@ -11,7 +11,7 @@ import { buildCaptainFeaturedMatchSections } from './buildDashboardFeaturedMatch
 import { ParticipationPollCard } from './ParticipationPollCard';
 import { ScorerStartMatchCard } from './ScorerStartMatchCard';
 import { YourPerformanceSection } from './YourPerformanceSection';
-import { Text } from '../ui/Text';
+import { Text } from '@acc/ui';
 import { TournamentDashboardCard } from '../ui/TournamentDashboardCard';
 import {
   handleScorerDashboardPress,

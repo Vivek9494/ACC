@@ -8,12 +8,9 @@ import {
 import { useState } from 'react';
 import { Modal, Pressable, View } from 'react-native';
 
-import { Button } from '../ui/Button';
+import { Button, Text, TextInput, FIELD_ORANGE, INPUT_SHADOW_STYLE } from '@acc/ui';
 import { KeyboardAwareFormScrollView } from '../ui/KeyboardAwareFormScrollView';
 import { Select } from '../ui/Select';
-import { Text } from '../ui/Text';
-import { TextInput } from '../ui/TextInput';
-import { FIELD_ORANGE, INPUT_SHADOW_STYLE } from '../ui/fieldStyles';
 import { ApiRequestError, addExternalBowler } from '@acc/api-client';
 
 export interface AddExternalBowlerDialogProps {

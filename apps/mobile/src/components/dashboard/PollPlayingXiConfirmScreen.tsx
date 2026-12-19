@@ -41,12 +41,10 @@ import {
   playingXiConfirmDisabledLabel,
 } from '../../lib/playing-xi-limits';
 import { PlayerAvatar } from '../tournament/PlayerAvatar';
-import { Button } from '../ui/Button';
+import { Button, Text, FIELD_ORANGE } from '@acc/ui';
 import { Card } from '../ui/Card';
 import { ScreenHeader } from '../ui/ScreenHeader';
 import { SegmentedTabs } from '../ui/SegmentedTabs';
-import { Text } from '../ui/Text';
-import { FIELD_ORANGE } from '../ui/fieldStyles';
 
 type ConfirmPollTabKey = PollResultsTab | 'penalty';
 

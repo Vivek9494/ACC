@@ -64,7 +64,7 @@ export const SUB_CAPTION_ALLOWLIST = SUB_CAPTION_ALLOWLIST_ENTRIES.map((e) => e.
 
 /** Shared form controls — fontSize must stay ≥16 (iOS focus zoom). */
 export const INPUT_COMPONENT_GLOBS = [
-  'apps/mobile/src/components/ui/TextInput.tsx',
+  'packages/ui/src/TextInput.tsx',
   'apps/mobile/src/components/ui/DateField.tsx',
   'apps/mobile/src/components/ui/TimeField.tsx',
   'apps/mobile/src/components/ui/Select.tsx',

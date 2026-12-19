@@ -9,9 +9,7 @@ import { useSafeNavigate } from '../../lib/use-safe-navigate';
 import { ProfileMenu } from './ProfileMenu';
 import { BirthdayHeaderButton } from './BirthdayHeaderButton';
 import { BroadcastMessageHeaderButton } from './BroadcastMessageHeaderButton';
-import { Text } from './Text';
-import { WHITE_ICON_SHADOW } from './AccentGradientFill';
-import { FIELD_ORANGE, INPUT_SHADOW_STYLE } from './fieldStyles';
+import { Text, WHITE_ICON_SHADOW, FIELD_ORANGE, INPUT_SHADOW_STYLE } from '@acc/ui';
 
 export interface ScreenHeaderProps {
   onBack?: () => void;

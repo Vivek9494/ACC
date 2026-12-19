@@ -5,7 +5,7 @@ import { formatSignedNetRunRate } from '@acc/types';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { MarqueeText } from '../ui/MarqueeText';
-import { Text } from '../ui/Text';
+import { Text } from '@acc/ui';
 
 export const STANDINGS_STAT_COLUMNS = ['M', 'W', 'L', 'NR'] as const;
 export const STANDINGS_STAT_COL_WIDTH = 26;

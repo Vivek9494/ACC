@@ -1,8 +1,7 @@
 import type { ReactNode } from 'react';
 import { Modal, Pressable, View } from 'react-native';
 
-import { INPUT_SHADOW_STYLE } from './fieldStyles';
-import { Text } from './Text';
+import { INPUT_SHADOW_STYLE, Text } from '@acc/ui';
 
 export interface DialogProps {
   visible: boolean;

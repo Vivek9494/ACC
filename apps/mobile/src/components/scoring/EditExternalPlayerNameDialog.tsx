@@ -11,10 +11,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Button } from '../ui/Button';
-import { Text } from '../ui/Text';
-import { TextInput } from '../ui/TextInput';
-import { INPUT_SHADOW_STYLE } from '../ui/fieldStyles';
+import { Button, Text, TextInput, INPUT_SHADOW_STYLE } from '@acc/ui';
 import { ApiRequestError, renameExternalPlayer } from '@acc/api-client';
 
 const TOP_SHEET_MARGIN = 16;

@@ -7,8 +7,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { RegisteredPlayerListCard } from '../../../../src/components/tournament/RegisteredPlayerListCard';
 import { SkillVideoPlayerModal } from '../../../../src/components/tournament/SkillVideoPlayerModal';
 import { ScreenHeader } from '../../../../src/components/ui/ScreenHeader';
-import { Text } from '../../../../src/components/ui/Text';
-import { FIELD_ORANGE } from '../../../../src/components/ui/fieldStyles';
+import { Text, FIELD_ORANGE } from '@acc/ui';
 import { useSkillVideoPlayback } from '../../../../src/hooks/useSkillVideoPlayback';
 import {
   ApiRequestError,

@@ -33,15 +33,16 @@ import {
 } from '../../../src/components/scoring/ScoringAdminDialogs';
 import { ScorerRevokedDialog } from '../../../src/components/scoring/ScorerRevokedDialog';
 import { ShortRunDialog } from '../../../src/components/scoring/ShortRunDialog';
-import { WicketDismissalSheet } from '../../../src/components/scoring/WicketDismissalSheet';
+import {
+  WicketDismissalModal,
+  WicketDismissalSheet,
+} from '../../../src/components/scoring/WicketDismissalSheet';
 import { WideBallDialog } from '../../../src/components/scoring/WideBallDialog';
 import { useScoringSheets } from '../../../src/components/scoring/useScoringSheets';
 import { CockpitSettingsModal } from '../../../src/components/scoring/cockpit/CockpitSettingsModal';
 import { ObsConnectionSettingsModal } from '../../../src/components/scoring/cockpit/ObsConnectionSettingsModal';
-import { Button } from '../../../src/components/ui/Button';
+import { Button, Text, FIELD_ORANGE } from '@acc/ui';
 import { ScreenHeader } from '../../../src/components/ui/ScreenHeader';
-import { Text } from '../../../src/components/ui/Text';
-import { FIELD_ORANGE } from '../../../src/components/ui/fieldStyles';
 import { useAuth } from '../../../src/lib/auth-context';
 import {
   getCockpitCapabilities,
@@ -64,6 +65,7 @@ export default function LiveScoringScreen(): React.ReactElement {
   const { user, status: authStatus } = useAuth();
   const { isDesktop } = useDesktopLayout();
   const useCockpit = isCockpitEnvironment(isDesktop);
+  const WicketDialog = useCockpit ? WicketDismissalModal : WicketDismissalSheet;
   const capabilities = getCockpitCapabilities();
   const [scoringViewTab, setScoringViewTab] = useState<ScoringViewTab>('live');
 
@@ -252,9 +254,8 @@ export default function LiveScoringScreen(): React.ReactElement {
         }}
       />
 
-      <WicketDismissalSheet
+      <WicketDialog
         ref={refs.wicket}
-        presentation={useCockpit ? 'modal' : 'sheet'}
         matchId={matchId ?? ''}
         inningsId={inn?.inningsId ?? ''}
         freeHitActive={Boolean(inn?.freeHitNext)}

@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 
 import { resolveMediaDisplayUrl } from '../../lib/media-url';
-import { Text } from '../ui/Text';
+import { Text } from '@acc/ui';
 
 export type PlayerAvatarSize = 'sm' | 'md' | 'lg';
 

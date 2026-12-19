@@ -42,7 +42,7 @@ export default tseslint.config(
   },
   // --- ACC mobile typography guardrails (Phases 0–3 complete) ---
   {
-    files: ['apps/mobile/**/*.{ts,tsx}'],
+    files: ['apps/mobile/**/*.{ts,tsx}', 'packages/ui/**/*.{ts,tsx}', 'packages/scoring-ui/**/*.{ts,tsx}'],
     plugins: {
       'acc-typography': accTypography,
     },

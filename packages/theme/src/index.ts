@@ -57,4 +57,5 @@ export { DESTRUCTIVE_GRADIENT as SOFT_PILL_GRADIENT } from './gradients';
 
 export { radius } from './radius';
 export { fonts } from './fonts';
+export { TYPE, TYPE_CLASS, TYPE_STYLE, type TypeToken } from './typography';
 export { cssVarEntries, buildTokensCss } from './css-vars';

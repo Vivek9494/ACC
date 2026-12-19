@@ -6,9 +6,8 @@ import {
 } from '@acc/types';
 import { useEffect, useRef } from 'react';
 
-import { Button } from '../ui/Button';
+import { Button, Text } from '@acc/ui';
 import { Dialog } from '../ui/Dialog';
-import { Text } from '../ui/Text';
 
 const AUTO_REDIRECT_MS = 5000;
 

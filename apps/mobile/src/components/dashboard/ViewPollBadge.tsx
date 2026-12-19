@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 
 import { TOURNAMENT_DETAILS_ACTIVE_SURFACE } from '../tournament/TournamentDetailTabBar';
 import { radius } from '../../theme/radius';
-import { Text } from '../ui/Text';
+import { Text } from '@acc/ui';
 
 export interface ViewPollBadgeProps {
   pollId: string;

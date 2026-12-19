@@ -9,11 +9,15 @@ import * as Haptics from 'expo-haptics';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Image as RNImage, Pressable, View, type LayoutChangeEvent } from 'react-native';
 
-import { Button } from '../ui/Button';
-import { Text } from '../ui/Text';
-import { TextInput } from '../ui/TextInput';
-import { CARD_SHADOW } from '../ui/AccentGradientFill';
-import { FIELD_ORANGE, INPUT_SHADOW_STYLE, labelClassName } from '../ui/fieldStyles';
+import {
+  Button,
+  Text,
+  TextInput,
+  CARD_SHADOW,
+  FIELD_ORANGE,
+  INPUT_SHADOW_STYLE,
+  labelClassName,
+} from '@acc/ui';
 import {
   ApiRequestError,
   getAdminBroadcast,

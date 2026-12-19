@@ -15,17 +15,18 @@ import { PlayerAvatarWithStatus } from '../../../../src/components/tournament/ve
 import {
   AppBottomSheet,
   type AppBottomSheetHandle,
-} from '../../../../src/components/ui/AppBottomSheet';
-import { EMPTY_PLAYERS_ILLUSTRATION, EmptyState } from '../../../../src/components/ui/EmptyState';
-import { KeyboardAwareFormContainer } from '../../../../src/components/ui/KeyboardAwareFormScrollView';
-import { ScreenHeader } from '../../../../src/components/ui/ScreenHeader';
-import { TextInput } from '../../../../src/components/ui/TextInput';
-import { Text } from '../../../../src/components/ui/Text';
-import {
+  EmptyState,
+  TextInput,
+  Text,
   FIELD_MUTED,
   FIELD_ORANGE,
   INPUT_SHADOW_STYLE,
-} from '../../../../src/components/ui/fieldStyles';
+} from '@acc/ui';
+import {
+  EMPTY_PLAYERS_ILLUSTRATION,
+} from '../../../../src/components/ui/empty-state-illustrations';
+import { KeyboardAwareFormContainer } from '../../../../src/components/ui/KeyboardAwareFormScrollView';
+import { ScreenHeader } from '../../../../src/components/ui/ScreenHeader';
 import { ApiRequestError, listLateRegisterCandidates } from '@acc/api-client';
 import { useAuth } from '../../../../src/lib/auth-context';
 import { tournamentSubpathHref } from '../../../../src/lib/tournament-detail-route';

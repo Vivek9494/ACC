@@ -14,11 +14,8 @@ import {
 } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import { AppBottomSheet, type AppBottomSheetHandle } from '../ui/AppBottomSheet';
-import { Button } from '../ui/Button';
+import { AppBottomSheet, type AppBottomSheetHandle, Button, Text, TextInput } from '@acc/ui';
 import { openConfirmSheet } from '../ui/ConfirmSheetProvider';
-import { Text } from '../ui/Text';
-import { TextInput } from '../ui/TextInput';
 import { radius } from '../../theme/radius';
 
 export interface MatchStatusSheetHandle {

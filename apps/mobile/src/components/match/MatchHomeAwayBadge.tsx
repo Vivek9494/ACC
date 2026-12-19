@@ -4,7 +4,7 @@ import { StyleSheet, View } from 'react-native';
 import { palette } from '@/theme/colors';
 
 import type { StatusPillTintTone } from '../ui/StatusPill';
-import { Text } from '../ui/Text';
+import { Text } from '@acc/ui';
 
 export interface MatchHomeAwayBadgeProps {
   homeAway: HomeAway;

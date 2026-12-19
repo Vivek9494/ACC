@@ -7,11 +7,9 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { SuccessDialog } from '../src/components/ui/SuccessDialog';
 import { PasswordRequirements } from '../src/components/ui/PasswordRequirements';
 import { PasswordToggle } from '../src/components/ui/PasswordToggle';
-import { Button } from '../src/components/ui/Button';
+import { Button, Text, TextInput } from '@acc/ui';
 import { KeyboardAwareFormScrollView } from '../src/components/ui/KeyboardAwareFormScrollView';
 import { ScreenHeader } from '../src/components/ui/ScreenHeader';
-import { Text } from '../src/components/ui/Text';
-import { TextInput } from '../src/components/ui/TextInput';
 import { ApiRequestError, changePassword } from '@acc/api-client';
 import { useAuth } from '../src/lib/auth-context';
 

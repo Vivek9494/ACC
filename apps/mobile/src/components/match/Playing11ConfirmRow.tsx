@@ -8,7 +8,7 @@ import { radius } from '@/theme/radius';
 import { TYPE } from '@/theme/typography';
 
 import { MarqueeText } from '../ui/MarqueeText';
-import { Text } from '../ui/Text';
+import { Text } from '@acc/ui';
 
 const LOGO_SIZE = 36;
 const ROW_HEIGHT = 64;

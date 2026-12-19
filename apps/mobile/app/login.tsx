@@ -8,12 +8,10 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { Button } from '../src/components/ui/Button';
+import { Button, Text, TextInput } from '@acc/ui';
 import { Checkbox } from '../src/components/ui/Checkbox';
 import { KeyboardAwareFormScrollView } from '../src/components/ui/KeyboardAwareFormScrollView';
 import { PasswordToggle } from '../src/components/ui/PasswordToggle';
-import { Text } from '../src/components/ui/Text';
-import { TextInput } from '../src/components/ui/TextInput';
 import { ApiRequestError, SessionExpiredError } from '@acc/api-client';
 import { hasAscObsBridge } from '../src/lib/asc-broadcast-bridge';
 import { useAuth } from '../src/lib/auth-context';

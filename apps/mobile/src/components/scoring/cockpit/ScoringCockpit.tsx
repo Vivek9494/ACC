@@ -16,7 +16,7 @@ import { Pressable, View } from 'react-native';
 import { useScoringKeyboardShortcuts } from '../../../hooks/useScoringKeyboardShortcuts';
 import { COCKPIT_MAX_WIDTH_PX } from '../../../lib/desktop-layout';
 import { freshestScorecard, useLiveScore } from '@acc/api-client';
-import { Text } from '../../ui/Text';
+import { Text } from '@acc/ui';
 import {
   ScoringSaveStatusBar,
   type ScoringSaveStatus,

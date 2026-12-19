@@ -18,10 +18,9 @@ import {
 } from '../../lib/tournament-display';
 import { resolveMediaDisplayUrl } from '../../lib/media-url';
 import { BallTypeIcon } from './BallTypeIcon';
-import { INPUT_SHADOW_STYLE } from './fieldStyles';
+import { INPUT_SHADOW_STYLE, Text } from '@acc/ui';
 import { OverflowMenu, type OverflowMenuAction } from './OverflowMenu';
 import { StatusPill } from './StatusPill';
-import { Text } from './Text';
 import { radius } from '../../theme/radius';
 
 export interface TournamentDashboardCardProps {

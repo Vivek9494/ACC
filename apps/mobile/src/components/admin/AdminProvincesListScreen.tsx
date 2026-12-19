@@ -7,8 +7,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { CircularAddButton } from '../ui/CircularAddButton';
 import { OverflowMenu } from '../ui/OverflowMenu';
 import { ScreenHeader } from '../ui/ScreenHeader';
-import { FIELD_ORANGE } from '../ui/fieldStyles';
-import { Text } from '../ui/Text';
+import { FIELD_ORANGE, Text } from '@acc/ui';
 import {
   ApiRequestError,
   createProvince,

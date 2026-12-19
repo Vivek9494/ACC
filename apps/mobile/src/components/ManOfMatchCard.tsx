@@ -11,8 +11,7 @@ import { colors } from '@/theme/colors';
 
 import { resolveManOfMatchPlayer, shouldShowManOfMatchCard } from '../lib/match-completion';
 import { PlayerAvatar } from './tournament/PlayerAvatar';
-import { Text } from './ui/Text';
-import { INPUT_SHADOW_STYLE } from './ui/fieldStyles';
+import { Text, INPUT_SHADOW_STYLE } from '@acc/ui';
 
 export interface ManOfMatchCardProps {
   match: MatchDetail;

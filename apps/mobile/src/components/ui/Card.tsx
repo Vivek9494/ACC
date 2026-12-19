@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { Pressable, View, type PressableProps } from 'react-native';
 
-import { INPUT_SHADOW_STYLE } from './fieldStyles';
+import { INPUT_SHADOW_STYLE } from '@acc/ui';
 
 /** Default {@link Card} corner radius — reuse on chrome that should match cards. */
 export const CARD_DEFAULT_RADIUS_CLASS = 'rounded-control';

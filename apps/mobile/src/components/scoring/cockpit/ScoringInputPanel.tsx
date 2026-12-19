@@ -3,7 +3,7 @@ import type { ViewStyle } from 'react-native';
 import { Pressable, View } from 'react-native';
 
 import type { NoBallBranch, NoBallSelection } from '../NoBallDialog';
-import { Text } from '../../ui/Text';
+import { Text } from '@acc/ui';
 import { CockpitPanel } from './CockpitPanel';
 
 /** Ran portions beyond the automatic 1-run wide penalty (same as WideBallDialog). */

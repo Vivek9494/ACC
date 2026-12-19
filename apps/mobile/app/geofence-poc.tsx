@@ -16,9 +16,7 @@ import { ActivityIndicator, Alert, Pressable, RefreshControl, ScrollView, View }
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ScreenHeader } from '../src/components/ui/ScreenHeader';
-import { Button } from '../src/components/ui/Button';
-import { Text } from '../src/components/ui/Text';
-import { FIELD_ORANGE } from '../src/components/ui/fieldStyles';
+import { Button, Text, FIELD_ORANGE } from '@acc/ui';
 
 import {
   clearLog,

@@ -3,8 +3,8 @@ import { Image, StyleSheet, View } from 'react-native';
 import { palette } from '@/theme/colors';
 import { radius } from '@/theme/radius';
 
-import { CANCELLED_MATCH_ILLUSTRATION } from '../ui/EmptyState';
-import { Text } from '../ui/Text';
+import { CANCELLED_MATCH_ILLUSTRATION } from '../ui/empty-state-illustrations';
+import { Text } from '@acc/ui';
 
 const ILLUSTRATION_SIZE = 64;
 

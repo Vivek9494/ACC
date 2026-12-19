@@ -7,7 +7,7 @@ import { ScrollView } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ScreenHeader } from '../ui/ScreenHeader';
-import { Text } from '../ui/Text';
+import { Text } from '@acc/ui';
 
 export interface ScheduleFormatFlowPlaceholderProps {
   schedulingFormat: MatchSchedulingFormat;

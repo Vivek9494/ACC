@@ -23,10 +23,17 @@ import {
 import { openConfirmSheet } from '../ui/ConfirmSheetProvider';
 import { PlayerAvatar } from '../tournament/PlayerAvatar';
 import { VerifyPlayerRatingsRow } from '../tournament/verify-players/VerifyPlayerRatingsRow';
-import { AccentGradientFill } from '../ui/AccentGradientFill';
-import { Button } from '../ui/Button';
+import {
+  AccentGradientFill,
+  Button,
+  EmptyState,
+  Text,
+  TextInput,
+  FIELD_MUTED,
+  FIELD_ORANGE,
+} from '@acc/ui';
 import { Card } from '../ui/Card';
-import { EMPTY_PLAYERS_ILLUSTRATION, EmptyState } from '../ui/EmptyState';
+import { EMPTY_PLAYERS_ILLUSTRATION } from '../ui/empty-state-illustrations';
 import { KeyboardAwareFormContainer } from '../ui/KeyboardAwareFormScrollView';
 import {
   PILL_TAB_CHIP_ACTIVE_CLASS,
@@ -36,9 +43,6 @@ import {
   PILL_TAB_LABEL_INACTIVE_CLASS,
 } from '../ui/PillTabBar';
 import { ScreenHeader } from '../ui/ScreenHeader';
-import { Text } from '../ui/Text';
-import { TextInput } from '../ui/TextInput';
-import { FIELD_MUTED, FIELD_ORANGE } from '../ui/fieldStyles';
 
 type LeatherTab = 'fulltime' | 'parttime';
 

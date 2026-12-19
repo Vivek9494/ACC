@@ -12,7 +12,7 @@ import { Pressable, ScrollView, View, type ViewStyle } from 'react-native';
 import { listTeams } from '@acc/api-client';
 import { colors } from '../../../theme/colors';
 import { TYPE } from '../../../theme/typography';
-import { Text } from '../../ui/Text';
+import { Text } from '@acc/ui';
 import { CockpitPanel } from './CockpitPanel';
 import { ObsOverlayLinkButton } from './ObsOverlayLinkButton';
 import {

@@ -8,8 +8,8 @@ import { canManageTournamentTeam } from '../../lib/can-manage-tournament-team';
 import { confirmDestructiveDeleteAlert } from '../../lib/confirm-destructive-delete';
 import { deleteTeam } from '@acc/api-client';
 import { tournamentSubpathHref } from '../../lib/tournament-detail-route';
-import { EMPTY_MATCHES_ILLUSTRATION, EmptyState } from '../ui/EmptyState';
-import { Text } from '../ui/Text';
+import { EmptyState, Text } from '@acc/ui';
+import { EMPTY_MATCHES_ILLUSTRATION } from '../ui/empty-state-illustrations';
 import { AddNewTeamButton } from './AddNewTeamButton';
 import { TeamListItem } from './TeamListItem';
 

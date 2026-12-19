@@ -16,8 +16,7 @@ import { getAdminPasswordResetOtpDaily } from '@acc/api-client';
 import { logFetchError } from '../../lib/fetch-error';
 import { Card } from '../ui/Card';
 import { Select } from '../ui/Select';
-import { FIELD_ORANGE } from '../ui/fieldStyles';
-import { Text } from '../ui/Text';
+import { FIELD_ORANGE, Text } from '@acc/ui';
 import { formatPasswordResetOtpDayLabel } from './password-reset-otp-display';
 
 const BAR_MAX_HEIGHT = 120;

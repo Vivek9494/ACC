@@ -10,11 +10,9 @@ import { useEffect, useState } from 'react';
 import { Modal, Pressable, ScrollView, View } from 'react-native';
 
 import { ApiRequestError, updateRegistrationRatings } from '@acc/api-client';
-import { Button } from '../../ui/Button';
-import { INPUT_SHADOW_STYLE } from '../../ui/fieldStyles';
+import { Button, INPUT_SHADOW_STYLE, Text } from '@acc/ui';
 import { RadioGroup } from '../../ui/RadioGroup';
 import { Select, type SelectOption } from '../../ui/Select';
-import { Text } from '../../ui/Text';
 
 function ratingOptions(
   options: readonly { value: number; label: string }[],

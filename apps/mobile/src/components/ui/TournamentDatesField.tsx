@@ -4,9 +4,14 @@ import { Calendar, type DateData } from 'react-native-calendars';
 import { colors } from '@/theme/colors';
 
 import { formatDisplayDate, formatIsoDate, parseIsoDateLocal } from '../../lib/tournament-datetime';
-import { ERROR_BORDER_CLASS, FIELD_ORANGE, INPUT_SHADOW_STYLE, labelClassName } from './fieldStyles';
-import { FormErrorText } from './FormErrorText';
-import { Text } from './Text';
+import {
+  ERROR_BORDER_CLASS,
+  FIELD_ORANGE,
+  INPUT_SHADOW_STYLE,
+  labelClassName,
+  FormErrorText,
+  Text,
+} from '@acc/ui';
 
 export interface TournamentDatesFieldProps {
   values: string[];

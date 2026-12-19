@@ -3,7 +3,7 @@ import { PASSWORD_POLICY_RULES, passwordPolicyChecks } from '@acc/types';
 import { View } from 'react-native';
 
 import { colors } from '@/theme/colors';
-import { Text } from './Text';
+import { Text } from '@acc/ui';
 
 export interface PasswordRequirementsProps {
   password: string;

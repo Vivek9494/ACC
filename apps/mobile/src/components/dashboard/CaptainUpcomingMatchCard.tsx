@@ -6,8 +6,7 @@ import { MatchPollCardSurface } from './MatchPollCardSurface';
 import { ParticipationPollSection } from './ParticipationPollSection';
 import { ViewPollBadge } from './ViewPollBadge';
 import { GroundLocationLink } from '../match/GroundLocationLink';
-import { Button } from '../ui/Button';
-import { Text } from '../ui/Text';
+import { Button, Text } from '@acc/ui';
 
 const META_ON_CORAL = 'rgba(255, 255, 255, 0.85)';
 

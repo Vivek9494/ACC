@@ -5,7 +5,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 
 import { MarqueeText } from '../ui/MarqueeText';
 import { ProfileAvatarLarge } from '../ui/ProfileAvatarLarge';
-import { FIELD_ORANGE } from '../ui/fieldStyles';
+import { FIELD_ORANGE } from '@acc/ui';
 import { palette } from '@/theme/colors';
 
 export interface AdminUserProfileHeaderProps {

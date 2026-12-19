@@ -14,8 +14,7 @@ import { MatchHomeAwayBadgeOrNull } from '../match/MatchHomeAwayBadge';
 import { Card } from './Card';
 import { MarqueeText } from './MarqueeText';
 import { StatusPill, type StatusPillTintTone } from './StatusPill';
-import { TeamAvatar } from './TeamAvatar';
-import { Text } from './Text';
+import { TeamAvatar, Text } from '@acc/ui';
 
 export type MatchSummaryCardStatus = 'UPCOMING' | 'LIVE' | 'COMPLETED';
 

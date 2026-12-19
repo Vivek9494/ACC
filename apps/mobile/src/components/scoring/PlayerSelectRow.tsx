@@ -5,8 +5,7 @@ import { Pressable, StyleSheet, View, type ViewStyle } from 'react-native';
 import { PlayerAvatar } from '../tournament/PlayerAvatar';
 import { CARD_ELEVATION_STYLE } from '../ui/Card';
 import { EditEmojiButton } from '../ui/EditEmojiButton';
-import { Text } from '../ui/Text';
-import { FIELD_ORANGE } from '../ui/fieldStyles';
+import { Text, FIELD_ORANGE } from '@acc/ui';
 
 function SelectionIndicator({ selected }: { selected: boolean }): ReactElement {
   if (selected) {

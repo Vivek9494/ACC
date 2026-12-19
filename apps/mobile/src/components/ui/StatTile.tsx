@@ -2,8 +2,7 @@ import { MaterialIcons } from '@expo/vector-icons';
 import { Pressable, View } from 'react-native';
 
 import { Card } from './Card';
-import { FIELD_ORANGE, STAT_LABEL_TEXT_CLASS } from './fieldStyles';
-import { Text } from './Text';
+import { FIELD_ORANGE, STAT_LABEL_TEXT_CLASS, Text } from '@acc/ui';
 
 export interface StatItem {
   label: string;

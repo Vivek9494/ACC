@@ -7,8 +7,7 @@ import { MaterialIcons } from '@expo/vector-icons';
 import { Pressable, View } from 'react-native';
 import { colors } from '@/theme/colors';
 
-import { Text } from '../ui/Text';
-import { INPUT_SHADOW_STYLE } from '../ui/fieldStyles';
+import { Text, INPUT_SHADOW_STYLE } from '@acc/ui';
 
 function formatMatchDate(matchDate: string | null): string {
   if (!matchDate) return 'Date TBD';

@@ -1,32 +1,11 @@
 import type { ReactNode } from 'react';
 import { Image, View, type ImageSourcePropType } from 'react-native';
 
-import { colors, palette } from '@/theme/colors';
-import { TYPE } from '@/theme/typography';
+import { colors, palette, TYPE } from '@acc/theme';
 
-import { useBottomTabBarHeight } from './BottomTabBar';
+import { useBottomTabBarHeight } from './bottom-tab-bar-height';
 import { Button, type ButtonVariant } from './Button';
 import { Text } from './Text';
-
-export const EMPTY_MATCHES_ILLUSTRATION =
-  require('../../../assets/illustrations/empty-matches.png') as number;
-
-export const EMPTY_LEADERBOARD_ILLUSTRATION =
-  require('../../../assets/illustrations/empty-leaderboard.png') as number;
-
-export const EMPTY_BIRTHDAYS_ILLUSTRATION =
-  require('../../../assets/illustrations/empty-birthdays.png') as number;
-
-/** Full-page / large empty state (120 × 120). */
-export const EMPTY_PLAYERS_ILLUSTRATION =
-  require('../../../assets/illustrations/batsman.png') as number;
-
-/** Compact section empty state (80 × 80). */
-export const EMPTY_PLAYERS_SMALL_ILLUSTRATION =
-  require('../../../assets/illustrations/batsman-small.png') as number;
-
-export const CANCELLED_MATCH_ILLUSTRATION =
-  require('../../../assets/illustrations/cancelled-match.png') as number;
 
 const DEFAULT_IMAGE_SIZE = 120;
 const COMPACT_IMAGE_SIZE = 80;

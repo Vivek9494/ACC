@@ -1,7 +1,6 @@
 import { View } from 'react-native';
 
-import { Text } from './ui/Text';
-import { INPUT_SHADOW_STYLE } from './ui/fieldStyles';
+import { Text, INPUT_SHADOW_STYLE } from '@acc/ui';
 
 export interface InningsNotStartedPlaceholderProps {
   teamName: string;

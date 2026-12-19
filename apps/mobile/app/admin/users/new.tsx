@@ -12,13 +12,11 @@ import { useCallback, useMemo, useRef, useState } from 'react';
 import { Alert, type LayoutChangeEvent, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { Button } from '../../../src/components/ui/Button';
+import { Button, Text, TextInput } from '@acc/ui';
 import { DateField } from '../../../src/components/ui/DateField';
 import { KeyboardAwareFormScrollView } from '../../../src/components/ui/KeyboardAwareFormScrollView';
 import { ScreenHeader } from '../../../src/components/ui/ScreenHeader';
 import { Select, type SelectOption } from '../../../src/components/ui/Select';
-import { Text } from '../../../src/components/ui/Text';
-import { TextInput } from '../../../src/components/ui/TextInput';
 import { setRevealedTempPassword } from '../../../src/lib/admin-temp-password-session';
 import {
   ADMIN_USER_CREATE_FIELD_ORDER,

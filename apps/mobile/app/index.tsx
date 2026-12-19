@@ -3,9 +3,7 @@ import { Link, Redirect, useRouter } from 'expo-router';
 import { ActivityIndicator, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { Button } from '../src/components/ui/Button';
-import { Text } from '../src/components/ui/Text';
-import { FIELD_ORANGE } from '../src/components/ui/fieldStyles';
+import { Button, Text, FIELD_ORANGE } from '@acc/ui';
 import { useAuth } from '../src/lib/auth-context';
 import { homeRouteForUser } from '../src/lib/home-route';
 

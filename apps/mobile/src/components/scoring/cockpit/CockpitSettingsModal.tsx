@@ -4,10 +4,7 @@ import { useEffect, useState } from 'react';
 import { Modal, Pressable, View } from 'react-native';
 
 import { updateMatchYoutubeUrl } from '@acc/api-client';
-import { Button } from '../../ui/Button';
-import { Text } from '../../ui/Text';
-import { TextInput } from '../../ui/TextInput';
-import { FIELD_ORANGE, INPUT_SHADOW_STYLE } from '../../ui/fieldStyles';
+import { Button, Text, TextInput, FIELD_ORANGE, INPUT_SHADOW_STYLE } from '@acc/ui';
 
 export interface CockpitSettingsModalProps {
   visible: boolean;

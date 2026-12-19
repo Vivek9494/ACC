@@ -2,7 +2,7 @@ import { parseYoutubeVideoId, youtubeEmbedUrl } from '@acc/types';
 import { createElement } from 'react';
 import { View } from 'react-native';
 
-import { Text } from '../../ui/Text';
+import { Text } from '@acc/ui';
 
 /** Web: YouTube Live iframe embed for the cockpit Main Scoreboard monitor. */
 export function YouTubeLiveEmbed({

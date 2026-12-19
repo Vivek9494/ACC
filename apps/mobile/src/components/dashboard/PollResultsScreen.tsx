@@ -16,13 +16,11 @@ import { getParticipationPollTally, movePollPendingToIn } from '@acc/api-client'
 import { showAppToast } from '../../lib/app-toast';
 import { formatPollCloseLine } from '../../lib/venue-time';
 import { PlayerAvatar } from '../tournament/PlayerAvatar';
-import { Button } from '../ui/Button';
+import { Button, Text, FIELD_ORANGE } from '@acc/ui';
 import { Card } from '../ui/Card';
 import { ConfirmSheet, type ConfirmSheetRequest } from '../ui/ConfirmSheet';
 import { ScreenHeader } from '../ui/ScreenHeader';
 import { NavyPillTabBar } from '../ui/NavyPillTabBar';
-import { Text } from '../ui/Text';
-import { FIELD_ORANGE } from '../ui/fieldStyles';
 
 type PollTabKey = PollResultsTab;
 type MoveSourceTab = 'pending' | 'out';

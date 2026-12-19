@@ -2,7 +2,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { palette } from '@/theme/colors';
 
-import { Text } from './Text';
+import { Text } from '@acc/ui';
 
 export type StatusPillVariant = 'ongoing' | 'upcoming' | 'completed' | 'live' | 'cancelled';
 

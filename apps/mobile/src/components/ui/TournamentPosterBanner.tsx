@@ -3,8 +3,7 @@ import type { ReactNode } from 'react';
 import { Platform, StyleSheet, View } from 'react-native';
 
 import { resolveMediaDisplayUrl } from '../../lib/media-url';
-import { INPUT_SHADOW_STYLE } from './fieldStyles';
-import { Text } from './Text';
+import { INPUT_SHADOW_STYLE, Text } from '@acc/ui';
 
 export interface TournamentPosterBannerProps {
   posterUrl: string | null;

@@ -18,9 +18,7 @@ import { showAppToast } from '../../lib/app-toast';
 import { formatPollCloseLine } from '../../lib/venue-time';
 import { radius } from '../../theme/radius';
 import { TOURNAMENT_DETAILS_ACTIVE_SURFACE } from '../tournament/TournamentDetailTabBar';
-import { Button } from '../ui/Button';
-import { INPUT_SHADOW_STYLE } from '../ui/fieldStyles';
-import { Text } from '../ui/Text';
+import { Button, INPUT_SHADOW_STYLE, Text } from '@acc/ui';
 
 const CORAL_ACCENT = TOURNAMENT_DETAILS_ACTIVE_SURFACE.accent;
 const META_ON_CORAL = 'rgba(255, 255, 255, 0.85)';

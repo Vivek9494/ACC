@@ -4,12 +4,8 @@ import { ActivityIndicator, View } from 'react-native';
 
 import { PlayerCareerStatsContent } from '../tournament/player-profile/PlayerCareerStatsContent';
 import { BallTypeSwitch } from '../ui/BallTypeSwitch';
-import {
-  EMPTY_PLAYERS_SMALL_ILLUSTRATION,
-  EmptyState,
-} from '../ui/EmptyState';
-import { FIELD_ORANGE } from '../ui/fieldStyles';
-import { Text } from '../ui/Text';
+import { EmptyState, FIELD_ORANGE, Text } from '@acc/ui';
+import { EMPTY_PLAYERS_SMALL_ILLUSTRATION } from '../ui/empty-state-illustrations';
 import { ApiRequestError, getAdminUserStats } from '@acc/api-client';
 
 export interface AdminUserStatsTabProps {

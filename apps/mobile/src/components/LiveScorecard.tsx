@@ -6,8 +6,7 @@ import {
 import { useState } from 'react';
 import { View } from 'react-native';
 
-import { Button } from './ui/Button';
-import { Text } from './ui/Text';
+import { Button, Text } from '@acc/ui';
 
 export type NameResolver = (id: string | null | undefined) => string;
 

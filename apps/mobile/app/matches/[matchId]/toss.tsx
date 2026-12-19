@@ -3,7 +3,7 @@ import { useEffect } from 'react';
 import { ActivityIndicator, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { FIELD_ORANGE } from '../../../src/components/ui/fieldStyles';
+import { FIELD_ORANGE } from '@acc/ui';
 
 /**
  * Legacy `/matches/[matchId]/toss` route — Record Toss page removed.

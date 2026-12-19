@@ -2,7 +2,7 @@ import { RegistrationStatus, type RegistrationStatus as RegistrationStatusType }
 import { Image } from 'expo-image';
 import { View } from 'react-native';
 
-import { Text } from '../../ui/Text';
+import { Text } from '@acc/ui';
 
 const STATUS_DOT: Partial<Record<RegistrationStatusType, string>> = {
   [RegistrationStatus.InWaitlist]: 'bg-secondary-900',

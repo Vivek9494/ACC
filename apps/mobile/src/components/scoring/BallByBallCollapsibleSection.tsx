@@ -3,8 +3,7 @@ import { MaterialIcons } from '@expo/vector-icons';
 import { useMemo, useState } from 'react';
 import { Pressable, View } from 'react-native';
 
-import { FIELD_ORANGE, INPUT_SHADOW_STYLE } from '../ui/fieldStyles';
-import { Text } from '../ui/Text';
+import { FIELD_ORANGE, INPUT_SHADOW_STYLE, Text } from '@acc/ui';
 import { recentBallChipStyle } from './liveScoringKeypadTokens';
 import { LIVE_SCORECARD_TYPE } from './liveScoringScorecardTypography';
 

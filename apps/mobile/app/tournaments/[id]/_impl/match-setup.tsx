@@ -44,18 +44,15 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { colors } from '@/theme/colors';
 import { radius } from '@/theme/radius';
 
-import { Button } from '../../../../src/components/ui/Button';
+import { Button, FIELD_ORANGE, FIELD_LABEL_TEXT_CLASS, Text, TextInput } from '@acc/ui';
 import { KeyboardAwareFormScrollView } from '../../../../src/components/ui/KeyboardAwareFormScrollView';
 import { Checkbox } from '../../../../src/components/ui/Checkbox';
 import { DateField } from '../../../../src/components/ui/DateField';
-import { FIELD_ORANGE, FIELD_LABEL_TEXT_CLASS } from '../../../../src/components/ui/fieldStyles';
 import { MatchTypeSelect } from '../../../../src/components/ui/MatchTypeSelect';
 import { ScreenHeader } from '../../../../src/components/ui/ScreenHeader';
 import { Select } from '../../../../src/components/ui/Select';
 import { PillTabBar } from '../../../../src/components/ui/PillTabBar';
 import { SuccessDialog } from '../../../../src/components/ui/SuccessDialog';
-import { Text } from '../../../../src/components/ui/Text';
-import { TextInput } from '../../../../src/components/ui/TextInput';
 import { TimeField } from '../../../../src/components/ui/TimeField';
 import { TournamentLocationField } from '../../../../src/components/ui/TournamentLocationField';
 

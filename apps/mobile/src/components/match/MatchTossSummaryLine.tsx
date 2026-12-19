@@ -1,6 +1,6 @@
 import { formatMatchTossSummaryLine, type MatchDetail } from '@acc/types';
 
-import { Text } from '../ui/Text';
+import { Text } from '@acc/ui';
 
 export function MatchTossSummaryLine({
   match,

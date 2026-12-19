@@ -4,8 +4,7 @@ import { View } from 'react-native';
 
 import { PlayerAvatar } from '../tournament/PlayerAvatar';
 import { Card } from '../ui/Card';
-import { Text } from '../ui/Text';
-import { FIELD_ORANGE } from '../ui/fieldStyles';
+import { Text, FIELD_ORANGE } from '@acc/ui';
 
 export interface FielderPickerRowProps {
   row: FielderPickerPlayerRow;

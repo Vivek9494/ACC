@@ -1,7 +1,7 @@
 import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 
 import { radius } from '../../theme/radius';
-import { Text } from '../ui/Text';
+import { Text } from '@acc/ui';
 
 export interface GuestProvinceChipProps {
   label: string;

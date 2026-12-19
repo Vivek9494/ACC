@@ -19,10 +19,8 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { PlayerAvatar } from '../../../src/components/tournament/PlayerAvatar';
 import { ScreenHeader } from '../../../src/components/ui/ScreenHeader';
-import { Button } from '../../../src/components/ui/Button';
+import { Button, Text, FIELD_ORANGE } from '@acc/ui';
 import { Card } from '../../../src/components/ui/Card';
-import { Text } from '../../../src/components/ui/Text';
-import { FIELD_ORANGE } from '../../../src/components/ui/fieldStyles';
 import {
   ApiRequestError,
   getMatch,

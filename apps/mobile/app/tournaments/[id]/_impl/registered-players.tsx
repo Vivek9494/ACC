@@ -22,7 +22,7 @@ import { LeatherRegisteredPlayerListCard } from '../../../../src/components/tour
 import { RegisteredPlayerListCard } from '../../../../src/components/tournament/RegisteredPlayerListCard';
 import { RegisteredPlayerRegistrationDetailsModal } from '../../../../src/components/tournament/RegisteredPlayerRegistrationDetailsModal';
 import { SkillVideoPlayerModal } from '../../../../src/components/tournament/SkillVideoPlayerModal';
-import { Button } from '../../../../src/components/ui/Button';
+import { Button, TextInput, Text, FIELD_MUTED, FIELD_ORANGE } from '@acc/ui';
 import { CircularAddButton } from '../../../../src/components/ui/CircularAddButton';
 import { ScreenHeader } from '../../../../src/components/ui/ScreenHeader';
 import { KeyboardAwareFormContainer } from '../../../../src/components/ui/KeyboardAwareFormScrollView';
@@ -30,9 +30,6 @@ import {
   PillTabBar,
 } from '../../../../src/components/ui/PillTabBar';
 import { Select, type SelectOption } from '../../../../src/components/ui/Select';
-import { TextInput } from '../../../../src/components/ui/TextInput';
-import { Text } from '../../../../src/components/ui/Text';
-import { FIELD_MUTED, FIELD_ORANGE } from '../../../../src/components/ui/fieldStyles';
 import { colors } from '../../../../src/theme/colors';
 import { useSkillVideoPlayback } from '../../../../src/hooks/useSkillVideoPlayback';
 import {

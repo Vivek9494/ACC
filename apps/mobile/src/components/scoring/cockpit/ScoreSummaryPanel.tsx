@@ -11,9 +11,7 @@ import type { ViewStyle } from 'react-native';
 import { Pressable, View } from 'react-native';
 import { useState } from 'react';
 
-import { Text } from '../../ui/Text';
-import { Button } from '../../ui/Button';
-import { FIELD_ORANGE } from '../../ui/fieldStyles';
+import { Text, Button, FIELD_ORANGE } from '@acc/ui';
 import { colors } from '../../../theme/colors';
 import { TYPE } from '../../../theme/typography';
 import { canCorrectNonStriker } from '../canCorrectNonStriker';

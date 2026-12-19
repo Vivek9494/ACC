@@ -5,7 +5,7 @@ import {
 import { Pressable, View } from 'react-native';
 
 import { PlayerAvatar } from '../tournament/PlayerAvatar';
-import { Text } from '../ui/Text';
+import { Text } from '@acc/ui';
 
 function formatPlayerType(
   playerType: RegistrationSummary['playerType'],

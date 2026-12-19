@@ -45,12 +45,10 @@ import {
   shakePlayingXiCounter,
 } from '../../lib/playing-xi-limits';
 import { PlayerAvatar } from '../tournament/PlayerAvatar';
-import { Button } from '../ui/Button';
+import { Button, Text, FIELD_ORANGE } from '@acc/ui';
 import { CARD_ELEVATION_STYLE } from '../ui/Card';
 import { ScreenHeader } from '../ui/ScreenHeader';
 import { NavyPillTabBar } from '../ui/NavyPillTabBar';
-import { Text } from '../ui/Text';
-import { FIELD_ORANGE } from '../ui/fieldStyles';
 
 /** Player row chrome — matches Confirmed Playing 11 (p-2 + sm avatar). */
 const SQUAD_PLAYER_ROW_CLASS =

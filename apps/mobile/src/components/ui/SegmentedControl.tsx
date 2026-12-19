@@ -1,8 +1,7 @@
 import type { ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
 
-import { AccentGradientFill, PRIMARY_CHIP_GLOW } from './AccentGradientFill';
-import { Text } from './Text';
+import { AccentGradientFill, PRIMARY_CHIP_GLOW, Text } from '@acc/ui';
 import {
   PILL_TAB_CHIP_ACTIVE_CLASS,
   PILL_TAB_CHIP_INACTIVE_CLASS,

@@ -3,9 +3,7 @@ import type { ComponentProps, ReactNode } from 'react';
 import type { ImageSourcePropType } from 'react-native';
 import { Image, View } from 'react-native';
 
-import { Button, type ButtonVariant } from './Button';
-import { FIELD_ORANGE } from './fieldStyles';
-import { Text } from './Text';
+import { Button, type ButtonVariant, FIELD_ORANGE, Text } from '@acc/ui';
 
 /** 128px circle (`h-32 w-32`) — shared tab empty-state icon shell. */
 export const TAB_EMPTY_STATE_ICON_CIRCLE_SIZE_PX = 128;

@@ -8,14 +8,11 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { Button } from '../../../src/components/ui/Button';
+import { Button, Text, TextInput, FIELD_ORANGE } from '@acc/ui';
 import { KeyboardAwareFormScrollView } from '../../../src/components/ui/KeyboardAwareFormScrollView';
 import { MultiSelect } from '../../../src/components/ui/MultiSelect';
 import { ScreenHeader } from '../../../src/components/ui/ScreenHeader';
 import { Select } from '../../../src/components/ui/Select';
-import { Text } from '../../../src/components/ui/Text';
-import { TextInput } from '../../../src/components/ui/TextInput';
-import { FIELD_ORANGE } from '../../../src/components/ui/fieldStyles';
 import {
   ApiRequestError,
   createTournamentTypeDefinition,

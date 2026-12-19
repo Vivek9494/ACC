@@ -2,7 +2,7 @@ import { StyleSheet } from 'react-native';
 
 import { palette, radius } from '@acc/theme';
 
-import { INPUT_SHADOW_STYLE } from '../components/ui/fieldStyles';
+import { INPUT_SHADOW_STYLE } from '@acc/ui';
 
 /**
  * Soft orange “duty / highlight” card surface — shared by default

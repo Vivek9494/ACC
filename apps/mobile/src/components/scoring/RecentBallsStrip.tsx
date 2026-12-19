@@ -3,7 +3,7 @@ import { Fragment, useEffect, useRef } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { recentBallChipStyle } from './liveScoringKeypadTokens';
-import { Text } from '../ui/Text';
+import { Text } from '@acc/ui';
 
 const RECENT_BALLS_COUNT = 7;
 const CHIP_SIZE = 36;

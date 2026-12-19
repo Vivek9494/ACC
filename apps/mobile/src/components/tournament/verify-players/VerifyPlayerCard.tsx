@@ -4,8 +4,7 @@ import { ActivityIndicator, Pressable, View } from 'react-native';
 import { colors } from '@/theme/colors';
 
 import { EditEmojiButton } from '../../ui/EditEmojiButton';
-import { FIELD_ORANGE, INPUT_SHADOW_STYLE } from '../../ui/fieldStyles';
-import { Text } from '../../ui/Text';
+import { FIELD_ORANGE, INPUT_SHADOW_STYLE, Text } from '@acc/ui';
 import { PlayerAvatarWithStatus } from './PlayerAvatarWithStatus';
 import { VerifyPlayerRatingsRow } from './VerifyPlayerRatingsRow';
 import { VerifyPlayerVerificationBadge } from './VerifyPlayerVerificationBadge';

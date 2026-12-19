@@ -1,9 +1,13 @@
 import type { ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
 
-import { INPUT_SHADOW_STYLE, labelClassName, type LabelVariant } from './fieldStyles';
-import { FormErrorText } from './FormErrorText';
-import { Text } from './Text';
+import {
+  INPUT_SHADOW_STYLE,
+  labelClassName,
+  type LabelVariant,
+  FormErrorText,
+  Text,
+} from '@acc/ui';
 
 export interface RadioOption<T extends string> {
   value: T;

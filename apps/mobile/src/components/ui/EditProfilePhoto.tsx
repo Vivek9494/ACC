@@ -4,9 +4,7 @@ import { colors } from '@/theme/colors';
 
 import { pickImage, profilePhotoPickOptions, type PickedImageFile } from '../../lib/imagePicker';
 import { getUploadLimits } from '../../lib/upload-limits';
-import { FIELD_ORANGE } from './fieldStyles';
-import { FormErrorText } from './FormErrorText';
-import { Text } from './Text';
+import { FIELD_ORANGE, FormErrorText, Text } from '@acc/ui';
 
 export interface EditProfilePhotoProps {
   uri: string | null;

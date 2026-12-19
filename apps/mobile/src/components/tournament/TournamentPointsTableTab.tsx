@@ -9,9 +9,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, View } from 'react-native';
 
 import { ApiRequestError, getTournamentStandings } from '@acc/api-client';
-import { Button } from '../ui/Button';
-import { FIELD_ORANGE } from '../ui/fieldStyles';
-import { Text } from '../ui/Text';
+import { Button, FIELD_ORANGE, Text } from '@acc/ui';
 import { StandingsCombinedTable } from './StandingsCombinedTable';
 import { StandingsGroupTable } from './StandingsGroupTable';
 

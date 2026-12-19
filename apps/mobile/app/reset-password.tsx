@@ -12,13 +12,10 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { PasswordRequirements } from '../src/components/ui/PasswordRequirements';
 import { PasswordToggle } from '../src/components/ui/PasswordToggle';
-import { Button } from '../src/components/ui/Button';
+import { Button, Text, TextInput, FIELD_ORANGE } from '@acc/ui';
 import { KeyboardAwareFormScrollView } from '../src/components/ui/KeyboardAwareFormScrollView';
 import { ScreenHeader } from '../src/components/ui/ScreenHeader';
-import { Text } from '../src/components/ui/Text';
-import { TextInput } from '../src/components/ui/TextInput';
 import { ApiRequestError, resetPassword } from '@acc/api-client';
-import { FIELD_ORANGE } from '@/components/ui/fieldStyles';
 import {
   mapPasswordResetApiError,
   PASSWORD_RESET_MESSAGES,

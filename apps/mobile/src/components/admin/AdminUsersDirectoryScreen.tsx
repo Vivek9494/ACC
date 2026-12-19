@@ -23,9 +23,7 @@ import { CircularAddButton } from '../ui/CircularAddButton';
 import { KeyboardAwareFormContainer } from '../ui/KeyboardAwareFormScrollView';
 import { ScreenHeader } from '../ui/ScreenHeader';
 import { Select } from '../ui/Select';
-import { Text } from '../ui/Text';
-import { TextInput } from '../ui/TextInput';
-import { FIELD_ORANGE } from '../ui/fieldStyles';
+import { Text, TextInput, FIELD_ORANGE } from '@acc/ui';
 import {
   ApiRequestError,
   deleteAdminUser,

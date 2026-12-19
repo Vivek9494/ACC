@@ -11,7 +11,7 @@ import { View } from 'react-native';
 
 import { BallTypeSwitch } from '../ui/BallTypeSwitch';
 import { StatTile } from '../ui/StatTile';
-import { Text } from '../ui/Text';
+import { Text } from '@acc/ui';
 
 function performanceItems(stats: ManagerPlayerStats) {
   return [

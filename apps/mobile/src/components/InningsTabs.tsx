@@ -17,7 +17,7 @@ import {
   SECONDARY_GLOW,
   SECONDARY_GLOW_FILL,
   TEAL_GRADIENT,
-} from './ui/AccentGradientFill';
+} from '@acc/ui';
 import { MarqueeText } from './ui/MarqueeText';
 
 const CROSSFADE_MS = 200;

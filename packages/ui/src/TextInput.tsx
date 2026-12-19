@@ -6,7 +6,7 @@ import {
   type TextInputProps as RNTextInputProps,
 } from 'react-native';
 
-import { useKeyboardAwareFormScroll } from './KeyboardAwareFormScrollView';
+import { useKeyboardAwareFormScroll } from './keyboard-aware-form-scroll';
 
 import {
   DEFAULT_PLACEHOLDER_COLOR,

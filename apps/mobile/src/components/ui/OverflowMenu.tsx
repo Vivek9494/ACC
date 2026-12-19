@@ -13,9 +13,7 @@ import {
 } from 'react-native';
 
 import { openAfterMenuClose } from '../../lib/open-after-menu-close';
-import { WHITE_ICON_SHADOW } from './AccentGradientFill';
-import { INPUT_SHADOW_STYLE } from './fieldStyles';
-import { Text } from './Text';
+import { WHITE_ICON_SHADOW, INPUT_SHADOW_STYLE, Text } from '@acc/ui';
 
 const MENU_WIDTH = 220;
 const MENU_GAP = 8;

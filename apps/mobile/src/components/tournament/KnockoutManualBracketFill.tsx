@@ -9,9 +9,7 @@ import { Ionicons, MaterialIcons } from '@expo/vector-icons';
 import { useMemo, useState } from 'react';
 import { FlatList, Modal, Pressable, View } from 'react-native';
 
-import { Text } from '../ui/Text';
-import { TeamAvatar } from '../ui/TeamAvatar';
-import { FIELD_ORANGE, INPUT_SHADOW_STYLE } from '../ui/fieldStyles';
+import { Text, TeamAvatar, FIELD_ORANGE, INPUT_SHADOW_STYLE } from '@acc/ui';
 
 export interface KnockoutManualBracketFillProps {
   qualifiedTeams: QualifiedTeam[];

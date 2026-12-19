@@ -7,8 +7,8 @@ import {
   SECONDARY_GLOW,
   SECONDARY_GLOW_FILL,
   TEAL_GRADIENT,
-} from '../ui/AccentGradientFill';
-import { Text } from '../ui/Text';
+  Text,
+} from '@acc/ui';
 
 const VARIANT_CONTAINER: Record<Exclude<RegistrationStatusIndicatorVariant, 'confirmed'>, string> =
   {

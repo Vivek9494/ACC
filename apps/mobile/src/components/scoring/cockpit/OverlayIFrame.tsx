@@ -1,4 +1,4 @@
-import { Text } from '../../ui/Text';
+import { Text } from '@acc/ui';
 import { View } from 'react-native';
 
 /** Native stub — cockpit is web-only; overlay embed is an iframe. */

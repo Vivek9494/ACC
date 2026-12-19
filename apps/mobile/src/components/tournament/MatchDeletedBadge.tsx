@@ -1,6 +1,6 @@
 import { View } from 'react-native';
 
-import { Text } from '../ui/Text';
+import { Text } from '@acc/ui';
 
 /** Admin-only badge for soft-deleted tournament match cards. */
 export function MatchDeletedBadge(): React.ReactElement {

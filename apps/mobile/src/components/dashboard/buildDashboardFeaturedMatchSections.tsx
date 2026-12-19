@@ -11,7 +11,7 @@ import {
   guestFeaturedHref,
   type DashboardFeaturedMatchEntry,
 } from '../../lib/dashboard-featured-match';
-import { Text } from '../ui/Text';
+import { Text } from '@acc/ui';
 import { DashboardFeaturedMatchList } from './DashboardFeaturedMatchList';
 
 type FeaturedHref = `/matches/${string}` | `/matches/${string}/live` | `/matches/${string}/scorecard`;

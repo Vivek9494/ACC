@@ -4,8 +4,7 @@ import { colors } from '@/theme/colors';
 
 import { GuestProvinceChip } from '../guest/GuestProvinceChip';
 import { useGuestProvince } from '../../lib/guest-province-context';
-import { INPUT_SHADOW_STYLE } from './fieldStyles';
-import { Text } from './Text';
+import { INPUT_SHADOW_STYLE, Text } from '@acc/ui';
 
 export interface GuestHeaderProps {
   onProfilePress?: () => void;

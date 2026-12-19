@@ -3,7 +3,7 @@ import { createElement } from 'react';
 import { View } from 'react-native';
 
 import { logOverlayEmbedResolution, overlayScoreboardUrl } from '../../../lib/overlay-url';
-import { Text } from '../../ui/Text';
+import { Text } from '@acc/ui';
 
 type EmbedState = 'loading' | 'ready' | 'unavailable';
 

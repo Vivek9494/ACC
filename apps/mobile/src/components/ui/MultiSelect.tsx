@@ -13,9 +13,9 @@ import {
   mergeFieldClassName,
   applyFieldErrorBorder,
   type LabelVariant,
-} from './fieldStyles';
-import { FormErrorText } from './FormErrorText';
-import { Text } from './Text';
+  FormErrorText,
+  Text,
+} from '@acc/ui';
 import type { SelectOption } from './Select';
 
 export interface MultiSelectProps {

@@ -2,7 +2,7 @@ import { Pressable } from 'react-native';
 
 import { copyTextToClipboard } from '../../../lib/copy-text';
 import { overlayObsBrowserSourceUrl } from '../../../lib/overlay-url';
-import { Text } from '../../ui/Text';
+import { Text } from '@acc/ui';
 
 export function ObsOverlayLinkButton({
   matchId,

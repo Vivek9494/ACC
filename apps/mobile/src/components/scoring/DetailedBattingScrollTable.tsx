@@ -10,7 +10,7 @@ import {
 } from 'react-native';
 
 import { SCORECARD_BATTING_TABLE_METRICS } from './liveScoringScorecardTypography';
-import { Text } from '../ui/Text';
+import { Text } from '@acc/ui';
 
 const METRICS = SCORECARD_BATTING_TABLE_METRICS;
 

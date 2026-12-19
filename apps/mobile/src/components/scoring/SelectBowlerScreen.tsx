@@ -6,14 +6,12 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { BowlerPickerRow } from './BowlerPickerRow';
 import { EditExternalPlayerNameDialog } from './EditExternalPlayerNameDialog';
-import { Button } from '../ui/Button';
+import { Button, Text, FIELD_ORANGE } from '@acc/ui';
 import {
   KeyboardAwareFormContainer,
   KeyboardAwareFormScrollView,
 } from '../ui/KeyboardAwareFormScrollView';
 import { ScreenHeader } from '../ui/ScreenHeader';
-import { Text } from '../ui/Text';
-import { FIELD_ORANGE } from '../ui/fieldStyles';
 import { ApiRequestError, getBowlerPicker } from '@acc/api-client';
 import { setScoringPickResult } from '../../lib/scoring-pick-session';
 

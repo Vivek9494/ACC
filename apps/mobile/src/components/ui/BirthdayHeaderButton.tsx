@@ -12,7 +12,7 @@ import { useAuth } from '../../lib/auth-context';
 import { resolveBirthdaysHref } from '../../lib/birthday-route';
 import { getBirthdayTodayCount } from '@acc/api-client';
 import { useSafeNavigate } from '../../lib/use-safe-navigate';
-import { Text } from './Text';
+import { Text } from '@acc/ui';
 
 export interface BirthdayHeaderButtonProps {
   compact?: boolean;

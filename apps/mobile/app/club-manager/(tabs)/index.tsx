@@ -14,7 +14,7 @@ import { DashboardScaffold } from '../../../src/components/dashboard/DashboardSc
 import { MatchSetupDialog } from '../../../src/components/dashboard/MatchSetupDialog';
 import { YourPerformanceSection } from '../../../src/components/dashboard/YourPerformanceSection';
 import { AssignScorerDialog } from '../../../src/components/scoring/AssignScorerDialog';
-import { Text } from '../../../src/components/ui/Text';
+import { Text } from '@acc/ui';
 import { TournamentDashboardCard } from '../../../src/components/ui/TournamentDashboardCard';
 import { getClubManagerDashboard } from '@acc/api-client';
 import { prependBroadcastSection } from '../../../src/lib/dashboard-broadcast';

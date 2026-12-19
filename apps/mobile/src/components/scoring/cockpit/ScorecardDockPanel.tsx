@@ -26,7 +26,7 @@ import { useEffect, useMemo, useState } from 'react';
 import type { TextStyle, ViewStyle } from 'react-native';
 
 import { getSquadCandidates } from '@acc/api-client';
-import { Text } from '../../ui/Text';
+import { Text } from '@acc/ui';
 import { colors } from '../../../theme/colors';
 import { TYPE } from '../../../theme/typography';
 import { recentBallChipStyle } from '../liveScoringKeypadTokens';

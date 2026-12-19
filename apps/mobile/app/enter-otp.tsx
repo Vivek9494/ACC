@@ -10,12 +10,10 @@ import { Pressable, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { OtpInput } from '../src/components/OtpInput';
-import { Button } from '../src/components/ui/Button';
+import { Button, Text, FIELD_ORANGE } from '@acc/ui';
 import { KeyboardAwareFormScrollView } from '../src/components/ui/KeyboardAwareFormScrollView';
 import { ScreenHeader } from '../src/components/ui/ScreenHeader';
-import { Text } from '../src/components/ui/Text';
 import { forgotPassword, verifyResetOtp } from '@acc/api-client';
-import { FIELD_ORANGE } from '@/components/ui/fieldStyles';
 import {
   mapPasswordResetApiError,
   PASSWORD_RESET_MESSAGES,

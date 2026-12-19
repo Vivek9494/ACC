@@ -34,8 +34,7 @@ import {
   SCORECARD_WICKET_EVENT_DETAIL,
   SCORECARD_WICKET_EVENT_HEADLINE,
 } from './liveScoringScorecardTypography';
-import { Text } from '../ui/Text';
-import { INPUT_SHADOW_STYLE } from '../ui/fieldStyles';
+import { Text, INPUT_SHADOW_STYLE } from '@acc/ui';
 
 function ScorecardSection({
   title,

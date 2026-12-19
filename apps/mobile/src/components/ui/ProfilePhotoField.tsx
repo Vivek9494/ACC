@@ -12,9 +12,9 @@ import {
   INPUT_SHADOW_STYLE,
   labelClassName,
   type LabelVariant,
-} from './fieldStyles';
-import { FormErrorText } from './FormErrorText';
-import { Text } from './Text';
+  FormErrorText,
+  Text,
+} from '@acc/ui';
 
 export interface ProfilePhotoFieldProps {
   label?: string;

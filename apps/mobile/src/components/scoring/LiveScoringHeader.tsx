@@ -8,13 +8,13 @@ import {
 } from '@acc/types';
 import { StyleSheet, View } from 'react-native';
 
-import { Text } from '../ui/Text';
 import {
+  Text,
   AccentGradientFill,
   SECONDARY_GLOW,
   SECONDARY_GLOW_FILL,
   TEAL_GRADIENT,
-} from '../ui/AccentGradientFill';
+} from '@acc/ui';
 import { radius } from '../../theme/radius';
 
 export interface LiveScoringHeaderProps {

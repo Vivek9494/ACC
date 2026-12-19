@@ -6,8 +6,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { PlayerProfileContent } from '../../../../../src/components/tournament/player-profile/PlayerProfileContent';
 import { ScreenHeader } from '../../../../../src/components/ui/ScreenHeader';
-import { Text } from '../../../../../src/components/ui/Text';
-import { FIELD_ORANGE } from '../../../../../src/components/ui/fieldStyles';
+import { Text, FIELD_ORANGE } from '@acc/ui';
 import { ApiRequestError, getTournamentPlayerProfile } from '@acc/api-client';
 
 /** Tournament-scoped player profile — Cap / VC / Manager and Club Managers (server-enforced). */

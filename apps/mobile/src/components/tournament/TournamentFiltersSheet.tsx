@@ -33,8 +33,8 @@ import {
   AppBottomSheetDragHandle,
   appBottomSheetStyles,
   renderAppBottomSheetBackdrop,
-} from '../ui/AppBottomSheet';
-import { Text } from '../ui/Text';
+  Text,
+} from '@acc/ui';
 import { radius } from '../../theme/radius';
 import {
   ALL_FILTER_VALUE,

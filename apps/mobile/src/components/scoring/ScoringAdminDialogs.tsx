@@ -15,10 +15,8 @@ import {
 } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import { AppBottomSheet, type AppBottomSheetHandle } from '../ui/AppBottomSheet';
-import { Button } from '../ui/Button';
+import { AppBottomSheet, type AppBottomSheetHandle, Button, Text } from '@acc/ui';
 import { Dialog } from '../ui/Dialog';
-import { Text } from '../ui/Text';
 import { radius } from '../../theme/radius';
 
 const CLOSE_SIZE = 36;

@@ -17,8 +17,7 @@ import Animated, {
 } from 'react-native-reanimated';
 
 import { InningsTabs } from '../../InningsTabs';
-import { Text } from '../../ui/Text';
-import { FIELD_ORANGE } from '../../ui/fieldStyles';
+import { Text, FIELD_ORANGE } from '@acc/ui';
 
 type PeriodTab = 'tournaments' | 'year';
 

@@ -7,7 +7,7 @@ import { Fragment } from 'react';
 import { Pressable, View } from 'react-native';
 import { colors } from '@/theme/colors';
 
-import { Text } from '../ui/Text';
+import { Text } from '@acc/ui';
 
 const STEPS: readonly TournamentWizardStep[] = [1, 2, 3];
 

@@ -29,7 +29,7 @@ import {
 import { resolveVenueDisplayTimezone } from '../../lib/venue-time';
 import { MatchStateBadge } from '../MatchStateBadge';
 import { TournamentDetailInfoRow } from '../ui/TournamentDetailSectionCard';
-import { Text } from '../ui/Text';
+import { Text } from '@acc/ui';
 
 function formatOversLabel(overs: number): string {
   return `${overs} overs`;

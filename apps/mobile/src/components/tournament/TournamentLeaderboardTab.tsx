@@ -3,8 +3,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, View } from 'react-native';
 
 import { ApiRequestError, getTournamentLeaderboard } from '@acc/api-client';
-import { FIELD_ORANGE } from '../ui/fieldStyles';
-import { Text } from '../ui/Text';
+import { FIELD_ORANGE, Text } from '@acc/ui';
 import { Leaderboard } from './Leaderboard';
 import { TournamentLeaderboardEmptyState } from './TournamentLeaderboardEmptyState';
 

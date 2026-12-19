@@ -7,9 +7,8 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, View } from 'react-native';
 
 import { ApiRequestError, getTournamentStats } from '@acc/api-client';
-import { FIELD_ORANGE } from '../ui/fieldStyles';
+import { FIELD_ORANGE, Text } from '@acc/ui';
 import { Select } from '../ui/Select';
-import { Text } from '../ui/Text';
 import { TournamentBoundaryLeaderboardTabs } from './TournamentBoundaryLeaderboardSection';
 import { TournamentStatsAggregateGrid } from './TournamentStatsAggregateGrid';
 

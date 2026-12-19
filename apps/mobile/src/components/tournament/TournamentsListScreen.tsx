@@ -35,15 +35,12 @@ import Animated, {
 } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { Button } from '../ui/Button';
+import { Button, Text, TextInput, FIELD_MUTED, FIELD_ORANGE } from '@acc/ui';
 import { CircularAddButton } from '../ui/CircularAddButton';
 import { ErrorState } from '../ui/ErrorState';
 import { KeyboardAwareFormContainer } from '../ui/KeyboardAwareFormScrollView';
 import { ScreenHeader } from '../ui/ScreenHeader';
-import { Text } from '../ui/Text';
-import { TextInput } from '../ui/TextInput';
 import { TournamentDashboardCard } from '../ui/TournamentDashboardCard';
-import { FIELD_MUTED, FIELD_ORANGE } from '../ui/fieldStyles';
 import {
   ApiRequestError,
   getCenters,

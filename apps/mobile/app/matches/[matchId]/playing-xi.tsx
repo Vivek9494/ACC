@@ -10,14 +10,11 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Animated, Pressable, ScrollView, View } from 'react-native';
 import { PlayerAvatar } from '../../../src/components/tournament/PlayerAvatar';
 import { ScreenHeader } from '../../../src/components/ui/ScreenHeader';
-import { Button } from '../../../src/components/ui/Button';
+import { Button, EmptyState, Text, FIELD_ORANGE } from '@acc/ui';
 import { Card } from '../../../src/components/ui/Card';
 import {
   EMPTY_PLAYERS_SMALL_ILLUSTRATION,
-  EmptyState,
-} from '../../../src/components/ui/EmptyState';
-import { Text } from '../../../src/components/ui/Text';
-import { FIELD_ORANGE } from '../../../src/components/ui/fieldStyles';
+} from '../../../src/components/ui/empty-state-illustrations';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ApiRequestError, getMatch, getSquadCandidates, lockPlayingXi } from '@acc/api-client';

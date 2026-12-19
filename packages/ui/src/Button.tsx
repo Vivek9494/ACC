@@ -31,8 +31,7 @@ import {
   TERTIARY_SHADOW,
 } from './AccentGradientFill';
 import { Text } from './Text';
-import { fonts } from '@acc/theme';
-import { radius } from '../../theme/radius';
+import { fonts, radius } from '@acc/theme';
 
 export type ButtonVariant =
   | 'primary'

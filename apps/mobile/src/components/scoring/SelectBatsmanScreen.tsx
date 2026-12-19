@@ -11,11 +11,9 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { BatsmanPickerRow } from './BatsmanPickerRow';
 import { EditExternalPlayerNameDialog } from './EditExternalPlayerNameDialog';
-import { Button } from '../ui/Button';
+import { Button, Text, FIELD_ORANGE } from '@acc/ui';
 import { MarqueeText } from '../ui/MarqueeText';
 import { ScreenHeader } from '../ui/ScreenHeader';
-import { Text } from '../ui/Text';
-import { FIELD_ORANGE } from '../ui/fieldStyles';
 import { ApiRequestError, getBatsmanPicker } from '@acc/api-client';
 import { setScoringPickResult, type IncomingCreaseSlot } from '../../lib/scoring-pick-session';
 

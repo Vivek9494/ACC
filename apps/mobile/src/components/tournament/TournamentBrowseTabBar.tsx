@@ -14,8 +14,7 @@ import Animated, {
 import type { TournamentBrowseSectionKey } from '@acc/types';
 import { TOURNAMENT_BROWSE_SECTION_LABELS } from '@acc/types';
 
-import { ACCENT_GRADIENT } from '../ui/AccentGradientFill';
-import { Text } from '../ui/Text';
+import { ACCENT_GRADIENT, Text } from '@acc/ui';
 import { radius } from '../../theme/radius';
 
 export type TournamentBrowseTabKey = TournamentBrowseSectionKey;

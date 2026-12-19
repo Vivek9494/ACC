@@ -1,6 +1,6 @@
 import { TOURNAMENT_STATE_LABELS, type TournamentState } from '@acc/types';
 import { View } from 'react-native';
-import { Text } from './ui/Text';
+import { Text } from '@acc/ui';
 
 const STATE_STYLES: Record<TournamentState, string> = {
   NEW: 'bg-[#E2EBF2]',

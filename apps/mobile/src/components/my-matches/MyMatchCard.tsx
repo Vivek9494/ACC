@@ -5,11 +5,8 @@ import { colors } from '@/theme/colors';
 import { TYPE } from '@/theme/typography';
 
 import { MatchCardDisplayBadge } from '../tournament/MatchCardDisplayBadge';
-import { Button } from '../ui/Button';
-import { INPUT_SHADOW_STYLE } from '../ui/fieldStyles';
+import { Button, INPUT_SHADOW_STYLE, TeamAvatar, Text } from '@acc/ui';
 import { MarqueeText } from '../ui/MarqueeText';
-import { TeamAvatar } from '../ui/TeamAvatar';
-import { Text } from '../ui/Text';
 
 function formatMyMatchDateTimeLine(
   match: Pick<MyMatchListItem, 'matchDate' | 'startTime' | 'delayMinutes'>,

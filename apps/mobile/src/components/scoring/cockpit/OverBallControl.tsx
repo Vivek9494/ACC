@@ -9,7 +9,7 @@ import {
   type View as RNView,
 } from 'react-native';
 
-import { Text } from '../../ui/Text';
+import { Text } from '@acc/ui';
 import { colors } from '../../../theme/colors';
 
 interface AnchorRect {

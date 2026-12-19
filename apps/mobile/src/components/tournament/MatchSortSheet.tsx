@@ -17,9 +17,13 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { palette } from '@/theme/colors';
 import { TYPE } from '@/theme/typography';
 import { radius } from '../../theme/radius';
-import { AppBottomSheet, type AppBottomSheetHandle } from '../ui/AppBottomSheet';
-import { AccentGradientFill, PRIMARY_CHIP_GLOW } from '../ui/AccentGradientFill';
-import { Text } from '../ui/Text';
+import {
+  AppBottomSheet,
+  type AppBottomSheetHandle,
+  AccentGradientFill,
+  PRIMARY_CHIP_GLOW,
+  Text,
+} from '@acc/ui';
 
 export interface MatchSortSheetHandle {
   present: () => void;

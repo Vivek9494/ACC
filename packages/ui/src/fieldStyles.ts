@@ -1,7 +1,6 @@
 import type { ReactNode } from 'react';
 
-import { colors } from '@/theme/colors';
-import { TYPE } from '@/theme/typography';
+import { colors, TYPE } from '@acc/theme';
 
 /** Mirrors tailwind `primary` — use for non-className APIs (ActivityIndicator, Ionicons). */
 export const FIELD_ORANGE = colors.primary;

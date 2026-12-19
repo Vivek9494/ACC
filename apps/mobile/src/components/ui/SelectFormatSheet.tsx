@@ -15,10 +15,7 @@ import {
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { radius } from '../../theme/radius';
-import { AppBottomSheet, type AppBottomSheetHandle } from './AppBottomSheet';
-import { Button } from './Button';
-import { FIELD_ORANGE } from './fieldStyles';
-import { Text } from './Text';
+import { AppBottomSheet, type AppBottomSheetHandle, Button, FIELD_ORANGE, Text } from '@acc/ui';
 
 type IoniconName = ComponentProps<typeof Ionicons>['name'];
 

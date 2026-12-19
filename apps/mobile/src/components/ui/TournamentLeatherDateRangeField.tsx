@@ -2,9 +2,7 @@ import { useMemo } from 'react';
 import { View } from 'react-native';
 
 import { DateField } from './DateField';
-import { FormErrorText } from './FormErrorText';
-import { labelClassName } from './fieldStyles';
-import { Text } from './Text';
+import { FormErrorText, labelClassName, Text } from '@acc/ui';
 
 export interface TournamentLeatherDateRangeFieldProps {
   fromDate: string;

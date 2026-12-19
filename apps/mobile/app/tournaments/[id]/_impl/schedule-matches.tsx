@@ -3,7 +3,7 @@ import { ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ScreenHeader } from '../../../../src/components/ui/ScreenHeader';
-import { Text } from '../../../../src/components/ui/Text';
+import { Text } from '@acc/ui';
 
 /**
  * Placeholder for match scheduling (later phase).

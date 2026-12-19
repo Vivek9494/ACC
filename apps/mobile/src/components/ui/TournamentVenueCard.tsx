@@ -6,7 +6,7 @@ import {
   promptOpenVenueInMaps,
   tournamentVenueIsOpenable,
 } from '../../lib/open-tournament-venue';
-import { Text } from './Text';
+import { Text } from '@acc/ui';
 
 export function TournamentVenueCardContent({
   tournament,

@@ -10,7 +10,7 @@ import { buildPendingDutySections } from '../../../src/components/dashboard/buil
 import { DashboardScaffold } from '../../../src/components/dashboard/DashboardScaffold';
 import { MatchSetupDialog } from '../../../src/components/dashboard/MatchSetupDialog';
 import { Card } from '../../../src/components/ui/Card';
-import { Text } from '../../../src/components/ui/Text';
+import { Text } from '@acc/ui';
 import { getAdminOverview } from '@acc/api-client';
 import { prependBroadcastSection } from '../../../src/lib/dashboard-broadcast';
 import {

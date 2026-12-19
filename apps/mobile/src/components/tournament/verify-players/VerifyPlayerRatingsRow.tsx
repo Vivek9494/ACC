@@ -1,7 +1,7 @@
 import { formatRegistrationSkillRating } from '@acc/types';
 import { View } from 'react-native';
 
-import { Text } from '../../ui/Text';
+import { Text } from '@acc/ui';
 
 function Stat({ label, value }: { label: string; value: number | null }): React.ReactElement {
   return (

@@ -12,10 +12,9 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ApiRequestError, getBirthdayDirectory } from '@acc/api-client';
 import { PlayerAvatar } from '../tournament/PlayerAvatar';
-import { EMPTY_BIRTHDAYS_ILLUSTRATION, EmptyState } from '../ui/EmptyState';
+import { EmptyState, Text, FIELD_ORANGE } from '@acc/ui';
+import { EMPTY_BIRTHDAYS_ILLUSTRATION } from '../ui/empty-state-illustrations';
 import { ScreenHeader } from '../ui/ScreenHeader';
-import { Text } from '../ui/Text';
-import { FIELD_ORANGE } from '../ui/fieldStyles';
 import { palette } from '@/theme/colors';
 
 export interface BirthdaysManagementScreenProps {

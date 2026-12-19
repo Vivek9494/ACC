@@ -7,9 +7,7 @@ import {
 import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Modal, Pressable, ScrollView, View } from 'react-native';
 
-import { Button } from '../../ui/Button';
-import { Text } from '../../ui/Text';
-import { FIELD_ORANGE, INPUT_SHADOW_STYLE } from '../../ui/fieldStyles';
+import { Button, Text, FIELD_ORANGE, INPUT_SHADOW_STYLE } from '@acc/ui';
 import { ApiRequestError, getBatsmanPicker } from '@acc/api-client';
 import type { IncomingCreaseSlot } from '../../../lib/scoring-pick-session';
 

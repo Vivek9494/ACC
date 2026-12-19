@@ -1,7 +1,6 @@
 import { View } from 'react-native';
 
-import { Button } from './Button';
-import { Text } from './Text';
+import { Button, Text } from '@acc/ui';
 
 export interface ErrorStateProps {
   message: string;

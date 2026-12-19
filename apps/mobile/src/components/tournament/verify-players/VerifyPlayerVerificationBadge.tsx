@@ -3,7 +3,7 @@ import { RegistrationStatus, type RegistrationStatus as RegistrationStatusType }
 import { View } from 'react-native';
 import { colors } from '@/theme/colors';
 
-import { Text } from '../../ui/Text';
+import { Text } from '@acc/ui';
 
 /** Verification status pill — Pending / Verified / Declined. */
 export function VerifyPlayerVerificationBadge({

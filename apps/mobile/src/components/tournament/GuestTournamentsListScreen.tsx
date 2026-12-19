@@ -12,12 +12,10 @@ import { useCallback, useMemo, useState } from 'react';
 import { SectionList, View } from 'react-native';
 
 import { GuestProvinceChip } from '../guest/GuestProvinceChip';
-import { EmptyState } from '../ui/EmptyState';
+import { EmptyState, Text, TextInput } from '@acc/ui';
 import { ErrorState } from '../ui/ErrorState';
 import { KeyboardAwareFormContainer } from '../ui/KeyboardAwareFormScrollView';
 import { ScreenHeader } from '../ui/ScreenHeader';
-import { Text } from '../ui/Text';
-import { TextInput } from '../ui/TextInput';
 import { TournamentDashboardCard } from '../ui/TournamentDashboardCard';
 import { ApiRequestError, listPublicTournaments } from '@acc/api-client';
 import { useGuestProvince } from '../../lib/guest-province-context';

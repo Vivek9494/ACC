@@ -10,9 +10,7 @@ import {
 } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import { AppBottomSheet, type AppBottomSheetHandle } from '../ui/AppBottomSheet';
-import { Button } from '../ui/Button';
-import { Text } from '../ui/Text';
+import { AppBottomSheet, type AppBottomSheetHandle, Button, Text } from '@acc/ui';
 import { radius } from '../../theme/radius';
 
 /** Physical runs completed before short-run deduction (1–6). */

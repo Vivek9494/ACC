@@ -1,8 +1,6 @@
 import {
-  createContext,
   forwardRef,
   useCallback,
-  useContext,
   useEffect,
   useMemo,
   useRef,
@@ -18,6 +16,8 @@ import {
   type ScrollViewProps,
 } from 'react-native';
 
+import { KeyboardAwareFormScrollContext } from '@acc/ui';
+
 import { useKeyboardRecoveryOnAppResume } from '../../hooks/useKeyboardRecoveryOnAppResume';
 
 const DEFAULT_EXTRA_BOTTOM_PADDING = 24;
@@ -28,17 +28,6 @@ const VIEWPORT_TOP_MARGIN = 8;
 /** Ignore sub-pixel scroll adjustments. */
 const SCROLL_EPSILON = 2;
 const KEYBOARD_SCROLL_DELAY_MS = Platform.OS === 'ios' ? 150 : 250;
-
-type KeyboardAwareFormScrollContextValue = {
-  scrollFieldIntoView: (field: View | null) => void;
-};
-
-const KeyboardAwareFormScrollContext =
-  createContext<KeyboardAwareFormScrollContextValue | null>(null);
-
-export function useKeyboardAwareFormScroll(): KeyboardAwareFormScrollContextValue | null {
-  return useContext(KeyboardAwareFormScrollContext);
-}
 
 export interface KeyboardAwareFormContainerProps {
   children: ReactNode;

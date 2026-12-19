@@ -11,7 +11,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { PunchTimeScreen } from '../../../src/components/attendance/PunchTimeScreen';
 import { ScreenHeader } from '../../../src/components/ui/ScreenHeader';
 import { TabEmptyState, TabEmptyStateIconCircle } from '../../../src/components/ui/TabEmptyState';
-import { FIELD_ORANGE } from '../../../src/components/ui/fieldStyles';
+import { FIELD_ORANGE } from '@acc/ui';
 import { ApiRequestError, getMatch } from '@acc/api-client';
 import { useAuth } from '../../../src/lib/auth-context';
 

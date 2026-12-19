@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Modal, Platform, Pressable, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { Text } from './Text';
+import { Text } from '@acc/ui';
 
 /** UIDatePicker spinner needs explicit height or it may not lay out / receive events. */
 const IOS_SPINNER_HEIGHT = 216;

@@ -10,10 +10,8 @@ import { ActivityIndicator, Pressable, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ApiRequestError, getKnockoutBracket } from '@acc/api-client';
-import { Text } from '../ui/Text';
-import { TeamAvatar } from '../ui/TeamAvatar';
+import { Text, TeamAvatar, FIELD_ORANGE } from '@acc/ui';
 import { ScreenHeader } from '../ui/ScreenHeader';
-import { FIELD_ORANGE } from '../ui/fieldStyles';
 import { MatchCardDisplayBadge } from './MatchCardDisplayBadge';
 import {
   KnockoutAwaitingConfirmationPill,

@@ -8,8 +8,7 @@ import { getAdminPasswordResetOtpByDay } from '@acc/api-client';
 import { logFetchError } from '../../lib/fetch-error';
 import { PlayerAvatar } from '../tournament/PlayerAvatar';
 import { ScreenHeader } from '../ui/ScreenHeader';
-import { FIELD_ORANGE } from '../ui/fieldStyles';
-import { Text } from '../ui/Text';
+import { FIELD_ORANGE, Text } from '@acc/ui';
 import { formatPasswordResetOtpDayLabel } from './password-reset-otp-display';
 
 function DayUserRow({ user }: { user: AdminPasswordResetOtpDayUser }): React.ReactElement {

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Animated, StyleSheet, View } from 'react-native';
 
-import { Text } from '../components/ui/Text';
+import { Text } from '@acc/ui';
 
 type ToastListener = (message: string) => void;
 

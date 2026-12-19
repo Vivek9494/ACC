@@ -7,8 +7,7 @@ import { useMemo } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { radius } from '@/theme/radius';
 
-import { FIELD_ORANGE } from '../ui/fieldStyles';
-import { Text } from '../ui/Text';
+import { FIELD_ORANGE, Text } from '@acc/ui';
 import {
   assignStatCardPalettes,
   statCardGlowStyle,

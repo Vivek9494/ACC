@@ -21,10 +21,10 @@ import {
   mergeFieldClassName,
   applyFieldErrorBorder,
   type LabelVariant,
-} from './fieldStyles';
-import { FormErrorText } from './FormErrorText';
-import { Text } from './Text';
-import { TextInput } from './TextInput';
+  FormErrorText,
+  Text,
+  TextInput,
+} from '@acc/ui';
 
 export interface SelectOption {
   value: string;

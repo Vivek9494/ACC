@@ -2,7 +2,7 @@ import { useRouter } from 'expo-router';
 import { View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { EmptyState } from '../src/components/ui/EmptyState';
+import { EmptyState } from '@acc/ui';
 import { useAuth } from '../src/lib/auth-context';
 import { homeRouteForUser } from '../src/lib/home-route';
 

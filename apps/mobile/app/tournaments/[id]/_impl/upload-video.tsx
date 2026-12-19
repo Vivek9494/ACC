@@ -8,10 +8,8 @@ import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { Button } from '../../../../src/components/ui/Button';
+import { Button, Text, FIELD_ORANGE, INPUT_SHADOW_STYLE } from '@acc/ui';
 import { ScreenHeader } from '../../../../src/components/ui/ScreenHeader';
-import { Text } from '../../../../src/components/ui/Text';
-import { FIELD_ORANGE, INPUT_SHADOW_STYLE } from '../../../../src/components/ui/fieldStyles';
 import { ApiRequestError, getMyPlayerSkillVideo } from '@acc/api-client';
 import { uploadPlayerSkillVideoFile } from '../../../../src/lib/skillVideoUpload';
 import { getUploadLimits } from '../../../../src/lib/upload-limits';

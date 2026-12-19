@@ -5,9 +5,14 @@ import { colors } from '@/theme/colors';
 
 import { pickImage, tournamentPosterPickOptions, type PickedImageFile } from '../../lib/imagePicker';
 import { resolveMediaDisplayUrl } from '../../lib/media-url';
-import { ERROR_BORDER_CLASS, FIELD_ORANGE, INPUT_SHADOW_STYLE, labelClassName } from './fieldStyles';
-import { FormErrorText } from './FormErrorText';
-import { Text } from './Text';
+import {
+  ERROR_BORDER_CLASS,
+  FIELD_ORANGE,
+  INPUT_SHADOW_STYLE,
+  labelClassName,
+  FormErrorText,
+  Text,
+} from '@acc/ui';
 
 export interface TournamentPosterFieldProps {
   uri: string | null;

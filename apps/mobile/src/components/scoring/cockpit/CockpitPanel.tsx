@@ -1,7 +1,7 @@
 import type { ViewStyle } from 'react-native';
 import { View } from 'react-native';
 
-import { Text } from '../../ui/Text';
+import { Text } from '@acc/ui';
 
 /** Matches `h-7` panel chrome — scroll bodies pin below this. */
 export const COCKPIT_PANEL_HEADER_PX = 28;

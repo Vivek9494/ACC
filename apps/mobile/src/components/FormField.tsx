@@ -1,4 +1,4 @@
-import { TextInput, type TextInputProps } from './ui/TextInput';
+import { TextInput, type TextInputProps } from '@acc/ui';
 
 interface FormFieldProps extends TextInputProps {
   label: string;

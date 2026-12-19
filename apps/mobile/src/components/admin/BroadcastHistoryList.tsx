@@ -3,8 +3,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, View } from 'react-native';
 
 import { AnnouncementCard } from '../ui/AnnouncementCard';
-import { Text } from '../ui/Text';
-import { FIELD_ORANGE } from '../ui/fieldStyles';
+import { Text, FIELD_ORANGE } from '@acc/ui';
 import { ApiRequestError, listBroadcastHistory } from '@acc/api-client';
 
 export interface BroadcastHistoryListProps {

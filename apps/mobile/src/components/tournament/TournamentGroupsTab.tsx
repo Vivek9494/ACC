@@ -5,8 +5,8 @@ import { View } from 'react-native';
 
 import { useAuth } from '../../lib/auth-context';
 import { tournamentSubpathHref } from '../../lib/tournament-detail-route';
-import { Button } from '../ui/Button';
-import { EMPTY_MATCHES_ILLUSTRATION, EmptyState } from '../ui/EmptyState';
+import { Button, EmptyState } from '@acc/ui';
+import { EMPTY_MATCHES_ILLUSTRATION } from '../ui/empty-state-illustrations';
 import { EditableTournamentGroupSection } from './EditableTournamentGroupSection';
 
 export interface TournamentGroupsTabProps {

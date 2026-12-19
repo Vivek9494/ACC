@@ -11,7 +11,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { BottomTabBar, type BottomTabItem } from '../ui/BottomTabBar';
 import { DashboardHeader } from '../ui/DashboardHeader';
 import { ErrorState } from '../ui/ErrorState';
-import { FIELD_ORANGE } from '../ui/fieldStyles';
+import { FIELD_ORANGE } from '@acc/ui';
 
 export interface DashboardTabConfig {
   tabs: BottomTabItem[];

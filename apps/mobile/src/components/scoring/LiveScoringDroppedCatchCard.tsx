@@ -4,8 +4,7 @@ import {
 } from '@acc/types';
 import { View } from 'react-native';
 
-import { Text } from '../ui/Text';
-import { INPUT_SHADOW_STYLE } from '../ui/fieldStyles';
+import { Text, INPUT_SHADOW_STYLE } from '@acc/ui';
 import {
   SCORECARD_WICKET_EVENT_CARD,
   SCORECARD_WICKET_EVENT_DETAIL,

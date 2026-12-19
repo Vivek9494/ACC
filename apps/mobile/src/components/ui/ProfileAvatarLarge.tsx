@@ -4,7 +4,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { resolveMediaDisplayUrl } from '../../lib/media-url';
 import { palette } from '@/theme/colors';
-import { Text } from './Text';
+import { Text } from '@acc/ui';
 
 const PHOTO_OUTER = 96;
 const PHOTO_INNER = 90;

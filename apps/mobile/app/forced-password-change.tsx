@@ -12,11 +12,8 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { PasswordRequirements } from '../src/components/ui/PasswordRequirements';
 import { PasswordToggle } from '../src/components/ui/PasswordToggle';
-import { Button } from '../src/components/ui/Button';
+import { Button, Text, TextInput, FIELD_ORANGE } from '@acc/ui';
 import { KeyboardAwareFormScrollView } from '../src/components/ui/KeyboardAwareFormScrollView';
-import { Text } from '../src/components/ui/Text';
-import { TextInput } from '../src/components/ui/TextInput';
-import { FIELD_ORANGE } from '../src/components/ui/fieldStyles';
 import { ApiRequestError, completeForcedPasswordChange } from '@acc/api-client';
 import { hasAscObsBridge } from '../src/lib/asc-broadcast-bridge';
 import { useAuth } from '../src/lib/auth-context';

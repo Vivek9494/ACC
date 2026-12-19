@@ -7,7 +7,7 @@ import { buildCaptainFeaturedMatchSections } from './buildDashboardFeaturedMatch
 import { buildPendingDutySections } from './buildPendingDutySections';
 import { buildTeamLeadPollSections } from './buildTeamLeadPollSections';
 import { YourPerformanceSection } from './YourPerformanceSection';
-import { Text } from '../ui/Text';
+import { Text } from '@acc/ui';
 import { TournamentDashboardCard } from '../ui/TournamentDashboardCard';
 
 export function buildCaptainDashboardSections(

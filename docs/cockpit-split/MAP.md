@@ -1,6 +1,6 @@
 # Cockpit / Mobile coupling map (Plan A — Step 0)
 
-Originally a read-only survey (Step 0). Updated through Step **1f** (2026-12-18):
+Originally a read-only survey (Step 0). Updated through Step **2a-1** (2026-12-18):
 
 - **1b** — dead dialogs removed; §2 / §6 / R7 / R10.
 - **1c** — end-of-over aligned (ball saved first); cockpit no-ball + byes/LB; Electron always cockpit + `minWidth` 1024; Retry shares post-save prompts with first save. R1 / R2 resolved; R3 mitigated for Electron.
@@ -10,6 +10,12 @@ Originally a read-only survey (Step 0). Updated through Step **1f** (2026-12-18)
 - **1f** — tidy-up, no behaviour change (the 163 characterization tests are unchanged). The five participants writes go through one `savePick` (R11). The dead batter suppress key is gone. Electron is checked once, in `lib/cockpit-environment.ts`. Sheet refs, open flags, the More hand-off and the end-innings auto-prompt moved to `useScoringSheets` (mobile). The package has no `SheetHandle` left. 18 `renderHook` tests for `useLiveScoring` in `test/scoring/use-live-scoring.test.tsx`. `WicketDismissalSheet` lint fixed.
 
 - **2.0** — Step 2 map, no code change: everything the cockpit still reaches in `apps/mobile`, deployment today, a recommendation per item, and a refined Step 2 estimate. See **§8**.
+- **2a-1** — no behaviour change.
+  - **`@acc/ui`** (`packages/ui`, RN source package, react-native-web safe, no `apps/mobile` imports): `Text`, `Button`, `TextInput`, `fieldStyles`, `TeamAvatar`, `EmptyState`, `AppBottomSheet`, plus what they pull in (`AccentGradientFill`, `FormErrorText`, the keyboard-aware scroll context, the tab-bar height hook). Fonts / colours / radius / typography come from `@acc/theme` (typography tokens moved there). Mobile imports the package; old copies deleted. `EmptyState` illustrations stay in mobile (`components/ui/empty-state-illustrations.ts`).
+  - **`@acc/scoring-ui`** (`packages/scoring-ui`): the wicket dialog is `useWicketDismissal` (state, validation, pickers, confirm) + `WicketDismissalContent` (steps, buttons, lists) + two shells: `WicketDismissalSheet` (gorhom, mobile) and `WicketDismissalModal` (centred, cockpit: 4-column grid, animated height). The `presentation` prop is gone; `score.tsx` picks the shell by mode. The modal only animates to a height measured for the current step (content version tag), from the current height.
+  - App-only pieces are injected as **slots** (`PlayerRow`, `AddFielderDialog`, `AddBatterDialog`): they depend on media URLs, the ASC broadcast bridge and mobile cards. Mobile binds them in `components/scoring/WicketDismissalSheet.tsx`.
+  - Packages ship source: peer deps on RN / reanimated / gorhom / expo modules (one runtime instance), mobile Tailwind `content` includes `packages/ui/src` + `packages/scoring-ui/src` (R15), Jest maps both packages to source.
+  - Tests: 16 presentation-independent content tests (`test/scoring/wicket-dismissal-content.test.tsx`); characterization expectations unchanged (mock paths only; cockpit mode uses the same wicket probe).
 
 §0 is the current layout. §1 describes the **pre-1e** `score.tsx` monolith (line numbers approximate after 1c-2) and is kept as the coupling record; §0.4 maps each tag to its new home.
 
@@ -479,7 +485,7 @@ The earlier verbal estimate was **1.5–3 weeks**. This map raises it.
 | R3 | Mode by window width; Electron `minWidth` was 960 → could drop to mobile mid-match and lose dialog state | **Mitigated (1c):** `useCockpit = hasAscObsBridge() \|\| isDesktop`; Electron `minWidth: 1024`. **Remaining:** browser Expo web can still resize below 1024 and switch modes |
 | R4 | Cockpit still depends on mobile routes (`/select-bowler` fallthrough, scorecard-only, role home) | Open — cockpit inherits route `requestBowlerPick`; scorecard-only + `goToRoleHome` in `score.tsx` |
 | R5 | Two independent switches (`useCockpit` vs `hasAscObsBridge`) | **Resolved for the scoring route (1f):** `isCockpitEnvironment` + `getCockpitCapabilities` share one Electron check (`lib/cockpit-environment.ts`) |
-| R6 | Shared dialogs are mobile bottom sheets (gorhom + 50 ms hand-off) | Open — refs/flags now in `useScoringSheets` (mobile), not the package; dialogs still in `apps/mobile` |
+| R6 | Shared dialogs are mobile bottom sheets (gorhom + 50 ms hand-off) | Open — refs/flags now in `useScoringSheets` (mobile), not the package. **2a-1:** wicket dialog in `@acc/scoring-ui` (sheet + modal shells); the other dialogs still in `apps/mobile` |
 | R7 | ~~No client-side tests~~ | **Mitigated (1a–1f):** 163 characterization + 18 hook tests (mobile jest) + 35 `@acc/scoring` unit tests; still no E2E |
 | R8 | Electron bridge contract duplicated by hand | Open |
 | R9 | Auth drags native push; new cockpit domain logs everyone out | Open |
@@ -693,7 +699,7 @@ Doing only the dialogs + R4 first (about 4 days) removes the most painful coupli
 | # | Risk | Mitigation |
 |---|---|---|
 | R14 | ~~`asc-cockpit` Netlify build doesn't build `@acc/theme` / `@acc/api-client` / `@acc/scoring` (dist is git-ignored) → next deploy fails~~ | **Fixed (2.0):** `pnpm --filter '@acc/mobile^...' run build` before `export:web`. `apps/cockpit` needs the same pattern |
-| R15 | NativeWind classes inside `packages/ui` are purged unless each app's Tailwind `content` includes the package source | Shared preset + `content` entry in both apps; a visual check in both |
+| R15 | NativeWind classes inside `packages/ui` are purged unless each app's Tailwind `content` includes the package source | Shared preset + `content` entry in both apps; a visual check in both. **2a-1:** mobile `content` lists both packages; visual check still pending |
 | R16 | Characterization tests drive cockpit mode by mocking viewport width on the mobile route; splitting the route breaks that harness | Port the harness to `apps/cockpit` before deleting the mobile cockpit branch; keep the 163 expectations unchanged |
 | R17 | Changing the cockpit's origin would log every operator out (session in `localStorage`) and need a new CORS entry (R9) | Keep `asc-cockpit.netlify.app`; only the site's build/publish settings change |
 | R18 | The `asc-cockpit` site doubles as an unadvertised mobile web app; Step 2 removes it | Accepted: mobile-web hosting retired (D5) |

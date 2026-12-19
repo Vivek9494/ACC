@@ -5,7 +5,7 @@ import {
 import { View } from 'react-native';
 
 import { ActionCard } from './ActionCard';
-import { Text } from '../ui/Text';
+import { Text } from '@acc/ui';
 
 export interface ConfirmScorecardDashboardCardProps {
   item: PendingScorecardConfirmationCardView;

@@ -21,6 +21,8 @@
     "@acc/scoring": "workspace:*",
     "@acc/theme": "workspace:*",
     "@acc/types": "workspace:*",
+    "@acc/scoring-ui": "workspace:*",
+    "@acc/ui": "workspace:*",
     "@expo-google-fonts/montserrat": "^0.4.2",
     "@expo/metro-runtime": "~6.1.2",
     "@gorhom/bottom-sheet": "^5.2.14",

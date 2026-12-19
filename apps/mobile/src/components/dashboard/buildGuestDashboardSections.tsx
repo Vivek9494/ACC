@@ -7,9 +7,8 @@ import {
   captainFeaturedToEntry,
   guestFeaturedHref,
 } from '../../lib/dashboard-featured-match';
-import { EmptyState } from '../ui/EmptyState';
+import { EmptyState, Text } from '@acc/ui';
 import { MatchSummaryCard } from '../ui/MatchSummaryCard';
-import { Text } from '../ui/Text';
 import { TournamentDashboardCard } from '../ui/TournamentDashboardCard';
 import { buildGuestLiveUpcomingMatchSections } from './buildDashboardFeaturedMatchSections';
 

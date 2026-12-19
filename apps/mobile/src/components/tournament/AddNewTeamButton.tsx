@@ -1,4 +1,4 @@
-import { Button } from '../ui/Button';
+import { Button } from '@acc/ui';
 
 /** Shared label for Teams empty state and list-header CTAs. */
 export const ADD_TEAM_BUTTON_LABEL = 'Add Team';

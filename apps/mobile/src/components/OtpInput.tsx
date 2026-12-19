@@ -1,7 +1,6 @@
 import { useRef } from 'react';
 import { Pressable, type TextInput as RNTextInput, View } from 'react-native';
-import { Text } from './ui/Text';
-import { TextInput } from './ui/TextInput';
+import { Text, TextInput } from '@acc/ui';
 
 interface OtpInputProps {
   value: string;

@@ -16,12 +16,10 @@ import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
 import { ActivityIndicator, ScrollView, View } from 'react-native';
 import { ScreenHeader } from '../../../src/components/ui/ScreenHeader';
-import { Button } from '../../../src/components/ui/Button';
+import { Button, EmptyState, Text, FIELD_ORANGE } from '@acc/ui';
 import { openConfirmSheet } from '../../../src/components/ui/ConfirmSheetProvider';
-import { CANCELLED_MATCH_ILLUSTRATION, EmptyState } from '../../../src/components/ui/EmptyState';
+import { CANCELLED_MATCH_ILLUSTRATION } from '../../../src/components/ui/empty-state-illustrations';
 import { ErrorState } from '../../../src/components/ui/ErrorState';
-import { Text } from '../../../src/components/ui/Text';
-import { FIELD_ORANGE } from '../../../src/components/ui/fieldStyles';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { TabbedInningsScorecard } from '../../../src/components/TabbedInningsScorecard';

@@ -4,7 +4,7 @@ import { Pressable, View } from 'react-native';
 import { colors } from '@/theme/colors';
 
 import { PlayerAvatar } from './PlayerAvatar';
-import { Text } from '../ui/Text';
+import { Text } from '@acc/ui';
 
 export interface TournamentScorerSelectCardProps {
   player: TournamentScorerPoolRow;

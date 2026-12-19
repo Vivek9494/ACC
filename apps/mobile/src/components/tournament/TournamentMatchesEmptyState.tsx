@@ -1,4 +1,5 @@
-import { EMPTY_MATCHES_ILLUSTRATION, EmptyState } from '../ui/EmptyState';
+import { EmptyState } from '@acc/ui';
+import { EMPTY_MATCHES_ILLUSTRATION } from '../ui/empty-state-illustrations';
 
 const DEFAULT_DESCRIPTION = "Matches will appear here once they're scheduled.";
 

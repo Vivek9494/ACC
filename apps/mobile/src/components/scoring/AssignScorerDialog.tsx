@@ -3,10 +3,8 @@ import { useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Modal, Pressable, View } from 'react-native';
 
 import { ApiRequestError, assignScorer, getMatch } from '@acc/api-client';
-import { Button } from '../ui/Button';
+import { Button, Text, FIELD_ORANGE } from '@acc/ui';
 import { Select } from '../ui/Select';
-import { Text } from '../ui/Text';
-import { FIELD_ORANGE } from '../ui/fieldStyles';
 
 const ELIGIBLE_ROLES: MatchSquadRole[] = ['PLAYING_XI', 'SUBSTITUTE'];
 

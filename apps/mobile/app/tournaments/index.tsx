@@ -3,9 +3,8 @@ import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, Image, Pressable, ScrollView, View } from 'react-native';
 import { CircularAddButton } from '../../src/components/ui/CircularAddButton';
-import { Text } from '../../src/components/ui/Text';
+import { Text, FIELD_ORANGE } from '@acc/ui';
 import { BallTypeIcon } from '../../src/components/ui/BallTypeIcon';
-import { FIELD_ORANGE } from '../../src/components/ui/fieldStyles';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { StatusPill } from '../../src/components/ui/StatusPill';

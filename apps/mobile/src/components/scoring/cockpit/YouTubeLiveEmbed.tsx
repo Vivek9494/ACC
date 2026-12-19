@@ -1,6 +1,6 @@
 import { View } from 'react-native';
 
-import { Text } from '../../ui/Text';
+import { Text } from '@acc/ui';
 
 /** Native stub — YouTube embed is desktop web cockpit only. */
 export function YouTubeLiveEmbed({
