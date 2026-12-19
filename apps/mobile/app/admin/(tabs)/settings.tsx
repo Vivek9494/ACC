@@ -13,15 +13,10 @@ import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { Button, Text, TextInput, FIELD_ORANGE } from '@acc/ui';
-import { Card } from '../../../src/components/ui/Card';
+import { Button, Text, TextInput, FIELD_ORANGE, Card } from '@acc/ui';
 import { KeyboardAwareFormScrollView } from '../../../src/components/ui/KeyboardAwareFormScrollView';
 import { ScreenHeader } from '../../../src/components/ui/ScreenHeader';
-import {
-  ApiRequestError,
-  getAdminSettings,
-  updateAdminSettings,
-} from '@acc/api-client';
+import { ApiRequestError, getAdminSettings, updateAdminSettings } from '@acc/api-client';
 import { invalidateUploadLimitsCache } from '../../../src/lib/upload-limits';
 
 export default function AdminSettingsTabScreen(): React.ReactElement {
@@ -128,84 +123,88 @@ export default function AdminSettingsTabScreen(): React.ReactElement {
           router.replace('/admin');
         }}
       />
-      <KeyboardAwareFormScrollView className="flex-1 px-4 py-4" contentContainerClassName="gap-5" extraBottomPadding={24}>
-          {loading ? (
-            <ActivityIndicator color={FIELD_ORANGE} className="py-4" />
-          ) : (
-            <View className="gap-4">
-              <Card className="gap-4 rounded-control">
-                <Text className="font-sans-semibold text-base text-on-surface">Upload limits</Text>
+      <KeyboardAwareFormScrollView
+        className="flex-1 px-4 py-4"
+        contentContainerClassName="gap-5"
+        extraBottomPadding={24}
+      >
+        {loading ? (
+          <ActivityIndicator color={FIELD_ORANGE} className="py-4" />
+        ) : (
+          <View className="gap-4">
+            <Card className="gap-4 rounded-control">
+              <Text className="font-sans-semibold text-base text-on-surface">Upload limits</Text>
 
-                <TextInput
-                  label="Video Upload Size (MB)"
-                  value={videoUploadMaxMb}
-                  onChangeText={setVideoUploadMaxMb}
-                  placeholder="100"
-                  keyboardType="number-pad"
-                />
-
-                <TextInput
-                  label="Image Upload Size (MB)"
-                  value={imageUploadMaxMb}
-                  onChangeText={setImageUploadMaxMb}
-                  placeholder="5"
-                  keyboardType="number-pad"
-                />
-              </Card>
-
-              <Card className="gap-4 rounded-control">
-                <Text className="font-sans-semibold text-base text-on-surface">Google Maps</Text>
-                <TextInput
-                  label="Google Maps API Key"
-                  value={googleMapsApiKey}
-                  onChangeText={setGoogleMapsApiKey}
-                  placeholder="AIzaSy…"
-                  autoCapitalize="none"
-                  autoCorrect={false}
-                  autoComplete="off"
-                  spellCheck={false}
-                />
-                <Text className="font-sans text-xs leading-5 text-on-surface-variant">
-                  Restrict this key in Google Cloud Console (API restrictions plus HTTP referrer or IP
-                  restrictions) so a leaked key has limited use. The key is only loaded on this screen and
-                  sent over HTTPS when you save.
-                </Text>
-              </Card>
-
-              <Card className="gap-4 rounded-control">
-                <Text className="font-sans-semibold text-base text-on-surface">AWS</Text>
-                <TextInput
-                  label="AWS Key"
-                  value={awsKey}
-                  onChangeText={setAwsKey}
-                  placeholder="Secret access key"
-                  autoCapitalize="none"
-                  autoCorrect={false}
-                  autoComplete="off"
-                  spellCheck={false}
-                  secureTextEntry={awsKey.length > 0 && !isMaskedAwsKeyValue(awsKey)}
-                />
-                <Text className="font-sans text-xs leading-5 text-on-surface-variant">
-                  AWS secret access key for server-side S3 uploads. Stored on the API only — never in the
-                  mobile app. Leave the masked value unchanged to keep the current key; enter a new value to
-                  replace it.
-                </Text>
-              </Card>
-
-              {error ? <Text className="font-sans text-sm text-primary">{error}</Text> : null}
-              {success ? (
-                <Text className="font-sans text-sm text-secondary">Settings saved.</Text>
-              ) : null}
-
-              <Button
-                variant="primary"
-                className=""
-                label={submitting ? 'Saving…' : 'Save Settings'}
-                disabled={submitting}
-                onPress={() => void onSave()}
+              <TextInput
+                label="Video Upload Size (MB)"
+                value={videoUploadMaxMb}
+                onChangeText={setVideoUploadMaxMb}
+                placeholder="100"
+                keyboardType="number-pad"
               />
-            </View>
-          )}
+
+              <TextInput
+                label="Image Upload Size (MB)"
+                value={imageUploadMaxMb}
+                onChangeText={setImageUploadMaxMb}
+                placeholder="5"
+                keyboardType="number-pad"
+              />
+            </Card>
+
+            <Card className="gap-4 rounded-control">
+              <Text className="font-sans-semibold text-base text-on-surface">Google Maps</Text>
+              <TextInput
+                label="Google Maps API Key"
+                value={googleMapsApiKey}
+                onChangeText={setGoogleMapsApiKey}
+                placeholder="AIzaSy…"
+                autoCapitalize="none"
+                autoCorrect={false}
+                autoComplete="off"
+                spellCheck={false}
+              />
+              <Text className="font-sans text-xs leading-5 text-on-surface-variant">
+                Restrict this key in Google Cloud Console (API restrictions plus HTTP referrer or IP
+                restrictions) so a leaked key has limited use. The key is only loaded on this screen
+                and sent over HTTPS when you save.
+              </Text>
+            </Card>
+
+            <Card className="gap-4 rounded-control">
+              <Text className="font-sans-semibold text-base text-on-surface">AWS</Text>
+              <TextInput
+                label="AWS Key"
+                value={awsKey}
+                onChangeText={setAwsKey}
+                placeholder="Secret access key"
+                autoCapitalize="none"
+                autoCorrect={false}
+                autoComplete="off"
+                spellCheck={false}
+                secureTextEntry={awsKey.length > 0 && !isMaskedAwsKeyValue(awsKey)}
+              />
+              <Text className="font-sans text-xs leading-5 text-on-surface-variant">
+                AWS secret access key for server-side S3 uploads. Stored on the API only — never in
+                the mobile app. Leave the masked value unchanged to keep the current key; enter a
+                new value to replace it.
+              </Text>
+            </Card>
+
+            {error ? <Text className="font-sans text-sm text-primary">{error}</Text> : null}
+            {success ? (
+              <Text className="font-sans text-sm text-secondary">Settings saved.</Text>
+            ) : null}
+
+            <Button
+              variant="primary"
+              className=""
+              label={submitting ? 'Saving…' : 'Save Settings'}
+              disabled={submitting}
+              onPress={() => void onSave()}
+            />
+          </View>
+        )}
       </KeyboardAwareFormScrollView>
     </SafeAreaView>
   );

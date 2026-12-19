@@ -8,25 +8,13 @@ import {
 } from '@acc/types';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import {
-  ActivityIndicator,
-  Animated,
-  Pressable,
-  ScrollView,
-  View,
-} from 'react-native';
+import { ActivityIndicator, Animated, Pressable, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { PlayerAvatar } from '../../../src/components/tournament/PlayerAvatar';
 import { ScreenHeader } from '../../../src/components/ui/ScreenHeader';
-import { Button, Text, FIELD_ORANGE } from '@acc/ui';
-import { Card } from '../../../src/components/ui/Card';
-import {
-  ApiRequestError,
-  getMatch,
-  getSquadCandidates,
-  lockPlayingXi,
-} from '@acc/api-client';
+import { Button, Text, FIELD_ORANGE, Card } from '@acc/ui';
+import { ApiRequestError, getMatch, getSquadCandidates, lockPlayingXi } from '@acc/api-client';
 import { showAppToast } from '../../../src/lib/app-toast';
 import { useAuth } from '../../../src/lib/auth-context';
 import {
@@ -98,7 +86,9 @@ function draftFromSquad(squad: SquadView | undefined): TeamDraft {
   }
   const impactPlayers = squad.players.filter((player) => player.role === 'IMPACT_CANDIDATE');
   return {
-    xi: squad.players.filter((player) => player.role === 'PLAYING_XI').map((player) => player.userId),
+    xi: squad.players
+      .filter((player) => player.role === 'PLAYING_XI')
+      .map((player) => player.userId),
     subs: squad.players
       .filter((player) => player.role === 'SUBSTITUTE')
       .map((player) => player.userId),
@@ -338,7 +328,7 @@ function TeamPicker({
                 ) : null}
 
                 <View
-                  className={`h-6 w-6 items-center justify-center rounded-full border ${ role ? 'border-primary bg-primary' : 'border-outline-variant bg-surface-container-lowest' }`}
+                  className={`h-6 w-6 items-center justify-center rounded-full border ${role ? 'border-primary bg-primary' : 'border-outline-variant bg-surface-container-lowest'}`}
                 >
                   {role ? (
                     <Text className="font-sans-medium text-caption text-on-primary">
@@ -415,8 +405,7 @@ export default function VerifyPlayingXiScreen(): React.ReactElement {
 
   const confirmLabel = saving
     ? 'Confirming…'
-    : (playingXiConfirmDisabledLabel(draft.xi.length, draft.subs.length) ??
-      'Confirm Playing 11');
+    : (playingXiConfirmDisabledLabel(draft.xi.length, draft.subs.length) ?? 'Confirm Playing 11');
 
   async function confirm(): Promise<void> {
     if (!matchId || !teamId) return;
@@ -481,11 +470,7 @@ export default function VerifyPlayingXiScreen(): React.ReactElement {
 
   return (
     <SafeAreaView className="flex-1 bg-background" edges={['top']}>
-      <ScreenHeader
-        title={teamName ?? 'Team'}
-        subtitle="Playing 11"
-        onBack={handleBack}
-      />
+      <ScreenHeader title={teamName ?? 'Team'} subtitle="Playing 11" onBack={handleBack} />
 
       {error ? (
         <View className="mx-6 mt-2 rounded-control bg-primary-50 px-4 py-3">

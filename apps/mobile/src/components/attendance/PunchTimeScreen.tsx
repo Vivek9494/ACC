@@ -21,9 +21,8 @@ import {
 } from '@acc/api-client';
 import { EditPunchTimeDialog } from '../attendance/EditPunchTimeDialog';
 import { PlayerAvatar } from '../tournament/PlayerAvatar';
-import { CARD_ELEVATION_STYLE } from '../ui/Card';
+import { CARD_ELEVATION_STYLE, Text, FIELD_ORANGE } from '@acc/ui';
 import { EditEmojiButton } from '../ui/EditEmojiButton';
-import { Text, FIELD_ORANGE } from '@acc/ui';
 import { PillTabBar } from '../ui/PillTabBar';
 import { colors } from '@/theme/colors';
 
@@ -93,9 +92,7 @@ function PlayerCard({
         <Text className="font-sans-bold text-base text-on-surface">
           {player.firstName} {player.lastName}
         </Text>
-        <Text
-          className={`font-sans text-sm ${subtitleClassName ?? 'text-on-surface-variant'}`}
-        >
+        <Text className={`font-sans text-sm ${subtitleClassName ?? 'text-on-surface-variant'}`}>
           {subtitle}
         </Text>
       </View>
@@ -120,9 +117,7 @@ function PlayerCardSection({
   return (
     <View className="mb-4 gap-2">
       <SectionHeader label={label} />
-      <View className="gap-2">
-        {players.map((player) => renderPlayer(player))}
-      </View>
+      <View className="gap-2">{players.map((player) => renderPlayer(player))}</View>
     </View>
   );
 }
@@ -360,9 +355,7 @@ export function PunchTimeScreen({
                         accessibilityRole="checkbox"
                         accessibilityState={{ checked: player.verifiedLate }}
                         accessibilityLabel={
-                          player.verifiedLate
-                            ? 'Unverify late arrival'
-                            : 'Verify late arrival'
+                          player.verifiedLate ? 'Unverify late arrival' : 'Verify late arrival'
                         }
                         className="h-10 w-10 items-center justify-center active:opacity-70"
                       >

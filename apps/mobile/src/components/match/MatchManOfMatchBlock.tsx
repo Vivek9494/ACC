@@ -8,16 +8,9 @@ import { useRouter } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { View } from 'react-native';
 
-import {
-  ApiRequestError,
-  getManOfMatchEligibility,
-  getScorecard,
-} from '@acc/api-client';
-import {
-  isManOfMatchApplicable,
-  shouldOfferManOfMatch,
-} from '../../lib/match-completion';
-import { useScorecardResolvers } from '../../hooks/useMatchResolvers';
+import { ApiRequestError, getManOfMatchEligibility, getScorecard } from '@acc/api-client';
+import { isManOfMatchApplicable, shouldOfferManOfMatch } from '../../lib/match-completion';
+import { useScorecardResolvers } from '@acc/scoring-ui';
 import { ManOfMatchCard } from '../ManOfMatchCard';
 import { ManOfMatchActionCard } from '../scoring/ManOfMatchActionCard';
 import { Text } from '@acc/ui';
@@ -81,7 +74,9 @@ export function MatchManOfMatchBlock({
       setEligibilityLocal(eligibility);
       setLoadError(null);
     } catch (err) {
-      setLoadError(err instanceof ApiRequestError ? err.message : 'Could not load Man of the Match.');
+      setLoadError(
+        err instanceof ApiRequestError ? err.message : 'Could not load Man of the Match.',
+      );
     } finally {
       setLoading(false);
     }
@@ -93,8 +88,7 @@ export function MatchManOfMatchBlock({
 
   const { nameOf } = useScorecardResolvers(card, match);
 
-  const momUserId =
-    match.manOfTheMatchUserId ?? confirmation?.manOfTheMatchUserId ?? null;
+  const momUserId = match.manOfTheMatchUserId ?? confirmation?.manOfTheMatchUserId ?? null;
 
   const winningTeamName = useMemo(() => {
     const winnerId = card?.result.winningTeamId ?? match.winningTeamId;

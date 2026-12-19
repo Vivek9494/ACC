@@ -8,15 +8,15 @@ import {
 import { useMemo } from 'react';
 import { View } from 'react-native';
 
-import type { BattingTeamLabel } from '../hooks/useMatchResolvers';
+import type { BattingTeamLabel } from './useMatchResolvers';
 import {
   inningsForTab,
   inningsTabLabels,
   liveInnings,
   shouldShowLiveTopCards,
-} from '../lib/scorecardInningsTabs';
+} from './scorecardInningsTabs';
 import type { NameResolver } from './LiveScorecard';
-import { DroppedCatchCardSection } from './scoring/DroppedCatchCardSection';
+import { DroppedCatchCardSection } from './DroppedCatchCardSection';
 import { InningsNotStartedPlaceholder } from './InningsNotStartedPlaceholder';
 import { InningsLiveTopCards, InningsScorecardView } from './InningsScorecardView';
 import { InningsTabs } from './InningsTabs';

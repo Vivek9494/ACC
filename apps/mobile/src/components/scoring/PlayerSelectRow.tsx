@@ -3,9 +3,8 @@ import { memo, type ReactElement, type ReactNode } from 'react';
 import { Pressable, StyleSheet, View, type ViewStyle } from 'react-native';
 
 import { PlayerAvatar } from '../tournament/PlayerAvatar';
-import { CARD_ELEVATION_STYLE } from '../ui/Card';
+import { CARD_ELEVATION_STYLE, Text, FIELD_ORANGE } from '@acc/ui';
 import { EditEmojiButton } from '../ui/EditEmojiButton';
-import { Text, FIELD_ORANGE } from '@acc/ui';
 
 function SelectionIndicator({ selected }: { selected: boolean }): ReactElement {
   if (selected) {

@@ -2,8 +2,8 @@ import { LinearGradient } from 'expo-linear-gradient';
 import type { ReactNode } from 'react';
 import { StyleSheet, type StyleProp, type ViewStyle } from 'react-native';
 
-import { matchDetailsCardGradient } from '../../theme/colors';
-import { radius } from '../../theme/radius';
+import { matchDetailsCardGradient } from '@acc/theme';
+import { radius } from '@acc/theme';
 
 /**
  * Scorecard plate — vertical primary tint gradient (same stops as Match Details).

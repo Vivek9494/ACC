@@ -4,8 +4,8 @@ import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { colors } from '@/theme/colors';
 
 import { Text } from '@acc/ui';
-import { RecentBallsStrip } from './RecentBallsStrip';
 import {
+  RecentBallsStrip,
   SCORING_KEYPAD_FOUR_BG,
   SCORING_KEYPAD_FOUR_TEXT,
   SCORING_KEYPAD_GREY_TEXT,
@@ -13,7 +13,7 @@ import {
   SCORING_KEYPAD_SIX_TEXT,
   SCORING_KEYPAD_WICKET_BG,
   SCORING_KEYPAD_WICKET_TEXT,
-} from './liveScoringKeypadTokens';
+} from '@acc/scoring-ui';
 import type { TimelineEntry } from '@acc/types';
 import { radius } from '../../theme/radius';
 

@@ -1,15 +1,11 @@
 import type { AdminUserDetail } from '@acc/types';
-import {
-  formatAdminTempPasswordTimeRemaining,
-  isAdminTempPasswordActive,
-} from '@acc/types';
+import { formatAdminTempPasswordTimeRemaining, isAdminTempPasswordActive } from '@acc/types';
 import { Ionicons, MaterialIcons } from '@expo/vector-icons';
 import { useCallback, useEffect, useState } from 'react';
 import { Pressable, View } from 'react-native';
 
 import { copyTextToClipboard } from '../../lib/copy-text';
-import { Button, FIELD_ORANGE, Text } from '@acc/ui';
-import { Card } from '../ui/Card';
+import { Button, FIELD_ORANGE, Text, Card } from '@acc/ui';
 
 export interface AdminUserSecuritySectionProps {
   user: AdminUserDetail;
@@ -27,10 +23,7 @@ export function AdminUserSecuritySection({
   regenerateError = null,
 }: AdminUserSecuritySectionProps): React.ReactElement {
   const [copied, setCopied] = useState(false);
-  const tempActive = isAdminTempPasswordActive(
-    user.mustChangePassword,
-    user.tempPasswordExpiresAt,
-  );
+  const tempActive = isAdminTempPasswordActive(user.mustChangePassword, user.tempPasswordExpiresAt);
   const timeRemaining =
     user.tempPasswordExpiresAt != null
       ? formatAdminTempPasswordTimeRemaining(user.tempPasswordExpiresAt)

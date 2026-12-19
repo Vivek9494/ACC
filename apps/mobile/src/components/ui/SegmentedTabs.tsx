@@ -1,7 +1,6 @@
 import { View } from 'react-native';
 
-import { Button } from '@acc/ui';
-import { MarqueeText } from './MarqueeText';
+import { Button, MarqueeText } from '@acc/ui';
 
 export interface SegmentedTabOption<T extends string> {
   value: T;

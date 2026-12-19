@@ -15,12 +15,9 @@ import { Text, Button, FIELD_ORANGE } from '@acc/ui';
 import { colors } from '../../../theme/colors';
 import { TYPE } from '../../../theme/typography';
 import { canCorrectNonStriker } from '../canCorrectNonStriker';
-import { recentBallChipStyle } from '../liveScoringKeypadTokens';
+import { recentBallChipStyle } from '@acc/scoring-ui';
 import { BatterInlineSelect } from './BatterInlineSelect';
-import {
-  BOWLER_PLAY_CONTROL_DROPDOWN_W,
-  BowlerInlineSelect,
-} from './BowlerInlineSelect';
+import { BOWLER_PLAY_CONTROL_DROPDOWN_W, BowlerInlineSelect } from './BowlerInlineSelect';
 import { CockpitPanel } from './CockpitPanel';
 import { CockpitRecordTossDialog } from './CockpitRecordTossDialog';
 import {
@@ -263,7 +260,7 @@ function BowlerFiguresGrid({
       {cells.map((cell, index) => (
         <Text
           key={mode === 'header' ? cell : `${index}-${cell}`}
-          className={`w-full text-right ${ mode === 'header' ? 'font-sans text-caption font-bold' : 'font-sans-semibold text-caption text-on-surface' }`}
+          className={`w-full text-right ${mode === 'header' ? 'font-sans text-caption font-bold' : 'font-sans-semibold text-caption text-on-surface'}`}
           style={mode === 'header' ? { color: HEADER_LABEL_COLOR } : undefined}
           numberOfLines={1}
         >
@@ -318,7 +315,11 @@ function ThisOverBalls({
       {balls.map((code, index) => {
         const chip = recentBallChipStyle(code, false);
         const textSize =
-          chip.label.length > 3 ? 'text-[8px]' : chip.label.length > 2 ? 'text-[9px]' : 'text-[10px]';
+          chip.label.length > 3
+            ? 'text-[8px]'
+            : chip.label.length > 2
+              ? 'text-[9px]'
+              : 'text-[10px]';
         return (
           <View
             key={`${index}-${code}`}
@@ -333,8 +334,10 @@ function ThisOverBalls({
       })}
       {pendingLabel ? (
         <View
-          className={`h-6 min-w-6 items-center justify-center rounded-full border border-dashed px-0.5 ${ pendingFailed ? 'border-error bg-error-container' : 'border-primary bg-primary-50' }`}
-          accessibilityLabel={pendingFailed ? `Not saved ${pendingLabel}` : `Saving ${pendingLabel}`}
+          className={`h-6 min-w-6 items-center justify-center rounded-full border border-dashed px-0.5 ${pendingFailed ? 'border-error bg-error-container' : 'border-primary bg-primary-50'}`}
+          accessibilityLabel={
+            pendingFailed ? `Not saved ${pendingLabel}` : `Saving ${pendingLabel}`
+          }
         >
           <Text
             className={`font-sans-bold text-[10px] ${pendingFailed ? 'text-error' : 'text-primary'}`}
@@ -379,13 +382,9 @@ function UndoIconBtn({
       disabled={disabled}
       accessibilityRole="button"
       accessibilityLabel="Undo last ball"
-      className={`h-7 w-7 items-center justify-center rounded border border-outline-variant bg-surface-container-lowest ${ disabled ? 'opacity-40' : 'active:opacity-80' }`}
+      className={`h-7 w-7 items-center justify-center rounded border border-outline-variant bg-surface-container-lowest ${disabled ? 'opacity-40' : 'active:opacity-80'}`}
     >
-      <Ionicons
-        name="arrow-undo"
-        size={14}
-        color={disabled ? colors.textMuted : FIELD_ORANGE}
-      />
+      <Ionicons name="arrow-undo" size={14} color={disabled ? colors.textMuted : FIELD_ORANGE} />
     </Pressable>
   );
 }
@@ -430,9 +429,7 @@ export function ScoreSummaryPanel({
           <Text className="font-sans-bold text-xl text-on-surface" numberOfLines={1}>
             {teamAName} vs {teamBName}
           </Text>
-          <Text className="font-sans text-xs text-on-surface-variant">
-            {tossPendingMessage}
-          </Text>
+          <Text className="font-sans text-xs text-on-surface-variant">{tossPendingMessage}</Text>
           {showStartMatch ? (
             <Button
               label="Start Match"
@@ -508,10 +505,7 @@ export function ScoreSummaryPanel({
             />
           ) : null}
           {result ? (
-            <Text
-              className="mt-0.5 font-sans-semibold text-xs text-primary"
-              numberOfLines={2}
-            >
+            <Text className="mt-0.5 font-sans-semibold text-xs text-primary" numberOfLines={2}>
               {result}
             </Text>
           ) : null}
@@ -543,9 +537,7 @@ export function ScoreSummaryPanel({
               displayName={strikerName}
               selectedUserId={strikerId}
               onSelect={onSelectStriker}
-              onOpenInstead={
-                needsIncomingBatter && !strikerId ? onPickIncomingBatter : undefined
-              }
+              onOpenInstead={needsIncomingBatter && !strikerId ? onPickIncomingBatter : undefined}
             />
             <StatValues values={batterStats(strikerCard)} />
           </View>
@@ -599,7 +591,9 @@ export function ScoreSummaryPanel({
           <View style={ROW_LABEL_GAP}>
             <RowLabel label="Over/Ball" compact />
             <View className="min-h-[28px] min-w-[72px] items-center justify-center rounded border border-outline-variant bg-surface-container-lowest px-2">
-              <Text className="font-sans-semibold text-[12px] text-on-surface">{innings.oversText}</Text>
+              <Text className="font-sans-semibold text-[12px] text-on-surface">
+                {innings.oversText}
+              </Text>
             </View>
             <UndoIconBtn onPress={onUndo} disabled={working} />
             <View style={{ flex: 1 }} />

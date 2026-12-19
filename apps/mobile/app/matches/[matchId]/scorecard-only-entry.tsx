@@ -25,12 +25,8 @@ import { KeyboardAwareFormScrollView } from '../../../src/components/ui/Keyboard
 import { OverflowMenu, type OverflowMenuAction } from '../../../src/components/ui/OverflowMenu';
 import { ScreenHeader } from '../../../src/components/ui/ScreenHeader';
 import { Select, type SelectOption } from '../../../src/components/ui/Select';
-import { InningsTabs } from '../../../src/components/InningsTabs';
-import {
-  ApiRequestError,
-  getMatch,
-  upsertScorecardSummary,
-} from '@acc/api-client';
+import { InningsTabs } from '@acc/scoring-ui';
+import { ApiRequestError, getMatch, upsertScorecardSummary } from '@acc/api-client';
 import { confirmDestructiveDeleteAlert } from '../../../src/lib/confirm-destructive-delete';
 import { useAuth } from '../../../src/lib/auth-context';
 import { tournamentDetailHref } from '../../../src/lib/tournament-detail-route';
@@ -155,9 +151,7 @@ function isValidOversText(oversText: string): boolean {
 /** Fielder is only meaningful for Caught, Run out, and Stumped. */
 function dismissalNeedsFielder(type: DismissalType | null | undefined): boolean {
   return (
-    type === DismissalType.Caught ||
-    type === DismissalType.RunOut ||
-    type === DismissalType.Stumped
+    type === DismissalType.Caught || type === DismissalType.RunOut || type === DismissalType.Stumped
   );
 }
 
@@ -334,9 +328,7 @@ export default function ScorecardOnlyEntryScreen(): React.ReactElement {
 
   const tossOptions: SelectOption[] = useMemo(() => {
     if (!match) return [];
-    const opts: SelectOption[] = [
-      { value: MatchSide.TeamA, label: match.homeTeamName ?? 'ACC' },
-    ];
+    const opts: SelectOption[] = [{ value: MatchSide.TeamA, label: match.homeTeamName ?? 'ACC' }];
     opts.push({
       value: MatchSide.TeamB,
       label: match.awayTeamName ?? match.externalOpponentName ?? 'Opponent',
@@ -389,9 +381,7 @@ export default function ScorecardOnlyEntryScreen(): React.ReactElement {
   }
 
   function updateInnings(index: number, patch: Partial<InningsDraft>): void {
-    setInnings((prev) =>
-      prev.map((inn, i) => (i === index ? { ...inn, ...patch } : inn)),
-    );
+    setInnings((prev) => prev.map((inn, i) => (i === index ? { ...inn, ...patch } : inn)));
   }
 
   function resetBatterDraft(): void {
@@ -640,8 +630,7 @@ export default function ScorecardOnlyEntryScreen(): React.ReactElement {
       winningTeamId: resolvedWinner,
       isNoResult,
       innings: innings.map((inn): ScorecardSummaryInningsWriteInput => {
-        const target =
-          inn.sequence === 2 ? num(innings[0]!.runs) + 1 : null;
+        const target = inn.sequence === 2 ? num(innings[0]!.runs) + 1 : null;
         return {
           sequence: inn.sequence,
           battingTeamId: inn.battingTeamId,
@@ -684,9 +673,9 @@ export default function ScorecardOnlyEntryScreen(): React.ReactElement {
           squadPlayerIds: !inn.battingIsExternal
             ? [
                 ...inn.batters.filter((b) => b.playerId).map((b) => b.playerId),
-                ...(match?.squads.find((s) => s.teamId === inn.battingTeamId)?.players.map(
-                  (p) => p.userId,
-                ) ?? []),
+                ...(match?.squads
+                  .find((s) => s.teamId === inn.battingTeamId)
+                  ?.players.map((p) => p.userId) ?? []),
               ]
             : undefined,
         };
@@ -725,11 +714,9 @@ export default function ScorecardOnlyEntryScreen(): React.ReactElement {
         router.replace(`/matches/${matchId}/scorecard`);
       };
       if (serverSoft.length > 0) {
-        Alert.alert(
-          'Saved with warnings',
-          serverSoft.map((w) => w.message).join('\n\n'),
-          [{ text: 'OK', onPress: goScorecard }],
-        );
+        Alert.alert('Saved with warnings', serverSoft.map((w) => w.message).join('\n\n'), [
+          { text: 'OK', onPress: goScorecard },
+        ]);
       } else {
         goScorecard();
       }
@@ -795,16 +782,12 @@ export default function ScorecardOnlyEntryScreen(): React.ReactElement {
   const fielderOpts = allBowlerOpts;
 
   const usedBatterIds = new Set(
-    inn.batters
-      .filter((b) => b.key !== editingBatterKey && b.playerId)
-      .map((b) => b.playerId),
+    inn.batters.filter((b) => b.key !== editingBatterKey && b.playerId).map((b) => b.playerId),
   );
   const batterOpts = allBatterOpts.filter((o) => !usedBatterIds.has(o.value));
 
   const usedBowlerIds = new Set(
-    inn.bowlers
-      .filter((b) => b.key !== editingBowlerKey && b.playerId)
-      .map((b) => b.playerId),
+    inn.bowlers.filter((b) => b.key !== editingBowlerKey && b.playerId).map((b) => b.playerId),
   );
   const bowlerOpts = allBowlerOpts.filter((o) => !usedBowlerIds.has(o.value));
 
@@ -837,450 +820,447 @@ export default function ScorecardOnlyEntryScreen(): React.ReactElement {
         }
       >
         <View className="gap-5">
-        <Text className="font-sans-bold text-xl text-on-surface">
-          {match.homeTeamName ?? 'ACC'} vs{' '}
-          {match.awayTeamName ?? match.externalOpponentName ?? 'Opponent'}
-        </Text>
-
-        <Select
-          label="Toss won by"
-          placeholder="Select side"
-          value={tossWinner}
-          options={tossOptions}
-          onChange={setTossWinner}
-        />
-        <Select
-          label="Toss decision"
-          placeholder="Bat or bowl"
-          value={tossDecision}
-          options={[
-            { value: TossDecision.Bat, label: 'Bat' },
-            { value: TossDecision.Bowl, label: 'Bowl' },
-          ]}
-          onChange={setTossDecision}
-        />
-
-        <InningsTabs
-          tabLabels={innings.map((item) => `Inn ${item.sequence}`)}
-          selectedIndex={activeInnings}
-          onSelect={selectInningsTab}
-        />
-
-        <View className="gap-5 rounded-control border border-outline-variant bg-surface-container-lowest p-4">
-          <Text className="font-sans-semibold text-base text-on-surface">
-            {inn.label} — Totals
+          <Text className="font-sans-bold text-xl text-on-surface">
+            {match.homeTeamName ?? 'ACC'} vs{' '}
+            {match.awayTeamName ?? match.externalOpponentName ?? 'Opponent'}
           </Text>
-          <View className="flex-row gap-2">
-            <View className="flex-1">
-              <TextInput
-                label="Runs"
-                value={inn.runs}
-                onChangeText={(t) => updateInnings(activeInnings, { runs: t })}
-                keyboardType="number-pad"
-              />
-            </View>
-            <View className="flex-1">
-              <TextInput
-                label="Wickets"
-                value={inn.wickets}
-                onChangeText={(t) => updateInnings(activeInnings, { wickets: t })}
-                keyboardType="number-pad"
-              />
-            </View>
-            <View className="flex-1">
-              <TextInput
-                label="Overs"
-                value={inn.oversText}
-                onChangeText={(t) => updateInnings(activeInnings, { oversText: t })}
-                placeholder="21.2"
-                keyboardType="decimal-pad"
-              />
-            </View>
-          </View>
-          <View className="flex-row gap-2">
-            <View className="flex-1">
-              <TextInput
-                label="b"
-                value={inn.extrasByes}
-                onChangeText={(t) => updateInnings(activeInnings, { extrasByes: t })}
-                placeholder="0"
-                keyboardType="number-pad"
-              />
-            </View>
-            <View className="flex-1">
-              <TextInput
-                label="lb"
-                value={inn.extrasLegByes}
-                onChangeText={(t) => updateInnings(activeInnings, { extrasLegByes: t })}
-                placeholder="0"
-                keyboardType="number-pad"
-              />
-            </View>
-            <View className="flex-1">
-              <TextInput
-                label="w"
-                value={inn.extrasWides}
-                onChangeText={(t) => updateInnings(activeInnings, { extrasWides: t })}
-                placeholder="0"
-                keyboardType="number-pad"
-              />
-            </View>
-            <View className="flex-1">
-              <TextInput
-                label="nb"
-                value={inn.extrasNoBalls}
-                onChangeText={(t) => updateInnings(activeInnings, { extrasNoBalls: t })}
-                placeholder="0"
-                keyboardType="number-pad"
-              />
-            </View>
-          </View>
-          <Select
-            label="Innings closed"
-            value={inn.closeReason}
-            options={closeReasonOptions}
-            onChange={(v) =>
-              updateInnings(activeInnings, { closeReason: v as InningsCloseReason })
-            }
-          />
-        </View>
 
-        <View className="gap-5 rounded-control border border-outline-variant bg-surface-container-lowest p-4">
-          <Text className="font-sans-semibold text-base text-on-surface">Batting</Text>
           <Select
-            label="Player"
-            placeholder="Select player"
-            value={batterDraft.playerId || null}
-            options={batterOpts}
-            onChange={(v) => patchBatterDraft({ playerId: v })}
+            label="Toss won by"
+            placeholder="Select side"
+            value={tossWinner}
+            options={tossOptions}
+            onChange={setTossWinner}
           />
-          <View className="flex-row gap-2">
-            <View className="flex-1">
-              <TextInput
-                label="R"
-                value={batterDraft.runs}
-                onChangeText={(t) => patchBatterDraft({ runs: t })}
-                placeholder="0"
-                keyboardType="number-pad"
-              />
+          <Select
+            label="Toss decision"
+            placeholder="Bat or bowl"
+            value={tossDecision}
+            options={[
+              { value: TossDecision.Bat, label: 'Bat' },
+              { value: TossDecision.Bowl, label: 'Bowl' },
+            ]}
+            onChange={setTossDecision}
+          />
+
+          <InningsTabs
+            tabLabels={innings.map((item) => `Inn ${item.sequence}`)}
+            selectedIndex={activeInnings}
+            onSelect={selectInningsTab}
+          />
+
+          <View className="gap-5 rounded-control border border-outline-variant bg-surface-container-lowest p-4">
+            <Text className="font-sans-semibold text-base text-on-surface">
+              {inn.label} — Totals
+            </Text>
+            <View className="flex-row gap-2">
+              <View className="flex-1">
+                <TextInput
+                  label="Runs"
+                  value={inn.runs}
+                  onChangeText={(t) => updateInnings(activeInnings, { runs: t })}
+                  keyboardType="number-pad"
+                />
+              </View>
+              <View className="flex-1">
+                <TextInput
+                  label="Wickets"
+                  value={inn.wickets}
+                  onChangeText={(t) => updateInnings(activeInnings, { wickets: t })}
+                  keyboardType="number-pad"
+                />
+              </View>
+              <View className="flex-1">
+                <TextInput
+                  label="Overs"
+                  value={inn.oversText}
+                  onChangeText={(t) => updateInnings(activeInnings, { oversText: t })}
+                  placeholder="21.2"
+                  keyboardType="decimal-pad"
+                />
+              </View>
             </View>
-            <View className="flex-1">
-              <TextInput
-                label="B"
-                value={batterDraft.balls}
-                onChangeText={(t) => patchBatterDraft({ balls: t })}
-                placeholder="0"
-                keyboardType="number-pad"
-              />
+            <View className="flex-row gap-2">
+              <View className="flex-1">
+                <TextInput
+                  label="b"
+                  value={inn.extrasByes}
+                  onChangeText={(t) => updateInnings(activeInnings, { extrasByes: t })}
+                  placeholder="0"
+                  keyboardType="number-pad"
+                />
+              </View>
+              <View className="flex-1">
+                <TextInput
+                  label="lb"
+                  value={inn.extrasLegByes}
+                  onChangeText={(t) => updateInnings(activeInnings, { extrasLegByes: t })}
+                  placeholder="0"
+                  keyboardType="number-pad"
+                />
+              </View>
+              <View className="flex-1">
+                <TextInput
+                  label="w"
+                  value={inn.extrasWides}
+                  onChangeText={(t) => updateInnings(activeInnings, { extrasWides: t })}
+                  placeholder="0"
+                  keyboardType="number-pad"
+                />
+              </View>
+              <View className="flex-1">
+                <TextInput
+                  label="nb"
+                  value={inn.extrasNoBalls}
+                  onChangeText={(t) => updateInnings(activeInnings, { extrasNoBalls: t })}
+                  placeholder="0"
+                  keyboardType="number-pad"
+                />
+              </View>
             </View>
-            <View className="flex-1">
-              <TextInput
-                label="4s"
-                value={batterDraft.fours}
-                onChangeText={(t) => patchBatterDraft({ fours: t })}
-                placeholder="0"
-                keyboardType="number-pad"
-              />
-            </View>
-            <View className="flex-1">
-              <TextInput
-                label="6s"
-                value={batterDraft.sixes}
-                onChangeText={(t) => patchBatterDraft({ sixes: t })}
-                placeholder="0"
-                keyboardType="number-pad"
-              />
-            </View>
+            <Select
+              label="Innings closed"
+              value={inn.closeReason}
+              options={closeReasonOptions}
+              onChange={(v) =>
+                updateInnings(activeInnings, { closeReason: v as InningsCloseReason })
+              }
+            />
           </View>
-          <Select
-            label="Dismissal"
-            value={batterDraft.isOut ? (batterDraft.dismissalType ?? '') : ''}
-            options={dismissalOptions}
-            onChange={(v) => {
-              const dismissalType = v ? (v as DismissalType) : null;
-              patchBatterDraft({
-                isOut: v.length > 0,
-                dismissalType,
-                fielderId: dismissalNeedsFielder(dismissalType)
-                  ? batterDraft.fielderId
-                  : null,
-              });
-            }}
-          />
-          {batterDraft.isOut ? (
-            <>
-              <Select
-                label="Bowler"
-                placeholder="Optional"
-                value={batterDraft.bowlerId ?? null}
-                options={dismissalBowlerOpts}
-                onChange={(v) => patchBatterDraft({ bowlerId: v })}
-              />
-              {dismissalNeedsFielder(batterDraft.dismissalType) ? (
+
+          <View className="gap-5 rounded-control border border-outline-variant bg-surface-container-lowest p-4">
+            <Text className="font-sans-semibold text-base text-on-surface">Batting</Text>
+            <Select
+              label="Player"
+              placeholder="Select player"
+              value={batterDraft.playerId || null}
+              options={batterOpts}
+              onChange={(v) => patchBatterDraft({ playerId: v })}
+            />
+            <View className="flex-row gap-2">
+              <View className="flex-1">
+                <TextInput
+                  label="R"
+                  value={batterDraft.runs}
+                  onChangeText={(t) => patchBatterDraft({ runs: t })}
+                  placeholder="0"
+                  keyboardType="number-pad"
+                />
+              </View>
+              <View className="flex-1">
+                <TextInput
+                  label="B"
+                  value={batterDraft.balls}
+                  onChangeText={(t) => patchBatterDraft({ balls: t })}
+                  placeholder="0"
+                  keyboardType="number-pad"
+                />
+              </View>
+              <View className="flex-1">
+                <TextInput
+                  label="4s"
+                  value={batterDraft.fours}
+                  onChangeText={(t) => patchBatterDraft({ fours: t })}
+                  placeholder="0"
+                  keyboardType="number-pad"
+                />
+              </View>
+              <View className="flex-1">
+                <TextInput
+                  label="6s"
+                  value={batterDraft.sixes}
+                  onChangeText={(t) => patchBatterDraft({ sixes: t })}
+                  placeholder="0"
+                  keyboardType="number-pad"
+                />
+              </View>
+            </View>
+            <Select
+              label="Dismissal"
+              value={batterDraft.isOut ? (batterDraft.dismissalType ?? '') : ''}
+              options={dismissalOptions}
+              onChange={(v) => {
+                const dismissalType = v ? (v as DismissalType) : null;
+                patchBatterDraft({
+                  isOut: v.length > 0,
+                  dismissalType,
+                  fielderId: dismissalNeedsFielder(dismissalType) ? batterDraft.fielderId : null,
+                });
+              }}
+            />
+            {batterDraft.isOut ? (
+              <>
                 <Select
-                  label="Fielder"
+                  label="Bowler"
                   placeholder="Optional"
-                  value={batterDraft.fielderId ?? null}
-                  options={fielderOpts}
-                  onChange={(v) => patchBatterDraft({ fielderId: v })}
+                  value={batterDraft.bowlerId ?? null}
+                  options={dismissalBowlerOpts}
+                  onChange={(v) => patchBatterDraft({ bowlerId: v })}
+                />
+                {dismissalNeedsFielder(batterDraft.dismissalType) ? (
+                  <Select
+                    label="Fielder"
+                    placeholder="Optional"
+                    value={batterDraft.fielderId ?? null}
+                    options={fielderOpts}
+                    onChange={(v) => patchBatterDraft({ fielderId: v })}
+                  />
+                ) : null}
+              </>
+            ) : null}
+            {batterDraftError ? (
+              <Text className="font-sans text-sm text-error">{batterDraftError}</Text>
+            ) : null}
+            <View className="flex-row gap-2">
+              {editingBatterKey ? (
+                <Button
+                  label="Cancel"
+                  variant="secondary"
+                  className="min-w-0 flex-1"
+                  onPress={resetBatterDraft}
                 />
               ) : null}
-            </>
-          ) : null}
-          {batterDraftError ? (
-            <Text className="font-sans text-sm text-error">{batterDraftError}</Text>
-          ) : null}
-          <View className="flex-row gap-2">
-            {editingBatterKey ? (
               <Button
-                label="Cancel"
+                label={editingBatterKey ? 'Update Batter' : 'Add Batter'}
                 variant="secondary"
-                className="min-w-0 flex-1"
-                onPress={resetBatterDraft}
+                className={`${editingBatterKey ? 'min-w-0 flex-1' : 'w-full'}`}
+                onPress={commitBatterDraft}
               />
-            ) : null}
-            <Button
-              label={editingBatterKey ? 'Update Batter' : 'Add Batter'}
-              variant="secondary"
-              className={`${editingBatterKey ? 'min-w-0 flex-1' : 'w-full'}`}
-              onPress={commitBatterDraft}
-            />
-          </View>
-          {inn.batters.length > 0 ? (
-            <View className="gap-2">
-              {inn.batters.map((batter) => {
-                const name =
-                  allBatterOpts.find((o) => o.value === batter.playerId)?.label ?? 'Player';
-                const status = batter.isOut
-                  ? formatDismissalShort(
-                      {
-                        dismissalType: batter.dismissalType ?? null,
-                        bowlerId: batter.bowlerId ?? null,
-                        fielderId: batter.fielderId ?? null,
-                      },
-                      (id) =>
-                        dismissalBowlerOpts.find((o) => o.value === id)?.label ?? '—',
-                    ) || 'out'
-                  : 'not out';
-                const menuActions: OverflowMenuAction[] = [
-                  {
-                    key: 'edit',
-                    label: 'Edit',
-                    icon: 'pencil',
-                    secondary: true,
-                    onPress: () => editBatter(batter),
-                  },
-                  {
-                    key: 'delete',
-                    label: 'Delete',
-                    icon: 'trash-outline',
-                    destructive: true,
-                    onPress: () => deleteBatter(batter),
-                  },
-                ];
-                return (
-                  <View
-                    key={batter.key}
-                    className="flex-row items-center gap-2 rounded-control border border-outline-variant bg-surface px-3 py-2.5"
-                  >
-                    <View className="min-w-0 flex-1 gap-0.5">
-                      <Text
-                        className="font-sans-semibold text-sm text-on-surface"
-                        numberOfLines={1}
-                      >
-                        {name}
-                      </Text>
-                      <Text
-                        className="font-sans text-xs text-on-surface-variant"
-                        numberOfLines={1}
-                      >
-                        {batter.runs} ({batter.balls}) · {batter.fours ?? 0}×4 ·{' '}
-                        {batter.sixes ?? 0}×6 · {status}
-                      </Text>
-                    </View>
-                    <OverflowMenu
-                      actions={menuActions}
-                      accessibilityLabel={`More options for ${name}`}
-                      iconColor={FIELD_ORANGE}
-                    />
-                  </View>
-                );
-              })}
             </View>
-          ) : null}
-        </View>
+            {inn.batters.length > 0 ? (
+              <View className="gap-2">
+                {inn.batters.map((batter) => {
+                  const name =
+                    allBatterOpts.find((o) => o.value === batter.playerId)?.label ?? 'Player';
+                  const status = batter.isOut
+                    ? formatDismissalShort(
+                        {
+                          dismissalType: batter.dismissalType ?? null,
+                          bowlerId: batter.bowlerId ?? null,
+                          fielderId: batter.fielderId ?? null,
+                        },
+                        (id) => dismissalBowlerOpts.find((o) => o.value === id)?.label ?? '—',
+                      ) || 'out'
+                    : 'not out';
+                  const menuActions: OverflowMenuAction[] = [
+                    {
+                      key: 'edit',
+                      label: 'Edit',
+                      icon: 'pencil',
+                      secondary: true,
+                      onPress: () => editBatter(batter),
+                    },
+                    {
+                      key: 'delete',
+                      label: 'Delete',
+                      icon: 'trash-outline',
+                      destructive: true,
+                      onPress: () => deleteBatter(batter),
+                    },
+                  ];
+                  return (
+                    <View
+                      key={batter.key}
+                      className="flex-row items-center gap-2 rounded-control border border-outline-variant bg-surface px-3 py-2.5"
+                    >
+                      <View className="min-w-0 flex-1 gap-0.5">
+                        <Text
+                          className="font-sans-semibold text-sm text-on-surface"
+                          numberOfLines={1}
+                        >
+                          {name}
+                        </Text>
+                        <Text
+                          className="font-sans text-xs text-on-surface-variant"
+                          numberOfLines={1}
+                        >
+                          {batter.runs} ({batter.balls}) · {batter.fours ?? 0}×4 ·{' '}
+                          {batter.sixes ?? 0}×6 · {status}
+                        </Text>
+                      </View>
+                      <OverflowMenu
+                        actions={menuActions}
+                        accessibilityLabel={`More options for ${name}`}
+                        iconColor={FIELD_ORANGE}
+                      />
+                    </View>
+                  );
+                })}
+              </View>
+            ) : null}
+          </View>
 
-        <View className="gap-5 rounded-control border border-outline-variant bg-surface-container-lowest p-4">
-          <Text className="font-sans-semibold text-base text-on-surface">Bowling</Text>
+          <View className="gap-5 rounded-control border border-outline-variant bg-surface-container-lowest p-4">
+            <Text className="font-sans-semibold text-base text-on-surface">Bowling</Text>
+            <Select
+              label="Player"
+              placeholder="Select player"
+              value={bowlerDraft.playerId || null}
+              options={bowlerOpts}
+              onChange={(v) => patchBowlerDraft({ playerId: v })}
+            />
+            <View className="flex-row gap-2">
+              <View className="flex-1">
+                <TextInput
+                  label="O"
+                  value={bowlerDraft.oversText}
+                  onChangeText={(t) => patchBowlerDraft({ oversText: t })}
+                  placeholder="0"
+                  keyboardType="decimal-pad"
+                />
+              </View>
+              <View className="flex-1">
+                <TextInput
+                  label="M"
+                  value={bowlerDraft.maidens}
+                  onChangeText={(t) => patchBowlerDraft({ maidens: t })}
+                  placeholder="0"
+                  keyboardType="number-pad"
+                />
+              </View>
+              <View className="flex-1">
+                <TextInput
+                  label="R"
+                  value={bowlerDraft.runsConceded}
+                  onChangeText={(t) => patchBowlerDraft({ runsConceded: t })}
+                  placeholder="0"
+                  keyboardType="number-pad"
+                />
+              </View>
+              <View className="flex-1">
+                <TextInput
+                  label="W"
+                  value={bowlerDraft.wickets}
+                  onChangeText={(t) => patchBowlerDraft({ wickets: t })}
+                  placeholder="0"
+                  keyboardType="number-pad"
+                />
+              </View>
+            </View>
+            <View className="flex-row gap-2">
+              <View className="flex-1">
+                <TextInput
+                  label="wd"
+                  value={bowlerDraft.wides}
+                  onChangeText={(t) => patchBowlerDraft({ wides: t })}
+                  placeholder="0"
+                  keyboardType="number-pad"
+                />
+              </View>
+              <View className="flex-1">
+                <TextInput
+                  label="nb"
+                  value={bowlerDraft.noBalls}
+                  onChangeText={(t) => patchBowlerDraft({ noBalls: t })}
+                  placeholder="0"
+                  keyboardType="number-pad"
+                />
+              </View>
+              <View className="flex-1" />
+              <View className="flex-1" />
+            </View>
+            {bowlerDraftError ? (
+              <Text className="font-sans text-sm text-error">{bowlerDraftError}</Text>
+            ) : null}
+            <View className="flex-row gap-2">
+              {editingBowlerKey ? (
+                <Button
+                  label="Cancel"
+                  variant="secondary"
+                  className="min-w-0 flex-1"
+                  onPress={resetBowlerDraft}
+                />
+              ) : null}
+              <Button
+                label={editingBowlerKey ? 'Update Bowler' : 'Add Bowler'}
+                variant="secondary"
+                className={`${editingBowlerKey ? 'min-w-0 flex-1' : 'w-full'}`}
+                onPress={commitBowlerDraft}
+              />
+            </View>
+            {inn.bowlers.length > 0 ? (
+              <View className="gap-2">
+                {inn.bowlers.map((bowler) => {
+                  const name =
+                    allBowlerOpts.find((o) => o.value === bowler.playerId)?.label ?? 'Player';
+                  const menuActions: OverflowMenuAction[] = [
+                    {
+                      key: 'edit',
+                      label: 'Edit',
+                      icon: 'pencil',
+                      secondary: true,
+                      onPress: () => editBowler(bowler),
+                    },
+                    {
+                      key: 'delete',
+                      label: 'Delete',
+                      icon: 'trash-outline',
+                      destructive: true,
+                      onPress: () => deleteBowler(bowler),
+                    },
+                  ];
+                  return (
+                    <View
+                      key={bowler.key}
+                      className="flex-row items-center gap-2 rounded-control border border-outline-variant bg-surface px-3 py-2.5"
+                    >
+                      <View className="min-w-0 flex-1 gap-0.5">
+                        <Text
+                          className="font-sans-semibold text-sm text-on-surface"
+                          numberOfLines={1}
+                        >
+                          {name}
+                        </Text>
+                        <Text
+                          className="font-sans text-xs text-on-surface-variant"
+                          numberOfLines={1}
+                        >
+                          {bowler.oversText}-{bowler.maidens ?? 0}-{bowler.runsConceded}-
+                          {bowler.wickets}
+                          {bowlerExtrasSuffix(bowler)}
+                        </Text>
+                      </View>
+                      <OverflowMenu
+                        actions={menuActions}
+                        accessibilityLabel={`More options for ${name}`}
+                        iconColor={FIELD_ORANGE}
+                      />
+                    </View>
+                  );
+                })}
+              </View>
+            ) : null}
+          </View>
+
+          <Text className="mt-2 font-sans-semibold text-base text-on-surface">Result</Text>
+          <Button
+            label="Suggest Winner from Totals"
+            variant="secondary"
+            className="w-full"
+            onPress={suggestWinner}
+          />
           <Select
-            label="Player"
-            placeholder="Select player"
-            value={bowlerDraft.playerId || null}
-            options={bowlerOpts}
-            onChange={(v) => patchBowlerDraft({ playerId: v })}
+            label="Winner"
+            placeholder="Select winner"
+            value={isNoResult ? null : winnerId}
+            options={winnerOptions}
+            onChange={(v) => {
+              setIsNoResult(false);
+              setWinnerId(v);
+            }}
           />
-          <View className="flex-row gap-2">
-            <View className="flex-1">
-              <TextInput
-                label="O"
-                value={bowlerDraft.oversText}
-                onChangeText={(t) => patchBowlerDraft({ oversText: t })}
-                placeholder="0"
-                keyboardType="decimal-pad"
-              />
-            </View>
-            <View className="flex-1">
-              <TextInput
-                label="M"
-                value={bowlerDraft.maidens}
-                onChangeText={(t) => patchBowlerDraft({ maidens: t })}
-                placeholder="0"
-                keyboardType="number-pad"
-              />
-            </View>
-            <View className="flex-1">
-              <TextInput
-                label="R"
-                value={bowlerDraft.runsConceded}
-                onChangeText={(t) => patchBowlerDraft({ runsConceded: t })}
-                placeholder="0"
-                keyboardType="number-pad"
-              />
-            </View>
-            <View className="flex-1">
-              <TextInput
-                label="W"
-                value={bowlerDraft.wickets}
-                onChangeText={(t) => patchBowlerDraft({ wickets: t })}
-                placeholder="0"
-                keyboardType="number-pad"
-              />
-            </View>
-          </View>
-          <View className="flex-row gap-2">
-            <View className="flex-1">
-              <TextInput
-                label="wd"
-                value={bowlerDraft.wides}
-                onChangeText={(t) => patchBowlerDraft({ wides: t })}
-                placeholder="0"
-                keyboardType="number-pad"
-              />
-            </View>
-            <View className="flex-1">
-              <TextInput
-                label="nb"
-                value={bowlerDraft.noBalls}
-                onChangeText={(t) => patchBowlerDraft({ noBalls: t })}
-                placeholder="0"
-                keyboardType="number-pad"
-              />
-            </View>
-            <View className="flex-1" />
-            <View className="flex-1" />
-          </View>
-          {bowlerDraftError ? (
-            <Text className="font-sans text-sm text-error">{bowlerDraftError}</Text>
-          ) : null}
-          <View className="flex-row gap-2">
-            {editingBowlerKey ? (
-              <Button
-                label="Cancel"
-                variant="secondary"
-                className="min-w-0 flex-1"
-                onPress={resetBowlerDraft}
-              />
-            ) : null}
-            <Button
-              label={editingBowlerKey ? 'Update Bowler' : 'Add Bowler'}
-              variant="secondary"
-              className={`${editingBowlerKey ? 'min-w-0 flex-1' : 'w-full'}`}
-              onPress={commitBowlerDraft}
+          <Pressable
+            onPress={() => {
+              setIsNoResult((v) => !v);
+              if (!isNoResult) setWinnerId(null);
+            }}
+            className="flex-row items-center gap-2 py-2"
+          >
+            <View
+              className={`h-5 w-5 rounded border ${isNoResult ? 'border-primary bg-primary' : 'border-outline-variant'}`}
             />
-          </View>
-          {inn.bowlers.length > 0 ? (
-            <View className="gap-2">
-              {inn.bowlers.map((bowler) => {
-                const name =
-                  allBowlerOpts.find((o) => o.value === bowler.playerId)?.label ?? 'Player';
-                const menuActions: OverflowMenuAction[] = [
-                  {
-                    key: 'edit',
-                    label: 'Edit',
-                    icon: 'pencil',
-                    secondary: true,
-                    onPress: () => editBowler(bowler),
-                  },
-                  {
-                    key: 'delete',
-                    label: 'Delete',
-                    icon: 'trash-outline',
-                    destructive: true,
-                    onPress: () => deleteBowler(bowler),
-                  },
-                ];
-                return (
-                  <View
-                    key={bowler.key}
-                    className="flex-row items-center gap-2 rounded-control border border-outline-variant bg-surface px-3 py-2.5"
-                  >
-                    <View className="min-w-0 flex-1 gap-0.5">
-                      <Text
-                        className="font-sans-semibold text-sm text-on-surface"
-                        numberOfLines={1}
-                      >
-                        {name}
-                      </Text>
-                      <Text
-                        className="font-sans text-xs text-on-surface-variant"
-                        numberOfLines={1}
-                      >
-                        {bowler.oversText}-{bowler.maidens ?? 0}-{bowler.runsConceded}-
-                        {bowler.wickets}
-                        {bowlerExtrasSuffix(bowler)}
-                      </Text>
-                    </View>
-                    <OverflowMenu
-                      actions={menuActions}
-                      accessibilityLabel={`More options for ${name}`}
-                      iconColor={FIELD_ORANGE}
-                    />
-                  </View>
-                );
-              })}
-            </View>
-          ) : null}
-        </View>
-
-        <Text className="mt-2 font-sans-semibold text-base text-on-surface">Result</Text>
-        <Button
-          label="Suggest Winner from Totals"
-          variant="secondary"
-          className="w-full"
-          onPress={suggestWinner}
-        />
-        <Select
-          label="Winner"
-          placeholder="Select winner"
-          value={isNoResult ? null : winnerId}
-          options={winnerOptions}
-          onChange={(v) => {
-            setIsNoResult(false);
-            setWinnerId(v);
-          }}
-        />
-        <Pressable
-          onPress={() => {
-            setIsNoResult((v) => !v);
-            if (!isNoResult) setWinnerId(null);
-          }}
-          className="flex-row items-center gap-2 py-2"
-        >
-          <View
-            className={`h-5 w-5 rounded border ${ isNoResult ? 'border-primary bg-primary' : 'border-outline-variant' }`}
-          />
-          <Text className="font-sans text-base text-on-surface">No Result</Text>
-        </Pressable>
+            <Text className="font-sans text-base text-on-surface">No Result</Text>
+          </Pressable>
         </View>
       </KeyboardAwareFormScrollView>
     </SafeAreaView>

@@ -9,8 +9,7 @@ import { buildCaptainFeaturedMatchSections } from '../../../src/components/dashb
 import { buildPendingDutySections } from '../../../src/components/dashboard/buildPendingDutySections';
 import { DashboardScaffold } from '../../../src/components/dashboard/DashboardScaffold';
 import { MatchSetupDialog } from '../../../src/components/dashboard/MatchSetupDialog';
-import { Card } from '../../../src/components/ui/Card';
-import { Text } from '@acc/ui';
+import { Card, Text } from '@acc/ui';
 import { getAdminOverview } from '@acc/api-client';
 import { prependBroadcastSection } from '../../../src/lib/dashboard-broadcast';
 import {
@@ -24,13 +23,7 @@ import { useActiveBroadcast } from '../../../src/hooks/useActiveBroadcast';
 /** Two caption lines (12/16) so 1- and 2-line labels share the same number baseline. */
 const OVERVIEW_LABEL_MIN_HEIGHT = 32;
 
-function OverviewMetric({
-  label,
-  value,
-}: {
-  label: string;
-  value: number;
-}): React.ReactElement {
+function OverviewMetric({ label, value }: { label: string; value: number }): React.ReactElement {
   return (
     <View className="min-w-0 flex-1 gap-1">
       <Text
@@ -104,11 +97,7 @@ export default function AdminDashboardScreen(): React.ReactElement {
 
     return [
       ...buildPendingDutySections(overview, router, (match) => setSetupMatch(match)),
-      ...buildCaptainFeaturedMatchSections(
-        overview.liveMatches,
-        overview.upcomingMatches,
-        router,
-      ),
+      ...buildCaptainFeaturedMatchSections(overview.liveMatches, overview.upcomingMatches, router),
       <Card accent key="system-overview">
         <Text className="mb-4 font-sans-bold text-lg text-on-surface">System Overview</Text>
         <View className="gap-4">
@@ -117,7 +106,10 @@ export default function AdminDashboardScreen(): React.ReactElement {
             <OverviewMetric label="Centers" value={overview.centerCount} />
           </View>
           <View className="flex-row gap-4">
-            <OverviewMetric label="Completed Tournaments" value={overview.completedTournamentCount} />
+            <OverviewMetric
+              label="Completed Tournaments"
+              value={overview.completedTournamentCount}
+            />
             <OverviewMetric label="Total Users" value={overview.totalUserCount} />
           </View>
         </View>

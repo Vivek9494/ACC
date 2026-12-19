@@ -15,18 +15,17 @@ import {
 import { memo, useEffect, useMemo, useRef, useState } from 'react';
 import { View } from 'react-native';
 
-import { useScorecardResolvers } from '../../hooks/useMatchResolvers';
-import { useAuth } from '../../lib/auth-context';
+import { useScorecardResolvers } from './useMatchResolvers';
 import {
   defaultLiveScorecardInningsIndex,
   LIVE_SCORECARD_INNINGS_TAB_LABELS,
   showLiveScorecardInningsTabs,
-} from '../../lib/scorecardInningsTabs';
-import type { NameResolver } from '../LiveScorecard';
+} from './scorecardInningsTabs';
+import type { NameResolver } from './LiveScorecard';
 import { DroppedCatchCardSection } from './DroppedCatchCardSection';
 import { BallByBallCollapsibleSection } from './BallByBallCollapsibleSection';
 import { ScorecardPrimaryGradientCard } from './ScorecardPrimaryGradientCard';
-import { InningsTabs } from '../InningsTabs';
+import { InningsTabs } from './InningsTabs';
 import { BowlerFiguresScrollTable } from './BowlerFiguresScrollTable';
 import { DetailedBattingScrollTable } from './DetailedBattingScrollTable';
 import {
@@ -48,9 +47,7 @@ function ScorecardSection({
       className="gap-3 rounded-control border border-outline-variant bg-surface p-3"
       style={INPUT_SHADOW_STYLE}
     >
-      {title ? (
-        <Text className={LIVE_SCORECARD_TYPE.sectionTitle}>{title}</Text>
-      ) : null}
+      {title ? <Text className={LIVE_SCORECARD_TYPE.sectionTitle}>{title}</Text> : null}
       {children}
     </View>
   );
@@ -360,8 +357,7 @@ const InningsScorecardBody = memo(function InningsScorecardBody({
         const notOut = !batter.isOut;
         const liveRow = isLiveInnings && notOut;
         const onStrike = batter.playerId === innings.currentStrikerId;
-        const statusLine =
-          formatBatterStatus(batter, nameOf) + (liveRow && onStrike ? ' ★' : '');
+        const statusLine = formatBatterStatus(batter, nameOf) + (liveRow && onStrike ? ' ★' : '');
         return {
           id: batter.playerId,
           name: notOut ? `${nameOf(batter.playerId)}*` : nameOf(batter.playerId),
@@ -426,6 +422,8 @@ const InningsScorecardBody = memo(function InningsScorecardBody({
 export interface LiveScoringScorecardTabProps {
   card: ScorecardResponse;
   match: MatchDetail | null;
+  /** Viewer; gates the dropped-catch card. */
+  user: AuthUser | null | undefined;
 }
 
 /**
@@ -435,8 +433,8 @@ export interface LiveScoringScorecardTabProps {
 export function LiveScoringScorecardTab({
   card,
   match,
+  user,
 }: LiveScoringScorecardTabProps): React.ReactElement {
-  const { user } = useAuth();
   const { nameOf, battingTeamLabel } = useScorecardResolvers(card, match);
   const showInningsTabs = showLiveScorecardInningsTabs(card);
   const [inningsIndex, setInningsIndex] = useState(() => defaultLiveScorecardInningsIndex(card));
@@ -456,9 +454,7 @@ export function LiveScoringScorecardTab({
   if (!innings) {
     return (
       <View className="rounded-control border border-outline-variant bg-surface-container-low p-4">
-        <Text className={LIVE_SCORECARD_TYPE.emptyState}>
-          Innings has not started yet.
-        </Text>
+        <Text className={LIVE_SCORECARD_TYPE.emptyState}>Innings has not started yet.</Text>
       </View>
     );
   }

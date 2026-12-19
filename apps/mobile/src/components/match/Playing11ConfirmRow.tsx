@@ -7,8 +7,7 @@ import { colors, palette } from '@/theme/colors';
 import { radius } from '@/theme/radius';
 import { TYPE } from '@/theme/typography';
 
-import { MarqueeText } from '../ui/MarqueeText';
-import { Text } from '@acc/ui';
+import { MarqueeText, Text } from '@acc/ui';
 
 const LOGO_SIZE = 36;
 const ROW_HEIGHT = 64;
@@ -39,13 +38,7 @@ function teamInitials(name: string): string {
   return `${parts[0][0] ?? ''}${parts[1][0] ?? ''}`.toUpperCase();
 }
 
-function RowLogo({
-  name,
-  logoUrl,
-}: {
-  name: string;
-  logoUrl: string | null;
-}): React.ReactElement {
+function RowLogo({ name, logoUrl }: { name: string; logoUrl: string | null }): React.ReactElement {
   const resolved = logoUrl?.trim() ? logoUrl.trim() : null;
   const [failed, setFailed] = useState(false);
 

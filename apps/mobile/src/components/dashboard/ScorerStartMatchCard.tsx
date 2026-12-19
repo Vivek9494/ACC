@@ -4,18 +4,11 @@ import {
   type ScorerStartableMatch,
 } from '@acc/types';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import {
-  Animated,
-  AppState,
-  type AppStateStatus,
-  StyleSheet,
-  View,
-} from 'react-native';
+import { Animated, AppState, type AppStateStatus, StyleSheet, View } from 'react-native';
 
 import { TYPE } from '@/theme/typography';
 
-import { Button, TeamAvatar, Text } from '@acc/ui';
-import { MarqueeText } from '../ui/MarqueeText';
+import { Button, TeamAvatar, Text, MarqueeText } from '@acc/ui';
 import { MomCardSurface } from '../ui/MomCardSurface';
 import { nowMs } from '@acc/api-client';
 
@@ -90,9 +83,7 @@ export function ScorerStartMatchCard({
   // Start Match CTA only after the unlock instant; verify / continue always show the button.
   const showStartButton = !startFlow || timeWindowOpen;
   const availabilityLine =
-    startFlow && !timeWindowOpen
-      ? startMatchAvailableCardMessage(match.startAllowedAtLine)
-      : null;
+    startFlow && !timeWindowOpen ? startMatchAvailableCardMessage(match.startAllowedAtLine) : null;
 
   useEffect(() => {
     if (prevShowButton.current === null) {
@@ -136,10 +127,7 @@ export function ScorerStartMatchCard({
             containerStyle={styles.teamNameShell}
           />
         </View>
-        <Text
-          className="shrink-0 px-2 font-sans-semibold text-base"
-          style={{ color: VS_ORANGE }}
-        >
+        <Text className="shrink-0 px-2 font-sans-semibold text-base" style={{ color: VS_ORANGE }}>
           VS
         </Text>
         <View className="min-w-0 flex-1 items-center gap-2 px-2">

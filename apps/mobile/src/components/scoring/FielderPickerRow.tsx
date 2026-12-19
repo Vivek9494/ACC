@@ -3,8 +3,7 @@ import type { FielderPickerPlayerRow } from '@acc/types';
 import { View } from 'react-native';
 
 import { PlayerAvatar } from '../tournament/PlayerAvatar';
-import { Card } from '../ui/Card';
-import { Text, FIELD_ORANGE } from '@acc/ui';
+import { Card, Text, FIELD_ORANGE } from '@acc/ui';
 
 export interface FielderPickerRowProps {
   row: FielderPickerPlayerRow;

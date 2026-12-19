@@ -5,18 +5,12 @@ import {
 } from '@acc/types';
 import { useRouter } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import {
-  ActivityIndicator,
-  Pressable,
-  ScrollView,
-  View,
-} from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, View } from 'react-native';
 
 import { getAdminPasswordResetOtpDaily } from '@acc/api-client';
 import { logFetchError } from '../../lib/fetch-error';
-import { Card } from '../ui/Card';
+import { Card, FIELD_ORANGE, Text } from '@acc/ui';
 import { Select } from '../ui/Select';
-import { FIELD_ORANGE, Text } from '@acc/ui';
 import { formatPasswordResetOtpDayLabel } from './password-reset-otp-display';
 
 const BAR_MAX_HEIGHT = 120;
@@ -99,10 +93,7 @@ export function AdminPasswordResetOtpAnalyticsCard(): React.ReactElement {
 
   const monthOptions = useMemo(() => completedMonthOptionsInCurrentUtcYear(), []);
 
-  const range = useMemo(
-    () => resolveRange(preset, monthIndex),
-    [preset, monthIndex],
-  );
+  const range = useMemo(() => resolveRange(preset, monthIndex), [preset, monthIndex]);
 
   const scrollable = preset !== '7';
 
@@ -174,34 +165,34 @@ export function AdminPasswordResetOtpAnalyticsCard(): React.ReactElement {
   }
 
   const chartBody =
-    series && series.days.length > 0 ? (
-      series.days.map((day) => {
-        const height = Math.max(
-          day.count > 0 ? 8 : 2,
-          Math.round((day.count / maxCount) * BAR_MAX_HEIGHT),
-        );
-        return (
-          <Pressable
-            key={day.date}
-            onPress={() => router.push(`/admin/password-reset-otp/${day.date}`)}
-            accessibilityRole="button"
-            accessibilityLabel={`${formatPasswordResetOtpDayLabel(day.date)}: ${day.count} OTPs`}
-            className={`items-center gap-1 active:opacity-80 ${
-              scrollable ? '' : 'min-w-0 flex-1'
-            }`}
-            style={scrollable ? { width: SCROLL_BAR_COLUMN_WIDTH } : undefined}
-          >
-            <Text className="font-sans text-caption text-on-surface-variant">
-              {day.count > 0 ? day.count : ''}
-            </Text>
-            <View className="w-full rounded-full bg-primary/70" style={{ height }} />
-            <Text className="font-sans text-caption text-on-surface-variant" numberOfLines={1}>
-              {formatPasswordResetOtpDayLabel(day.date)}
-            </Text>
-          </Pressable>
-        );
-      })
-    ) : null;
+    series && series.days.length > 0
+      ? series.days.map((day) => {
+          const height = Math.max(
+            day.count > 0 ? 8 : 2,
+            Math.round((day.count / maxCount) * BAR_MAX_HEIGHT),
+          );
+          return (
+            <Pressable
+              key={day.date}
+              onPress={() => router.push(`/admin/password-reset-otp/${day.date}`)}
+              accessibilityRole="button"
+              accessibilityLabel={`${formatPasswordResetOtpDayLabel(day.date)}: ${day.count} OTPs`}
+              className={`items-center gap-1 active:opacity-80 ${
+                scrollable ? '' : 'min-w-0 flex-1'
+              }`}
+              style={scrollable ? { width: SCROLL_BAR_COLUMN_WIDTH } : undefined}
+            >
+              <Text className="font-sans text-caption text-on-surface-variant">
+                {day.count > 0 ? day.count : ''}
+              </Text>
+              <View className="w-full rounded-full bg-primary/70" style={{ height }} />
+              <Text className="font-sans text-caption text-on-surface-variant" numberOfLines={1}>
+                {formatPasswordResetOtpDayLabel(day.date)}
+              </Text>
+            </Pressable>
+          );
+        })
+      : null;
 
   return (
     <Card accent>
@@ -220,9 +211,7 @@ export function AdminPasswordResetOtpAnalyticsCard(): React.ReactElement {
             value={monthIndex != null ? String(monthIndex) : null}
             options={monthOptions}
             onChange={(value) => setMonthIndex(Number(value))}
-            placeholder={
-              monthOptions.length === 0 ? 'No completed months yet' : 'Select month'
-            }
+            placeholder={monthOptions.length === 0 ? 'No completed months yet' : 'Select month'}
             emptyMessage="No completed months in the current year yet."
             disabled={monthOptions.length === 0}
             containerClassName="w-1/2 max-w-[50%]"

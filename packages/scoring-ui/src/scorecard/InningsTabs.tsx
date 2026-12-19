@@ -1,15 +1,11 @@
 import { useEffect } from 'react';
 import { Platform, Pressable, StyleSheet, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
-import Animated, {
-  useAnimatedStyle,
-  useSharedValue,
-  withTiming,
-} from 'react-native-reanimated';
+import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 
-import { TYPE } from '@/theme/typography';
-import { INNINGS_TAB_COUNT } from '../lib/scorecardInningsTabs';
-import { radius } from '../theme/radius';
+import { TYPE } from '@acc/theme';
+import { INNINGS_TAB_COUNT } from './scorecardInningsTabs';
+import { radius } from '@acc/theme';
 import {
   ACCENT_GRADIENT,
   PRIMARY_GLOW,
@@ -18,7 +14,7 @@ import {
   SECONDARY_GLOW_FILL,
   TEAL_GRADIENT,
 } from '@acc/ui';
-import { MarqueeText } from './ui/MarqueeText';
+import { MarqueeText } from '@acc/ui';
 
 const CROSSFADE_MS = 200;
 const TAB_HEIGHT = 44;

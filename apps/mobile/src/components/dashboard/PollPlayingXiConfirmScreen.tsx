@@ -16,13 +16,7 @@ import {
 import { MaterialIcons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import {
-  ActivityIndicator,
-  Modal,
-  Pressable,
-  ScrollView,
-  View,
-} from 'react-native';
+import { ActivityIndicator, Modal, Pressable, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import {
@@ -41,8 +35,7 @@ import {
   playingXiConfirmDisabledLabel,
 } from '../../lib/playing-xi-limits';
 import { PlayerAvatar } from '../tournament/PlayerAvatar';
-import { Button, Text, FIELD_ORANGE } from '@acc/ui';
-import { Card } from '../ui/Card';
+import { Button, Text, FIELD_ORANGE, Card } from '@acc/ui';
 import { ScreenHeader } from '../ui/ScreenHeader';
 import { SegmentedTabs } from '../ui/SegmentedTabs';
 
@@ -51,7 +44,10 @@ type ConfirmPollTabKey = PollResultsTab | 'penalty';
 const PLAYER_ROW_CARD_CLASS =
   'flex-row items-center gap-3 rounded-control border border-outline-variant';
 
-function playersForTab(tally: ParticipationPollTallyView, tab: PollResultsTab): PollTallyPlayerRow[] {
+function playersForTab(
+  tally: ParticipationPollTallyView,
+  tab: PollResultsTab,
+): PollTallyPlayerRow[] {
   if (tab === 'in') return tally.in;
   if (tab === 'out') return tally.out;
   return tally.pending;
@@ -135,9 +131,11 @@ function SelectablePlayerRow({
       </View>
       {selectable ? (
         <View
-          className={`h-6 w-6 items-center justify-center rounded-full border ${ selected ? 'border-primary bg-primary' : 'border-outline-variant bg-surface-container-lowest' }`}
+          className={`h-6 w-6 items-center justify-center rounded-full border ${selected ? 'border-primary bg-primary' : 'border-outline-variant bg-surface-container-lowest'}`}
         >
-          {selected ? <Text className="font-sans-medium text-caption text-on-primary">11</Text> : null}
+          {selected ? (
+            <Text className="font-sans-medium text-caption text-on-primary">11</Text>
+          ) : null}
         </View>
       ) : (
         <MaterialIcons name="block" size={20} color={colors.textMuted} />
@@ -156,17 +154,8 @@ function SelectablePlayerRow({
   return <Card className={`${PLAYER_ROW_CARD_CLASS} opacity-60`}>{rowContent}</Card>;
 }
 
-function SectionHeading({
-  label,
-  count,
-}: {
-  label: string;
-  count?: number;
-}): React.ReactElement {
-  const pill =
-    count != null
-      ? `${count} ${count === 1 ? 'PLAYER' : 'PLAYERS'}`
-      : null;
+function SectionHeading({ label, count }: { label: string; count?: number }): React.ReactElement {
+  const pill = count != null ? `${count} ${count === 1 ? 'PLAYER' : 'PLAYERS'}` : null;
   return (
     <View className="flex-row items-center justify-between pb-2 pt-4">
       <Text className="font-sans-bold text-xs tracking-wider text-on-surface-variant">{label}</Text>
@@ -581,8 +570,8 @@ export function PollPlayingXiConfirmScreen({
                       count={lateArrivalIn.length}
                     />
                     <Text className="pb-2 font-sans text-sm text-on-surface-variant">
-                      Serving suspension — sitting out this match. Action from the Penalty tab to play
-                      instead.
+                      Serving suspension — sitting out this match. Action from the Penalty tab to
+                      play instead.
                     </Text>
                     {lateArrivalIn.map((player) => (
                       <LateArrivalPlayerRow
@@ -598,7 +587,10 @@ export function PollPlayingXiConfirmScreen({
 
             {activeTab === 'out' ? (
               <>
-                <SectionHeading label={POLL_RESULTS_SECTION_LABELS.out} count={outTabPlayers.length} />
+                <SectionHeading
+                  label={POLL_RESULTS_SECTION_LABELS.out}
+                  count={outTabPlayers.length}
+                />
                 {!outPoolOpen ? (
                   <Text className="py-4 font-sans text-sm text-on-surface-variant">
                     {PLAYING_XI_SIZE} or more players voted IN — OUT players are for reference only.

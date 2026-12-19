@@ -1,7 +1,7 @@
 import type { InningsScorecard, MatchDetail, ScorecardResponse } from '@acc/types';
 import { useMemo } from 'react';
 
-import type { NameResolver } from '../components/LiveScorecard';
+import type { NameResolver } from './LiveScorecard';
 
 export interface BattingTeamLabel {
   name: string;
@@ -17,10 +17,7 @@ export function inningsTabLabel(
   return innings.inningsType === 'SUPER_OVER' ? `${base} (SO)` : base;
 }
 
-function mergeMatchPlayers(
-  players: Map<string, string>,
-  match: MatchDetail,
-): void {
+function mergeMatchPlayers(players: Map<string, string>, match: MatchDetail): void {
   for (const squad of match.squads) {
     for (const p of squad.players) {
       if (!players.has(p.userId)) {

@@ -5,8 +5,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { colors, palette } from '@/theme/colors';
 import { radius } from '@/theme/radius';
 
-import { FIELD_ORANGE, Text } from '@acc/ui';
-import { MarqueeText } from '../ui/MarqueeText';
+import { FIELD_ORANGE, Text, MarqueeText } from '@acc/ui';
 import { OverflowMenu, type OverflowMenuAction } from '../ui/OverflowMenu';
 
 const LOGO_SIZE = 52;
@@ -20,8 +19,7 @@ const BORDER = colors.border;
  * Outer wrapper only — never pair with overflow:hidden.
  */
 const TEAM_CARD_SHADOW = {
-  boxShadow:
-    '0px 8px 24px -12px rgba(1, 64, 109, 0.14), 0px 2px 6px rgba(1, 64, 109, 0.05)',
+  boxShadow: '0px 8px 24px -12px rgba(1, 64, 109, 0.14), 0px 2px 6px rgba(1, 64, 109, 0.05)',
 } as const;
 
 function formatMemberCount(count: number): string {
@@ -119,13 +117,7 @@ export function TeamListItem({
   const showActions = menuActions.length > 0;
 
   return (
-    <View
-      style={[
-        styles.shadowWrap,
-        TEAM_CARD_SHADOW,
-        pressed ? styles.shadowWrapPressed : null,
-      ]}
-    >
+    <View style={[styles.shadowWrap, TEAM_CARD_SHADOW, pressed ? styles.shadowWrapPressed : null]}>
       <Pressable
         onPress={onPress}
         onPressIn={() => setPressed(true)}
@@ -142,10 +134,7 @@ export function TeamListItem({
             containerStyle={styles.teamNameShell}
             align="left"
           />
-          <Text
-            className="mt-0.5 font-sans text-[13px]"
-            style={{ color: palette.navySecondary }}
-          >
+          <Text className="mt-0.5 font-sans text-[13px]" style={{ color: palette.navySecondary }}>
             {formatMemberCount(team.memberCount)}
           </Text>
         </View>

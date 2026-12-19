@@ -5,7 +5,7 @@ import type {
   ScorecardResponse,
 } from '@acc/types';
 
-import type { BattingTeamLabel } from '../hooks/useMatchResolvers';
+import type { BattingTeamLabel } from './useMatchResolvers';
 
 /** Every completed match has two innings tabs on the scorecard. */
 export const INNINGS_TAB_COUNT = 2;
@@ -61,8 +61,7 @@ function yetToBatTeamName(
     const homeId = match.homeTeamId;
     const awayId = match.awayTeamId;
     if (homeId && awayId) {
-      const secondBattingId =
-        match.battingFirstTeamId === homeId ? awayId : homeId;
+      const secondBattingId = match.battingFirstTeamId === homeId ? awayId : homeId;
       return teamNameOf(secondBattingId);
     }
   }
@@ -78,10 +77,7 @@ export function defaultInningsTabIndex(card: ScorecardResponse): number {
   return Math.min(card.innings.length - 1, INNINGS_TAB_COUNT - 1);
 }
 
-export function inningsForTab(
-  card: ScorecardResponse,
-  tabIndex: number,
-): InningsScorecard | null {
+export function inningsForTab(card: ScorecardResponse, tabIndex: number): InningsScorecard | null {
   return card.innings[tabIndex] ?? null;
 }
 
@@ -143,10 +139,7 @@ export function defaultLiveScorecardInningsIndex(card: ScorecardResponse): numbe
 }
 
 /** Pinned live header cards — only while the match is live and the current innings is open. */
-export function shouldShowLiveTopCards(
-  isMatchLive: boolean,
-  card: ScorecardResponse,
-): boolean {
+export function shouldShowLiveTopCards(isMatchLive: boolean, card: ScorecardResponse): boolean {
   if (!isMatchLive) {
     return false;
   }

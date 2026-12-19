@@ -1,15 +1,11 @@
-import type {
-  AdminUsersByGeography,
-  AdminUsersByGeographyProvince,
-} from '@acc/types';
+import type { AdminUsersByGeography, AdminUsersByGeographyProvince } from '@acc/types';
 import { MaterialIcons } from '@expo/vector-icons';
 import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, View } from 'react-native';
 
 import { getAdminUsersByGeography } from '@acc/api-client';
 import { logFetchError } from '../../lib/fetch-error';
-import { Card } from '../ui/Card';
-import { FIELD_ORANGE, INPUT_SHADOW_STYLE, Text } from '@acc/ui';
+import { Card, FIELD_ORANGE, INPUT_SHADOW_STYLE, Text } from '@acc/ui';
 
 function ProvinceAccordionRow({
   province,
@@ -34,7 +30,10 @@ function ProvinceAccordionRow({
         }
         className="flex-row items-center justify-between gap-3 px-4 py-3 active:opacity-80"
       >
-        <Text className="min-w-0 flex-1 font-sans-semibold text-base text-on-surface" numberOfLines={1}>
+        <Text
+          className="min-w-0 flex-1 font-sans-semibold text-base text-on-surface"
+          numberOfLines={1}
+        >
           {province.name}
         </Text>
         <Text className="font-sans-bold text-base text-primary">{province.userCount}</Text>

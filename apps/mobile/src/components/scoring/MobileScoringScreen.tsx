@@ -3,11 +3,10 @@ import type { LiveScoring } from '@acc/scoring';
 import { ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { DroppedCatchCardSection } from './DroppedCatchCardSection';
+import { DroppedCatchCardSection, LiveScoringScorecardTab } from '@acc/scoring-ui';
 import { LiveScoringHeader } from './LiveScoringHeader';
 import { LiveScoringKeypad } from './LiveScoringKeypad';
 import { LiveScoringPlayerCards } from './LiveScoringPlayerCards';
-import { LiveScoringScorecardTab } from './LiveScoringScorecardTab';
 import { ScoringSaveStatusBar } from './ScoringSaveStatusBar';
 import { canCorrectNonStriker } from './canCorrectNonStriker';
 import type { ScoringSheets } from './useScoringSheets';
@@ -118,7 +117,12 @@ export function MobileScoringScreen({
         <View className="min-h-0 flex-1">
           <ScrollView
             className="min-h-0 flex-1"
-            contentContainerStyle={{ gap: 10, paddingHorizontal: 16, paddingTop: 4, paddingBottom: 8 }}
+            contentContainerStyle={{
+              gap: 10,
+              paddingHorizontal: 16,
+              paddingTop: 4,
+              paddingBottom: 8,
+            }}
             showsVerticalScrollIndicator={false}
             keyboardShouldPersistTaps="handled"
           >
@@ -149,8 +153,7 @@ export function MobileScoringScreen({
               innings={inn}
               totalOvers={scoring.totalOvers}
               originalTarget={
-                card?.originalTarget ??
-                (card?.innings[0] != null ? card.innings[0].runs + 1 : null)
+                card?.originalTarget ?? (card?.innings[0] != null ? card.innings[0].runs + 1 : null)
               }
               showRunStats={scoring.openersReady}
             />
@@ -205,7 +208,7 @@ export function MobileScoringScreen({
                 ) : null}
               </>
             ) : card ? (
-              <LiveScoringScorecardTab card={card} match={match} />
+              <LiveScoringScorecardTab card={card} match={match} user={user} />
             ) : (
               <View className="rounded-control border border-outline-variant bg-surface-container-low px-4 py-8">
                 <Text className="text-center font-sans text-sm text-on-surface-variant">

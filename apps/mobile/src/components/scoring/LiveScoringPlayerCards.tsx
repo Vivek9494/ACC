@@ -8,7 +8,7 @@ import {
 import { Pressable, Text as RNText, View } from 'react-native';
 
 import { LiveScoringBowlerTable } from './LiveScoringBowlerTable';
-import type { BowlerFiguresRow } from './BowlerFiguresScrollTable';
+import type { BowlerFiguresRow } from '@acc/scoring-ui';
 import { BallTypeIcon } from '../ui/BallTypeIcon';
 import { Text, FIELD_ORANGE, INPUT_SHADOW_STYLE } from '@acc/ui';
 import { colors } from '@/theme/colors';
@@ -46,10 +46,7 @@ function BatterTableRow({
   rowStyle?: { minHeight?: number; height?: number };
 }): React.ReactElement {
   return (
-    <View
-      className={`flex-row items-center gap-2 pl-2 pr-1 ${rowClassName}`}
-      style={rowStyle}
-    >
+    <View className={`flex-row items-center gap-2 pl-2 pr-1 ${rowClassName}`} style={rowStyle}>
       <View className="min-w-0 flex-1" style={{ minWidth: LIVE_BATTING_NAME_MIN_WIDTH }}>
         {cells.name}
       </View>
@@ -159,7 +156,7 @@ function SlimSelectorRow({
       <Pressable
         onPress={onPress}
         accessibilityRole="button"
-        accessibilityLabel={selected ? name ?? placeholder : placeholder}
+        accessibilityLabel={selected ? (name ?? placeholder) : placeholder}
         className="active:opacity-80"
       >
         {row}
@@ -207,10 +204,7 @@ function PopulatedBatterRow({
           </Text>
         ),
         runs: (
-          <Text
-            className="text-right font-sans-bold text-base text-on-surface"
-            numberOfLines={1}
-          >
+          <Text className="text-right font-sans-bold text-base text-on-surface" numberOfLines={1}>
             {runs}
             <Text className="font-sans text-sm text-on-surface-variant"> ({balls})</Text>
           </Text>
@@ -331,33 +325,32 @@ export function LiveScoringPlayerCards({
     bowlerCard;
 
   /** Live-scoring card shows the active over bowler only — full list lives on the scorecard. */
-  const bowlerRows: BowlerFiguresRow[] =
-    bowlerId
-      ? [
-          {
-            id: bowlerId,
-            name: nameOf(bowlerId),
-            card:
-              currentBowlerCard ??
-              ({
-                playerId: bowlerId,
-                legalBalls: 0,
-                oversText: '0.0',
-                runsConceded: 0,
-                wickets: 0,
-                maidens: 0,
-                dotBalls: 0,
-                wides: 0,
-                noBalls: 0,
-                fours: 0,
-                sixes: 0,
-                economy: 0,
-              } satisfies BowlerCard),
-            highlightName: true,
-            nameSuffix: '*',
-          },
-        ]
-      : [];
+  const bowlerRows: BowlerFiguresRow[] = bowlerId
+    ? [
+        {
+          id: bowlerId,
+          name: nameOf(bowlerId),
+          card:
+            currentBowlerCard ??
+            ({
+              playerId: bowlerId,
+              legalBalls: 0,
+              oversText: '0.0',
+              runsConceded: 0,
+              wickets: 0,
+              maidens: 0,
+              dotBalls: 0,
+              wides: 0,
+              noBalls: 0,
+              fours: 0,
+              sixes: 0,
+              economy: 0,
+            } satisfies BowlerCard),
+          highlightName: true,
+          nameSuffix: '*',
+        },
+      ]
+    : [];
 
   const batIcon = (
     <Pressable
@@ -450,9 +443,7 @@ export function LiveScoringPlayerCards({
         icon={batIcon}
       >
         <View className={usePopulatedBattingRows && battersReady ? 'gap-1' : 'gap-1.5'}>
-          {usePopulatedBattingRows && (batsman1Id || batsman2Id) ? (
-            <LiveBattingHeaderRow />
-          ) : null}
+          {usePopulatedBattingRows && (batsman1Id || batsman2Id) ? <LiveBattingHeaderRow /> : null}
           {renderBatterSlot(batsman1Id, batsman1Card, batsman1Placeholder, onPickBatsman1)}
           {renderBatterSlot(batsman2Id, batsman2Card, batsman2Placeholder, onPickBatsman2)}
         </View>

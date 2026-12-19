@@ -4,19 +4,18 @@ import { useEffect, useState } from 'react';
 import { ActivityIndicator, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { TabbedInningsScorecard } from '../../../src/components/TabbedInningsScorecard';
+import {
+  TabbedInningsScorecard,
+  useScorecardResolvers,
+  defaultInningsTabIndex,
+  INNINGS_TAB_COUNT,
+} from '@acc/scoring-ui';
 import { MatchTossSummaryLine } from '../../../src/components/match/MatchTossSummaryLine';
-import { Button, Text, FIELD_ORANGE } from '@acc/ui';
+import { Button, Text, FIELD_ORANGE, StatusPill } from '@acc/ui';
 import { ScreenHeader } from '../../../src/components/ui/ScreenHeader';
-import { StatusPill } from '../../../src/components/ui/StatusPill';
-import { useScorecardResolvers } from '../../../src/hooks/useMatchResolvers';
 import { ApiRequestError, getMatch, getScorecard } from '@acc/api-client';
 import { useAuth } from '../../../src/lib/auth-context';
 import { freshestScorecard, useLiveScore } from '@acc/api-client';
-import {
-  defaultInningsTabIndex,
-  INNINGS_TAB_COUNT,
-} from '../../../src/lib/scorecardInningsTabs';
 
 /** Read-only live / completed innings scorecard for all users (spec §28). */
 export default function LiveViewScreen(): React.ReactElement {
@@ -93,7 +92,10 @@ export default function LiveViewScreen(): React.ReactElement {
 
       <ScrollView contentContainerClassName="gap-4 px-4 pb-8">
         <View className="flex-row flex-wrap items-center gap-x-2 gap-y-2">
-          <Text className="min-w-[70%] max-w-full flex-1 font-sans-bold text-lg text-on-surface" numberOfLines={2}>
+          <Text
+            className="min-w-[70%] max-w-full flex-1 font-sans-bold text-lg text-on-surface"
+            numberOfLines={2}
+          >
             {match
               ? `${match.homeTeamName ?? 'TBD'} vs ${match.awayTeamName ?? match.externalOpponentName ?? 'TBD'}`
               : 'Match scorecard'}

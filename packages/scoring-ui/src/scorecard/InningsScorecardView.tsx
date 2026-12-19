@@ -25,17 +25,17 @@ import {
   scorecardBattingStatsTotalWidth,
   scorecardStatWidth,
 } from './scorecardTableWidths';
-import { BowlerFiguresScrollTable } from './scoring/BowlerFiguresScrollTable';
-import { BallByBallCollapsibleSection } from './scoring/BallByBallCollapsibleSection';
-import { ScorecardPrimaryGradientCard } from './scoring/ScorecardPrimaryGradientCard';
+import { BowlerFiguresScrollTable } from './BowlerFiguresScrollTable';
+import { BallByBallCollapsibleSection } from './BallByBallCollapsibleSection';
+import { ScorecardPrimaryGradientCard } from './ScorecardPrimaryGradientCard';
 import {
   INNINGS_SCORECARD_TABLE_TYPE,
   SCORECARD_WICKET_EVENT_DETAIL,
   SCORECARD_WICKET_EVENT_HEADLINE,
-} from './scoring/liveScoringScorecardTypography';
-import { RecentBallsStrip } from './scoring/RecentBallsStrip';
-import { Card } from './ui/Card';
-import { StatusPill } from './ui/StatusPill';
+} from './liveScoringScorecardTypography';
+import { RecentBallsStrip } from './RecentBallsStrip';
+import { Card } from '@acc/ui';
+import { StatusPill } from '@acc/ui';
 import { TeamAvatar, Text, INPUT_SHADOW_STYLE } from '@acc/ui';
 
 export interface InningsScorecardViewProps {
@@ -186,9 +186,7 @@ function SectionCard({
 }): React.ReactElement {
   return (
     <View className={`gap-3 ${WHITE_CARD} ${className}`} style={INPUT_SHADOW_STYLE}>
-      {title ? (
-        <Text className="font-sans-bold text-base text-on-surface">{title}</Text>
-      ) : null}
+      {title ? <Text className="font-sans-bold text-base text-on-surface">{title}</Text> : null}
       {children}
     </View>
   );
@@ -255,85 +253,89 @@ function ScoreHeader({
   const showProjection =
     showLiveContext && !innings.closed && stats != null && stats.ratesReady && !stats.isChase;
   const showChase =
-    showLiveContext && !innings.closed && stats != null && stats.isChase && stats.chaseNeedsLine != null;
+    showLiveContext &&
+    !innings.closed &&
+    stats != null &&
+    stats.isChase &&
+    stats.chaseNeedsLine != null;
   const showCrease = showLiveContext && crease.length > 0;
 
   return (
     <Card accent className="gap-3 overflow-hidden rounded-control">
-        {/* 1. Team row — logo + name | score + overs */}
-        <View className="flex-row items-start justify-between gap-3">
-          <View className="min-w-0 flex-1 flex-row items-center gap-3">
-            <TeamAvatar name={battingTeamName} logoUrl={teamLogoUrl} size="sm" />
-            <Text className="min-w-0 flex-1 font-sans-bold text-xl text-on-surface" numberOfLines={2}>
-              {battingTeamName}
-            </Text>
-          </View>
-          <View className="items-end gap-0.5">
-            {showLiveBadge ? <StatusPill variant="live" label="Live" /> : null}
-            <Text className="font-sans-bold text-4xl leading-none text-primary">
-              {innings.runs}/{innings.wickets}
-            </Text>
-            <Text className="font-sans-semibold text-caption uppercase tracking-wider text-on-surface-variant">
-              {innings.oversText} Overs
-            </Text>
-          </View>
+      {/* 1. Team row — logo + name | score + overs */}
+      <View className="flex-row items-start justify-between gap-3">
+        <View className="min-w-0 flex-1 flex-row items-center gap-3">
+          <TeamAvatar name={battingTeamName} logoUrl={teamLogoUrl} size="sm" />
+          <Text className="min-w-0 flex-1 font-sans-bold text-xl text-on-surface" numberOfLines={2}>
+            {battingTeamName}
+          </Text>
         </View>
+        <View className="items-end gap-0.5">
+          {showLiveBadge ? <StatusPill variant="live" label="Live" /> : null}
+          <Text className="font-sans-bold text-4xl leading-none text-primary">
+            {innings.runs}/{innings.wickets}
+          </Text>
+          <Text className="font-sans-semibold text-caption uppercase tracking-wider text-on-surface-variant">
+            {innings.oversText} Overs
+          </Text>
+        </View>
+      </View>
 
-        {(showCrease || showProjection || showChase) && <ScoreHeaderDivider />}
+      {(showCrease || showProjection || showChase) && <ScoreHeaderDivider />}
 
-        {/* 3. Batters + projected / chase */}
-        {showCrease || showProjection || showChase ? (
-          <View className="flex-row items-start justify-between gap-4">
-            {/* Two batters: stacked single-line rows (left) | projected/chase (right) */}
-            <View className="min-w-0 flex-1 gap-2">
-              {showCrease
-                ? crease.map(({ card, onStrike }) => (
-                    <CreaseBatterLine
-                      key={card.playerId}
-                      name={nameOf(card.playerId)}
-                      card={card}
-                      onStrike={onStrike}
-                    />
-                  ))
-                : null}
-            </View>
-            {showProjection && stats ? (
-              <View className="items-end gap-0.5">
-                <Text className="font-sans-semibold text-caption uppercase tracking-wider text-secondary">
-                  Projected
-                </Text>
-                <Text className="font-sans-bold text-4xl leading-none text-secondary">
-                  {stats.projectedAtCurrent}
-                </Text>
-                <Text className="font-sans-medium text-xs text-on-surface-variant">
-                  @ {stats.crrText} rpo
-                </Text>
-              </View>
-            ) : null}
-            {showChase && stats ? (
-              <View className="max-w-[45%] items-end gap-0.5">
-                <Text className="font-sans-semibold text-caption uppercase tracking-wider text-secondary">
-                  Chase
-                </Text>
-                <Text className="text-right font-sans-semibold text-sm text-on-surface">
-                  {stats.chaseNeedsLine}
-                </Text>
-                {stats.rrrText ? (
-                  <Text className="font-sans-bold text-2xl leading-none text-secondary">
-                    RRR {stats.rrrText}
-                  </Text>
-                ) : null}
-              </View>
-            ) : null}
+      {/* 3. Batters + projected / chase */}
+      {showCrease || showProjection || showChase ? (
+        <View className="flex-row items-start justify-between gap-4">
+          {/* Two batters: stacked single-line rows (left) | projected/chase (right) */}
+          <View className="min-w-0 flex-1 gap-2">
+            {showCrease
+              ? crease.map(({ card, onStrike }) => (
+                  <CreaseBatterLine
+                    key={card.playerId}
+                    name={nameOf(card.playerId)}
+                    card={card}
+                    onStrike={onStrike}
+                  />
+                ))
+              : null}
           </View>
-        ) : null}
+          {showProjection && stats ? (
+            <View className="items-end gap-0.5">
+              <Text className="font-sans-semibold text-caption uppercase tracking-wider text-secondary">
+                Projected
+              </Text>
+              <Text className="font-sans-bold text-4xl leading-none text-secondary">
+                {stats.projectedAtCurrent}
+              </Text>
+              <Text className="font-sans-medium text-xs text-on-surface-variant">
+                @ {stats.crrText} rpo
+              </Text>
+            </View>
+          ) : null}
+          {showChase && stats ? (
+            <View className="max-w-[45%] items-end gap-0.5">
+              <Text className="font-sans-semibold text-caption uppercase tracking-wider text-secondary">
+                Chase
+              </Text>
+              <Text className="text-right font-sans-semibold text-sm text-on-surface">
+                {stats.chaseNeedsLine}
+              </Text>
+              {stats.rrrText ? (
+                <Text className="font-sans-bold text-2xl leading-none text-secondary">
+                  RRR {stats.rrrText}
+                </Text>
+              ) : null}
+            </View>
+          ) : null}
+        </View>
+      ) : null}
 
-        {showLiveContext && showBallByBall && innings.timeline.length > 0 ? (
-          <>
-            <ScoreHeaderDivider />
-            <RecentBallsStrip timeline={innings.timeline} compact showLabel={false} />
-          </>
-        ) : null}
+      {showLiveContext && showBallByBall && innings.timeline.length > 0 ? (
+        <>
+          <ScoreHeaderDivider />
+          <RecentBallsStrip timeline={innings.timeline} compact showLabel={false} />
+        </>
+      ) : null}
     </Card>
   );
 }
@@ -412,10 +414,7 @@ function LastWicketCard({
   const figures = `${batter.runs} (${batter.balls})`;
   const dismissal = formatDismissalShort(batter, nameOf);
   return (
-    <View
-      className="gap-2 rounded-control bg-secondary-container p-4"
-      style={INPUT_SHADOW_STYLE}
-    >
+    <View className="gap-2 rounded-control bg-secondary-container p-4" style={INPUT_SHADOW_STYLE}>
       <Text className="font-sans-bold text-base text-on-secondary-container">Last wicket</Text>
       <Text className="font-sans-semibold text-base text-on-secondary-container">
         {nameOf(batter.playerId)} {figures}
@@ -438,8 +437,7 @@ function BattingTable({
 }): React.ReactElement {
   const isLive = !innings.closed;
   const extrasParts = extrasBreakdownParts(innings.extras);
-  const extrasLabel =
-    extrasParts.length > 0 ? `Extras (${extrasParts.join(', ')})` : 'Extras';
+  const extrasLabel = extrasParts.length > 0 ? `Extras (${extrasParts.join(', ')})` : 'Extras';
   const chaseFirstInns = originalFirstInningsRunsForChaseTotal(card, innings);
 
   const figureClass = (highlight: boolean): string =>

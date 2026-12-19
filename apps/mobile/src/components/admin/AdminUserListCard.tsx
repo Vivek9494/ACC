@@ -5,9 +5,8 @@ import { Pressable, View } from 'react-native';
 import { colors } from '@/theme/colors';
 
 import { PlayerAvatar } from '../tournament/PlayerAvatar';
-import { Card } from '../ui/Card';
+import { Card, Text } from '@acc/ui';
 import { OverflowMenu, type OverflowMenuAction } from '../ui/OverflowMenu';
-import { Text } from '@acc/ui';
 import { AdminUserRoleChips } from './AdminUserRoleChips';
 import { AdminUserMobileContact } from './AdminUserMobileContact';
 
@@ -90,11 +89,7 @@ export function AdminUserListCard({
           />
         </Pressable>
         <View className="min-w-0 flex-1 gap-1">
-          <Pressable
-            onPress={onPress}
-            accessibilityRole="button"
-            className="active:opacity-90"
-          >
+          <Pressable onPress={onPress} accessibilityRole="button" className="active:opacity-90">
             <Text className="font-sans-bold text-base text-text" numberOfLines={2}>
               {user.firstName} {user.lastName}
             </Text>

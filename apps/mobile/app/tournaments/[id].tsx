@@ -11,7 +11,13 @@ import {
   UserRole,
   formatTournamentFeeCad,
 } from '@acc/types';
-import { Redirect, useLocalSearchParams, usePathname, useRouter, useFocusEffect } from 'expo-router';
+import {
+  Redirect,
+  useLocalSearchParams,
+  usePathname,
+  useRouter,
+  useFocusEffect,
+} from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactElement } from 'react';
 import {
   ActivityIndicator,
@@ -26,7 +32,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { buildTournamentMenuActions } from '../../src/components/dashboard/buildTournamentMenuActions';
 import { TournamentDetailTabBar } from '../../src/components/tournament/TournamentDetailTabBar';
 import { BallTypeIcon } from '../../src/components/ui/BallTypeIcon';
-import { Button, Text, FIELD_ORANGE } from '@acc/ui';
+import { Button, Text, FIELD_ORANGE, StatusPill } from '@acc/ui';
 import {
   TournamentDetailInfoRow,
   TournamentDetailSectionCard,
@@ -34,9 +40,14 @@ import {
 import { OverflowMenu } from '../../src/components/ui/OverflowMenu';
 import { ScreenHeader } from '../../src/components/ui/ScreenHeader';
 import { TournamentPosterBanner } from '../../src/components/ui/TournamentPosterBanner';
-import { StatusPill } from '../../src/components/ui/StatusPill';
 import { TournamentVenueCardContent } from '../../src/components/ui/TournamentVenueCard';
-import { ApiRequestError, getMyRegistration, getRegistrationVerificationQueue, getTournament, isSessionExpiredError } from '@acc/api-client';
+import {
+  ApiRequestError,
+  getMyRegistration,
+  getRegistrationVerificationQueue,
+  getTournament,
+  isSessionExpiredError,
+} from '@acc/api-client';
 import { useAuth } from '../../src/lib/auth-context';
 import { mediaUrlStorageKey } from '../../src/lib/media-url';
 import {
@@ -133,8 +144,7 @@ export default function TournamentDetailScreen(): React.ReactElement {
   userRef.current = user;
 
   const showVerifyPlayers =
-    status === 'authenticated' &&
-    tournament
+    status === 'authenticated' && tournament
       ? canShowRegistrationVerificationQueue(user, {
           ballType: tournament.ballType,
           hasRegistrationWindow: tournament.hasRegistrationWindow,
@@ -142,7 +152,9 @@ export default function TournamentDetailScreen(): React.ReactElement {
         })
       : false;
   const showFeesTracker =
-    status === 'authenticated' && tournament ? canShowTournamentFeesTracker(user, tournament) : false;
+    status === 'authenticated' && tournament
+      ? canShowTournamentFeesTracker(user, tournament)
+      : false;
 
   useEffect(() => {
     hasLoadedRef.current = false;
@@ -152,134 +164,135 @@ export default function TournamentDetailScreen(): React.ReactElement {
     setMatchesSort({ ...DEFAULT_MATCH_LIST_SORT });
   }, [id]);
 
-  const load = useCallback(async (options?: { silent?: boolean }) => {
-    const silent = options?.silent === true;
+  const load = useCallback(
+    async (options?: { silent?: boolean }) => {
+      const silent = options?.silent === true;
 
-    if (!id) {
-      // Silent refresh must not wipe a loaded detail if params briefly glitch.
-      if (!silent) {
-        setError('Tournament not found.');
-        setUnavailable(false);
-        setLoading(false);
+      if (!id) {
+        // Silent refresh must not wipe a loaded detail if params briefly glitch.
+        if (!silent) {
+          setError('Tournament not found.');
+          setUnavailable(false);
+          setLoading(false);
+        }
+        return;
       }
-      return;
-    }
 
-    const tournamentId = Array.isArray(id) ? id[0] : id;
-    if (!tournamentId) {
-      if (!silent) {
-        setError('Tournament not found.');
-        setUnavailable(false);
-        setLoading(false);
+      const tournamentId = Array.isArray(id) ? id[0] : id;
+      if (!tournamentId) {
+        if (!silent) {
+          setError('Tournament not found.');
+          setUnavailable(false);
+          setLoading(false);
+        }
+        return;
       }
-      return;
-    }
 
-    // Wait for SecureStore → in-memory token hydration so Leather detail does not
-    // briefly look like a guest ("Sign in to view this tournament").
-    if (status === 'loading') {
+      // Wait for SecureStore → in-memory token hydration so Leather detail does not
+      // briefly look like a guest ("Sign in to view this tournament").
+      if (status === 'loading') {
+        if (!silent) {
+          setLoading(true);
+        }
+        return;
+      }
+
       if (!silent) {
         setLoading(true);
       }
-      return;
-    }
-
-    if (!silent) {
-      setLoading(true);
-    }
-    if (!silent) {
-      setError(null);
-      setUnavailable(false);
-    }
-    const currentUser = userRef.current;
-    try {
-      let detail: TournamentDetail;
-      try {
-        detail = await getTournament(tournamentId);
-      } catch (firstErr) {
-        // One automatic retry for transient network / not-yet-ready races.
-        const isAuthSignInPrompt =
-          firstErr instanceof ApiRequestError &&
-          firstErr.message === 'Sign in to view this tournament' &&
-          status === 'authenticated';
-        const isTransient =
-          !(firstErr instanceof ApiRequestError) ||
-          firstErr.status >= 500 ||
-          isAuthSignInPrompt;
-        if (!isTransient) {
-          throw firstErr;
-        }
-        detail = await getTournament(tournamentId);
-      }
-      setUnavailable(false);
-      setError(null);
-      setTournament((previous) => {
-        const prevKey = mediaUrlStorageKey(previous?.posterUrl);
-        const nextKey = mediaUrlStorageKey(detail.posterUrl);
-        if (previous?.posterUrl && detail.posterUrl && prevKey != null && prevKey === nextKey) {
-          return { ...detail, posterUrl: previous.posterUrl };
-        }
-        return detail;
-      });
-      hasLoadedRef.current = true;
-      loadedTournamentIdRef.current = tournamentId;
-
-      const playerRegistrationPromise =
-        status === 'authenticated'
-          ? getMyRegistration(tournamentId).catch(() => null)
-          : Promise.resolve(null);
-
-      const verificationQueuePromise =
-        status === 'authenticated' &&
-        canShowRegistrationVerificationQueue(currentUser, {
-          ballType: detail.ballType,
-          hasRegistrationWindow: detail.hasRegistrationWindow,
-          displayStatus: detail.displayStatus,
-        })
-          ? getRegistrationVerificationQueue(tournamentId).catch(() => null)
-          : Promise.resolve(null);
-
-      const [mine, verificationQueue] = await Promise.all([
-        playerRegistrationPromise,
-        verificationQueuePromise,
-      ]);
-
-      setMyRegistration(mine);
-      setVerifyActionCount(verificationQueue?.actionCount ?? 0);
-      setVerifyCanManage(verificationQueue?.canManage ?? false);
-    } catch (err) {
-      // Keep showing the last good detail when a background refresh fails (e.g. tab switch).
-      if (silent && hasLoadedRef.current && loadedTournamentIdRef.current === tournamentId) {
-        return;
-      }
-      setTournament(null);
-      setMyRegistration(null);
-      setVerifyActionCount(0);
-      setVerifyCanManage(false);
-      hasLoadedRef.current = false;
-      loadedTournamentIdRef.current = null;
-      if (isSessionExpiredError(err)) {
-        setError(null);
-        setUnavailable(false);
-      } else if (
-        err instanceof ApiRequestError &&
-        err.status === 404 &&
-        status === 'authenticated'
-      ) {
-        setUnavailable(true);
-        setError(null);
-      } else {
-        setUnavailable(false);
-        setError(err instanceof ApiRequestError ? err.message : 'Could not load tournament.');
-      }
-    } finally {
       if (!silent) {
-        setLoading(false);
+        setError(null);
+        setUnavailable(false);
       }
-      setRegistrationChecked(true);
-      setVerifyQueueChecked(true);
-    }
-  }, [id, status]);
+      const currentUser = userRef.current;
+      try {
+        let detail: TournamentDetail;
+        try {
+          detail = await getTournament(tournamentId);
+        } catch (firstErr) {
+          // One automatic retry for transient network / not-yet-ready races.
+          const isAuthSignInPrompt =
+            firstErr instanceof ApiRequestError &&
+            firstErr.message === 'Sign in to view this tournament' &&
+            status === 'authenticated';
+          const isTransient =
+            !(firstErr instanceof ApiRequestError) || firstErr.status >= 500 || isAuthSignInPrompt;
+          if (!isTransient) {
+            throw firstErr;
+          }
+          detail = await getTournament(tournamentId);
+        }
+        setUnavailable(false);
+        setError(null);
+        setTournament((previous) => {
+          const prevKey = mediaUrlStorageKey(previous?.posterUrl);
+          const nextKey = mediaUrlStorageKey(detail.posterUrl);
+          if (previous?.posterUrl && detail.posterUrl && prevKey != null && prevKey === nextKey) {
+            return { ...detail, posterUrl: previous.posterUrl };
+          }
+          return detail;
+        });
+        hasLoadedRef.current = true;
+        loadedTournamentIdRef.current = tournamentId;
+
+        const playerRegistrationPromise =
+          status === 'authenticated'
+            ? getMyRegistration(tournamentId).catch(() => null)
+            : Promise.resolve(null);
+
+        const verificationQueuePromise =
+          status === 'authenticated' &&
+          canShowRegistrationVerificationQueue(currentUser, {
+            ballType: detail.ballType,
+            hasRegistrationWindow: detail.hasRegistrationWindow,
+            displayStatus: detail.displayStatus,
+          })
+            ? getRegistrationVerificationQueue(tournamentId).catch(() => null)
+            : Promise.resolve(null);
+
+        const [mine, verificationQueue] = await Promise.all([
+          playerRegistrationPromise,
+          verificationQueuePromise,
+        ]);
+
+        setMyRegistration(mine);
+        setVerifyActionCount(verificationQueue?.actionCount ?? 0);
+        setVerifyCanManage(verificationQueue?.canManage ?? false);
+      } catch (err) {
+        // Keep showing the last good detail when a background refresh fails (e.g. tab switch).
+        if (silent && hasLoadedRef.current && loadedTournamentIdRef.current === tournamentId) {
+          return;
+        }
+        setTournament(null);
+        setMyRegistration(null);
+        setVerifyActionCount(0);
+        setVerifyCanManage(false);
+        hasLoadedRef.current = false;
+        loadedTournamentIdRef.current = null;
+        if (isSessionExpiredError(err)) {
+          setError(null);
+          setUnavailable(false);
+        } else if (
+          err instanceof ApiRequestError &&
+          err.status === 404 &&
+          status === 'authenticated'
+        ) {
+          setUnavailable(true);
+          setError(null);
+        } else {
+          setUnavailable(false);
+          setError(err instanceof ApiRequestError ? err.message : 'Could not load tournament.');
+        }
+      } finally {
+        if (!silent) {
+          setLoading(false);
+        }
+        setRegistrationChecked(true);
+        setVerifyQueueChecked(true);
+      }
+    },
+    [id, status],
+  );
 
   const visibleTabs = useMemo(
     () =>
@@ -321,8 +334,7 @@ export default function TournamentDetailScreen(): React.ReactElement {
         return;
       }
       const tournamentId = Array.isArray(id) ? id[0] : id;
-      const silent =
-        hasLoadedRef.current && loadedTournamentIdRef.current === tournamentId;
+      const silent = hasLoadedRef.current && loadedTournamentIdRef.current === tournamentId;
       void load(silent ? { silent: true } : undefined);
     }, [id, load, status]),
   );
@@ -393,11 +405,7 @@ export default function TournamentDetailScreen(): React.ReactElement {
         <Button
           key="verify-players"
           className={gridButtonClass}
-          label={
-            verifyActionCount > 0
-              ? `Verify Players (${verifyActionCount})`
-              : 'Verify Players'
-          }
+          label={verifyActionCount > 0 ? `Verify Players (${verifyActionCount})` : 'Verify Players'}
           onPress={() =>
             router.push(tournamentSubpathHref(user, tournament.id, 'registrations/queue'))
           }
@@ -423,9 +431,7 @@ export default function TournamentDetailScreen(): React.ReactElement {
           key="leather-invite"
           className={gridButtonClass}
           label="New Invite"
-          onPress={() =>
-            router.push(tournamentSubpathHref(user, tournament.id, 'leather-invites'))
-          }
+          onPress={() => router.push(tournamentSubpathHref(user, tournament.id, 'leather-invites'))}
         />,
       );
     }
@@ -435,9 +441,7 @@ export default function TournamentDetailScreen(): React.ReactElement {
         <View key="assign-scorers" className="gap-1">
           <Button
             className={gridButtonClass}
-            label={
-              tournament.tournamentScorerCount > 0 ? 'Manage Scorers' : 'Assign Scorers'
-            }
+            label={tournament.tournamentScorerCount > 0 ? 'Manage Scorers' : 'Assign Scorers'}
             onPress={() =>
               router.push(tournamentSubpathHref(user, tournament.id, 'assign-scorers'))
             }
@@ -734,7 +738,9 @@ export default function TournamentDetailScreen(): React.ReactElement {
                 {registrationCta.kind === 'active' ? (
                   <Button
                     onPress={() =>
-                      router.push(tournamentSubpathHref(user, tournament.id, 'registrations/register'))
+                      router.push(
+                        tournamentSubpathHref(user, tournament.id, 'registrations/register'),
+                      )
                     }
                     className="mt-2 w-full"
                     label={registrationCta.label}
@@ -742,11 +748,7 @@ export default function TournamentDetailScreen(): React.ReactElement {
                 ) : null}
                 {registrationCta.kind === 'disabled' ? (
                   <View className="mt-2 gap-1">
-                    <Button
-                      disabled
-                      className="w-full opacity-60"
-                      label={registrationCta.label}
-                    />
+                    <Button disabled className="w-full opacity-60" label={registrationCta.label} />
                     <Text className="text-center font-sans text-sm text-on-surface-variant">
                       {registrationCta.reason}
                     </Text>

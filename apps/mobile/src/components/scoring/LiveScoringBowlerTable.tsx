@@ -1,9 +1,6 @@
 import type { BowlerCard } from '@acc/types';
 
-import {
-  BowlerFiguresScrollTable,
-  type BowlerFiguresRow,
-} from './BowlerFiguresScrollTable';
+import { BowlerFiguresScrollTable, type BowlerFiguresRow } from '@acc/scoring-ui';
 
 export interface LiveScoringBowlerTableProps {
   rows: BowlerFiguresRow[];

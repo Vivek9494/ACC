@@ -1,7 +1,4 @@
-import {
-  BroadcastDisplayStatus,
-  type BroadcastDisplayStatus as BroadcastStatus,
-} from '@acc/types';
+import { BroadcastDisplayStatus, type BroadcastDisplayStatus as BroadcastStatus } from '@acc/types';
 import { Image } from 'expo-image';
 import { useEffect, useRef, useState } from 'react';
 import {
@@ -16,13 +13,11 @@ import {
 
 import { resolveMediaDisplayUrl } from '../../lib/media-url';
 import { radius } from '../../theme/radius';
-import { StatusPill } from './StatusPill';
-import { Text } from '@acc/ui';
+import { StatusPill, Text } from '@acc/ui';
 
 const BANNER_ASPECT = 16 / 9;
 const CARD_BG = '#F5FEFE';
-const BADGE_SCRIM =
-  'linear-gradient(to bottom, rgba(1, 64, 109, 0.25), rgba(1, 64, 109, 0))';
+const BADGE_SCRIM = 'linear-gradient(to bottom, rgba(1, 64, 109, 0.25), rgba(1, 64, 109, 0))';
 const MESSAGE_COLLAPSED_LINES = 3;
 
 /**
@@ -30,8 +25,7 @@ const MESSAGE_COLLAPSED_LINES = 3;
  * Outer wrapper only — never pair with overflow:hidden.
  */
 const ANNOUNCEMENT_CARD_SHADOW = {
-  boxShadow:
-    '0px 8px 24px -12px rgba(1, 64, 109, 0.14), 0px 2px 6px rgba(1, 64, 109, 0.05)',
+  boxShadow: '0px 8px 24px -12px rgba(1, 64, 109, 0.14), 0px 2px 6px rgba(1, 64, 109, 0.05)',
   shadowColor: '#01406D',
   shadowOffset: { width: 0, height: 6 },
   shadowOpacity: 0.12,

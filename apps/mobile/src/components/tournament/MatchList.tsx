@@ -15,15 +15,11 @@ import {
   formatMatchListDeletedAttribution,
 } from '../../lib/match-display';
 import { useSafeNavigate } from '../../lib/use-safe-navigate';
-import { Button, INPUT_SHADOW_STYLE, Text } from '@acc/ui';
-import { MarqueeText } from '../ui/MarqueeText';
+import { Button, INPUT_SHADOW_STYLE, Text, MarqueeText } from '@acc/ui';
 import { venueLocationIsOpenable } from '../../lib/open-tournament-venue';
 import { GroundLocationLink } from '../match/GroundLocationLink';
 import { MatchHomeAwayBadge } from '../match/MatchHomeAwayBadge';
-import {
-  MATCH_CARD_CENTER_COL_WIDTH,
-  MatchCardDisplayBadge,
-} from './MatchCardDisplayBadge';
+import { MATCH_CARD_CENTER_COL_WIDTH, MatchCardDisplayBadge } from './MatchCardDisplayBadge';
 import { MatchDeletedBadge } from './MatchDeletedBadge';
 
 /** Shared with the score row so columns stay aligned under team names. */
@@ -209,11 +205,7 @@ function MatchCenterColumn({
           ) : null}
         </>
       ) : null}
-      <MatchCardDisplayBadge
-        state={match.state}
-        variant="tournamentPrimary"
-        size="caption"
-      />
+      <MatchCardDisplayBadge state={match.state} variant="tournamentPrimary" size="caption" />
     </View>
   );
 }
@@ -238,16 +230,14 @@ function MatchListCard({
   const isDeleted = match.isDeleted === true;
   const isLive = !isDeleted && match.displayState === MatchCardDisplayState.Live;
   const isCancelled = !isDeleted && match.displayState === MatchCardDisplayState.Cancelled;
-  const isCompletedTerminal =
-    !isDeleted && match.displayState === MatchCardDisplayState.Completed;
+  const isCompletedTerminal = !isDeleted && match.displayState === MatchCardDisplayState.Completed;
   const isScheduled = !isDeleted && match.displayState === MatchCardDisplayState.Scheduled;
   const venueLocation = {
     address: match.groundLocation,
     latitude: match.geofenceLat,
     longitude: match.geofenceLng,
   };
-  const showVenueRow =
-    showMatchVenue && isScheduled && venueLocationIsOpenable(venueLocation);
+  const showVenueRow = showMatchVenue && isScheduled && venueLocationIsOpenable(venueLocation);
   const hasTeamScores = Boolean(match.teamA.scoreLine || match.teamB.scoreLine);
   const showResultSummary = isCompletedTerminal && Boolean(match.resultSummary);
   /** Time + date in the centre for all non-deleted cards (same as Scheduled). */

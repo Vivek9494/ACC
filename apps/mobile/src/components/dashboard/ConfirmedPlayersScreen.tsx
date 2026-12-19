@@ -23,11 +23,17 @@ import { useAuth } from '../../lib/auth-context';
 import { joinDefined } from '../../lib/join-defined';
 import { canLockPlayingXiForTeam } from '../../lib/team-lead-access';
 import { PlayerAvatar } from '../tournament/PlayerAvatar';
-import { Button, EmptyState, Text, ERROR_ALERT_SURFACE_CLASS, FIELD_ORANGE } from '@acc/ui';
-import { CARD_ELEVATION_STYLE } from '../ui/Card';
+import {
+  Button,
+  EmptyState,
+  Text,
+  ERROR_ALERT_SURFACE_CLASS,
+  FIELD_ORANGE,
+  CARD_ELEVATION_STYLE,
+  MarqueeText,
+} from '@acc/ui';
 import { ConfirmSheet, type ConfirmSheetRequest } from '../ui/ConfirmSheet';
 import { EMPTY_PLAYERS_SMALL_ILLUSTRATION } from '../ui/empty-state-illustrations';
-import { MarqueeText } from '../ui/MarqueeText';
 import { ScreenHeader } from '../ui/ScreenHeader';
 
 const XI_COLLAPSED_COUNT = 6;
@@ -96,9 +102,7 @@ function playerRoleBadges(player: PollPlayingXiPlayerRow): string[] {
   return badges;
 }
 
-function playerDisplayName(
-  player: Pick<PollTallyPlayerRow, 'firstName' | 'lastName'>,
-): string {
+function playerDisplayName(player: Pick<PollTallyPlayerRow, 'firstName' | 'lastName'>): string {
   return joinDefined([player.firstName, player.lastName], ' ');
 }
 
@@ -196,7 +200,9 @@ function PlayingXiRow({
 function SquadPlayerRow({
   player,
 }: {
-  player: PollPlayingXiPlayerRow | Pick<PollTallyPlayerRow, 'firstName' | 'lastName' | 'profilePhotoUrl'>;
+  player:
+    | PollPlayingXiPlayerRow
+    | Pick<PollTallyPlayerRow, 'firstName' | 'lastName' | 'profilePhotoUrl'>;
 }): React.ReactElement {
   const badges =
     'isTeamCaptain' in player || 'isTeamViceCaptain' in player || 'isWicketkeeper' in player
@@ -344,7 +350,13 @@ function SwitchPlayerPickerModal({
             ) : null}
           </ScrollView>
 
-          <Button variant="tertiary" label="Cancel" onPress={onClose} disabled={working} className="mt-4 w-full" />
+          <Button
+            variant="tertiary"
+            label="Cancel"
+            onPress={onClose}
+            disabled={working}
+            className="mt-4 w-full"
+          />
         </Pressable>
       </Pressable>
     </Modal>
@@ -356,7 +368,9 @@ export interface ConfirmedPlayersScreenProps {
 }
 
 /** Captain views confirmed squad and switches Playing 11 players before the match goes live. */
-export function ConfirmedPlayersScreen({ pollId }: ConfirmedPlayersScreenProps): React.ReactElement {
+export function ConfirmedPlayersScreen({
+  pollId,
+}: ConfirmedPlayersScreenProps): React.ReactElement {
   const router = useRouter();
   const { user } = useAuth();
   const insets = useSafeAreaInsets();
@@ -369,31 +383,34 @@ export function ConfirmedPlayersScreen({ pollId }: ConfirmedPlayersScreenProps):
   const [switchTarget, setSwitchTarget] = useState<PollPlayingXiPlayerRow | null>(null);
   const [confirmRequest, setConfirmRequest] = useState<ConfirmSheetRequest | null>(null);
 
-  const load = useCallback(async (opts?: { silent?: boolean }) => {
-    if (!opts?.silent) {
-      setLoading(true);
-    }
-    setError(null);
-    try {
-      const data = await getPollPlayingXiSelection(pollId);
-      setSelection(data);
-      if (!data.hasSavedSquad) {
-        setError('Playing 11 has not been confirmed yet.');
+  const load = useCallback(
+    async (opts?: { silent?: boolean }) => {
+      if (!opts?.silent) {
+        setLoading(true);
       }
-
+      setError(null);
       try {
-        setMatch(await getMatch(data.matchId));
+        const data = await getPollPlayingXiSelection(pollId);
+        setSelection(data);
+        if (!data.hasSavedSquad) {
+          setError('Playing 11 has not been confirmed yet.');
+        }
+
+        try {
+          setMatch(await getMatch(data.matchId));
+        } catch {
+          setMatch(null);
+        }
       } catch {
+        setError('Could not load confirmed players.');
+        setSelection(null);
         setMatch(null);
+      } finally {
+        setLoading(false);
       }
-    } catch {
-      setError('Could not load confirmed players.');
-      setSelection(null);
-      setMatch(null);
-    } finally {
-      setLoading(false);
-    }
-  }, [pollId]);
+    },
+    [pollId],
+  );
 
   const hasLoadedRef = useRef(false);
   useFocusEffect(
@@ -459,9 +476,7 @@ export function ConfirmedPlayersScreen({ pollId }: ConfirmedPlayersScreenProps):
       setSwitchTarget(null);
     } catch (err) {
       if (!confirmPenaltyCancellation) {
-        setError(
-          err instanceof ApiRequestError ? err.message : 'Could not switch players.',
-        );
+        setError(err instanceof ApiRequestError ? err.message : 'Could not switch players.');
       }
       throw err;
     } finally {
@@ -657,10 +672,7 @@ export function ConfirmedPlayersScreen({ pollId }: ConfirmedPlayersScreenProps):
         onSelect={handleCandidateSelect}
       />
 
-      <ConfirmSheet
-        request={confirmRequest}
-        onDismiss={() => setConfirmRequest(null)}
-      />
+      <ConfirmSheet request={confirmRequest} onDismiss={() => setConfirmRequest(null)} />
     </View>
   );
 }

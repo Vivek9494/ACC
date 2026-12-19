@@ -3,11 +3,10 @@ import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, Image, Pressable, ScrollView, View } from 'react-native';
 import { CircularAddButton } from '../../src/components/ui/CircularAddButton';
-import { Text, FIELD_ORANGE } from '@acc/ui';
+import { Text, FIELD_ORANGE, StatusPill } from '@acc/ui';
 import { BallTypeIcon } from '../../src/components/ui/BallTypeIcon';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { StatusPill } from '../../src/components/ui/StatusPill';
 import { ApiRequestError, listTournaments } from '@acc/api-client';
 import { useAuth } from '../../src/lib/auth-context';
 import { tournamentNewHref } from '../../src/lib/tournament-detail-route';
@@ -53,9 +52,7 @@ export default function TournamentsScreen(): React.ReactElement {
       })
       .catch((err: unknown) => {
         if (!cancelled) {
-          setError(
-            err instanceof ApiRequestError ? err.message : 'Could not load tournaments.',
-          );
+          setError(err instanceof ApiRequestError ? err.message : 'Could not load tournaments.');
         }
       })
       .finally(() => {
@@ -116,46 +113,47 @@ export default function TournamentsScreen(): React.ReactElement {
           </View>
         ) : tournaments.length === 0 ? (
           <View className="items-center py-16">
-            <Text className="font-sans text-base text-on-surface-variant">
-              No tournaments yet.
-            </Text>
+            <Text className="font-sans text-base text-on-surface-variant">No tournaments yet.</Text>
           </View>
         ) : (
           tournaments.map((t) => {
             const posterUri = resolveMediaDisplayUrl(t.posterUrl);
             return (
-            <Pressable
-              key={t.id}
-              onPress={() => router.push(`/tournaments/${t.id}`)}
-              className="flex-row items-center gap-3 rounded-control border border-outline-variant bg-surface-container-lowest p-3 active:opacity-80"
-            >
-              {posterUri ? (
-                <Image
-                  source={{ uri: posterUri }}
-                  className="h-14 w-14 rounded-control"
-                  resizeMode="cover"
-                />
-              ) : (
-                <View className="h-14 w-14 items-center justify-center rounded-control bg-surface-container-high">
-                  <Text className="font-sans-bold text-lg text-on-surface-variant">
-                    {t.name.slice(0, 1).toUpperCase()}
+              <Pressable
+                key={t.id}
+                onPress={() => router.push(`/tournaments/${t.id}`)}
+                className="flex-row items-center gap-3 rounded-control border border-outline-variant bg-surface-container-lowest p-3 active:opacity-80"
+              >
+                {posterUri ? (
+                  <Image
+                    source={{ uri: posterUri }}
+                    className="h-14 w-14 rounded-control"
+                    resizeMode="cover"
+                  />
+                ) : (
+                  <View className="h-14 w-14 items-center justify-center rounded-control bg-surface-container-high">
+                    <Text className="font-sans-bold text-lg text-on-surface-variant">
+                      {t.name.slice(0, 1).toUpperCase()}
+                    </Text>
+                  </View>
+                )}
+                <View className="flex-1 gap-1">
+                  <View className="flex-row items-center gap-2">
+                    <BallTypeIcon ballType={t.ballType} size={20} />
+                    <Text
+                      className="flex-1 font-sans-semibold text-base text-on-surface"
+                      numberOfLines={1}
+                    >
+                      {t.name}
+                    </Text>
+                  </View>
+                  <Text className="font-sans text-sm text-on-surface-variant">
+                    {TYPE_LABELS[t.type]} • {t.year} • {t.teamCount}{' '}
+                    {t.teamCount === 1 ? 'team' : 'teams'}
                   </Text>
                 </View>
-              )}
-              <View className="flex-1 gap-1">
-                <View className="flex-row items-center gap-2">
-                  <BallTypeIcon ballType={t.ballType} size={20} />
-                  <Text className="flex-1 font-sans-semibold text-base text-on-surface" numberOfLines={1}>
-                    {t.name}
-                  </Text>
-                </View>
-                <Text className="font-sans text-sm text-on-surface-variant">
-                  {TYPE_LABELS[t.type]} • {t.year} • {t.teamCount}{' '}
-                  {t.teamCount === 1 ? 'team' : 'teams'}
-                </Text>
-              </View>
-              <StatusPill {...tournamentStatusPill(t)} />
-            </Pressable>
+                <StatusPill {...tournamentStatusPill(t)} />
+              </Pressable>
             );
           })
         )}

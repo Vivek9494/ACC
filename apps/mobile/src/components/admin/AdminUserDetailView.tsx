@@ -4,7 +4,7 @@ import { useCallback, useRef, useState } from 'react';
 import { ActivityIndicator, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { InningsTabs } from '../InningsTabs';
+import { InningsTabs } from '@acc/scoring-ui';
 import { ScreenHeader } from '../ui/ScreenHeader';
 import { Text, FIELD_ORANGE } from '@acc/ui';
 import {
@@ -104,9 +104,7 @@ export function AdminUserDetailView({
       })
       .catch((err: unknown) => {
         setRegenerateTempPasswordError(
-          err instanceof ApiRequestError
-            ? err.message
-            : 'Could not generate a temporary password.',
+          err instanceof ApiRequestError ? err.message : 'Could not generate a temporary password.',
         );
       })
       .finally(() => setRegeneratingTempPassword(false));

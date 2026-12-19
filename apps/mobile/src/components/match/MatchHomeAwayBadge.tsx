@@ -3,8 +3,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { palette } from '@/theme/colors';
 
-import type { StatusPillTintTone } from '../ui/StatusPill';
-import { Text } from '@acc/ui';
+import { type StatusPillTintTone, Text } from '@acc/ui';
 
 export interface MatchHomeAwayBadgeProps {
   homeAway: HomeAway;
@@ -18,8 +17,7 @@ export function MatchHomeAwayBadge({
   onTintTone,
 }: MatchHomeAwayBadgeProps): React.ReactElement {
   if (onTintTone) {
-    const textColor =
-      onTintTone === 'secondary' ? palette.tealText : palette.orangeText;
+    const textColor = onTintTone === 'secondary' ? palette.tealText : palette.orangeText;
     return (
       <View style={styles.onTint}>
         <Text variant="caption" style={[styles.label, { color: textColor }]}>

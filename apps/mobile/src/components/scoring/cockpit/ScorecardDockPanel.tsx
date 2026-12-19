@@ -29,7 +29,7 @@ import { getSquadCandidates } from '@acc/api-client';
 import { Text } from '@acc/ui';
 import { colors } from '../../../theme/colors';
 import { TYPE } from '../../../theme/typography';
-import { recentBallChipStyle } from '../liveScoringKeypadTokens';
+import { recentBallChipStyle } from '@acc/scoring-ui';
 import { CockpitPanel } from './CockpitPanel';
 
 type ScorecardDockTab = 'scorecard' | 'partnerships' | 'overs' | 'fow' | 'squads';
@@ -49,8 +49,7 @@ const COL_B = 36;
 const COL_4S = 36;
 const COL_6S = 36;
 const COL_SR = 56;
-const STATS_WIDTH =
-  COL_R + COL_B + COL_4S + COL_6S + COL_SR + STAT_COL_GAP * 4;
+const STATS_WIDTH = COL_R + COL_B + COL_4S + COL_6S + COL_SR + STAT_COL_GAP * 4;
 
 const HEADER_ROW: ViewStyle = {
   flexDirection: 'row',
@@ -106,14 +105,7 @@ const BOWL_ECO = 52;
 const BOWL_WD = 32;
 const BOWL_NB = 32;
 const BOWL_STATS_WIDTH =
-  BOWL_O +
-  BOWL_M +
-  BOWL_R +
-  BOWL_W +
-  BOWL_ECO +
-  BOWL_WD +
-  BOWL_NB +
-  STAT_COL_GAP * 6;
+  BOWL_O + BOWL_M + BOWL_R + BOWL_W + BOWL_ECO + BOWL_WD + BOWL_NB + STAT_COL_GAP * 6;
 
 const SECTION_TITLE: ViewStyle = {
   paddingHorizontal: 8,
@@ -157,7 +149,10 @@ function FallOfWicketRow({
           {score}
         </Text>
       </View>
-      <Text className="min-w-0 flex-1 font-sans text-caption text-on-surface-variant" numberOfLines={1}>
+      <Text
+        className="min-w-0 flex-1 font-sans text-caption text-on-surface-variant"
+        numberOfLines={1}
+      >
         {howOut}
       </Text>
       <StatCell value={fow.oversText} width={FOW_OVER} nowrap />
@@ -167,9 +162,7 @@ function FallOfWicketRow({
 
 /** Bowlers who've delivered ≥1 ball — engine fold order (first appearance). */
 function bowlersWhoHaveBowled(innings: InningsScorecard): BowlerCard[] {
-  return innings.bowlers.filter(
-    (b) => b.legalBalls > 0 || b.wides > 0 || b.noBalls > 0,
-  );
+  return innings.bowlers.filter((b) => b.legalBalls > 0 || b.wides > 0 || b.noBalls > 0);
 }
 
 type BattingRow =
@@ -325,7 +318,11 @@ function OverBallChips({ balls }: { balls: readonly string[] }): React.ReactElem
       {balls.map((code, index) => {
         const chip = recentBallChipStyle(code, false);
         const textSize =
-          chip.label.length > 3 ? 'text-[8px]' : chip.label.length > 2 ? 'text-[9px]' : 'text-[10px]';
+          chip.label.length > 3
+            ? 'text-[8px]'
+            : chip.label.length > 2
+              ? 'text-[9px]'
+              : 'text-[10px]';
         return (
           <View
             key={`${index}-${code}`}
@@ -495,18 +492,15 @@ function buildBattingRows(
   const waiting = battingXi
     .filter((p) => !seen.has(p.userId))
     .slice()
-    .sort((a, b) => (a.battingOrder ?? 999) - (b.battingOrder ?? 999) || a.userId.localeCompare(b.userId))
+    .sort(
+      (a, b) =>
+        (a.battingOrder ?? 999) - (b.battingOrder ?? 999) || a.userId.localeCompare(b.userId),
+    )
     .map((p): BattingRow => ({ kind: 'waiting', playerId: p.userId }));
   return [...batted, ...waiting];
 }
 
-function StatHeaderCell({
-  label,
-  width,
-}: {
-  label: string;
-  width: number;
-}): React.ReactElement {
+function StatHeaderCell({ label, width }: { label: string; width: number }): React.ReactElement {
   return (
     <Text style={{ ...STAT_HEADER, width }} numberOfLines={1}>
       {label}
@@ -776,9 +770,7 @@ export function ScorecardDockPanel({
   const showBallLevel = scorecardHasBallByBall(card);
   const visibleTabs = useMemo(
     () =>
-      TABS.filter(
-        (item) => showBallLevel || (item.id !== 'partnerships' && item.id !== 'overs'),
-      ),
+      TABS.filter((item) => showBallLevel || (item.id !== 'partnerships' && item.id !== 'overs')),
     [showBallLevel],
   );
   const [tab, setTab] = useState<ScorecardDockTab>(innings ? 'scorecard' : 'squads');
@@ -791,10 +783,7 @@ export function ScorecardDockPanel({
     () => (innings ? buildBattingRows(innings, battingXi) : []),
     [battingXi, innings],
   );
-  const bowlingRows = useMemo(
-    () => (innings ? bowlersWhoHaveBowled(innings) : []),
-    [innings],
-  );
+  const bowlingRows = useMemo(() => (innings ? bowlersWhoHaveBowled(innings) : []), [innings]);
   const partnershipTabRows = useMemo(
     () => (innings ? partnershipDisplayRows(innings) : []),
     [innings],
@@ -910,8 +899,7 @@ export function ScorecardDockPanel({
                 }
 
                 const { card: batter } = row;
-                const onStrike =
-                  batter.playerId === innings.currentStrikerId && !batter.isOut;
+                const onStrike = batter.playerId === innings.currentStrikerId && !batter.isOut;
                 const atCrease =
                   !batter.isOut &&
                   (batter.playerId === innings.currentStrikerId ||
@@ -1016,8 +1004,7 @@ export function ScorecardDockPanel({
                 </View>
               ) : (
                 bowlingRows.map((bowler) => {
-                  const current =
-                    isLiveInnings && bowler.playerId === innings.currentBowlerId;
+                  const current = isLiveInnings && bowler.playerId === innings.currentBowlerId;
                   return (
                     <View key={bowler.playerId} style={DATA_ROW}>
                       <Text

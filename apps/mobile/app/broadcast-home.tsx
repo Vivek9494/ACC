@@ -12,11 +12,14 @@ import { ActivityIndicator, Pressable, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ObsConnectionSettingsModal } from '../src/components/scoring/cockpit/ObsConnectionSettingsModal';
-import { Button, Text, TextInput } from '@acc/ui';
-import { Card, CARD_BORDER_CLASS } from '../src/components/ui/Card';
+import { Button, Text, TextInput, Card, CARD_BORDER_CLASS } from '@acc/ui';
 import { KeyboardAwareFormScrollView } from '../src/components/ui/KeyboardAwareFormScrollView';
 import { Select, type SelectOption } from '../src/components/ui/Select';
-import { ApiRequestError, getBroadcastEntryMatches, getBroadcastEntryTournaments } from '@acc/api-client';
+import {
+  ApiRequestError,
+  getBroadcastEntryMatches,
+  getBroadcastEntryTournaments,
+} from '@acc/api-client';
 import { hasAscObsBridge } from '../src/lib/asc-broadcast-bridge';
 import { useAuth } from '../src/lib/auth-context';
 import { confirmActionAlert } from '../src/lib/confirm-action-alert';
@@ -121,8 +124,7 @@ export default function BroadcastHomeScreen(): React.ReactElement {
       if (!match) {
         return <Text className="font-sans text-base text-text">{option.label}</Text>;
       }
-      const { teamAName, teamBName, dateLabel, statusLabel } =
-        broadcastEntryMatchLabelParts(match);
+      const { teamAName, teamBName, dateLabel, statusLabel } = broadcastEntryMatchLabelParts(match);
       return (
         <Text className="font-sans text-base text-text">
           <Text className="font-sans-bold">{teamAName}</Text>
@@ -230,12 +232,7 @@ export default function BroadcastHomeScreen(): React.ReactElement {
             </View>
 
             <View className="mt-6 flex-row gap-3 border-t border-border pt-5">
-              <Button
-                variant="tertiary"
-                label="Log out"
-                onPress={onLogout}
-                className="flex-1"
-              />
+              <Button variant="tertiary" label="Log out" onPress={onLogout} className="flex-1" />
               {obsBridge ? (
                 <Button
                   variant="secondary"

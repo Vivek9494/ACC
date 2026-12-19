@@ -7,19 +7,10 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import {
-  ActivityIndicator,
-  FlatList,
-  Pressable,
-  View,
-} from 'react-native';
+import { ActivityIndicator, FlatList, Pressable, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import {
-  ApiRequestError,
-  addPlayersToTeam,
-  listTeamAddPlayerCandidates,
-} from '@acc/api-client';
+import { ApiRequestError, addPlayersToTeam, listTeamAddPlayerCandidates } from '@acc/api-client';
 import { openConfirmSheet } from '../ui/ConfirmSheetProvider';
 import { PlayerAvatar } from '../tournament/PlayerAvatar';
 import { VerifyPlayerRatingsRow } from '../tournament/verify-players/VerifyPlayerRatingsRow';
@@ -31,8 +22,8 @@ import {
   TextInput,
   FIELD_MUTED,
   FIELD_ORANGE,
+  Card,
 } from '@acc/ui';
-import { Card } from '../ui/Card';
 import { EMPTY_PLAYERS_ILLUSTRATION } from '../ui/empty-state-illustrations';
 import { KeyboardAwareFormContainer } from '../ui/KeyboardAwareFormScrollView';
 import {
@@ -68,7 +59,7 @@ function SelectablePlayerCard({
     <Card
       onPress={disabled && !selected ? undefined : onToggle}
       accessibilityRole="button"
-      className={`flex-row items-center gap-3 rounded-control border ${ selected ? 'border-primary' : 'border-outline-variant' } ${disabled && !selected ? 'opacity-50' : ''}`}
+      className={`flex-row items-center gap-3 rounded-control border ${selected ? 'border-primary' : 'border-outline-variant'} ${disabled && !selected ? 'opacity-50' : ''}`}
     >
       <PlayerAvatar
         firstName={player.firstName}
@@ -87,7 +78,7 @@ function SelectablePlayerCard({
         />
       </View>
       <View
-        className={`h-7 w-7 items-center justify-center rounded-full border ${ selected ? 'border-primary bg-primary' : 'border-outline-variant bg-surface-container-lowest' }`}
+        className={`h-7 w-7 items-center justify-center rounded-full border ${selected ? 'border-primary bg-primary' : 'border-outline-variant bg-surface-container-lowest'}`}
       >
         {selected ? <Ionicons name="checkmark" size={18} color="#FFFFFF" /> : null}
       </View>
@@ -235,7 +226,9 @@ export function TeamAddPlayersScreen({
   const capHint =
     picker?.playersPerTeamCap != null
       ? `${picker.currentRosterSize}/${picker.playersPerTeamCap} on roster${
-          rosterSlotsRemaining != null ? ` · ${rosterSlotsRemaining} slot${rosterSlotsRemaining === 1 ? '' : 's'} left` : ''
+          rosterSlotsRemaining != null
+            ? ` · ${rosterSlotsRemaining} slot${rosterSlotsRemaining === 1 ? '' : 's'} left`
+            : ''
         }`
       : null;
 
@@ -288,7 +281,7 @@ export function TeamAddPlayersScreen({
                       <Pressable
                         key={tab.key}
                         onPress={() => setLeatherTab(tab.key)}
-                        className={`min-w-0 flex-1 ${PILL_TAB_CHIP_BASE_CLASS} ${ active ? PILL_TAB_CHIP_ACTIVE_CLASS : PILL_TAB_CHIP_INACTIVE_CLASS }`}
+                        className={`min-w-0 flex-1 ${PILL_TAB_CHIP_BASE_CLASS} ${active ? PILL_TAB_CHIP_ACTIVE_CLASS : PILL_TAB_CHIP_INACTIVE_CLASS}`}
                       >
                         {active ? <AccentGradientFill /> : null}
                         <Text

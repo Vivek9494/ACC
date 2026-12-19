@@ -6,7 +6,7 @@ import {
   type TournamentSummary,
 } from '@acc/types';
 
-import type { StatusPillVariant } from '../components/ui/StatusPill';
+import type { StatusPillVariant } from '@acc/ui';
 
 export function tournamentStatusPill(
   tournament: Pick<TournamentSummary, 'startAt' | 'endAt' | 'timezone' | 'displayStatus'>,

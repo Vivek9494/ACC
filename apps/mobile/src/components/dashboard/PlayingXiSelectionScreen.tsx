@@ -16,14 +16,7 @@ import { MaterialIcons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { useRouter, type Href } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import {
-  ActivityIndicator,
-  Animated,
-  Modal,
-  Pressable,
-  ScrollView,
-  View,
-} from 'react-native';
+import { ActivityIndicator, Animated, Modal, Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import {
@@ -45,8 +38,7 @@ import {
   shakePlayingXiCounter,
 } from '../../lib/playing-xi-limits';
 import { PlayerAvatar } from '../tournament/PlayerAvatar';
-import { Button, Text, FIELD_ORANGE } from '@acc/ui';
-import { CARD_ELEVATION_STYLE } from '../ui/Card';
+import { Button, Text, FIELD_ORANGE, CARD_ELEVATION_STYLE } from '@acc/ui';
 import { ScreenHeader } from '../ui/ScreenHeader';
 import { NavyPillTabBar } from '../ui/NavyPillTabBar';
 
@@ -58,9 +50,7 @@ type XiTab = 'in' | 'out';
 type SquadPick = 'PLAYING_XI' | 'SUBSTITUTE' | null;
 type SquadBucket = 'PLAYING_XI' | 'SUBSTITUTE';
 
-function leatherPlayerTypeLabel(
-  player: Pick<PollTallyPlayerRow, 'playerType'>,
-): string | null {
+function leatherPlayerTypeLabel(player: Pick<PollTallyPlayerRow, 'playerType'>): string | null {
   return player.playerType ? REGISTRATION_PLAYER_TYPE_LABELS[player.playerType] : null;
 }
 
@@ -458,14 +448,8 @@ export function PlayingXiSelectionScreen({
   const xiOverLimit = playingXiIds.length > PLAYING_XI_SIZE;
   const subOverLimit = substituteIds.length > MAX_SUBSTITUTES;
   const xiComplete = playingXiIds.length === PLAYING_XI_SIZE;
-  const selectionValid = isPlayingXiSelectionValid(
-    playingXiIds.length,
-    substituteIds.length,
-  );
-  const overLimitNotice = playingXiOverLimitNotice(
-    playingXiIds.length,
-    substituteIds.length,
-  );
+  const selectionValid = isPlayingXiSelectionValid(playingXiIds.length, substituteIds.length);
+  const overLimitNotice = playingXiOverLimitNotice(playingXiIds.length, substituteIds.length);
   const listFull =
     squadBucket === 'PLAYING_XI'
       ? playingXiIds.length >= PLAYING_XI_SIZE
@@ -690,7 +674,9 @@ export function PlayingXiSelectionScreen({
             ) : null}
 
             {activeTab === 'out'
-              ? selection.out.map((player) => <OutReferenceRow key={player.userId} player={player} />)
+              ? selection.out.map((player) => (
+                  <OutReferenceRow key={player.userId} player={player} />
+                ))
               : null}
           </ScrollView>
 
@@ -726,10 +712,7 @@ export function PlayingXiSelectionScreen({
           <Text className="font-sans text-sm text-primary">{error}</Text>
         </View>
       ) : null}
-      <PenaltyInfoModal
-        visible={penaltyInfoVisible}
-        onClose={() => setPenaltyInfoVisible(false)}
-      />
+      <PenaltyInfoModal visible={penaltyInfoVisible} onClose={() => setPenaltyInfoVisible(false)} />
     </View>
   );
 }

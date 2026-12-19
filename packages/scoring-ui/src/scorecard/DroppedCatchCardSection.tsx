@@ -8,7 +8,7 @@ import {
 } from '@acc/types';
 import { useMemo } from 'react';
 
-import type { NameResolver } from '../LiveScorecard';
+import type { NameResolver } from './LiveScorecard';
 import { LiveScoringDroppedCatchCard } from './LiveScoringDroppedCatchCard';
 
 export interface DroppedCatchCardSectionProps {
@@ -32,13 +32,13 @@ export function DroppedCatchCardSection({
     () =>
       Boolean(
         match &&
-          user &&
-          innings &&
-          canViewLiveScoringDroppedCatchCard(user, {
-            tournamentId: match.tournamentId,
-            homeTeamId: match.homeTeamId,
-            awayTeamId: match.awayTeamId,
-          }),
+        user &&
+        innings &&
+        canViewLiveScoringDroppedCatchCard(user, {
+          tournamentId: match.tournamentId,
+          homeTeamId: match.homeTeamId,
+          awayTeamId: match.awayTeamId,
+        }),
       ),
     [innings, match, user],
   );

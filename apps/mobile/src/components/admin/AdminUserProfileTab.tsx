@@ -6,18 +6,11 @@ import { View } from 'react-native';
 
 import { AdminUserSecuritySection } from './AdminUserSecuritySection';
 import { AdminUserMobileContact } from './AdminUserMobileContact';
-import { Card } from '../ui/Card';
-import { Text, FIELD_ORANGE } from '@acc/ui';
+import { Card, Text, FIELD_ORANGE } from '@acc/ui';
 
 type MaterialIconName = ComponentProps<typeof MaterialIcons>['name'];
 
-function DetailRow({
-  label,
-  value,
-}: {
-  label: string;
-  value: string;
-}): React.ReactElement {
+function DetailRow({ label, value }: { label: string; value: string }): React.ReactElement {
   return (
     <View className="gap-1">
       <Text className="font-sans-medium text-xs uppercase tracking-wider text-text-muted">
@@ -112,8 +105,7 @@ export function AdminUserProfileTab({
   regeneratingTempPassword = false,
   regenerateTempPasswordError = null,
 }: AdminUserProfileTabProps): React.ReactElement {
-  const showScopedRoles =
-    user.platformRole !== UserRole.Player && user.roleAssignments.length > 0;
+  const showScopedRoles = user.platformRole !== UserRole.Player && user.roleAssignments.length > 0;
 
   return (
     <View className="gap-4">

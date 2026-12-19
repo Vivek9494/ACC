@@ -4,10 +4,7 @@ import { StyleSheet, View } from 'react-native';
 import { colors } from '@/theme/colors';
 import { TYPE } from '@/theme/typography';
 
-import { Card } from './Card';
-import { MarqueeText } from './MarqueeText';
-import { StatusPill } from './StatusPill';
-import { TeamAvatar, Text } from '@acc/ui';
+import { Card, MarqueeText, StatusPill, TeamAvatar, Text } from '@acc/ui';
 
 export interface LiveMatchCardProps {
   match: GuestFeaturedLiveMatch;

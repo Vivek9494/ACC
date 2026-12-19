@@ -10,13 +10,9 @@ import {
 } from '@acc/types';
 import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
-import Animated, {
-  useAnimatedStyle,
-  useSharedValue,
-  withTiming,
-} from 'react-native-reanimated';
+import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 
-import { InningsTabs } from '../../InningsTabs';
+import { InningsTabs } from '@acc/scoring-ui';
 import { Text, FIELD_ORANGE } from '@acc/ui';
 
 type PeriodTab = 'tournaments' | 'year';
@@ -102,17 +98,11 @@ function TournamentSummaryCard({
         </Pressable>
       </View>
       <View className="flex-row items-center gap-0.5">
-        <TournamentInlineStat
-          label="Matches"
-          value={formatPlayerProfileInteger(stats.matches)}
-        />
+        <TournamentInlineStat label="Matches" value={formatPlayerProfileInteger(stats.matches)} />
         <Text className={CARD_SUBLINE_TEXT}>·</Text>
         <TournamentInlineStat label="Runs" value={formatPlayerProfileInteger(stats.runs)} />
         <Text className={CARD_SUBLINE_TEXT}>·</Text>
-        <TournamentInlineStat
-          label="Wickets"
-          value={formatPlayerProfileInteger(stats.wickets)}
-        />
+        <TournamentInlineStat label="Wickets" value={formatPlayerProfileInteger(stats.wickets)} />
       </View>
     </View>
   );
@@ -144,7 +134,8 @@ export function PlayerProfilePeriodSection({
     opacity: listOpacity.value,
   }));
 
-  const selectedYearRow = selectedYear != null ? byYear.find((row) => row.year === selectedYear) : null;
+  const selectedYearRow =
+    selectedYear != null ? byYear.find((row) => row.year === selectedYear) : null;
   const selectedTournamentRow =
     selectedTournamentId != null
       ? byTournament.find((row) => row.tournamentId === selectedTournamentId)

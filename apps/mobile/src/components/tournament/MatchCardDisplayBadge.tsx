@@ -1,15 +1,10 @@
-import {
-  MatchStateBadgeStyle,
-  resolveMatchStateBadge,
-  type MatchState,
-} from '@acc/types';
+import { MatchStateBadgeStyle, resolveMatchStateBadge, type MatchState } from '@acc/types';
 import { StyleSheet, View } from 'react-native';
 
 import { radius } from '@/theme/radius';
 import { TYPE } from '@/theme/typography';
 
-import { StatusPill } from '../ui/StatusPill';
-import { Text } from '@acc/ui';
+import { StatusPill, Text } from '@acc/ui';
 
 /**
  * Match list centre column width — caption badges stay within this so team

@@ -22,7 +22,11 @@ import { CANCELLED_MATCH_ILLUSTRATION } from '../../../src/components/ui/empty-s
 import { ErrorState } from '../../../src/components/ui/ErrorState';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { TabbedInningsScorecard } from '../../../src/components/TabbedInningsScorecard';
+import {
+  TabbedInningsScorecard,
+  useScorecardResolvers,
+  defaultInningsTabIndex,
+} from '@acc/scoring-ui';
 import { ManOfMatchCard } from '../../../src/components/ManOfMatchCard';
 import { MatchTossSummaryLine } from '../../../src/components/match/MatchTossSummaryLine';
 import { CancelledMatchBanner } from '../../../src/components/scoring/CancelledMatchBanner';
@@ -36,11 +40,7 @@ import {
   getScorecardConfirmation,
 } from '@acc/api-client';
 
-import { useScorecardResolvers } from '../../../src/hooks/useMatchResolvers';
 import { useAuth } from '../../../src/lib/auth-context';
-import {
-  defaultInningsTabIndex,
-} from '../../../src/lib/scorecardInningsTabs';
 import { resolveVenueDisplayTimezone } from '../../../src/lib/venue-time';
 
 /**
@@ -216,10 +216,7 @@ export default function ScorecardResultScreen(): React.ReactElement {
     confirmEligibility?.confirmSide !== ScorecardConfirmSide.Admin &&
     Boolean(confirmEligibility?.homeTeam && confirmEligibility?.awayTeam);
 
-  function teamProgressLine(
-    label: string,
-    confirmed: boolean,
-  ): string {
+  function teamProgressLine(label: string, confirmed: boolean): string {
     return `${label}: ${confirmed ? 'confirmed ✓' : 'pending'}`;
   }
 
@@ -251,9 +248,7 @@ export default function ScorecardResultScreen(): React.ReactElement {
         }
         contentContainerStyle={showCancelledEmpty ? { flexGrow: 1 } : undefined}
       >
-        {error ? (
-          <ErrorState message={error} onRetry={() => void load()} />
-        ) : null}
+        {error ? <ErrorState message={error} onRetry={() => void load()} /> : null}
 
         {showCancelledEmpty ? (
           <View className="flex-1 justify-center">
@@ -305,15 +300,11 @@ export default function ScorecardResultScreen(): React.ReactElement {
               </View>
             ) : null}
 
-            {showCancelledBanner ? (
-              <CancelledMatchBanner reason={cancelledReason} />
-            ) : null}
+            {showCancelledBanner ? <CancelledMatchBanner reason={cancelledReason} /> : null}
 
             {!isCancelled ? <MatchTossSummaryLine match={match} /> : null}
 
-            {showResultBanner && resultLine ? (
-              <MatchResultBanner resultLine={resultLine} />
-            ) : null}
+            {showResultBanner && resultLine ? <MatchResultBanner resultLine={resultLine} /> : null}
 
             {card && card.innings.length === 0 ? (
               <View className="rounded-control border border-outline-variant bg-surface-container-lowest p-4">

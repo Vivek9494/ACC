@@ -6,19 +6,13 @@ import {
   type MatchListSortPreference,
 } from '@acc/types';
 import { useEffect, useRef, useState, type ReactElement } from 'react';
-import {
-  Animated,
-  Pressable,
-  StyleSheet,
-  View,
-} from 'react-native';
+import { Animated, Pressable, StyleSheet, View } from 'react-native';
 import { Image } from 'expo-image';
 
 import { palette } from '@/theme/colors';
 import { TYPE } from '@/theme/typography';
 import { radius } from '../../theme/radius';
-import { INPUT_SHADOW_STYLE, Text } from '@acc/ui';
-import { MarqueeText } from '../ui/MarqueeText';
+import { INPUT_SHADOW_STYLE, Text, MarqueeText } from '@acc/ui';
 import type { MatchTeamFilterOption } from './MatchTeamFilterSheet';
 
 const CONTROL_SIZE = 48;
@@ -36,13 +30,7 @@ function teamInitials(name: string): string {
   return `${parts[0]![0] ?? ''}${parts[1]![0] ?? ''}`.toUpperCase();
 }
 
-function ClosedTeamLogo({
-  name,
-  logoUrl,
-}: {
-  name: string;
-  logoUrl: string | null;
-}): ReactElement {
+function ClosedTeamLogo({ name, logoUrl }: { name: string; logoUrl: string | null }): ReactElement {
   const resolved = logoUrl?.trim() ? logoUrl.trim() : null;
   const [failed, setFailed] = useState(false);
   const showImage = Boolean(resolved && !failed);
@@ -85,7 +73,7 @@ export function MatchTeamFilterSortBar({
   sortToast,
 }: MatchTeamFilterSortBarProps): ReactElement {
   const selectedTeam =
-    selectedTeamId == null ? null : teams.find((team) => team.id === selectedTeamId) ?? null;
+    selectedTeamId == null ? null : (teams.find((team) => team.id === selectedTeamId) ?? null);
   const label = selectedTeam?.name ?? 'All teams';
   const sortScale = useRef(new Animated.Value(1)).current;
   const toastOpacity = useRef(new Animated.Value(0)).current;
@@ -146,10 +134,7 @@ export function MatchTeamFilterSortBar({
       </Animated.View>
 
       {sortToast ? (
-        <Animated.View
-          pointerEvents="none"
-          style={[styles.toast, { opacity: toastOpacity }]}
-        >
+        <Animated.View pointerEvents="none" style={[styles.toast, { opacity: toastOpacity }]}>
           <Text style={styles.toastText}>{sortToast}</Text>
         </Animated.View>
       ) : null}

@@ -2,19 +2,12 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import type { HomeAway } from '@acc/types';
-import {
-  lightSecondaryCardGradient,
-  matchDetailsCardGradient,
-  palette,
-} from '@/theme/colors';
+import { lightSecondaryCardGradient, matchDetailsCardGradient, palette } from '@/theme/colors';
 import { radius } from '@/theme/radius';
 import { TYPE } from '@/theme/typography';
 
 import { MatchHomeAwayBadgeOrNull } from '../match/MatchHomeAwayBadge';
-import { Card } from './Card';
-import { MarqueeText } from './MarqueeText';
-import { StatusPill, type StatusPillTintTone } from './StatusPill';
-import { TeamAvatar, Text } from '@acc/ui';
+import { Card, MarqueeText, StatusPill, type StatusPillTintTone, TeamAvatar, Text } from '@acc/ui';
 
 export type MatchSummaryCardStatus = 'UPCOMING' | 'LIVE' | 'COMPLETED';
 
@@ -73,11 +66,7 @@ function TeamRow({
 }): React.ReactElement {
   const scoreVisible = showScore && team.score;
   const scoreClass = team.isWinner ? 'text-primary' : 'text-on-surface';
-  const nameColor = tinted
-    ? palette.navy
-    : team.isWinner
-      ? palette.orange
-      : palette.navy;
+  const nameColor = tinted ? palette.navy : team.isWinner ? palette.orange : palette.navy;
 
   return (
     <View className="flex-row items-center gap-3">
@@ -120,8 +109,7 @@ function CardBody({
 }: Omit<MatchSummaryCardProps, 'onPress'>): React.ReactElement {
   const showScore = status !== 'UPCOMING';
   const tinted = surfaceTint != null;
-  const timeColor =
-    surfaceTint === 'secondary' ? palette.tealText : palette.orangeText;
+  const timeColor = surfaceTint === 'secondary' ? palette.tealText : palette.orangeText;
   const footerLine =
     status === 'LIVE' || status === 'UPCOMING'
       ? infoLine
@@ -129,8 +117,7 @@ function CardBody({
         ? resultLine
         : null;
   const schedule = dateTimeLine ? splitScheduleLine(dateTimeLine) : null;
-  const dividerColor =
-    surfaceTint === 'secondary' ? palette.tealBorder : palette.orangeBorder;
+  const dividerColor = surfaceTint === 'secondary' ? palette.tealBorder : palette.orangeBorder;
 
   return (
     <View className="gap-4">
@@ -140,9 +127,7 @@ function CardBody({
             variant="secondary"
             numberOfLines={1}
             className={
-              tinted
-                ? 'flex-1 font-sans-medium'
-                : 'flex-1 font-sans-medium text-on-surface-variant'
+              tinted ? 'flex-1 font-sans-medium' : 'flex-1 font-sans-medium text-on-surface-variant'
             }
             style={tinted ? { color: palette.navySecondary } : undefined}
           >
@@ -152,11 +137,7 @@ function CardBody({
             <MatchHomeAwayBadgeOrNull homeAway={homeAway} onTintTone={surfaceTint} />
             {status === 'LIVE' ? <StatusPill variant="live" label="Live" /> : null}
             {status === 'UPCOMING' ? (
-              <StatusPill
-                variant="upcoming"
-                label="Upcoming"
-                onTintTone={surfaceTint}
-              />
+              <StatusPill variant="upcoming" label="Upcoming" onTintTone={surfaceTint} />
             ) : null}
           </View>
         </View>

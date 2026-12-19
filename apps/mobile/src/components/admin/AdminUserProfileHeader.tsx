@@ -3,9 +3,8 @@ import { formatPlayerProfileDisplayName } from '@acc/types';
 import { Ionicons } from '@expo/vector-icons';
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import { MarqueeText } from '../ui/MarqueeText';
+import { MarqueeText, FIELD_ORANGE } from '@acc/ui';
 import { ProfileAvatarLarge } from '../ui/ProfileAvatarLarge';
-import { FIELD_ORANGE } from '@acc/ui';
 import { palette } from '@/theme/colors';
 
 export interface AdminUserProfileHeaderProps {

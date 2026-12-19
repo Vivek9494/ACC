@@ -1,13 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
 import { memo, useEffect, useRef, useState } from 'react';
-import {
-  Animated,
-  Platform,
-  Pressable,
-  StyleSheet,
-  View,
-} from 'react-native';
+import { Animated, Platform, Pressable, StyleSheet, View } from 'react-native';
 import type { TournamentSummary } from '@acc/types';
 import { colors } from '@/theme/colors';
 
@@ -18,9 +12,8 @@ import {
 } from '../../lib/tournament-display';
 import { resolveMediaDisplayUrl } from '../../lib/media-url';
 import { BallTypeIcon } from './BallTypeIcon';
-import { INPUT_SHADOW_STYLE, Text } from '@acc/ui';
+import { INPUT_SHADOW_STYLE, Text, StatusPill } from '@acc/ui';
 import { OverflowMenu, type OverflowMenuAction } from './OverflowMenu';
-import { StatusPill } from './StatusPill';
 import { radius } from '../../theme/radius';
 
 export interface TournamentDashboardCardProps {
@@ -36,10 +29,8 @@ export interface TournamentDashboardCardProps {
 }
 
 const BANNER_ASPECT = 16 / 9;
-const FALLBACK_GRADIENT =
-  'linear-gradient(to bottom right, #01406D, #01B4BA)';
-const BADGE_SCRIM =
-  'linear-gradient(to bottom, rgba(1, 64, 109, 0.25), rgba(1, 64, 109, 0))';
+const FALLBACK_GRADIENT = 'linear-gradient(to bottom right, #01406D, #01B4BA)';
+const BADGE_SCRIM = 'linear-gradient(to bottom, rgba(1, 64, 109, 0.25), rgba(1, 64, 109, 0))';
 
 const LEATHER_PATTERN = require('../../../assets/icons/leather-ball.png') as number;
 
@@ -88,11 +79,7 @@ function BannerFallback({ initial }: { initial: string }): React.ReactElement {
         ]}
       />
       <View pointerEvents="none" style={styles.fallbackPatternWrap}>
-        <Image
-          source={LEATHER_PATTERN}
-          style={styles.fallbackPattern}
-          contentFit="contain"
-        />
+        <Image source={LEATHER_PATTERN} style={styles.fallbackPattern} contentFit="contain" />
       </View>
       <Text style={styles.fallbackLetter}>{initial}</Text>
     </View>
@@ -114,8 +101,7 @@ export const TournamentDashboardCard = memo(function TournamentDashboardCard({
 }: TournamentDashboardCardProps): React.ReactElement {
   const pill = tournamentStatusPill(tournament, { cancelled });
   const displayPosterUrl = resolveMediaDisplayUrl(tournament.posterUrl);
-  const hasMenu =
-    (menuActions != null && menuActions.length > 0) || onOverflowPress != null;
+  const hasMenu = (menuActions != null && menuActions.length > 0) || onOverflowPress != null;
   const [imageFailed, setImageFailed] = useState(false);
   const [imageLoaded, setImageLoaded] = useState(false);
   const initial = tournament.name.slice(0, 1).toUpperCase() || 'T';
@@ -146,9 +132,7 @@ export const TournamentDashboardCard = memo(function TournamentDashboardCard({
               setImageLoaded(false);
             }}
           />
-          {cancelled ? (
-            <View pointerEvents="none" style={styles.bannerCancelledWash} />
-          ) : null}
+          {cancelled ? <View pointerEvents="none" style={styles.bannerCancelledWash} /> : null}
         </>
       ) : (
         <BannerFallback initial={initial} />
@@ -192,11 +176,7 @@ export const TournamentDashboardCard = memo(function TournamentDashboardCard({
   const meta = (
     <View className="gap-[10px]">
       <View style={styles.metaRow}>
-        <View
-          style={styles.metaEmojiBox}
-          accessible={false}
-          importantForAccessibility="no"
-        >
+        <View style={styles.metaEmojiBox} accessible={false} importantForAccessibility="no">
           <Text style={[styles.metaEmoji, metaEmojiStyle]}>📍</Text>
         </View>
         <Text className={`flex-1 ${dateClass}`} numberOfLines={1}>
@@ -206,11 +186,7 @@ export const TournamentDashboardCard = memo(function TournamentDashboardCard({
 
       <View className="flex-row items-center justify-between">
         <View style={styles.metaRow}>
-          <View
-            style={styles.metaEmojiBox}
-            accessible={false}
-            importantForAccessibility="no"
-          >
+          <View style={styles.metaEmojiBox} accessible={false} importantForAccessibility="no">
             <Text style={[styles.metaEmoji, metaEmojiStyle]}>📅</Text>
           </View>
           <Text className={dateClass}>
@@ -271,11 +247,7 @@ export const TournamentDashboardCard = memo(function TournamentDashboardCard({
           </View>
 
           {onPress ? (
-            <Pressable
-              onPress={onPress}
-              accessibilityRole="button"
-              className="active:opacity-90"
-            >
+            <Pressable onPress={onPress} accessibilityRole="button" className="active:opacity-90">
               {meta}
             </Pressable>
           ) : (

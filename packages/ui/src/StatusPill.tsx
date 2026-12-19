@@ -1,6 +1,6 @@
 import { StyleSheet, View } from 'react-native';
 
-import { palette } from '@/theme/colors';
+import { palette } from '@acc/theme';
 
 import { Text } from '@acc/ui';
 
@@ -31,8 +31,7 @@ export function StatusPill({
   onTintTone,
 }: StatusPillProps): React.ReactElement {
   if (onTintTone) {
-    const textColor =
-      onTintTone === 'secondary' ? palette.tealText : palette.orangeText;
+    const textColor = onTintTone === 'secondary' ? palette.tealText : palette.orangeText;
     return (
       <View
         className={`h-8 items-center justify-center rounded-full px-3 ${className ?? ''}`.trim()}
@@ -55,10 +54,7 @@ export function StatusPill({
         className={`h-8 flex-row items-center gap-1 rounded-full bg-[#FF7A0F] px-3 ${className ?? ''}`.trim()}
       >
         <View className="h-2 w-2 rounded-full bg-white" />
-        <Text
-          variant="caption"
-          className="font-sans-semibold text-[12px] tracking-wide text-white"
-        >
+        <Text variant="caption" className="font-sans-semibold text-[12px] tracking-wide text-white">
           {label}
         </Text>
       </View>
@@ -70,10 +66,7 @@ export function StatusPill({
       <View
         className={`h-8 items-center justify-center rounded-full bg-[#01B4BA] px-3 ${className ?? ''}`.trim()}
       >
-        <Text
-          variant="caption"
-          className="font-sans-semibold text-[12px] tracking-wide text-white"
-        >
+        <Text variant="caption" className="font-sans-semibold text-[12px] tracking-wide text-white">
           {label}
         </Text>
       </View>
@@ -85,10 +78,7 @@ export function StatusPill({
       <View
         className={`h-8 items-center justify-center rounded-full bg-[#8FA6B8] px-3 ${className ?? ''}`.trim()}
       >
-        <Text
-          variant="caption"
-          className="font-sans-semibold text-[12px] tracking-wide text-white"
-        >
+        <Text variant="caption" className="font-sans-semibold text-[12px] tracking-wide text-white">
           {label}
         </Text>
       </View>
@@ -99,10 +89,7 @@ export function StatusPill({
     <View
       className={`h-8 items-center justify-center rounded-full bg-[#E2EBF2] px-3 ${className ?? ''}`.trim()}
     >
-      <Text
-        variant="caption"
-        className="font-sans-medium text-[12px] tracking-wide text-[#01406D]"
-      >
+      <Text variant="caption" className="font-sans-medium text-[12px] tracking-wide text-[#01406D]">
         {label}
       </Text>
     </View>

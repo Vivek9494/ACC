@@ -3,8 +3,7 @@ import { MaterialIcons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { View } from 'react-native';
 
-import { Button, Text } from '@acc/ui';
-import { Card } from '../ui/Card';
+import { Button, Text, Card } from '@acc/ui';
 
 export interface PunchTimeCardProps {
   card: CaptainPunchTimeCardView;

@@ -31,22 +31,31 @@ import { probes, resetProbes, sheetLog } from './probes';
 jest.mock('@acc/api-client', () => require('../mocks/api'));
 jest.mock('../../src/lib/auth-context', () => require('../mocks/auth-context'));
 jest.mock('../../src/lib/desktop-layout', () => require('../mocks/desktop-layout'));
-jest.mock('../../src/lib/confirm-destructive-delete', () => ({ confirmDestructiveDeleteAlert: jest.fn() }));
+jest.mock('../../src/lib/confirm-destructive-delete', () => ({
+  confirmDestructiveDeleteAlert: jest.fn(),
+}));
 
 jest.mock('@acc/ui/Text', () => ({ Text: require('react-native').Text }));
 jest.mock('@acc/ui/Button', () => require('./probes').inertModule('Button'));
-jest.mock('../../src/components/ui/SegmentedControl', () => require('./probes').inertModule('SegmentedControl'));
-jest.mock('../../src/components/ui/ScreenHeader', () => require('./probes').probeModule('ScreenHeader'));
+jest.mock('../../src/components/ui/SegmentedControl', () =>
+  require('./probes').inertModule('SegmentedControl'),
+);
+jest.mock('../../src/components/ui/ScreenHeader', () =>
+  require('./probes').probeModule('ScreenHeader'),
+);
 
-jest.mock('../../src/components/scoring/BonusRunsDialog', () => require('./probes').cockpitProbeModule('BonusRunsDialog'));
-jest.mock('../../src/components/scoring/ByesDialog', () => require('./probes').probeModule('ByesDialog'));
+jest.mock('../../src/components/scoring/BonusRunsDialog', () =>
+  require('./probes').cockpitProbeModule('BonusRunsDialog'),
+);
+jest.mock('../../src/components/scoring/ByesDialog', () =>
+  require('./probes').probeModule('ByesDialog'),
+);
 jest.mock('../../src/components/scoring/CatchDropFielderPicker', () =>
   require('./probes').cockpitProbeModule('CatchDropFielderPicker'),
 );
-jest.mock('../../src/components/scoring/DroppedCatchCardSection', () =>
-  require('./probes').inertModule('DroppedCatchCardSection'),
+jest.mock('../../src/components/scoring/LegByesDialog', () =>
+  require('./probes').probeModule('LegByesDialog'),
 );
-jest.mock('../../src/components/scoring/LegByesDialog', () => require('./probes').probeModule('LegByesDialog'));
 jest.mock('../../src/components/scoring/LiveScoringHeader', () =>
   require('./probes').probeModule('LiveScoringHeader'),
 );
@@ -56,11 +65,16 @@ jest.mock('../../src/components/scoring/LiveScoringKeypad', () =>
 jest.mock('../../src/components/scoring/LiveScoringPlayerCards', () =>
   require('./probes').probeModule('LiveScoringPlayerCards'),
 );
-jest.mock('../../src/components/scoring/LiveScoringScorecardTab', () =>
-  require('./probes').inertModule('LiveScoringScorecardTab'),
+jest.mock('@acc/scoring-ui', () => ({
+  ...jest.requireActual('@acc/scoring-ui'),
+  ...require('./probes').inertModule('LiveScoringScorecardTab', 'DroppedCatchCardSection'),
+}));
+jest.mock('../../src/components/scoring/MoreOptionsModal', () =>
+  require('./probes').cockpitProbeModule('MoreOptionsModal'),
 );
-jest.mock('../../src/components/scoring/MoreOptionsModal', () => require('./probes').cockpitProbeModule('MoreOptionsModal'));
-jest.mock('../../src/components/scoring/NoBallDialog', () => require('./probes').probeModule('NoBallDialog'));
+jest.mock('../../src/components/scoring/NoBallDialog', () =>
+  require('./probes').probeModule('NoBallDialog'),
+);
 jest.mock('../../src/components/scoring/PenaltyRunsDialog', () =>
   require('./probes').cockpitProbeModule('PenaltyRunsDialog'),
 );
@@ -79,8 +93,12 @@ jest.mock('../../src/components/scoring/ScoringAdminDialogs', () =>
 jest.mock('../../src/components/scoring/ScoringSaveStatusBar', () =>
   require('./probes').probeModule('ScoringSaveStatusBar'),
 );
-jest.mock('../../src/components/scoring/ShortRunDialog', () => require('./probes').cockpitProbeModule('ShortRunDialog'));
-jest.mock('../../src/components/scoring/WideBallDialog', () => require('./probes').probeModule('WideBallDialog'));
+jest.mock('../../src/components/scoring/ShortRunDialog', () =>
+  require('./probes').cockpitProbeModule('ShortRunDialog'),
+);
+jest.mock('../../src/components/scoring/WideBallDialog', () =>
+  require('./probes').probeModule('WideBallDialog'),
+);
 jest.mock('../../src/components/scoring/WicketDismissalSheet', () => {
   const { probeModule, probes } = jest.requireActual<typeof import('./probes')>('./probes');
   return {
@@ -185,12 +203,18 @@ function installServer(server: FakeScoringServer): void {
   api.enterScoringSession.mockImplementation(async () => ({ ok: true }));
   api.getMatch.mockImplementation(async () => server.getMatch());
   api.getScorecard.mockImplementation(async () => server.getScorecard());
-  api.recordDelivery.mockImplementation(async (_m, inningsId, body) => server.recordDelivery(inningsId, body));
-  api.undoLastDelivery.mockImplementation(async (_m, inningsId, body) => server.undoLastDelivery(inningsId, body));
+  api.recordDelivery.mockImplementation(async (_m, inningsId, body) =>
+    server.recordDelivery(inningsId, body),
+  );
+  api.undoLastDelivery.mockImplementation(async (_m, inningsId, body) =>
+    server.undoLastDelivery(inningsId, body),
+  );
   api.setInningsParticipants.mockImplementation(async (_m, inningsId, body) =>
     server.setInningsParticipants(inningsId, body),
   );
-  api.endInnings.mockImplementation(async (_m, inningsId, body) => server.endInnings(inningsId, body));
+  api.endInnings.mockImplementation(async (_m, inningsId, body) =>
+    server.endInnings(inningsId, body),
+  );
 }
 
 export function wicket(
@@ -256,7 +280,10 @@ export interface ScoreDriver {
   openIncomingBatterPrompt: () => Promise<void>;
 }
 
-export async function renderScoreScreen(mode: Mode, server: FakeScoringServer): Promise<ScoreDriver> {
+export async function renderScoreScreen(
+  mode: Mode,
+  server: FakeScoringServer,
+): Promise<ScoreDriver> {
   resetProbes();
   resetRouterMock();
   installServer(server);
@@ -310,7 +337,11 @@ export async function renderScoreScreen(mode: Mode, server: FakeScoringServer): 
     const inn = liveInnings();
     const ids =
       mode === 'cockpit'
-        ? { striker: cockpit().strikerId, nonStriker: cockpit().nonStrikerId, bowler: cockpit().bowlerId }
+        ? {
+            striker: cockpit().strikerId,
+            nonStriker: cockpit().nonStrikerId,
+            bowler: cockpit().bowlerId,
+          }
         : {
             striker: probes.LiveScoringPlayerCards.props().onStrikePlayerId ?? null,
             nonStriker: probes.LiveScoringPlayerCards.props().nonStrikerPlayerId ?? null,
@@ -333,10 +364,13 @@ export async function renderScoreScreen(mode: Mode, server: FakeScoringServer): 
       extras: inn.extras,
       balls: inn.timeline.map((t) => t.code),
       // One banner only — join kept for accidental multi-prompt regressions.
-      prompt: mode === 'cockpit' ? cockpit().prompt : banners.length > 0 ? banners.join(' | ') : null,
+      prompt:
+        mode === 'cockpit' ? cockpit().prompt : banners.length > 0 ? banners.join(' | ') : null,
       error: mode === 'cockpit' ? cockpit().error : mobileError,
       keypadDisabled: mode === 'cockpit' ? cockpit().keypadDisabled : keypad().disabled,
-      saveStatus: (mode === 'cockpit' ? cockpit().saveStatus : probes.ScoringSaveStatusBar.props().status) ?? null,
+      saveStatus:
+        (mode === 'cockpit' ? cockpit().saveStatus : probes.ScoringSaveStatusBar.props().status) ??
+        null,
       inningsSequence: inn.sequence,
       closed: inn.closed,
     };
@@ -353,7 +387,10 @@ export async function renderScoreScreen(mode: Mode, server: FakeScoringServer): 
       if (probes.EndOverConfirmDialog.isMounted() && probes.EndOverConfirmDialog.props().visible) {
         cockpitDialogs.push('EndOverConfirm');
       }
-      if (probes.ConfirmNextBowlerDialog.isMounted() && probes.ConfirmNextBowlerDialog.props().visible) {
+      if (
+        probes.ConfirmNextBowlerDialog.isMounted() &&
+        probes.ConfirmNextBowlerDialog.props().visible
+      ) {
         cockpitDialogs.push('ConfirmNextBowler');
       }
       if (probes.SelectBatsmanDialog.isMounted() && probes.SelectBatsmanDialog.props().visible) {
@@ -361,7 +398,9 @@ export async function renderScoreScreen(mode: Mode, server: FakeScoringServer): 
       }
     }
     return {
-      sheets: sheetLog.filter((e) => e.startsWith('present:')).map((e) => e.slice('present:'.length)),
+      sheets: sheetLog
+        .filter((e) => e.startsWith('present:'))
+        .map((e) => e.slice('present:'.length)),
       route,
       cockpitDialogs,
     };
@@ -370,7 +409,8 @@ export async function renderScoreScreen(mode: Mode, server: FakeScoringServer): 
   async function wicketStep(result: WicketDismissalResult): Promise<WicketConfirmOutcome> {
     let outcome: WicketConfirmOutcome | null = null;
     await step(() => (mode === 'cockpit' ? cockpit().onWicket() : keypad().onWicket()));
-    if (probes.WicketDismissalSheet.presentCount() === 0) throw new Error('Wicket sheet did not open');
+    if (probes.WicketDismissalSheet.presentCount() === 0)
+      throw new Error('Wicket sheet did not open');
     await step(async () => {
       outcome = await probes.WicketDismissalSheet.props().onConfirmWicket(result);
     });
@@ -390,7 +430,9 @@ export async function renderScoreScreen(mode: Mode, server: FakeScoringServer): 
     opened,
     runs: (n) =>
       step(() =>
-        mode === 'cockpit' ? cockpit().onRuns(n, n === 4 || n === 6) : keypad().onRuns(n, n === 4 || n === 6),
+        mode === 'cockpit'
+          ? cockpit().onRuns(n, n === 4 || n === 6)
+          : keypad().onRuns(n, n === 4 || n === 6),
       ),
     wide: async (ran = 0) => {
       if (mode === 'cockpit') return step(() => cockpit().onWide(ran));
@@ -430,10 +472,12 @@ export async function renderScoreScreen(mode: Mode, server: FakeScoringServer): 
       // handleMoreSelect presents the follow-up sheet after a 50 ms gorhom hand-off.
       await step(() => probes.MoreOptionsModal.props().onSelect(action), 60);
     },
-    shortRun: (runsRun, runsShort) => step(() => probes.ShortRunDialog.props().onConfirm({ runsRun, runsShort })),
+    shortRun: (runsRun, runsShort) =>
+      step(() => probes.ShortRunDialog.props().onConfirm({ runsRun, runsShort })),
     penalty: (teamId) => step(() => probes.PenaltyRunsDialog.props().onConfirm(teamId)),
     chooseNextBowler: async (bowlerId) => {
-      if (mode === 'cockpit') return step(() => probes.ConfirmNextBowlerDialog.props().onConfirm(bowlerId));
+      if (mode === 'cockpit')
+        return step(() => probes.ConfirmNextBowlerDialog.props().onConfirm(bowlerId));
       return bowlerFromRoute(bowlerId);
     },
     endOverYes: () => step(() => probes.EndOverConfirmDialog.props().onYes()),
@@ -442,12 +486,17 @@ export async function renderScoreScreen(mode: Mode, server: FakeScoringServer): 
     confirmEndInnings: () => step(() => probes.EndInningsConfirmDialog.props().onConfirm()),
     retrySave: () =>
       step(() =>
-        required(mode === 'cockpit' ? cockpit().onRetrySave : probes.ScoringSaveStatusBar.props().onRetry, 'retry')(),
+        required(
+          mode === 'cockpit' ? cockpit().onRetrySave : probes.ScoringSaveStatusBar.props().onRetry,
+          'retry',
+        )(),
       ),
     discardSave: () =>
       step(() =>
         required(
-          mode === 'cockpit' ? cockpit().onDiscardSave : probes.ScoringSaveStatusBar.props().onDiscard,
+          mode === 'cockpit'
+            ? cockpit().onDiscardSave
+            : probes.ScoringSaveStatusBar.props().onDiscard,
           'discard',
         )(),
       ),

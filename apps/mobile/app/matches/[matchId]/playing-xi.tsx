@@ -10,11 +10,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Animated, Pressable, ScrollView, View } from 'react-native';
 import { PlayerAvatar } from '../../../src/components/tournament/PlayerAvatar';
 import { ScreenHeader } from '../../../src/components/ui/ScreenHeader';
-import { Button, EmptyState, Text, FIELD_ORANGE } from '@acc/ui';
-import { Card } from '../../../src/components/ui/Card';
-import {
-  EMPTY_PLAYERS_SMALL_ILLUSTRATION,
-} from '../../../src/components/ui/empty-state-illustrations';
+import { Button, EmptyState, Text, FIELD_ORANGE, Card } from '@acc/ui';
+import { EMPTY_PLAYERS_SMALL_ILLUSTRATION } from '../../../src/components/ui/empty-state-illustrations';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ApiRequestError, getMatch, getSquadCandidates, lockPlayingXi } from '@acc/api-client';
@@ -61,7 +58,10 @@ export default function PlayingXiScreen(): React.ReactElement {
     if (!matchId || !teamId) return;
     setLoading(true);
     try {
-      const [list, match] = await Promise.all([getSquadCandidates(matchId, teamId), getMatch(matchId)]);
+      const [list, match] = await Promise.all([
+        getSquadCandidates(matchId, teamId),
+        getMatch(matchId),
+      ]);
       setCandidates(list);
       setImpactEnabled(match.impactPlayerEnabled);
       // Pre-fill from any existing locked squad for this team.
@@ -275,9 +275,7 @@ export default function PlayingXiScreen(): React.ReactElement {
       <ScrollView
         className="flex-1"
         contentContainerClassName={
-          candidates.length === 0
-            ? 'flex-grow justify-center px-6 py-4'
-            : 'gap-3 px-6 py-4'
+          candidates.length === 0 ? 'flex-grow justify-center px-6 py-4' : 'gap-3 px-6 py-4'
         }
       >
         {overLimitNotice ? (
@@ -326,11 +324,7 @@ export default function PlayingXiScreen(): React.ReactElement {
                 accessibilityRole="button"
                 className="flex-row items-center gap-3 rounded-control border border-outline-variant"
               >
-                <PlayerAvatar
-                  firstName={c.firstName}
-                  profilePhotoUrl={null}
-                  shape="square"
-                />
+                <PlayerAvatar firstName={c.firstName} profilePhotoUrl={null} shape="square" />
                 <View className="min-w-0 flex-1 gap-0.5">
                   <View className="flex-row items-center gap-2">
                     <Text className="font-sans-bold text-base text-on-surface">
@@ -363,7 +357,7 @@ export default function PlayingXiScreen(): React.ReactElement {
                 ) : null}
 
                 <View
-                  className={`h-6 w-6 items-center justify-center rounded-full border ${ role ? 'border-primary bg-primary' : 'border-outline-variant bg-surface-container-lowest' }`}
+                  className={`h-6 w-6 items-center justify-center rounded-full border ${role ? 'border-primary bg-primary' : 'border-outline-variant bg-surface-container-lowest'}`}
                 >
                   {role ? (
                     <Text className="font-sans-medium text-caption text-on-primary">

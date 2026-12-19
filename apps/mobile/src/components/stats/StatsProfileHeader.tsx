@@ -2,7 +2,7 @@ import { formatPlayerProfileDisplayName } from '@acc/types';
 import { StyleSheet, View } from 'react-native';
 
 import { palette } from '@/theme/colors';
-import { MarqueeText } from '../ui/MarqueeText';
+import { MarqueeText } from '@acc/ui';
 import { ProfileAvatarLarge } from '../ui/ProfileAvatarLarge';
 
 export interface StatsProfileHeaderProps {

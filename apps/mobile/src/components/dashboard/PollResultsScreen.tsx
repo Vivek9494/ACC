@@ -16,8 +16,7 @@ import { getParticipationPollTally, movePollPendingToIn } from '@acc/api-client'
 import { showAppToast } from '../../lib/app-toast';
 import { formatPollCloseLine } from '../../lib/venue-time';
 import { PlayerAvatar } from '../tournament/PlayerAvatar';
-import { Button, Text, FIELD_ORANGE } from '@acc/ui';
-import { Card } from '../ui/Card';
+import { Button, Text, FIELD_ORANGE, Card } from '@acc/ui';
 import { ConfirmSheet, type ConfirmSheetRequest } from '../ui/ConfirmSheet';
 import { ScreenHeader } from '../ui/ScreenHeader';
 import { NavyPillTabBar } from '../ui/NavyPillTabBar';
@@ -120,9 +119,7 @@ function PollResultsPlayerCard({
   moveLoading: boolean;
 }): React.ReactElement {
   const voteTimeLabel =
-    tab !== 'pending' && player.votedAt
-      ? formatPollVoteTimeLabel(player.votedAt, timezone)
-      : null;
+    tab !== 'pending' && player.votedAt ? formatPollVoteTimeLabel(player.votedAt, timezone) : null;
   const manualTag = tab === 'in' ? manualInTag(player) : null;
 
   return (
@@ -211,30 +208,25 @@ export function PollResultsScreen({ pollId }: PollResultsScreenProps): React.Rea
   const canShowMoveUi = Boolean(tally?.canMovePendingToIn);
   const showMoveActions = Boolean(canShowMoveUi && tally?.isClosed);
   const showCloseHint = Boolean(canShowMoveUi && tally && !tally.isClosed);
-  const closeHintLine = tally
-    ? formatPollCloseLine(tally.closesAt, tally.timezone, false)
-    : '';
+  const closeHintLine = tally ? formatPollCloseLine(tally.closesAt, tally.timezone, false) : '';
   const moveSourceActive = isMoveSourceTab(activeTab);
   const showTabMoveControls = showMoveActions && moveSourceActive;
 
-  const applyMoveResult = useCallback(
-    (result: Awaited<ReturnType<typeof movePollPendingToIn>>) => {
-      setTally(result.tally);
+  const applyMoveResult = useCallback((result: Awaited<ReturnType<typeof movePollPendingToIn>>) => {
+    setTally(result.tally);
 
-      if (result.moved.length === 1) {
-        showAppToast(`${playerDisplayName(result.moved[0]!)} moved to IN`);
-      } else if (result.moved.length > 1) {
-        showAppToast(`${result.moved.length} players moved to IN`);
-      }
+    if (result.moved.length === 1) {
+      showAppToast(`${playerDisplayName(result.moved[0]!)} moved to IN`);
+    } else if (result.moved.length > 1) {
+      showAppToast(`${result.moved.length} players moved to IN`);
+    }
 
-      if (result.skipped.length > 0) {
-        showAppToast(
-          `${result.skipped.length} player${result.skipped.length === 1 ? ' was' : 's were'} already IN and were skipped`,
-        );
-      }
-    },
-    [],
-  );
+    if (result.skipped.length > 0) {
+      showAppToast(
+        `${result.skipped.length} player${result.skipped.length === 1 ? ' was' : 's were'} already IN and were skipped`,
+      );
+    }
+  }, []);
 
   const openMoveConfirm = useCallback(
     (player: PollTallyPlayerRow, source: MoveSourceTab) => {
@@ -282,11 +274,7 @@ export function PollResultsScreen({ pollId }: PollResultsScreenProps): React.Rea
       {tally ? (
         <View className="flex-1">
           <View className="overflow-visible px-4 pt-1 pb-2">
-            <PollResultsTabBar
-              tally={tally}
-              activeTab={activeTab}
-              onChange={setActiveTab}
-            />
+            <PollResultsTabBar tally={tally} activeTab={activeTab} onChange={setActiveTab} />
           </View>
 
           <View className="flex-row items-center justify-between px-4 pb-2 pt-2">
@@ -327,10 +315,7 @@ export function PollResultsScreen({ pollId }: PollResultsScreenProps): React.Rea
         </View>
       ) : null}
 
-      <ConfirmSheet
-        request={confirmRequest}
-        onDismiss={() => setConfirmRequest(null)}
-      />
+      <ConfirmSheet request={confirmRequest} onDismiss={() => setConfirmRequest(null)} />
     </SafeAreaView>
   );
 }

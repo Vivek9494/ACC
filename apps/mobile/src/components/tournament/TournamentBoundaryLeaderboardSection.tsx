@@ -9,7 +9,7 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 
-import { InningsTabs } from '../InningsTabs';
+import { InningsTabs } from '@acc/scoring-ui';
 import { EmptyState, Text } from '@acc/ui';
 import { EMPTY_PLAYERS_SMALL_ILLUSTRATION } from '../ui/empty-state-illustrations';
 import { PlayerAvatar } from './PlayerAvatar';
