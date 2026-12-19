@@ -27,5 +27,12 @@ assert.equal(buttonDisabledFill.primary, '#FFD2AE');
 assert.match(glowCss.primary, /rgba\(255, 122, 15, 0\.4\)/);
 assert.match(buildTokensCss(), /--color-navy:\s*#01406D/);
 assert.match(buildTokensCss(), /--radius:\s*15px/);
+assert.match(buildTokensCss(), /--font-brand:\s*'Montserrat'/);
+assert.deepEqual(fonts.rn, {
+  regular: 'Montserrat_400Regular',
+  medium: 'Montserrat_500Medium',
+  semibold: 'Montserrat_600SemiBold',
+  bold: 'Montserrat_700Bold',
+});
 
 console.log('theme token asserts ok');

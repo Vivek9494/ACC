@@ -56,7 +56,8 @@ export const cssVarEntries: ReadonlyArray<readonly [string, string]> = [
   ['--fill-disabled-navy', buttonDisabledFill.navy],
 
   ['--radius', `${radius}px`],
-  ['--font-sans', `'${fonts.family}', ui-sans-serif, system-ui, sans-serif`],
+  // Not `--font-sans`: that name belongs to Tailwind's theme, which aliases this var.
+  ['--font-brand', `'${fonts.family}', ui-sans-serif, system-ui, sans-serif`],
 ];
 
 /** Full `:root { … }` block written to `dist/tokens.css` on build. */

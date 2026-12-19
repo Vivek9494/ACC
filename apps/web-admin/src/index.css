@@ -43,7 +43,7 @@
 }
 
 @theme inline {
-  --font-sans: 'Montserrat', ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-brand);
 
   --radius-sm: var(--radius);
   --radius-md: var(--radius);
@@ -109,13 +109,13 @@
 
 @layer base {
   html {
-    font-family: var(--font-sans);
+    font-family: var(--font-brand);
   }
 
   body {
     background-color: var(--color-app-bg);
     color: var(--color-text);
-    font-family: var(--font-sans);
+    font-family: var(--font-brand);
     font-size: 15px;
     line-height: 1.45;
     -webkit-font-smoothing: antialiased;

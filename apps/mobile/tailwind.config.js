@@ -4,6 +4,8 @@
  *
  * @type {import('tailwindcss').Config}
  */
+const { fonts } = require('@acc/theme');
+
 module.exports = {
   content: ['./app/**/*.{ts,tsx}', './src/**/*.{ts,tsx}'],
   presets: [require('nativewind/preset')],
@@ -157,10 +159,10 @@ module.exports = {
         'tertiary-fixed': '#E2EBF2',
       },
       fontFamily: {
-        sans: ['Montserrat_400Regular'],
-        'sans-medium': ['Montserrat_500Medium'],
-        'sans-semibold': ['Montserrat_600SemiBold'],
-        'sans-bold': ['Montserrat_700Bold'],
+        sans: [fonts.rn.regular],
+        'sans-medium': [fonts.rn.medium],
+        'sans-semibold': [fonts.rn.semibold],
+        'sans-bold': [fonts.rn.bold],
       },
       fontSize: {
         xs: ['12px', { lineHeight: '16px' }],

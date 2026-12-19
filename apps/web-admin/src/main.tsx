@@ -2,9 +2,9 @@ import '@fontsource/montserrat/400.css';
 import '@fontsource/montserrat/500.css';
 import '@fontsource/montserrat/600.css';
 import '@fontsource/montserrat/700.css';
-import '@fontsource/montserrat/800.css';
 import './index.css';
 
+import { fonts } from '@acc/theme';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
@@ -35,7 +35,7 @@ createRoot(root).render(
       <AuthProvider>
         <RouterProvider router={router} />
       </AuthProvider>
-      <Toaster position="top-right" richColors closeButton toastOptions={{ style: { fontFamily: 'Montserrat' } }} />
+      <Toaster position="top-right" richColors closeButton toastOptions={{ style: { fontFamily: fonts.family } }} />
     </QueryClientProvider>
   </StrictMode>,
 );

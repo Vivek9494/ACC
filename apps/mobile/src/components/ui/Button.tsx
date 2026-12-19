@@ -31,6 +31,7 @@ import {
   TERTIARY_SHADOW,
 } from './AccentGradientFill';
 import { Text } from './Text';
+import { fonts } from '@acc/theme';
 import { radius } from '../../theme/radius';
 
 export type ButtonVariant =
@@ -129,6 +130,7 @@ function disabledLabelColor(resolved: ResolvedVariant, disabledIdle: boolean): s
 export const Button = forwardRef<View, ButtonProps>(function Button(
   {
     variant = 'primary',
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars -- deprecated prop, kept out of `...props`
     size: _size,
     loading = false,
     label,
@@ -173,7 +175,7 @@ export const Button = forwardRef<View, ButtonProps>(function Button(
    */
   const labelColor = disabledLabelColor(resolved, isDisabled && !loading);
   const labelStyle = {
-    fontFamily: 'Montserrat_600SemiBold' as const,
+    fontFamily: fonts.rn.semibold,
     fontSize: 15,
     lineHeight: 20,
     letterSpacing: 0,

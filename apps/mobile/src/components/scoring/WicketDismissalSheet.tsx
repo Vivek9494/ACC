@@ -65,6 +65,7 @@ import {
   type RunOutExtraOption,
 } from '@acc/api-client';
 import type { WicketConfirmOutcome, WicketDismissalResult } from '@acc/scoring';
+import { fonts } from '@acc/theme';
 import { radius } from '../../theme/radius';
 import { TYPE } from '../../theme/typography';
 
@@ -242,7 +243,7 @@ function DismissalOptionButton({
       <Text
         style={{
           zIndex: 1,
-          fontFamily: 'Montserrat_600SemiBold',
+          fontFamily: fonts.rn.semibold,
           fontSize: compact ? 14 : 15,
           color: selected ? '#FFFFFF' : NAVY,
           textAlign: 'center',
