@@ -81,11 +81,14 @@ jest.mock('../../src/components/scoring/ScoringSaveStatusBar', () =>
 );
 jest.mock('../../src/components/scoring/ShortRunDialog', () => require('./probes').probeModule('ShortRunDialog'));
 jest.mock('../../src/components/scoring/WideBallDialog', () => require('./probes').probeModule('WideBallDialog'));
-jest.mock('../../src/components/scoring/WicketDismissalSheet', () => ({
-  ...jest.requireActual('../../src/components/scoring/WicketDismissalSheet'),
-  ...require('./probes').probeModule('WicketDismissalSheet'),
-  WicketDismissalModal: require('./probes').probes.WicketDismissalSheet.Component,
-}));
+jest.mock('../../src/components/scoring/WicketDismissalSheet', () => {
+  const { probeModule, probes } = jest.requireActual<typeof import('./probes')>('./probes');
+  return {
+    ...jest.requireActual('../../src/components/scoring/WicketDismissalSheet'),
+    ...probeModule('WicketDismissalSheet'),
+    WicketDismissalModal: probes.WicketDismissalSheet.Component,
+  };
+});
 
 jest.mock('../../src/components/scoring/cockpit/ScoringCockpit', () =>
   require('./probes').probeModule('ScoringCockpit'),

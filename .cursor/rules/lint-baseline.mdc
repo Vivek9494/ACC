@@ -1,0 +1,16 @@
+---
+description: Lint must not get worse — report the eslint error count before and after each step.
+alwaysApply: true
+---
+
+# Lint must not get worse
+
+The repo has known existing lint errors (cleanup is a separate task). Until then:
+
+- **Before** starting a step, run `pnpm lint 2>&1 | tail -3` and note the error count.
+- **After** the step, run it again. The error count must be **≤ the before count**.
+- Report both numbers in the step summary (e.g. "lint: 228 → 228 errors").
+- If the count went up, fix the new errors before committing. Do not add `eslint-disable` comments or new ignore patterns to hit the number — ignores are only for folders that aren't part of the codebase (local tools, build output).
+- Moved files keep their existing errors; that's not "worse" as long as the total doesn't rise.
+
+Baseline after Step 2a-1 follow-up: **228 errors, 37 warnings**.

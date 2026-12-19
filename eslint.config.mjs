@@ -17,6 +17,14 @@ export default tseslint.config(
       '**/coverage/**',
       '**/.expo/**',
       '**/*.tsbuildinfo',
+      // Local tool / scratch folders, not part of the codebase.
+      '.cursor/**',
+      '.impeccable/**',
+      '.pnpm-store/**',
+      '.restore-tmp/**',
+      '.tmp-flicker-frames/**',
+      '.vscode/**',
+      'node_modules.broken/**',
       // Fixture is linted explicitly in verify scripts, not via `eslint .`
       'tools/eslint-plugin-acc-typography/__fixtures__/**',
     ],
