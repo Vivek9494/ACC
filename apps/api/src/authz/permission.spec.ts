@@ -570,10 +570,26 @@ describe('PermissionService', () => {
       expect(result).toBe(true);
     });
 
-    it('denies Captain from editing matches', () => {
+    it('allows Captain of a match team (state + team are enforced in the service)', () => {
       const result = service.evaluate(
         Permission.EDIT_MATCH,
         ctx({ subjects: [UserRole.Captain], tournamentType: TournamentType.ACC, sameTeam: true }),
+      );
+      expect(result).toBe(true);
+    });
+
+    it('denies Captain of another team', () => {
+      const result = service.evaluate(
+        Permission.EDIT_MATCH,
+        ctx({ subjects: [UserRole.Captain], tournamentType: TournamentType.ACC, sameTeam: false }),
+      );
+      expect(result).toBe(false);
+    });
+
+    it('denies Player from editing matches', () => {
+      const result = service.evaluate(
+        Permission.EDIT_MATCH,
+        ctx({ subjects: [UserRole.Player], tournamentType: TournamentType.ACC, sameTeam: true }),
       );
       expect(result).toBe(false);
     });
