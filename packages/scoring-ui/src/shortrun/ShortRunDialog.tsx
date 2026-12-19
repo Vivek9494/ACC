@@ -68,7 +68,7 @@ function OptionButton({
     <Button
       variant={selected ? 'primary' : 'tertiary'}
       accessibilityLabel={detail ? `${label}, ${detail}` : label}
-      accessibilityState={{ selected }}
+      aria-selected={selected}
       onPress={() => {
         void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => undefined);
         onPress();

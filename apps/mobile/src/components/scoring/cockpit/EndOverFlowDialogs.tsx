@@ -1,9 +1,13 @@
 import type { BowlerPickerPlayerRow } from '@acc/types';
 import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, Modal, Pressable, ScrollView, View } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, View } from 'react-native';
 
-import { Button, Text, FIELD_ORANGE, INPUT_SHADOW_STYLE } from '@acc/ui';
+import { Button, Text, FIELD_ORANGE } from '@acc/ui';
 import { ApiRequestError, getBowlerPicker } from '@acc/api-client';
+import { ModalShell } from '@acc/scoring-ui';
+
+const SMALL_CARD = { maxWidth: 384, paddingTop: 0, paddingBottom: 0 };
+export const MEDIUM_CARD = { maxWidth: 448, paddingTop: 0, paddingBottom: 0 };
 
 export interface EndOverConfirmDialogProps {
   visible: boolean;
@@ -18,27 +22,19 @@ export function EndOverConfirmDialog({
   onYes,
 }: EndOverConfirmDialogProps): React.ReactElement {
   return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={onNo}>
-      <Pressable className="flex-1 items-center justify-center bg-scrim px-4" onPress={onNo}>
-        <Pressable
-          className="w-full max-w-sm overflow-hidden rounded-control bg-surface"
-          style={INPUT_SHADOW_STYLE}
-          onPress={(event) => event.stopPropagation()}
-        >
-          <View className="border-b border-outline-variant px-4 py-3">
-            <Text className="font-sans-bold text-lg text-on-surface">
-              Are you sure you want to end this over?
-            </Text>
-          </View>
-          <View className="gap-3 p-4">
-            <View className="flex-row gap-2">
-              <Button label="No" variant="tertiary" onPress={onNo} className="flex-1" />
-              <Button label="Yes" onPress={onYes} className="flex-1" />
-            </View>
-          </View>
-        </Pressable>
-      </Pressable>
-    </Modal>
+    <ModalShell visible={visible} onRequestClose={onNo} onSubmit={onYes} cardStyle={SMALL_CARD}>
+      <View className="border-b border-outline-variant px-4 py-3">
+        <Text className="font-sans-bold text-lg text-on-surface">
+          Are you sure you want to end this over?
+        </Text>
+      </View>
+      <View className="gap-3 p-4">
+        <View className="flex-row gap-2">
+          <Button label="No" variant="tertiary" onPress={onNo} className="flex-1" />
+          <Button label="Yes" onPress={onYes} className="flex-1" />
+        </View>
+      </View>
+    </ModalShell>
   );
 }
 
@@ -118,93 +114,92 @@ export function ConfirmNextBowlerDialog({
     return !row.selectable || row.userId === previousOverBowlerId;
   }
 
-  return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={onCancel}>
-      <Pressable className="flex-1 items-center justify-center bg-scrim px-4" onPress={onCancel}>
-        <Pressable
-          className="w-full max-w-md overflow-hidden rounded-control bg-surface"
-          style={INPUT_SHADOW_STYLE}
-          onPress={(event) => event.stopPropagation()}
-        >
-          <View className="border-b border-outline-variant px-4 py-3">
-            <Text className="font-sans-bold text-lg text-on-surface">
-              Please confirm the bowler for Over {upcomingOver}:
-            </Text>
-          </View>
-          <View className="gap-3 p-4">
-            <View className="max-h-64 overflow-hidden rounded-control border border-outline-variant">
-              {loading ? (
-                <View className="items-center py-8">
-                  <ActivityIndicator color={FIELD_ORANGE} />
-                </View>
-              ) : error ? (
-                <View className="gap-2 px-3 py-3">
-                  <Text className="font-sans text-[12px] text-primary">{error}</Text>
-                  <Pressable onPress={() => void load()} accessibilityRole="button">
-                    <Text className="font-sans-semibold text-[12px] text-primary">Retry</Text>
-                  </Pressable>
-                </View>
-              ) : (
-                <ScrollView keyboardShouldPersistTaps="handled" style={{ maxHeight: 256 }}>
-                  {players.length === 0 ? (
-                    <Text className="px-3 py-4 text-center font-sans text-[12px] text-on-surface-variant">
-                      No bowlers available.
-                    </Text>
-                  ) : (
-                    players.map((row) => {
-                      const disabled = isDisabled(row);
-                      const active = selectedId === row.userId;
-                      const forcedPrev = row.userId === previousOverBowlerId;
-                      return (
-                        <Pressable
-                          key={row.userId}
-                          disabled={disabled || confirming}
-                          onPress={() => setSelectedId(row.userId)}
-                          className={`border-b border-outline-variant px-3 py-2.5 ${active ? 'bg-primary-50' : ''} ${disabled ? 'opacity-45' : 'active:bg-surface-container-low'}`}
-                          accessibilityRole="button"
-                          accessibilityState={{ disabled, selected: active }}
-                        >
-                          <Text
-                            className={`font-sans-semibold text-[13px] ${active ? 'text-primary' : 'text-on-surface'}`}
-                            numberOfLines={1}
-                          >
-                            {playerLabel(row)}
-                          </Text>
-                          <Text
-                            className="mt-0.5 font-sans text-caption text-on-surface-variant"
-                            numberOfLines={1}
-                          >
-                            {rowSubtitle(row, forcedPrev)}
-                          </Text>
-                        </Pressable>
-                      );
-                    })
-                  )}
-                </ScrollView>
-              )}
-            </View>
+  const confirmSelected =
+    selectedId != null && !confirming ? () => onConfirm(selectedId) : undefined;
 
-            <View className="flex-row gap-2">
-              <Button
-                label="Cancel"
-                variant="tertiary"
-                onPress={onCancel}
-                disabled={confirming}
-                className="flex-1"
-              />
-              <Button
-                label={confirming ? 'Saving…' : 'OK'}
-                onPress={() => {
-                  if (selectedId) onConfirm(selectedId);
-                }}
-                disabled={!selectedId || confirming}
-                className="flex-1"
-              />
+  return (
+    <ModalShell
+      visible={visible}
+      onRequestClose={onCancel}
+      onSubmit={confirmSelected}
+      cardStyle={MEDIUM_CARD}
+    >
+      <View className="border-b border-outline-variant px-4 py-3">
+        <Text className="font-sans-bold text-lg text-on-surface">
+          Please confirm the bowler for Over {upcomingOver}:
+        </Text>
+      </View>
+      <View className="gap-3 p-4">
+        <View className="max-h-64 overflow-hidden rounded-control border border-outline-variant">
+          {loading ? (
+            <View className="items-center py-8">
+              <ActivityIndicator color={FIELD_ORANGE} />
             </View>
-          </View>
-        </Pressable>
-      </Pressable>
-    </Modal>
+          ) : error ? (
+            <View className="gap-2 px-3 py-3">
+              <Text className="font-sans text-[12px] text-primary">{error}</Text>
+              <Pressable onPress={() => void load()} accessibilityRole="button">
+                <Text className="font-sans-semibold text-[12px] text-primary">Retry</Text>
+              </Pressable>
+            </View>
+          ) : (
+            <ScrollView keyboardShouldPersistTaps="handled" style={{ maxHeight: 256 }}>
+              {players.length === 0 ? (
+                <Text className="px-3 py-4 text-center font-sans text-[12px] text-on-surface-variant">
+                  No bowlers available.
+                </Text>
+              ) : (
+                players.map((row) => {
+                  const disabled = isDisabled(row);
+                  const active = selectedId === row.userId;
+                  const forcedPrev = row.userId === previousOverBowlerId;
+                  return (
+                    <Pressable
+                      key={row.userId}
+                      disabled={disabled || confirming}
+                      onPress={() => setSelectedId(row.userId)}
+                      className={`border-b border-outline-variant px-3 py-2.5 ${active ? 'bg-primary-50' : ''} ${disabled ? 'opacity-45' : 'active:bg-surface-container-low'}`}
+                      accessibilityRole="button"
+                      aria-selected={active}
+                      aria-disabled={disabled}
+                    >
+                      <Text
+                        className={`font-sans-semibold text-[13px] ${active ? 'text-primary' : 'text-on-surface'}`}
+                        numberOfLines={1}
+                      >
+                        {playerLabel(row)}
+                      </Text>
+                      <Text
+                        className="mt-0.5 font-sans text-caption text-on-surface-variant"
+                        numberOfLines={1}
+                      >
+                        {rowSubtitle(row, forcedPrev)}
+                      </Text>
+                    </Pressable>
+                  );
+                })
+              )}
+            </ScrollView>
+          )}
+        </View>
+
+        <View className="flex-row gap-2">
+          <Button
+            label="Cancel"
+            variant="tertiary"
+            onPress={onCancel}
+            disabled={confirming}
+            className="flex-1"
+          />
+          <Button
+            label={confirming ? 'Saving…' : 'OK'}
+            onPress={() => confirmSelected?.()}
+            disabled={confirmSelected == null}
+            className="flex-1"
+          />
+        </View>
+      </View>
+    </ModalShell>
   );
 }
 

@@ -222,7 +222,8 @@ export function BatterInlineSelect({
                             active ? 'bg-primary-50' : ''
                           } ${disabled ? 'opacity-45' : 'active:bg-surface-container-low'}`}
                           accessibilityRole="button"
-                          accessibilityState={{ disabled, selected: active }}
+                          aria-selected={active}
+                          aria-disabled={disabled}
                         >
                           <Text
                             className={`font-sans-semibold text-[12px] ${

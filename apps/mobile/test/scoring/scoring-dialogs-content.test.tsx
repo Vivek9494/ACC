@@ -455,11 +455,13 @@ describe('enterSubmits', () => {
     altKey: false,
     targetTag: 'DIV',
     targetRole: null,
+    targetSelected: false,
   };
 
-  it('confirms from the card or a text field', () => {
+  it('confirms from the card, a text field or the selected option', () => {
     expect(enterSubmits(base)).toBe(true);
     expect(enterSubmits({ ...base, targetTag: 'INPUT' })).toBe(true);
+    expect(enterSubmits({ ...base, targetTag: 'BUTTON', targetSelected: true })).toBe(true);
   });
 
   it('leaves buttons, links, multi-line fields and modified keys alone', () => {

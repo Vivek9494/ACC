@@ -36,18 +36,23 @@ export interface EnterKeyEvent {
   /** Tag name and ARIA role of the focused element. */
   targetTag: string | null;
   targetRole: string | null;
+  /** The focused element is an option that is already selected (`aria-selected="true"`). */
+  targetSelected: boolean;
 }
 
 /**
  * Enter confirms the dialog unless a button / link has focus (it presses itself)
- * or the focus is in a multi-line field.
+ * or the focus is in a multi-line field. A focused option that is already selected
+ * confirms: the first Enter picks it, the second confirms.
  */
 export function enterSubmits(event: EnterKeyEvent): boolean {
   if (event.key !== 'Enter') return false;
   if (event.shiftKey || event.metaKey || event.ctrlKey || event.altKey) return false;
   const tag = event.targetTag?.toUpperCase() ?? null;
-  if (tag === 'TEXTAREA' || tag === 'BUTTON' || tag === 'A' || tag === 'SELECT') return false;
-  return event.targetRole !== 'button' && event.targetRole !== 'link';
+  if (tag === 'TEXTAREA' || tag === 'A' || tag === 'SELECT') return false;
+  const pressable =
+    tag === 'BUTTON' || event.targetRole === 'button' || event.targetRole === 'link';
+  return !pressable || event.targetSelected;
 }
 
 function useEnterToSubmit(
@@ -69,41 +74,70 @@ function useEnterToSubmit(
           altKey: event.altKey,
           targetTag: target?.tagName ?? null,
           targetRole: target?.getAttribute('role') ?? null,
+          targetSelected: target?.getAttribute('aria-selected') === 'true',
         })
       ) {
         return;
       }
+      // Stop the focused Pressable / native button from also pressing.
       event.preventDefault();
+      event.stopPropagation();
       submit();
     }
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
+    // Capture: react-native-web Pressables stop Enter from bubbling up to window.
+    window.addEventListener('keydown', onKeyDown, true);
+    return () => window.removeEventListener('keydown', onKeyDown, true);
   }, [active, onSubmitRef]);
 }
 
+const ENABLED = ':not([disabled]):not([aria-disabled="true"])';
+
 /**
- * Web: where focus lands when a dialog opens (or the host swaps content). Dialogs with
- * a safe primary action focus their text field or the card, so Enter confirms; destructive
- * ones focus the first button (✕ / Cancel), so Enter can never fire the red action by default.
+ * Where focus lands in a dialog: its text field, else the selected option, else the
+ * first option. Without those, a dialog with a safe primary action focuses the card
+ * (Enter confirms); others focus the first button (✕ / Cancel), so Enter can never
+ * fire a red action by default. Never the backdrop.
  */
+export function initialFocusTarget(card: HTMLElement, submittable: boolean): HTMLElement | null {
+  return (
+    card.querySelector<HTMLElement>(`input${ENABLED}, textarea${ENABLED}`) ??
+    card.querySelector<HTMLElement>(`[aria-selected="true"]${ENABLED}`) ??
+    card.querySelector<HTMLElement>(`[aria-selected]${ENABLED}`) ??
+    (submittable
+      ? card
+      : card.querySelector<HTMLElement>(`button${ENABLED}, [role="button"]${ENABLED}`))
+  );
+}
+
+/** Web: initial focus when a dialog opens or the host swaps content (not when a pick enables Enter). */
 function useInitialFocus(
   visible: boolean,
   focusKey: string | undefined,
-  submittable: boolean,
+  submittableRef: MutableRefObject<boolean>,
   cardId: string,
 ): void {
   useEffect(() => {
     if (Platform.OS !== 'web' || !visible || typeof document === 'undefined') return;
-    // After react-native-web's focus trap has made its own first pick.
-    const frame = requestAnimationFrame(() => {
+    let frame = 0;
+    let tries = 0;
+    let placed: Element | null = null;
+    // Runs after react-native-web's focus trap has made its own pick. Picker lists load
+    // async, so keep looking for a field / option for a few frames unless the user moved on.
+    const attempt = (): void => {
       const card = document.getElementById(cardId);
-      const target = submittable
-        ? (card?.querySelector<HTMLElement>('input, textarea') ?? card)
-        : card?.querySelector<HTMLElement>('[role="button"]:not([aria-disabled="true"])');
-      target?.focus();
-    });
+      const target = card ? initialFocusTarget(card, submittableRef.current) : null;
+      const active = document.activeElement;
+      const untouched = placed == null || active === placed || !card?.contains(active);
+      if (target && untouched && target !== active) {
+        target.focus();
+        placed = target;
+      }
+      const preferred = target?.matches('input, textarea, [aria-selected]') === true;
+      if (!preferred && ++tries < 30) frame = requestAnimationFrame(attempt);
+    };
+    frame = requestAnimationFrame(attempt);
     return () => cancelAnimationFrame(frame);
-  }, [visible, focusKey, submittable, cardId]);
+  }, [visible, focusKey, submittableRef, cardId]);
 }
 
 /** Taps on the card must not reach the backdrop. */
@@ -147,7 +181,9 @@ export function ModalShell({
   useEnterToSubmit(visible, onSubmitRef);
   const cardId = useId();
   const submittable = onSubmit != null;
-  useInitialFocus(visible, focusKey, submittable, cardId);
+  const submittableRef = useRef(submittable);
+  submittableRef.current = submittable;
+  useInitialFocus(visible, focusKey, submittableRef, cardId);
 
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onRequestClose}>

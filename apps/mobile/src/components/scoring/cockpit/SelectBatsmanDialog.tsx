@@ -5,11 +5,13 @@ import {
   type BatsmanPickerRole as BatsmanPickerRoleValue,
 } from '@acc/types';
 import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, Modal, Pressable, ScrollView, View } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, View } from 'react-native';
 
-import { Button, Text, FIELD_ORANGE, INPUT_SHADOW_STYLE } from '@acc/ui';
+import { Button, Text, FIELD_ORANGE } from '@acc/ui';
 import { ApiRequestError, getBatsmanPicker } from '@acc/api-client';
+import { ModalShell } from '@acc/scoring-ui';
 import type { IncomingCreaseSlot } from '../../../lib/scoring-pick-session';
+import { MEDIUM_CARD } from './EndOverFlowDialogs';
 
 export interface SelectBatsmanDialogProps {
   visible: boolean;
@@ -99,101 +101,95 @@ export function SelectBatsmanDialog({
     void load();
   }, [visible, load]);
 
-  return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={onCancel}>
-      <Pressable className="flex-1 items-center justify-center bg-scrim px-4" onPress={onCancel}>
-        <Pressable
-          className="w-full max-w-md overflow-hidden rounded-control bg-surface"
-          style={INPUT_SHADOW_STYLE}
-          onPress={(event) => event.stopPropagation()}
-        >
-          <View className="border-b border-outline-variant px-4 py-3">
-            <Text className="font-sans-bold text-lg text-on-surface">Select Batsman</Text>
-            {battingTeamName ? (
-              <Text className="mt-1 font-sans text-sm text-on-surface-variant">
-                {battingTeamName}
-              </Text>
-            ) : null}
-          </View>
-          <View className="gap-3 p-4">
-            <View className="max-h-72 overflow-hidden rounded-control border border-outline-variant">
-              {loading ? (
-                <View className="items-center py-8">
-                  <ActivityIndicator color={FIELD_ORANGE} />
-                </View>
-              ) : error ? (
-                <View className="gap-2 px-3 py-3">
-                  <Text className="font-sans text-[12px] text-primary">{error}</Text>
-                  <Pressable onPress={() => void load()} accessibilityRole="button">
-                    <Text className="font-sans-semibold text-[12px] text-primary">Retry</Text>
-                  </Pressable>
-                </View>
-              ) : (
-                <ScrollView keyboardShouldPersistTaps="handled" style={{ maxHeight: 288 }}>
-                  {players.length === 0 ? (
-                    <Text className="px-3 py-4 text-center font-sans text-[12px] text-on-surface-variant">
-                      {isExternalSide
-                        ? 'No opponent players on this match. Add them from Opponent Players before starting.'
-                        : 'No batters available.'}
-                    </Text>
-                  ) : (
-                    players.map((row) => {
-                      const disabled = !row.selectable;
-                      const active = selectedId === row.userId;
-                      return (
-                        <Pressable
-                          key={row.userId}
-                          disabled={disabled || confirming}
-                          onPress={() => setSelectedId(row.userId)}
-                          className={`border-b border-outline-variant px-3 py-2.5 ${active ? 'bg-primary-50' : ''} ${disabled ? 'opacity-45' : 'active:bg-surface-container-low'}`}
-                          accessibilityRole="button"
-                          accessibilityState={{ disabled, selected: active }}
-                        >
-                          <Text
-                            className={`font-sans-semibold text-[13px] ${active ? 'text-primary' : 'text-on-surface'}`}
-                            numberOfLines={1}
-                          >
-                            {playerLabel(row)}
-                          </Text>
-                          <Text
-                            className="mt-0.5 font-sans text-caption text-on-surface-variant"
-                            numberOfLines={1}
-                          >
-                            {rowSubtitle(row)}
-                          </Text>
-                        </Pressable>
-                      );
-                    })
-                  )}
-                </ScrollView>
-              )}
-            </View>
+  const confirmSelected =
+    selectedId != null && !confirming
+      ? () => onConfirm({ userId: selectedId, role, ...(incomingSlot ? { incomingSlot } : {}) })
+      : undefined;
 
-            <View className="flex-row gap-2">
-              <Button
-                label="Cancel"
-                variant="tertiary"
-                onPress={onCancel}
-                disabled={confirming}
-                className="flex-1"
-              />
-              <Button
-                label={confirming ? 'Saving…' : 'OK'}
-                onPress={() => {
-                  if (!selectedId) return;
-                  onConfirm({
-                    userId: selectedId,
-                    role,
-                    ...(incomingSlot ? { incomingSlot } : {}),
-                  });
-                }}
-                disabled={!selectedId || confirming}
-                className="flex-1"
-              />
+  return (
+    <ModalShell
+      visible={visible}
+      onRequestClose={onCancel}
+      onSubmit={confirmSelected}
+      cardStyle={MEDIUM_CARD}
+    >
+      <View className="border-b border-outline-variant px-4 py-3">
+        <Text className="font-sans-bold text-lg text-on-surface">Select Batsman</Text>
+        {battingTeamName ? (
+          <Text className="mt-1 font-sans text-sm text-on-surface-variant">{battingTeamName}</Text>
+        ) : null}
+      </View>
+      <View className="gap-3 p-4">
+        <View className="max-h-72 overflow-hidden rounded-control border border-outline-variant">
+          {loading ? (
+            <View className="items-center py-8">
+              <ActivityIndicator color={FIELD_ORANGE} />
             </View>
-          </View>
-        </Pressable>
-      </Pressable>
-    </Modal>
+          ) : error ? (
+            <View className="gap-2 px-3 py-3">
+              <Text className="font-sans text-[12px] text-primary">{error}</Text>
+              <Pressable onPress={() => void load()} accessibilityRole="button">
+                <Text className="font-sans-semibold text-[12px] text-primary">Retry</Text>
+              </Pressable>
+            </View>
+          ) : (
+            <ScrollView keyboardShouldPersistTaps="handled" style={{ maxHeight: 288 }}>
+              {players.length === 0 ? (
+                <Text className="px-3 py-4 text-center font-sans text-[12px] text-on-surface-variant">
+                  {isExternalSide
+                    ? 'No opponent players on this match. Add them from Opponent Players before starting.'
+                    : 'No batters available.'}
+                </Text>
+              ) : (
+                players.map((row) => {
+                  const disabled = !row.selectable;
+                  const active = selectedId === row.userId;
+                  return (
+                    <Pressable
+                      key={row.userId}
+                      disabled={disabled || confirming}
+                      onPress={() => setSelectedId(row.userId)}
+                      className={`border-b border-outline-variant px-3 py-2.5 ${active ? 'bg-primary-50' : ''} ${disabled ? 'opacity-45' : 'active:bg-surface-container-low'}`}
+                      accessibilityRole="button"
+                      aria-selected={active}
+                      aria-disabled={disabled}
+                    >
+                      <Text
+                        className={`font-sans-semibold text-[13px] ${active ? 'text-primary' : 'text-on-surface'}`}
+                        numberOfLines={1}
+                      >
+                        {playerLabel(row)}
+                      </Text>
+                      <Text
+                        className="mt-0.5 font-sans text-caption text-on-surface-variant"
+                        numberOfLines={1}
+                      >
+                        {rowSubtitle(row)}
+                      </Text>
+                    </Pressable>
+                  );
+                })
+              )}
+            </ScrollView>
+          )}
+        </View>
+
+        <View className="flex-row gap-2">
+          <Button
+            label="Cancel"
+            variant="tertiary"
+            onPress={onCancel}
+            disabled={confirming}
+            className="flex-1"
+          />
+          <Button
+            label={confirming ? 'Saving…' : 'OK'}
+            onPress={() => confirmSelected?.()}
+            disabled={confirmSelected == null}
+            className="flex-1"
+          />
+        </View>
+      </View>
+    </ModalShell>
   );
 }

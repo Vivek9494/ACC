@@ -75,7 +75,8 @@ export const PlayerSelectRow = memo(function PlayerSelectRow({
         disabled={disabled}
         accessibilityRole="button"
         accessibilityLabel={`Select ${displayName}`}
-        accessibilityState={{ selected, disabled }}
+        aria-selected={selected}
+        aria-disabled={disabled}
         className="min-w-0 flex-1 flex-row items-center gap-3 active:opacity-90"
       >
         <PlayerAvatar

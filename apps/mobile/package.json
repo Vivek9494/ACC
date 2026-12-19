@@ -19,9 +19,9 @@
   "dependencies": {
     "@acc/api-client": "workspace:*",
     "@acc/scoring": "workspace:*",
+    "@acc/scoring-ui": "workspace:*",
     "@acc/theme": "workspace:*",
     "@acc/types": "workspace:*",
-    "@acc/scoring-ui": "workspace:*",
     "@acc/ui": "workspace:*",
     "@expo-google-fonts/montserrat": "^0.4.2",
     "@expo/metro-runtime": "~6.1.2",
@@ -68,7 +68,10 @@
   },
   "devDependencies": {
     "@expo/ngrok": "^4.1.3",
+    "@testing-library/dom": "^10.4.2",
+    "@testing-library/react": "^16.3.3",
     "@testing-library/react-native": "^13.3.3",
+    "@testing-library/user-event": "^14.6.15",
     "@types/jest": "^29.5.14",
     "@types/react": "~19.1.10",
     "eas-cli": "^20.2.0",

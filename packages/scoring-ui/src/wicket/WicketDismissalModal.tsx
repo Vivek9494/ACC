@@ -1,4 +1,3 @@
-import { radius } from '@acc/theme';
 import {
   forwardRef,
   useEffect,
@@ -9,14 +8,7 @@ import {
   useState,
   type ReactElement,
 } from 'react';
-import {
-  FlatList,
-  Modal,
-  Pressable,
-  StyleSheet,
-  useWindowDimensions,
-  type FlatListProps,
-} from 'react-native';
+import { FlatList, StyleSheet, View, useWindowDimensions, type FlatListProps } from 'react-native';
 import Animated, {
   Easing,
   useAnimatedStyle,
@@ -32,11 +24,11 @@ import {
   type WicketDismissalSurface,
 } from './WicketDismissalContent';
 import type { WicketDismissalPresentationProps } from './WicketDismissalSheet';
+import { ModalShell } from '../dialog/modal';
 
 const MODAL_LIST_MAX_HEIGHT = 680;
 const MODAL_CARD_PAD_TOP = 16;
 const MODAL_HEIGHT_MS = 200;
-const NAVY = '#01406D';
 
 function ModalPickerList<T>(props: FlatListProps<T>): ReactElement {
   return <FlatList {...props} />;
@@ -102,27 +94,26 @@ export const WicketDismissalModal = forwardRef<
   const fill = wicket.needsListLayout ? styles.fill : null;
   return (
     <>
-      <Modal
+      <ModalShell
         visible={visible}
-        transparent
-        animationType="fade"
         onRequestClose={() => surface.dismiss()}
+        onSubmit={wicket.enterAction}
+        focusKey={wicket.step}
+        cardStyle={styles.card}
       >
-        <Pressable style={styles.backdrop} onPress={() => surface.dismiss()}>
-          <Animated.View style={[styles.card, heightStyle]}>
-            <Pressable style={fill} onPress={(event) => event.stopPropagation()}>
-              <WicketDismissalContent
-                wicket={wicket}
-                PlayerRow={slots.PlayerRow}
-                PickerList={ModalPickerList}
-                typeGridColumns={4}
-                fitContent
-                onCompactLayout={(h, version) => setMeasured({ version, height: h })}
-              />
-            </Pressable>
-          </Animated.View>
-        </Pressable>
-      </Modal>
+        <Animated.View style={[styles.body, heightStyle]}>
+          <View style={fill}>
+            <WicketDismissalContent
+              wicket={wicket}
+              PlayerRow={slots.PlayerRow}
+              PickerList={ModalPickerList}
+              typeGridColumns={4}
+              fitContent
+              onCompactLayout={(h, version) => setMeasured({ version, height: h })}
+            />
+          </View>
+        </Animated.View>
+      </ModalShell>
       <WicketDismissalAddPlayerDialogs wicket={wicket} slots={slots} />
     </>
   );
@@ -132,24 +123,11 @@ const styles = StyleSheet.create({
   fill: {
     flex: 1,
   },
-  backdrop: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    padding: 24,
-    backgroundColor: 'rgba(1, 64, 109, 0.35)',
-  },
   card: {
-    width: '100%',
-    maxWidth: 560,
-    overflow: 'hidden',
+    paddingTop: 0,
+    paddingBottom: 0,
+  },
+  body: {
     paddingTop: MODAL_CARD_PAD_TOP,
-    borderRadius: radius,
-    backgroundColor: '#FFFFFF',
-    shadowColor: NAVY,
-    shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.18,
-    shadowRadius: 24,
-    elevation: 12,
   },
 });

@@ -60,7 +60,7 @@ function TossChoiceCard({
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
-      accessibilityState={{ selected }}
+      aria-selected={selected}
       accessibilityLabel={accessibilityLabel}
       className="flex-1 active:opacity-80"
       style={[styles.choiceCard, selected ? styles.choiceSelected : styles.choiceUnselected]}
