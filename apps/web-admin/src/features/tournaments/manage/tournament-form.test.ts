@@ -393,24 +393,43 @@ describe('payloads', () => {
     expect(body).not.toHaveProperty('citySelection');
   });
 
-  it('update never sends locked fields and keeps the poster unless replaced', () => {
+  it('update sends editable fields, omits province and unchanged setup, keeps the poster unless replaced', () => {
     const { values, context } = hydrateTournamentForm(editData());
     const body = toUpdateTournamentRequest({ ...values, name: 'Renamed' }, context, null);
-    expect(body).toMatchObject({ name: 'Renamed', provinceId: 'on', knockoutTeamCount: 4 });
-    for (const locked of [
-      'year',
+    // Year is editable on update and always sent.
+    expect(body).toMatchObject({ name: 'Renamed', year: Number(values.year), knockoutTeamCount: 4 });
+    // Server keeps the existing province; setup fields only go when the setup changed.
+    for (const omitted of [
+      'provinceId',
       'ballType',
       'citySelection',
       'centerIds',
       'tournamentTypeDefinitionId',
       'posterUrl',
     ]) {
-      expect(body).not.toHaveProperty(locked);
+      expect(body).not.toHaveProperty(omitted);
     }
     expect(toUpdateTournamentRequest(values, context, 'new-key')).toHaveProperty(
       'posterUrl',
       'new-key',
     );
+  });
+
+  it('update sends provinceId only for an Admin', () => {
+    const { values, context } = hydrateTournamentForm(editData());
+    expect(
+      toUpdateTournamentRequest(values, context, null, { includeProvinceId: true }),
+    ).toHaveProperty('provinceId', 'on');
+    expect(
+      toUpdateTournamentRequest(values, context, null, { includeProvinceId: false }),
+    ).not.toHaveProperty('provinceId');
+  });
+
+  it('update sends ball type and scope when the setup changed', () => {
+    const { values, context } = hydrateTournamentForm(editData());
+    expect(
+      toUpdateTournamentRequest(values, context, null, { setupChanged: true }),
+    ).toHaveProperty('ballType', values.ballType);
   });
 
   it('update omits knockout size once a bracket exists', () => {

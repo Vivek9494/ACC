@@ -57,6 +57,7 @@ export interface TournamentUpdatePayloadContext {
   hasKnockoutBracket: boolean;
   /** When true, include ballType / citySelection / centers so the server can re-resolve type. */
   setupChanged: boolean;
+  /** Admin only (server 403s a province change from anyone else). Default false: the server keeps the existing province. */
   includeProvinceId?: boolean;
 }
 
@@ -187,7 +188,7 @@ export function buildUpdateTournamentRequest(
 ): UpdateTournamentRequest {
   const ballType = values.ballType;
   const tennis = ballType === BallType.Tennis;
-  const includeProvinceId = context.includeProvinceId !== false;
+  const includeProvinceId = context.includeProvinceId === true;
 
   const payload: UpdateTournamentRequest = {
     ...sharedTournamentPayload(values),
