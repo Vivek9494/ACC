@@ -1,8 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { View } from 'react-native';
 
-import { Button, FIELD_ORANGE, Text } from '@acc/ui';
-import { Dialog } from './Dialog';
+import { Button, Dialog, FIELD_ORANGE, Text } from '@acc/ui';
 
 export interface GroupSetupRequiredDialogProps {
   visible: boolean;

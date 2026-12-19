@@ -66,8 +66,11 @@ const ALL_CLOSED: Record<ScoringSheet, boolean> = {
  * The shared scoring sheets: refs, open flags (cockpit keyboard shortcuts), the More
  * hand-off and the end-innings auto-prompt. Call right after `useLiveScoring` so the
  * prompt effects run after the hook's own.
+ *
+ * `moreHandoffMs`: delay before presenting More's follow-up. 0 presents in the same
+ * update, which the cockpit modal host shows as a content swap.
  */
-export function useScoringSheets(scoring: LiveScoring) {
+export function useScoringSheets(scoring: LiveScoring, moreHandoffMs = 50) {
   const refs = {
     wicket: useRef<WicketSheetHandle>(null),
     bonus: useRef<SheetHandle>(null),
@@ -126,15 +129,20 @@ export function useScoringSheets(scoring: LiveScoring) {
    */
   function handleMoreSelect(action: MoreOptionsAction): void {
     setSheetOpen('more', false);
-    // Gorhom needs a beat after onDismiss before another modal present() sticks.
-    setTimeout(() => {
+    const presentFollowUp = (): void => {
       if (action === 'CHANGE_TARGET' && !scoring.canChangeTarget) {
         refs.changeTargetBlocked.current?.present();
         return;
       }
       if (action === 'END_INNINGS') endInningsPromptDismissedRef.current = false;
       refs[MORE_ACTION_SHEET[action]].current?.present();
-    }, 50);
+    };
+    if (moreHandoffMs === 0) {
+      presentFollowUp();
+      return;
+    }
+    // Gorhom needs a beat after onDismiss before another modal present() sticks.
+    setTimeout(presentFollowUp, moreHandoffMs);
   }
 
   function cancelEndInnings(): void {

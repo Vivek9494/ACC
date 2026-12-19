@@ -1,6 +1,6 @@
 # Cockpit / Mobile coupling map (Plan A — Step 0)
 
-Originally a read-only survey (Step 0). Updated through Step **2a-1** (2026-12-18):
+Originally a read-only survey (Step 0). Updated through Step **2a-2** (2026-12-18):
 
 - **1b** — dead dialogs removed; §2 / §6 / R7 / R10.
 - **1c** — end-of-over aligned (ball saved first); cockpit no-ball + byes/LB; Electron always cockpit + `minWidth` 1024; Retry shares post-save prompts with first save. R1 / R2 resolved; R3 mitigated for Electron.
@@ -16,6 +16,14 @@ Originally a read-only survey (Step 0). Updated through Step **2a-1** (2026-12-1
   - App-only pieces are injected as **slots** (`PlayerRow`, `AddFielderDialog`, `AddBatterDialog`): they depend on media URLs, the ASC broadcast bridge and mobile cards. Mobile binds them in `components/scoring/WicketDismissalSheet.tsx`.
   - Packages ship source: peer deps on RN / reanimated / gorhom / expo modules (one runtime instance), mobile Tailwind `content` includes `packages/ui/src` + `packages/scoring-ui/src` (R15), Jest maps both packages to source.
   - Tests: 16 presentation-independent content tests (`test/scoring/wicket-dismissal-content.test.tsx`); characterization expectations unchanged (mock paths only; cockpit mode uses the same wicket probe).
+- **2a-2** — the other shared dialogs moved to `@acc/scoring-ui`, each as a controller hook + `XContent` + `XSheet` (mobile, same look) + `XModal` (cockpit).
+  - Dialogs: More Options, Bonus Runs, Penalty Runs (all on `ExtrasDialog`: `useExtrasDialog` / `ExtrasContent` / `ExtrasSheet` / `ExtrasModal`), Short Run, End Innings, Change Target, Change Target blocked, Change Overs, Scoring unavailable, Scorer revoked, Catch drop (slots `PlayerRow`, `AddFielderDialog`), Confirm (`ConfirmContent` / `ConfirmSheet` / `ConfirmModal`; `confirmVariant: 'destructive'` for deletes). Mobile-only Wide / No Ball / Byes / Leg Byes stay in mobile on the shared `ExtrasSheet`.
+  - Mobile modules keep their old export names for the sheets and add `Cockpit<Name>` exports for the modals; `score.tsx` picks by mode. `ConfirmSheetProvider` renders `ConfirmModal` in the cockpit environment (Electron or desktop-width web).
+  - Cockpit modal chrome (`dialog/modal.tsx`): `ModalShell` (centred, max-width 560, radius 15, navy scrim, Esc / backdrop close, react-native-web focus trap, Enter = primary action unless a button / link / textarea has focus — `enterSubmits`). Option grids use the compact 36px buttons (`COMPACT_OPTION_STYLE`, semibold 14 via `TYPE.secondary`). Short Run's compact buttons show `"1 short · credit 2"` on one line.
+  - **One modal for all scoring dialogs:** `ScoringModalHost` (in `score.tsx`) shows the newest open `HostedModal`. In the cockpit `useScoringSheets(scoring, 0)` presents More's follow-up in the same update, so More swaps its content instead of stacking a second modal; mobile keeps the 50 ms sheet → sheet hand-off.
+  - End Innings keeps its own layout (title, warning subtitle, one destructive button) rather than Confirm's Cancel + Confirm footer, so the mobile sheet is unchanged.
+  - `Dialog` and `openAfterMenuClose` moved to `@acc/ui`.
+  - Tests: 18 content tests (`test/scoring/scoring-dialogs-content.test.tsx`: each dialog, host content swap, `enterSubmits`). Characterization tests unchanged; the harness maps each `Cockpit<Name>` export to the same probe (`cockpitProbeModule`).
 
 §0 is the current layout. §1 describes the **pre-1e** `score.tsx` monolith (line numbers approximate after 1c-2) and is kept as the coupling record; §0.4 maps each tag to its new home.
 
@@ -485,7 +493,7 @@ The earlier verbal estimate was **1.5–3 weeks**. This map raises it.
 | R3 | Mode by window width; Electron `minWidth` was 960 → could drop to mobile mid-match and lose dialog state | **Mitigated (1c):** `useCockpit = hasAscObsBridge() \|\| isDesktop`; Electron `minWidth: 1024`. **Remaining:** browser Expo web can still resize below 1024 and switch modes |
 | R4 | Cockpit still depends on mobile routes (`/select-bowler` fallthrough, scorecard-only, role home) | Open — cockpit inherits route `requestBowlerPick`; scorecard-only + `goToRoleHome` in `score.tsx` |
 | R5 | Two independent switches (`useCockpit` vs `hasAscObsBridge`) | **Resolved for the scoring route (1f):** `isCockpitEnvironment` + `getCockpitCapabilities` share one Electron check (`lib/cockpit-environment.ts`) |
-| R6 | Shared dialogs are mobile bottom sheets (gorhom + 50 ms hand-off) | Open — refs/flags now in `useScoringSheets` (mobile), not the package. **2a-1:** wicket dialog in `@acc/scoring-ui` (sheet + modal shells); the other dialogs still in `apps/mobile` |
+| R6 | Shared dialogs are mobile bottom sheets (gorhom + 50 ms hand-off) | **Resolved (2a-2):** every shared dialog is in `@acc/scoring-ui` with a sheet and a modal presentation; the cockpit uses the modals through one `ScoringModalHost` (immediate hand-off). `useScoringSheets` (refs/flags) is still in mobile |
 | R7 | ~~No client-side tests~~ | **Mitigated (1a–1f):** 163 characterization + 18 hook tests (mobile jest) + 35 `@acc/scoring` unit tests; still no E2E |
 | R8 | Electron bridge contract duplicated by hand | Open |
 | R9 | Auth drags native push; new cockpit domain logs everyone out | Open |
@@ -539,6 +547,8 @@ Survey only. Nothing moved yet. "Reaches" means imported (transitively) or navig
 #### 8.1.2 Shared scoring dialogs (R6)
 
 The 12 dialogs that open in **both** modes (§2), all mounted by `score.tsx`. ~3,850 lines including their private dependencies.
+
+**Status (2a-2):** all of them are in `@acc/scoring-ui` (Sheet + Modal); the table below is the pre-move survey.
 
 | Dialog | File (lines) | Depends on | Rec. |
 |---|---|---|---|

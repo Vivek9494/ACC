@@ -9,6 +9,10 @@ import {
   type ReactNode,
 } from 'react';
 
+import { ConfirmModal } from '@acc/scoring-ui';
+
+import { isCockpitEnvironment } from '../../lib/cockpit-environment';
+import { useDesktopLayout } from '../../lib/desktop-layout';
 import { ConfirmSheet, type ConfirmSheetRequest } from './ConfirmSheet';
 
 type ConfirmSheetContextValue = {
@@ -35,9 +39,11 @@ export function useConfirmSheet(): ConfirmSheetContextValue {
   return ctx;
 }
 
-/** Hosts one ConfirmSheet for the app — place under BottomSheetModalProvider. */
+/** Hosts one ConfirmSheet (cockpit: ConfirmModal) for the app — place under BottomSheetModalProvider. */
 export function ConfirmSheetProvider({ children }: { children: ReactNode }): ReactElement {
   const [request, setRequest] = useState<ConfirmSheetRequest | null>(null);
+  const { isDesktop } = useDesktopLayout();
+  const Confirm = isCockpitEnvironment(isDesktop) ? ConfirmModal : ConfirmSheet;
 
   const openConfirm = useCallback((next: ConfirmSheetRequest) => {
     setRequest(next);
@@ -57,7 +63,7 @@ export function ConfirmSheetProvider({ children }: { children: ReactNode }): Rea
   return (
     <ConfirmSheetContext.Provider value={value}>
       {children}
-      <ConfirmSheet request={request} onDismiss={() => setRequest(null)} />
+      <Confirm request={request} onDismiss={() => setRequest(null)} />
     </ConfirmSheetContext.Provider>
   );
 }

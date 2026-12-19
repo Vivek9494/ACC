@@ -1,7 +1,6 @@
 import { scheduleMatchesGuardMessage } from '@acc/types';
 
-import { Button, Text } from '@acc/ui';
-import { Dialog } from './Dialog';
+import { Button, Dialog, Text } from '@acc/ui';
 
 export interface ScheduleMatchesNoTeamsDialogProps {
   visible: boolean;

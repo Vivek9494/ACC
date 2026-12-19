@@ -6,9 +6,17 @@ import { useState } from 'react';
 import { ActivityIndicator, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { BonusRunsDialog } from '../../../src/components/scoring/BonusRunsDialog';
+import { ScoringModalHost } from '@acc/scoring-ui';
+
+import {
+  BonusRunsDialog,
+  CockpitBonusRunsDialog,
+} from '../../../src/components/scoring/BonusRunsDialog';
 import { ByesDialog } from '../../../src/components/scoring/ByesDialog';
-import { CatchDropFielderPicker } from '../../../src/components/scoring/CatchDropFielderPicker';
+import {
+  CatchDropFielderPicker,
+  CockpitCatchDropFielderPicker,
+} from '../../../src/components/scoring/CatchDropFielderPicker';
 import {
   CockpitHeaderTrailing,
   CockpitScoringDialogs,
@@ -21,18 +29,35 @@ import {
   ScoringViewToggle,
   type ScoringViewTab,
 } from '../../../src/components/scoring/MobileScoringScreen';
-import { MoreOptionsModal } from '../../../src/components/scoring/MoreOptionsModal';
+import {
+  CockpitMoreOptionsModal,
+  MoreOptionsModal,
+} from '../../../src/components/scoring/MoreOptionsModal';
 import { NoBallDialog } from '../../../src/components/scoring/NoBallDialog';
-import { PenaltyRunsDialog } from '../../../src/components/scoring/PenaltyRunsDialog';
+import {
+  CockpitPenaltyRunsDialog,
+  PenaltyRunsDialog,
+} from '../../../src/components/scoring/PenaltyRunsDialog';
 import {
   ChangeOversDialog,
   ChangeTargetBlockedDialog,
   ChangeTargetDialog,
+  CockpitChangeOversDialog,
+  CockpitChangeTargetBlockedDialog,
+  CockpitChangeTargetDialog,
+  CockpitEndInningsConfirmDialog,
+  CockpitScoringNotAllowedDialog,
   EndInningsConfirmDialog,
   ScoringNotAllowedDialog,
 } from '../../../src/components/scoring/ScoringAdminDialogs';
-import { ScorerRevokedDialog } from '../../../src/components/scoring/ScorerRevokedDialog';
-import { ShortRunDialog } from '../../../src/components/scoring/ShortRunDialog';
+import {
+  CockpitScorerRevokedDialog,
+  ScorerRevokedDialog,
+} from '../../../src/components/scoring/ScorerRevokedDialog';
+import {
+  CockpitShortRunDialog,
+  ShortRunDialog,
+} from '../../../src/components/scoring/ShortRunDialog';
 import {
   WicketDismissalModal,
   WicketDismissalSheet,
@@ -44,10 +69,7 @@ import { ObsConnectionSettingsModal } from '../../../src/components/scoring/cock
 import { Button, Text, FIELD_ORANGE } from '@acc/ui';
 import { ScreenHeader } from '../../../src/components/ui/ScreenHeader';
 import { useAuth } from '../../../src/lib/auth-context';
-import {
-  getCockpitCapabilities,
-  isCockpitEnvironment,
-} from '../../../src/lib/cockpit-environment';
+import { getCockpitCapabilities, isCockpitEnvironment } from '../../../src/lib/cockpit-environment';
 import { useDesktopLayout } from '../../../src/lib/desktop-layout';
 import { homeRouteForUser } from '../../../src/lib/home-route';
 import {
@@ -66,6 +88,19 @@ export default function LiveScoringScreen(): React.ReactElement {
   const { isDesktop } = useDesktopLayout();
   const useCockpit = isCockpitEnvironment(isDesktop);
   const WicketDialog = useCockpit ? WicketDismissalModal : WicketDismissalSheet;
+  const CatchDropDialog = useCockpit ? CockpitCatchDropFielderPicker : CatchDropFielderPicker;
+  const BonusDialog = useCockpit ? CockpitBonusRunsDialog : BonusRunsDialog;
+  const MoreDialog = useCockpit ? CockpitMoreOptionsModal : MoreOptionsModal;
+  const TargetBlockedDialog = useCockpit
+    ? CockpitChangeTargetBlockedDialog
+    : ChangeTargetBlockedDialog;
+  const NotAllowedDialog = useCockpit ? CockpitScoringNotAllowedDialog : ScoringNotAllowedDialog;
+  const EndInningsDialog = useCockpit ? CockpitEndInningsConfirmDialog : EndInningsConfirmDialog;
+  const PenaltyDialog = useCockpit ? CockpitPenaltyRunsDialog : PenaltyRunsDialog;
+  const ShortRun = useCockpit ? CockpitShortRunDialog : ShortRunDialog;
+  const TargetDialog = useCockpit ? CockpitChangeTargetDialog : ChangeTargetDialog;
+  const OversDialog = useCockpit ? CockpitChangeOversDialog : ChangeOversDialog;
+  const RevokedDialog = useCockpit ? CockpitScorerRevokedDialog : ScorerRevokedDialog;
   const capabilities = getCockpitCapabilities();
   const [scoringViewTab, setScoringViewTab] = useState<ScoringViewTab>('live');
 
@@ -122,7 +157,8 @@ export default function LiveScoringScreen(): React.ReactElement {
     },
     useCockpit ? { ...routeAdapters, ...cockpit.adapters } : routeAdapters,
   );
-  const sheets = useScoringSheets(scoring);
+  // Cockpit: More's follow-up opens in the same update, so the modal host swaps content.
+  const sheets = useScoringSheets(scoring, useCockpit ? 0 : 50);
   const { match, card, inn } = scoring;
   const { refs } = sheets;
 
@@ -168,8 +204,8 @@ export default function LiveScoringScreen(): React.ReactElement {
         <View className="flex-1 justify-center gap-4 px-4">
           <View className="rounded-control border border-outline-variant bg-surface-container-lowest p-4">
             <Text className="font-sans text-sm text-on-surface">
-              This match is scorecard-only. Use the Admin scorecard entry form — live scoring is
-              not available.
+              This match is scorecard-only. Use the Admin scorecard entry form — live scoring is not
+              available.
             </Text>
           </View>
           <Button
@@ -195,8 +231,7 @@ export default function LiveScoringScreen(): React.ReactElement {
   }
 
   const keypadNotReady = scoring.keypadNotReady || cockpit.endOverStep != null;
-  const dialogOpen =
-    sheets.anyOpen || cockpit.showCockpitSettings || cockpit.endOverStep != null;
+  const dialogOpen = sheets.anyOpen || cockpit.showCockpitSettings || cockpit.endOverStep != null;
 
   return (
     <SafeAreaView className="flex-1 bg-background" edges={['top']}>
@@ -240,182 +275,184 @@ export default function LiveScoringScreen(): React.ReactElement {
         />
       )}
 
-      <CatchDropFielderPicker
-        ref={refs.catchDrop}
-        matchId={matchId ?? ''}
-        inningsId={inn?.inningsId ?? ''}
-        bowlingSquad={scoring.bowlingSquad}
-        pickerEpoch={scoring.wicketPickerEpoch}
-        onOpen={() => sheets.setSheetOpen('catchDrop', true)}
-        onCancel={() => sheets.setSheetOpen('catchDrop', false)}
-        onConfirm={(fielderId) => {
-          sheets.setSheetOpen('catchDrop', false);
-          scoring.recordCatchDrop(fielderId);
-        }}
-      />
-
-      <WicketDialog
-        ref={refs.wicket}
-        matchId={matchId ?? ''}
-        inningsId={inn?.inningsId ?? ''}
-        freeHitActive={Boolean(inn?.freeHitNext)}
-        strikerId={scoring.strikerId}
-        nonStrikerId={scoring.nonStrikerId}
-        bowlerId={scoring.bowlerId}
-        battingSquad={scoring.battingSquad}
-        bowlingSquad={scoring.bowlingSquad}
-        nameOf={scoring.nameOf}
-        pickerEpoch={scoring.wicketPickerEpoch}
-        wicketAlreadySaved={scoring.needsIncomingBatter}
-        onOpen={() => sheets.setWicketOpen(true)}
-        onCancel={() => sheets.setWicketOpen(false)}
-        onConfirmWicket={(result) => scoring.recordWicket(result)}
-        onConfirmIncoming={(userId) => scoring.confirmIncomingFromWicketSheet(userId)}
-      />
-
-      <ByesDialog
-        ref={refs.byes}
-        onOpen={() => sheets.setSheetOpen('byes', true)}
-        onCancel={() => sheets.setSheetOpen('byes', false)}
-        onSelect={(extraRuns) => {
-          sheets.setSheetOpen('byes', false);
-          scoring.recordBye(extraRuns);
-        }}
-      />
-
-      <WideBallDialog
-        ref={refs.wide}
-        onOpen={() => sheets.setSheetOpen('wide', true)}
-        onCancel={() => sheets.setSheetOpen('wide', false)}
-        onSelect={(ranPortion) => {
-          sheets.setSheetOpen('wide', false);
-          scoring.recordWide(ranPortion);
-        }}
-      />
-
-      <NoBallDialog
-        ref={refs.noBall}
-        onOpen={() => sheets.setSheetOpen('noBall', true)}
-        onCancel={() => sheets.setSheetOpen('noBall', false)}
-        onSelect={(selection) => {
-          sheets.setSheetOpen('noBall', false);
-          scoring.recordNoBall(selection);
-        }}
-      />
-
-      <LegByesDialog
-        ref={refs.legByes}
-        onOpen={() => sheets.setSheetOpen('legByes', true)}
-        onCancel={() => sheets.setSheetOpen('legByes', false)}
-        onSelect={(extraRuns) => {
-          sheets.setSheetOpen('legByes', false);
-          scoring.recordLegBye(extraRuns);
-        }}
-      />
-
-      <BonusRunsDialog
-        ref={refs.bonus}
-        onOpen={() => sheets.setSheetOpen('bonus', true)}
-        onCancel={() => sheets.setSheetOpen('bonus', false)}
-        onSelect={(extraRuns) => {
-          sheets.setSheetOpen('bonus', false);
-          scoring.recordBonus(extraRuns);
-        }}
-      />
-
-      <MoreOptionsModal
-        ref={refs.more}
-        onOpen={() => sheets.setSheetOpen('more', true)}
-        onCancel={() => sheets.setSheetOpen('more', false)}
-        onSelect={sheets.handleMoreSelect}
-      />
-
-      {capabilities.obs ? (
-        <ObsConnectionSettingsModal
-          visible={cockpit.showObsSettings}
-          bridge={capabilities.obs}
-          onClose={() => cockpit.setShowObsSettings(false)}
+      <ScoringModalHost>
+        <CatchDropDialog
+          ref={refs.catchDrop}
+          matchId={matchId ?? ''}
+          inningsId={inn?.inningsId ?? ''}
+          bowlingSquad={scoring.bowlingSquad}
+          pickerEpoch={scoring.wicketPickerEpoch}
+          onOpen={() => sheets.setSheetOpen('catchDrop', true)}
+          onCancel={() => sheets.setSheetOpen('catchDrop', false)}
+          onConfirm={(fielderId) => {
+            sheets.setSheetOpen('catchDrop', false);
+            scoring.recordCatchDrop(fielderId);
+          }}
         />
-      ) : null}
 
-      <CockpitSettingsModal
-        visible={cockpit.showCockpitSettings}
-        matchId={matchId}
-        youtubeUrl={match?.youtubeUrl ?? null}
-        onClose={() => cockpit.setShowCockpitSettings(false)}
-        onYoutubeUrlSaved={scoring.setYoutubeUrl}
-      />
+        <WicketDialog
+          ref={refs.wicket}
+          matchId={matchId ?? ''}
+          inningsId={inn?.inningsId ?? ''}
+          freeHitActive={Boolean(inn?.freeHitNext)}
+          strikerId={scoring.strikerId}
+          nonStrikerId={scoring.nonStrikerId}
+          bowlerId={scoring.bowlerId}
+          battingSquad={scoring.battingSquad}
+          bowlingSquad={scoring.bowlingSquad}
+          nameOf={scoring.nameOf}
+          pickerEpoch={scoring.wicketPickerEpoch}
+          wicketAlreadySaved={scoring.needsIncomingBatter}
+          onOpen={() => sheets.setWicketOpen(true)}
+          onCancel={() => sheets.setWicketOpen(false)}
+          onConfirmWicket={(result) => scoring.recordWicket(result)}
+          onConfirmIncoming={(userId) => scoring.confirmIncomingFromWicketSheet(userId)}
+        />
 
-      <ChangeTargetBlockedDialog
-        ref={refs.changeTargetBlocked}
-        onOpen={() => sheets.setSheetOpen('changeTargetBlocked', true)}
-        onClose={() => {
-          sheets.setSheetOpen('changeTargetBlocked', false);
-          sheets.closeMoreFlows();
-        }}
-      />
+        <ByesDialog
+          ref={refs.byes}
+          onOpen={() => sheets.setSheetOpen('byes', true)}
+          onCancel={() => sheets.setSheetOpen('byes', false)}
+          onSelect={(extraRuns) => {
+            sheets.setSheetOpen('byes', false);
+            scoring.recordBye(extraRuns);
+          }}
+        />
 
-      <ScoringNotAllowedDialog
-        visible={scoring.scoringBlockedOpen}
-        message={scoring.scoringBlockedMessage}
-        onClose={scoring.dismissScoringBlocked}
-      />
+        <WideBallDialog
+          ref={refs.wide}
+          onOpen={() => sheets.setSheetOpen('wide', true)}
+          onCancel={() => sheets.setSheetOpen('wide', false)}
+          onSelect={(ranPortion) => {
+            sheets.setSheetOpen('wide', false);
+            scoring.recordWide(ranPortion);
+          }}
+        />
 
-      <EndInningsConfirmDialog
-        ref={refs.endInnings}
-        onOpen={() => sheets.setSheetOpen('endInnings', true)}
-        onCancel={sheets.cancelEndInnings}
-        onConfirm={() => {
-          void scoring.confirmEndInnings(sheets.closeEndInnings);
-        }}
-      />
+        <NoBallDialog
+          ref={refs.noBall}
+          onOpen={() => sheets.setSheetOpen('noBall', true)}
+          onCancel={() => sheets.setSheetOpen('noBall', false)}
+          onSelect={(selection) => {
+            sheets.setSheetOpen('noBall', false);
+            scoring.recordNoBall(selection);
+          }}
+        />
 
-      <PenaltyRunsDialog
-        ref={refs.penalty}
-        teamOptions={scoring.penaltyTeamOptions}
-        onOpen={() => sheets.setSheetOpen('penalty', true)}
-        onCancel={sheets.closeMoreFlows}
-        onConfirm={(teamId) => {
-          sheets.closeMoreFlows();
-          scoring.recordPenalty(teamId);
-        }}
-      />
+        <LegByesDialog
+          ref={refs.legByes}
+          onOpen={() => sheets.setSheetOpen('legByes', true)}
+          onCancel={() => sheets.setSheetOpen('legByes', false)}
+          onSelect={(extraRuns) => {
+            sheets.setSheetOpen('legByes', false);
+            scoring.recordLegBye(extraRuns);
+          }}
+        />
 
-      <ShortRunDialog
-        ref={refs.shortRun}
-        onOpen={() => sheets.setSheetOpen('shortRun', true)}
-        onCancel={sheets.closeMoreFlows}
-        onConfirm={({ runsRun, runsShort }) => {
-          sheets.closeMoreFlows();
-          scoring.recordShortRun(runsRun, runsShort);
-        }}
-      />
+        <BonusDialog
+          ref={refs.bonus}
+          onOpen={() => sheets.setSheetOpen('bonus', true)}
+          onCancel={() => sheets.setSheetOpen('bonus', false)}
+          onSelect={(extraRuns) => {
+            sheets.setSheetOpen('bonus', false);
+            scoring.recordBonus(extraRuns);
+          }}
+        />
 
-      <ChangeTargetDialog
-        ref={refs.changeTarget}
-        currentTarget={card?.effectiveTarget ?? inn?.target ?? null}
-        onOpen={() => sheets.setSheetOpen('changeTarget', true)}
-        onCancel={sheets.closeMoreFlows}
-        onConfirm={(target) => scoring.changeTarget(target, sheets.closeMoreFlows)}
-      />
+        <MoreDialog
+          ref={refs.more}
+          onOpen={() => sheets.setSheetOpen('more', true)}
+          onCancel={() => sheets.setSheetOpen('more', false)}
+          onSelect={sheets.handleMoreSelect}
+        />
 
-      <ChangeOversDialog
-        ref={refs.changeOvers}
-        currentOvers={scoring.totalOvers}
-        legalBalls={inn?.legalBalls ?? 0}
-        onOpen={() => sheets.setSheetOpen('changeOvers', true)}
-        onCancel={sheets.closeMoreFlows}
-        onConfirm={(overs) => scoring.changeOvers(overs, sheets.closeMoreFlows)}
-      />
+        {capabilities.obs ? (
+          <ObsConnectionSettingsModal
+            visible={cockpit.showObsSettings}
+            bridge={capabilities.obs}
+            onClose={() => cockpit.setShowObsSettings(false)}
+          />
+        ) : null}
 
-      <ScorerRevokedDialog
-        visible={scoring.scorerRevokedOpen}
-        reason={scoring.scorerRevokedReason}
-        onDismiss={() => {
-          scoring.dismissScorerRevoked();
-          router.replace(homeRouteForUser(user));
-        }}
-      />
+        <CockpitSettingsModal
+          visible={cockpit.showCockpitSettings}
+          matchId={matchId}
+          youtubeUrl={match?.youtubeUrl ?? null}
+          onClose={() => cockpit.setShowCockpitSettings(false)}
+          onYoutubeUrlSaved={scoring.setYoutubeUrl}
+        />
+
+        <TargetBlockedDialog
+          ref={refs.changeTargetBlocked}
+          onOpen={() => sheets.setSheetOpen('changeTargetBlocked', true)}
+          onClose={() => {
+            sheets.setSheetOpen('changeTargetBlocked', false);
+            sheets.closeMoreFlows();
+          }}
+        />
+
+        <NotAllowedDialog
+          visible={scoring.scoringBlockedOpen}
+          message={scoring.scoringBlockedMessage}
+          onClose={scoring.dismissScoringBlocked}
+        />
+
+        <EndInningsDialog
+          ref={refs.endInnings}
+          onOpen={() => sheets.setSheetOpen('endInnings', true)}
+          onCancel={sheets.cancelEndInnings}
+          onConfirm={() => {
+            void scoring.confirmEndInnings(sheets.closeEndInnings);
+          }}
+        />
+
+        <PenaltyDialog
+          ref={refs.penalty}
+          teamOptions={scoring.penaltyTeamOptions}
+          onOpen={() => sheets.setSheetOpen('penalty', true)}
+          onCancel={sheets.closeMoreFlows}
+          onConfirm={(teamId) => {
+            sheets.closeMoreFlows();
+            scoring.recordPenalty(teamId);
+          }}
+        />
+
+        <ShortRun
+          ref={refs.shortRun}
+          onOpen={() => sheets.setSheetOpen('shortRun', true)}
+          onCancel={sheets.closeMoreFlows}
+          onConfirm={({ runsRun, runsShort }) => {
+            sheets.closeMoreFlows();
+            scoring.recordShortRun(runsRun, runsShort);
+          }}
+        />
+
+        <TargetDialog
+          ref={refs.changeTarget}
+          currentTarget={card?.effectiveTarget ?? inn?.target ?? null}
+          onOpen={() => sheets.setSheetOpen('changeTarget', true)}
+          onCancel={sheets.closeMoreFlows}
+          onConfirm={(target) => scoring.changeTarget(target, sheets.closeMoreFlows)}
+        />
+
+        <OversDialog
+          ref={refs.changeOvers}
+          currentOvers={scoring.totalOvers}
+          legalBalls={inn?.legalBalls ?? 0}
+          onOpen={() => sheets.setSheetOpen('changeOvers', true)}
+          onCancel={sheets.closeMoreFlows}
+          onConfirm={(overs) => scoring.changeOvers(overs, sheets.closeMoreFlows)}
+        />
+
+        <RevokedDialog
+          visible={scoring.scorerRevokedOpen}
+          reason={scoring.scorerRevokedReason}
+          onDismiss={() => {
+            scoring.dismissScorerRevoked();
+            router.replace(homeRouteForUser(user));
+          }}
+        />
+      </ScoringModalHost>
 
       {useCockpit && matchId && inn?.inningsId ? (
         <CockpitScoringDialogs

@@ -119,17 +119,24 @@ function createProbe<P extends object>(name: string): Probe<P> {
 export const probes = {
   // Mobile scoring UI
   LiveScoringHeader: createProbe<ComponentProps<typeof LiveScoringHeader>>('LiveScoringHeader'),
-  LiveScoringPlayerCards: createProbe<ComponentProps<typeof LiveScoringPlayerCards>>('LiveScoringPlayerCards'),
+  LiveScoringPlayerCards:
+    createProbe<ComponentProps<typeof LiveScoringPlayerCards>>('LiveScoringPlayerCards'),
   LiveScoringKeypad: createProbe<ComponentProps<typeof LiveScoringKeypad>>('LiveScoringKeypad'),
-  ScoringSaveStatusBar: createProbe<ComponentProps<typeof ScoringSaveStatusBar>>('ScoringSaveStatusBar'),
+  ScoringSaveStatusBar:
+    createProbe<ComponentProps<typeof ScoringSaveStatusBar>>('ScoringSaveStatusBar'),
   // Cockpit
   ScoringCockpit: createProbe<ComponentProps<typeof ScoringCockpit>>('ScoringCockpit'),
-  EndOverConfirmDialog: createProbe<ComponentProps<typeof EndOverConfirmDialog>>('EndOverConfirmDialog'),
-  ConfirmNextBowlerDialog: createProbe<ComponentProps<typeof ConfirmNextBowlerDialog>>('ConfirmNextBowlerDialog'),
-  SelectBatsmanDialog: createProbe<ComponentProps<typeof SelectBatsmanDialog>>('SelectBatsmanDialog'),
+  EndOverConfirmDialog:
+    createProbe<ComponentProps<typeof EndOverConfirmDialog>>('EndOverConfirmDialog'),
+  ConfirmNextBowlerDialog:
+    createProbe<ComponentProps<typeof ConfirmNextBowlerDialog>>('ConfirmNextBowlerDialog'),
+  SelectBatsmanDialog:
+    createProbe<ComponentProps<typeof SelectBatsmanDialog>>('SelectBatsmanDialog'),
   // Sheets / dialogs mounted in both modes
-  WicketDismissalSheet: createProbe<ComponentProps<typeof WicketDismissalSheet>>('WicketDismissalSheet'),
-  CatchDropFielderPicker: createProbe<ComponentProps<typeof CatchDropFielderPicker>>('CatchDropFielderPicker'),
+  WicketDismissalSheet:
+    createProbe<ComponentProps<typeof WicketDismissalSheet>>('WicketDismissalSheet'),
+  CatchDropFielderPicker:
+    createProbe<ComponentProps<typeof CatchDropFielderPicker>>('CatchDropFielderPicker'),
   ByesDialog: createProbe<ComponentProps<typeof ByesDialog>>('ByesDialog'),
   LegByesDialog: createProbe<ComponentProps<typeof LegByesDialog>>('LegByesDialog'),
   WideBallDialog: createProbe<ComponentProps<typeof WideBallDialog>>('WideBallDialog'),
@@ -140,10 +147,15 @@ export const probes = {
   ShortRunDialog: createProbe<ComponentProps<typeof ShortRunDialog>>('ShortRunDialog'),
   ChangeTargetDialog: createProbe<ComponentProps<typeof ChangeTargetDialog>>('ChangeTargetDialog'),
   ChangeOversDialog: createProbe<ComponentProps<typeof ChangeOversDialog>>('ChangeOversDialog'),
-  ChangeTargetBlockedDialog: createProbe<ComponentProps<typeof ChangeTargetBlockedDialog>>('ChangeTargetBlockedDialog'),
-  EndInningsConfirmDialog: createProbe<ComponentProps<typeof EndInningsConfirmDialog>>('EndInningsConfirmDialog'),
-  ScoringNotAllowedDialog: createProbe<ComponentProps<typeof ScoringNotAllowedDialog>>('ScoringNotAllowedDialog'),
-  ScorerRevokedDialog: createProbe<ComponentProps<typeof ScorerRevokedDialog>>('ScorerRevokedDialog'),
+  ChangeTargetBlockedDialog: createProbe<ComponentProps<typeof ChangeTargetBlockedDialog>>(
+    'ChangeTargetBlockedDialog',
+  ),
+  EndInningsConfirmDialog:
+    createProbe<ComponentProps<typeof EndInningsConfirmDialog>>('EndInningsConfirmDialog'),
+  ScoringNotAllowedDialog:
+    createProbe<ComponentProps<typeof ScoringNotAllowedDialog>>('ScoringNotAllowedDialog'),
+  ScorerRevokedDialog:
+    createProbe<ComponentProps<typeof ScorerRevokedDialog>>('ScorerRevokedDialog'),
   // Chrome with no scoring behaviour
   ScreenHeader: createProbe<{ trailing?: unknown }>('ScreenHeader'),
   Inert: createProbe<object>('Inert'),
@@ -154,6 +166,16 @@ export type ProbeName = keyof typeof probes;
 /** Module-shaped object for a jest.mock factory: { ExportName: probe component }. */
 export function probeModule(...names: ProbeName[]): Record<string, unknown> {
   return Object.fromEntries(names.map((name) => [name, probes[name].Component]));
+}
+
+/** Like {@link probeModule}, plus each `Cockpit<Name>` modal export mapped to the same probe. */
+export function cockpitProbeModule(...names: ProbeName[]): Record<string, unknown> {
+  return Object.fromEntries(
+    names.flatMap((name) => [
+      [name, probes[name].Component],
+      [`Cockpit${name}`, probes[name].Component],
+    ]),
+  );
 }
 
 /** Mock exports that render nothing and are never asserted on. */

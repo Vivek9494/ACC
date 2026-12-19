@@ -3,7 +3,7 @@ import { useCallback, useState } from 'react';
 import { View } from 'react-native';
 
 import { Button, FIELD_ORANGE, Text } from '@acc/ui';
-import { Dialog } from '@/components/ui/Dialog';
+import { Dialog } from '@acc/ui';
 import { copyTextToClipboard } from '@/lib/copy-text';
 
 export interface TemporaryPasswordDialogProps {

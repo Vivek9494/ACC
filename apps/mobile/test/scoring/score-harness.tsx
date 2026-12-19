@@ -38,10 +38,10 @@ jest.mock('@acc/ui/Button', () => require('./probes').inertModule('Button'));
 jest.mock('../../src/components/ui/SegmentedControl', () => require('./probes').inertModule('SegmentedControl'));
 jest.mock('../../src/components/ui/ScreenHeader', () => require('./probes').probeModule('ScreenHeader'));
 
-jest.mock('../../src/components/scoring/BonusRunsDialog', () => require('./probes').probeModule('BonusRunsDialog'));
+jest.mock('../../src/components/scoring/BonusRunsDialog', () => require('./probes').cockpitProbeModule('BonusRunsDialog'));
 jest.mock('../../src/components/scoring/ByesDialog', () => require('./probes').probeModule('ByesDialog'));
 jest.mock('../../src/components/scoring/CatchDropFielderPicker', () =>
-  require('./probes').probeModule('CatchDropFielderPicker'),
+  require('./probes').cockpitProbeModule('CatchDropFielderPicker'),
 );
 jest.mock('../../src/components/scoring/DroppedCatchCardSection', () =>
   require('./probes').inertModule('DroppedCatchCardSection'),
@@ -59,16 +59,16 @@ jest.mock('../../src/components/scoring/LiveScoringPlayerCards', () =>
 jest.mock('../../src/components/scoring/LiveScoringScorecardTab', () =>
   require('./probes').inertModule('LiveScoringScorecardTab'),
 );
-jest.mock('../../src/components/scoring/MoreOptionsModal', () => require('./probes').probeModule('MoreOptionsModal'));
+jest.mock('../../src/components/scoring/MoreOptionsModal', () => require('./probes').cockpitProbeModule('MoreOptionsModal'));
 jest.mock('../../src/components/scoring/NoBallDialog', () => require('./probes').probeModule('NoBallDialog'));
 jest.mock('../../src/components/scoring/PenaltyRunsDialog', () =>
-  require('./probes').probeModule('PenaltyRunsDialog'),
+  require('./probes').cockpitProbeModule('PenaltyRunsDialog'),
 );
 jest.mock('../../src/components/scoring/ScorerRevokedDialog', () =>
-  require('./probes').probeModule('ScorerRevokedDialog'),
+  require('./probes').cockpitProbeModule('ScorerRevokedDialog'),
 );
 jest.mock('../../src/components/scoring/ScoringAdminDialogs', () =>
-  require('./probes').probeModule(
+  require('./probes').cockpitProbeModule(
     'ChangeOversDialog',
     'ChangeTargetBlockedDialog',
     'ChangeTargetDialog',
@@ -79,7 +79,7 @@ jest.mock('../../src/components/scoring/ScoringAdminDialogs', () =>
 jest.mock('../../src/components/scoring/ScoringSaveStatusBar', () =>
   require('./probes').probeModule('ScoringSaveStatusBar'),
 );
-jest.mock('../../src/components/scoring/ShortRunDialog', () => require('./probes').probeModule('ShortRunDialog'));
+jest.mock('../../src/components/scoring/ShortRunDialog', () => require('./probes').cockpitProbeModule('ShortRunDialog'));
 jest.mock('../../src/components/scoring/WideBallDialog', () => require('./probes').probeModule('WideBallDialog'));
 jest.mock('../../src/components/scoring/WicketDismissalSheet', () => {
   const { probeModule, probes } = jest.requireActual<typeof import('./probes')>('./probes');
