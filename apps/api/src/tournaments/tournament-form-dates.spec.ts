@@ -58,6 +58,49 @@ describe('tournament form dates', () => {
     });
 
     expect(errors.tournamentDates).toBeUndefined();
+    expect(errors.citySelection).toBeDefined();
+  });
+
+  it('skips scope checks on edit when the setup is unchanged (legacy row with no saved type)', () => {
+    const errors = validateUpdateTournamentForm({
+      setupChanged: false,
+      hasPoster: true,
+      name: 'APL 2026 renamed',
+      year: '2026',
+      tournamentDates: ['2026-07-06'],
+      leatherFromDate: '',
+      leatherEndDate: '',
+      ballType: BallType.Tennis,
+      citySelection: null,
+      tournamentProvinceId: 'province-1',
+      selectedCenterIds: [],
+      numberOfTeams: '8',
+      playersPerTeam: '',
+      hasRegistrationWindow: false,
+      registrationOpenDate: '',
+      registrationOpenTime: '',
+      registrationCloseDate: '',
+      registrationCloseTime: '',
+      hasAuctionDate: false,
+      auctionDate: '',
+      auctionTime: '',
+      videoRequired: false,
+      videoUploadStartDate: '',
+      videoUploadStartTime: '',
+      videoUploadEndDate: '',
+      videoUploadEndTime: '',
+      locationAddress: 'Central Ground, Toronto',
+      latitude: 43.6532,
+      longitude: -79.3832,
+      minTeamCount: 0,
+      datesWithMatches: [],
+      tournamentType: TournamentType.APL,
+      groupCount: 2,
+      knockoutTeamCount: null,
+      hasKnockoutBracket: false,
+    });
+
+    expect(errors).toEqual({});
   });
 
   it('accepts newly chosen past leather from and end dates on edit', () => {

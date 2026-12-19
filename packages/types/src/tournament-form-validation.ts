@@ -442,6 +442,11 @@ export interface UpdateTournamentFormInput extends CreateTournamentFormInput {
    */
   initialLeatherFromDate?: string;
   initialLeatherEndDate?: string;
+  /**
+   * False when ball type / scope / centers are untouched: the saved setup isn't re-checked,
+   * so a name- or date-only edit always saves (e.g. a legacy row with no saved type).
+   */
+  setupChanged?: boolean;
 }
 
 function isNewPastLeatherDate(
@@ -505,6 +510,11 @@ export function validateUpdateTournamentForm(
   values: UpdateTournamentFormInput,
 ): TournamentFormFieldErrors {
   const errors = validateCreateTournamentForm(values);
+
+  if (values.setupChanged === false) {
+    delete errors.citySelection;
+    delete errors.centers;
+  }
 
   if (values.ballType === BallType.Tennis && values.videoRequired) {
     appendVideoUploadWindowErrors(errors, values);

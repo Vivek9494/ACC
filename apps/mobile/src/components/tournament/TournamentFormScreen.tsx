@@ -13,7 +13,6 @@ import {
   canConfigureKnockoutTeamCount,
   canConfigureKnockoutTeamCountOnCreate,
   isMediaStorageKey,
-  resolveTournamentFormDates,
   supportsKnockoutStage,
   supportsKnockoutStageOnCreate,
   sanitizeTournamentFeeInput,
@@ -23,12 +22,11 @@ import {
   UserRole,
   isProvinceExempt,
 } from '@acc/types';
-import { useFocusEffect, useRouter, type Href } from 'expo-router';
+import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
-  Pressable,
   ScrollView,
   View,
   type LayoutChangeEvent,
@@ -93,7 +91,6 @@ import { TournamentFormWizardStepper } from './TournamentFormWizardStepper';
 import {
   ensureUploadablePosterUri,
   posterFromPickedFile,
-  posterSelectionDebug,
   type TournamentPosterSelection,
 } from '../../lib/tournament-poster';
 
@@ -307,14 +304,6 @@ export function TournamentFormScreen({
     [isEditMode, venueTimezone],
   );
 
-  function datesForSubmit(): string[] {
-    return resolveTournamentFormDates({
-      ballType,
-      tournamentDates,
-      leatherFromDate,
-      leatherEndDate,
-    });
-  }
   const isMultiCenters = isTennisBall && citySelection === CitySelection.Multi;
   const resolvedTournamentType = useMemo((): TournamentType | null => {
     if (ballType === BallType.Leather) {
@@ -449,7 +438,7 @@ export function TournamentFormScreen({
     };
   }, [actorProvinceId, isTennisBall]);
 
-  // Prefill APL catalog id after edit hydrate + catalog load.
+  // Legacy rows with no saved type id: prefill the APL catalog id by centers after catalog load.
   useEffect(() => {
     if (!isEditMode || !isTennisBall || citySelection !== CitySelection.Apl) {
       return;
@@ -631,10 +620,11 @@ export function TournamentFormScreen({
         setEditGroupCount(hydrated.groupCount);
         setKnockoutTeamCount(hydrated.knockoutTeamCount);
         setHasKnockoutBracket(hydrated.hasKnockoutBracket);
+        setTournamentTypeDefinitionId(hydrated.tournamentTypeDefinitionId);
         initialSetupRef.current = {
           ballType: hydrated.ballType,
           citySelection: hydrated.citySelection,
-          tournamentTypeDefinitionId: null,
+          tournamentTypeDefinitionId: hydrated.tournamentTypeDefinitionId,
           selectedCenterIds: hydrated.centerIds,
           year: hydrated.year,
         };
@@ -1002,6 +992,7 @@ export function TournamentFormScreen({
           groupCount: editGroupCount > 0 ? editGroupCount : 1,
           knockoutTeamCount,
           hasKnockoutBracket,
+          setupChanged: setupFieldsChanged(),
         })
       : validateTournamentForm({
           ...shared,

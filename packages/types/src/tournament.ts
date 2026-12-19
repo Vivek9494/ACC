@@ -230,6 +230,8 @@ export interface TournamentEditFormData extends TournamentDetail {
   scopeDisplay: TournamentScopeDisplay;
   /** Dates that already have scheduled matches — cannot be removed. */
   datesWithMatches: string[];
+  /** Saved APL catalog type; null for Inter-Center / ACC and for tournaments created before it was stored. */
+  tournamentTypeDefinitionId: string | null;
 }
 
 export interface TransitionStateRequest {

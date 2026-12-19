@@ -4,7 +4,6 @@ import type { LayoutChangeEvent } from 'react-native';
 import {
   firstTournamentFieldError,
   mapApiFieldsToTournamentForm,
-  TOURNAMENT_FIELD_ORDER,
   validateCreateTournamentForm,
   validateUpdateTournamentForm,
   type CreateTournamentFormInput,
@@ -87,9 +86,11 @@ export function validateUpdateTournamentFormValues(
     groupCount: number;
     knockoutTeamCount: string | null;
     hasKnockoutBracket: boolean;
+    setupChanged: boolean;
   },
 ): TournamentFormFieldErrors {
   return validateUpdateTournamentForm({
+    setupChanged: values.setupChanged,
     hasPoster: values.hasPoster ?? Boolean(values.posterUri),
     posterPickError: values.posterPickError,
     name: values.name,

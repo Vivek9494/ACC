@@ -4,7 +4,6 @@ import {
   BallType,
   type CloneSuggestion,
   compareIsoDateOnly,
-  DEFAULT_PLAYERS_PER_TEAM,
   deriveTournamentDisplayStatus,
   deriveTournamentWindowFromDates,
   formatUtcIsoDate,
@@ -38,7 +37,6 @@ import {
   canManageLeatherInvites,
   canCenterSevakOrganizeTournament,
   canOrganizeTournament as evaluateCanOrganizeTournament,
-  canViewTournament,
   effectiveMatchSchedulingFormat,
   getScheduleEntry,
   isManualSchedulingOnly,
@@ -304,7 +302,7 @@ export class TournamentsService {
         })),
       });
 
-      await this.linkCenters(tx, tournament.id, type, dtoWithProvince, actor);
+      await this.linkCenters(tx, tournament.id, type, dtoWithProvince);
 
       if (dto.cloneFromTournamentId) {
         await this.cloneTeams(
@@ -951,6 +949,7 @@ export class TournamentsService {
       data.type = nextType;
       data.maxOversPerBowler = deferredMaxOversPerBowler(nextBallType);
       if (nextBallType === BallType.Leather) {
+        data.tournamentTypeDefinition = { disconnect: true };
         data.locationAddress = null;
         data.latitude = null;
         data.longitude = null;
@@ -1109,7 +1108,7 @@ export class TournamentsService {
           centerIds: dto.centerIds,
           tournamentTypeDefinitionId: dto.tournamentTypeDefinitionId,
         } as CreateTournamentDto;
-        await this.linkCenters(tx, id, nextType, linkDto, actor);
+        await this.linkCenters(tx, id, nextType, linkDto);
       }
 
       const beforeSnapshot = {
@@ -1167,7 +1166,12 @@ export class TournamentsService {
       this.getDatesWithScheduledMatches(id),
     ]);
 
-    return { ...detail, scopeDisplay, datesWithMatches };
+    return {
+      ...detail,
+      scopeDisplay,
+      datesWithMatches,
+      tournamentTypeDefinitionId: existing.tournamentTypeDefinitionId,
+    };
   }
 
   /** Dashboard tournament rows with per-record permissions for the current user. */
@@ -2029,7 +2033,6 @@ export class TournamentsService {
     tournamentId: string,
     type: TournamentType,
     dto: CreateTournamentDto,
-    actor: AuthUser,
   ): Promise<void> {
     if (type === 'ACC') {
       return; // ACC has its four fixed teams; no per-Center participation.
@@ -2048,6 +2051,7 @@ export class TournamentsService {
     const activeIds = new Set(activeInProvince.map((c) => c.id));
 
     let centerIds: string[];
+    let definitionId: string | null = null;
     if (dto.citySelection === CitySelection.Apl) {
       if (dto.tournamentTypeDefinitionId) {
         const definition = await tx.tournamentTypeDefinition.findFirst({
@@ -2066,6 +2070,7 @@ export class TournamentsService {
             fields: { citySelection: 'Select a valid tournament type for this province' },
           });
         }
+        definitionId = definition.id;
         centerIds = definition.centerLinks
           .map((link) => link.centerId)
           .filter((id) => activeIds.has(id));
@@ -2089,6 +2094,7 @@ export class TournamentsService {
           include: { centerLinks: { select: { centerId: true } } },
         });
         if (aplDefinition && aplDefinition.centerLinks.length > 0) {
+          definitionId = aplDefinition.id;
           centerIds = aplDefinition.centerLinks
             .map((link) => link.centerId)
             .filter((id) => activeIds.has(id));
@@ -2112,6 +2118,11 @@ export class TournamentsService {
         });
       }
     }
+    // Saved so Edit can pre-select the type; null for Inter-Center (and clears it on a scope change).
+    await tx.tournament.update({
+      where: { id: tournamentId },
+      data: { tournamentTypeDefinitionId: definitionId },
+    });
     if (centerIds.length === 0) {
       return;
     }

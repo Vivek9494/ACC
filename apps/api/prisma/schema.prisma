@@ -461,6 +461,9 @@ model Tournament {
   /// Province the tournament belongs to (categorization; independent of venue location).
   provinceId          String?
   province            Province?        @relation(fields: [provinceId], references: [id])
+  /// APL catalog type picked at setup (Edit pre-selects it); null for Inter-Center, ACC and pre-2026-12 rows.
+  tournamentTypeDefinitionId String?
+  tournamentTypeDefinition   TournamentTypeDefinition? @relation(fields: [tournamentTypeDefinitionId], references: [id], onDelete: SetNull)
   /// Expected team count for fixture/setup (§6.1).
   numberOfTeams       Int              @default(4)
   /// APL only — even number of teams in the knockout phase; null until configured.
@@ -599,6 +602,7 @@ model TournamentTypeDefinition {
   deletedAt  DateTime?
 
   centerLinks TournamentTypeDefinitionCenter[]
+  tournaments Tournament[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt

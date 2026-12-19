@@ -383,6 +383,10 @@ describe('TournamentsService', () => {
         data: [{ tournamentId: 'tid', centerId: 'center-B' }],
         skipDuplicates: true,
       });
+      expect(tx.tournament.update).toHaveBeenCalledWith({
+        where: { id: 'tid' },
+        data: { tournamentTypeDefinitionId: 'apll-def' },
+      });
     });
 
     it('links APL-defined centers when an APL type exists for the province', async () => {
@@ -421,6 +425,10 @@ describe('TournamentsService', () => {
           { tournamentId: 'tid', centerId: 'center-B' },
         ],
         skipDuplicates: true,
+      });
+      expect(tx.tournament.update).toHaveBeenCalledWith({
+        where: { id: 'tid' },
+        data: { tournamentTypeDefinitionId: null },
       });
     });
 
@@ -1236,7 +1244,7 @@ describe('CreateTournamentDto', () => {
       substitutesAllowed: 2,
       dates: ['2026-06-15', '2026-09-30'],
       ballType: 'LEATHER',
-      provinceId: 'prov-1',
+      provinceId: '7c9e6679-7425-40de-944b-e07fc1f90ae7',
       format: 'LEAGUE_SINGLE_ROUND_ROBIN',
       impactPlayerEnabled: false,
       videoRequired: false,
@@ -1257,7 +1265,7 @@ describe('CreateTournamentDto', () => {
       substitutesAllowed: 2,
       dates: ['2026-06-15', '2026-09-30'],
       ballType: 'LEATHER',
-      provinceId: 'prov-1',
+      provinceId: '7c9e6679-7425-40de-944b-e07fc1f90ae7',
       format: 'LEAGUE_SINGLE_ROUND_ROBIN',
       impactPlayerEnabled: false,
       videoRequired: false,
@@ -1277,7 +1285,7 @@ describe('CreateTournamentDto', () => {
       substitutesAllowed: 2,
       dates: ['2026-06-15', '2026-09-30'],
       ballType: 'LEATHER',
-      provinceId: 'prov-1',
+      provinceId: '7c9e6679-7425-40de-944b-e07fc1f90ae7',
       format: 'LEAGUE_SINGLE_ROUND_ROBIN',
       impactPlayerEnabled: false,
       videoRequired: false,
@@ -1315,7 +1323,7 @@ describe('CreateTournamentDto', () => {
       dates: ['2026-06-15', '2026-09-30'],
       ballType: 'TENNIS',
       citySelection: 'APL',
-      provinceId: 'prov-1',
+      provinceId: '7c9e6679-7425-40de-944b-e07fc1f90ae7',
       format: 'LEAGUE_SINGLE_ROUND_ROBIN',
       impactPlayerEnabled: false,
       videoRequired: false,

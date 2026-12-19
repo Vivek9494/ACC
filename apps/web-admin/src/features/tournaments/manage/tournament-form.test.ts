@@ -21,6 +21,7 @@ import {
   matchSavedAplType,
   numberOfTeamsOptions,
   scopeLabelFor,
+  scopeSelectValue,
   serverFieldErrors,
   setupSnapshot,
   toCreateTournamentRequest,
@@ -105,6 +106,7 @@ function editData(overrides: Partial<TournamentEditFormData> = {}): TournamentEd
     canManageTournamentScorers: false,
     tournamentScorerCount: 0,
     datesWithMatches: [day(10)],
+    tournamentTypeDefinitionId: 'ab',
     ...overrides,
   };
 }
@@ -477,8 +479,62 @@ describe('payloads', () => {
     expect(tournamentSetupChanged(initialSetup, { ...values, centerIds: ['a'] })).toBe(true);
   });
 
-  it('edit resolves the saved APL catalog type from its centers', () => {
+  it('edit pre-selects the saved Tennis tournament type', () => {
     const { values } = hydrateTournamentForm(editData());
+    expect(values.tournamentTypeDefinitionId).toBe('ab');
+    expect(scopeSelectValue(values)).toBe('ab');
+    // Saved id wins; the centers fallback doesn't run.
+    expect(matchSavedAplType(values, [])).toBeNull();
+  });
+
+  it('name-only edit on a legacy tournament with no saved type still validates and sends no setup', () => {
+    const { values, context } = hydrateTournamentForm(
+      editData({
+        tournamentTypeDefinitionId: null,
+        type: TournamentType.Center,
+        scopeDisplay: {
+          citySelection: null,
+          provinceName: 'Ontario',
+          centerNames: [],
+          centerIds: [],
+        },
+      }),
+    );
+    const initialSetup = setupSnapshot(values);
+    const renamed = { ...values, name: 'Renamed' };
+    const errors = validateTournamentForm(renamed, true, context, { initialSetup });
+    expect(errors.citySelection).toBeUndefined();
+    expect(errors.centers).toBeUndefined();
+    const body = toUpdateTournamentRequest(renamed, context, null, { initialSetup });
+    expect(body.name).toBe('Renamed');
+    expect(body).not.toHaveProperty('citySelection');
+    expect(body).not.toHaveProperty('ballType');
+  });
+
+  it('changing the setup still requires a tournament type', () => {
+    const { values, context } = hydrateTournamentForm(
+      editData({
+        ballType: BallType.Leather,
+        type: TournamentType.ACC,
+        tournamentTypeDefinitionId: null,
+        scopeDisplay: {
+          citySelection: null,
+          provinceName: 'Ontario',
+          centerNames: [],
+          centerIds: [],
+        },
+        dates: [day(10), day(12)],
+      }),
+    );
+    const initialSetup = setupSnapshot(values);
+    const toTennis = { ...withBallType(values, BallType.Tennis), tournamentDates: [day(10)] };
+    expect(validateTournamentForm(toTennis, true, context, { initialSetup }).citySelection).toBe(
+      TOURNAMENT_FORM_MESSAGES.citySelection.required,
+    );
+  });
+
+  it('legacy edit (no saved type) resolves the APL catalog type from its centers', () => {
+    const { values } = hydrateTournamentForm(editData({ tournamentTypeDefinitionId: null }));
     const catalog = [
       {
         id: 'apl',

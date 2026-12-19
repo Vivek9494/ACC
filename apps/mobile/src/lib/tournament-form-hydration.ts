@@ -70,6 +70,8 @@ export interface HydratedTournamentFormState {
   provinceName: string | null;
   centerLabels: string[];
   centerIds: string[];
+  /** Saved APL catalog type; null on Inter-Center and legacy rows (prefilled by centers). */
+  tournamentTypeDefinitionId: string | null;
   /** True when teams exist or any match is scheduled — used for setup-change confirm. */
   hasTeamsOrMatches: boolean;
 }
@@ -158,6 +160,7 @@ export function hydrateTournamentFormFromEditData(
     provinceName: data.scopeDisplay.provinceName,
     centerLabels: [...data.scopeDisplay.centerNames],
     centerIds: [...data.scopeDisplay.centerIds],
+    tournamentTypeDefinitionId: data.tournamentTypeDefinitionId,
     hasTeamsOrMatches:
       data.teamCount > 0 ||
       data.datesWithMatches.length > 0 ||

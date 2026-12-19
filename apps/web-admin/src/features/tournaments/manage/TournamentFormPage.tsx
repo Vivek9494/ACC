@@ -247,8 +247,8 @@ function TournamentForm({
   );
   const [confirmSetup, setConfirmSetup] = useState(false);
 
-  // Edit: the API returns the saved APL centers, not the catalog id; prefill it once
-  // and treat it as the saved setup so an untouched form still sends no setup fields.
+  // Edit, legacy rows with no saved type id: prefill it from the centers once and treat it
+  // as the saved setup so an untouched form still sends no setup fields.
   useEffect(() => {
     if (!isEdit || !isTennis || !catalog.data) return;
     const id = matchSavedAplType(values, catalog.data);
@@ -358,6 +358,7 @@ function TournamentForm({
     const hasPoster = posterKey !== null || (isEdit && posterPreview !== null);
     const found = validateTournamentForm(values, hasPoster, context, {
       requireTournamentProvinceId: isAdmin,
+      initialSetup: initialSetup ?? undefined,
     });
     setErrors(found);
     const first = firstTournamentFieldError(found);

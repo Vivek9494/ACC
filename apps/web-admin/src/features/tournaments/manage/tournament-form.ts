@@ -281,8 +281,8 @@ export function resolveEditTournamentType(
 }
 
 /**
- * The edit-form API returns centers but not the catalog type id; pick the APL catalog
- * entry with the same centers, else the province's APL entry (mobile edit prefill).
+ * Legacy rows only (created before the type id was saved): pick the APL catalog entry with
+ * the same centers, else the province's APL entry (mobile edit prefill).
  */
 export function matchSavedAplType(
   values: TournamentFormValues,
@@ -354,6 +354,7 @@ export function hydrateTournamentForm(data: TournamentEditFormData): {
       leatherEndDate,
       provinceId: data.provinceId,
       citySelection: data.scopeDisplay.citySelection,
+      tournamentTypeDefinitionId: data.tournamentTypeDefinitionId,
       centerIds: [...data.scopeDisplay.centerIds],
       locationAddress: data.locationAddress ?? '',
       latitude: data.latitude,
@@ -439,9 +440,10 @@ export function validateTournamentForm(
   values: TournamentFormValues,
   hasPoster: boolean,
   context: TournamentEditContext | null,
-  options?: { requireTournamentProvinceId?: boolean },
+  options?: { requireTournamentProvinceId?: boolean; initialSetup?: TournamentSetupSnapshot },
 ): TournamentFormFieldErrors {
   const requireTournamentProvinceId = options?.requireTournamentProvinceId === true;
+  const initialSetup = options?.initialSetup;
   if (!context) {
     return validateCreateTournamentForm({
       ...toFormInput(values, hasPoster, DEFAULT_VENUE_TIMEZONE),
@@ -462,6 +464,7 @@ export function validateTournamentForm(
     groupCount: context.groupCount,
     knockoutTeamCount: values.knockoutTeamCount,
     hasKnockoutBracket: context.hasKnockoutBracket,
+    setupChanged: initialSetup ? tournamentSetupChanged(initialSetup, values) : true,
   });
 }
 
