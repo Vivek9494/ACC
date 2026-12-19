@@ -10,14 +10,18 @@ BACKUP=.env.practice-backup
 if [ ! -f "$BACKUP" ] && [ -f .env ]; then
   mv .env "$BACKUP"
 fi
+HAD_ENV=0
+[ -f "$BACKUP" ] && HAD_ENV=1
+# Runs once (EXIT only; signals just exit). Without a backup it only removes the .env it wrote.
 restore() {
   if [ -f "$BACKUP" ]; then
     mv "$BACKUP" .env
-  else
+  elif [ "$HAD_ENV" = 0 ]; then
     rm -f .env
   fi
 }
-trap restore EXIT INT TERM
+trap restore EXIT
+trap 'exit 130' INT TERM
 
 {
   if [ -f "$BACKUP" ]; then grep -v '^EXPO_PUBLIC_API_URL=' "$BACKUP" || true; fi

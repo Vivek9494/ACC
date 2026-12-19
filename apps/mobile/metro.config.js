@@ -66,4 +66,16 @@ config.resolver.extraNodeModules = {
   ...Object.fromEntries(singletonPackages.map((name) => [name, resolvePackageDir(name)])),
 };
 
+// extraNodeModules is only a fallback: pnpm links expo-location to a second expo peer
+// variant, which bundles a second HMR client that crashes Metro on web. Force one expo.
+const expoDir = resolvePackageDir('expo');
+const upstreamResolveRequest = config.resolver.resolveRequest;
+config.resolver.resolveRequest = (context, moduleName, platform) => {
+  const pinned =
+    moduleName === 'expo' || moduleName.startsWith('expo/')
+      ? { ...context, originModulePath: path.join(expoDir, 'package.json') }
+      : context;
+  return (upstreamResolveRequest ?? context.resolveRequest)(pinned, moduleName, platform);
+};
+
 module.exports = withNativeWind(config, { input: './global.css' });
