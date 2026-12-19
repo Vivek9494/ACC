@@ -1,10 +1,19 @@
 import {
   BALLS_PER_OVER,
   groupTimelineByOver,
+  type BowlerCard,
   type FallOfWicket,
   type InningsScorecard,
   type OverSummary,
 } from '@acc/types';
+
+/** Hover text for the bowler field: full name plus the extras columns the compact row drops. */
+export function bowlerFieldTooltip(
+  name: string,
+  card: Pick<BowlerCard, 'wides' | 'noBalls'> | undefined,
+): string {
+  return card ? `${name} · Wd ${card.wides} · NB ${card.noBalls}` : name;
+}
 
 export function currentRunRate(innings: InningsScorecard): string {
   if (innings.legalBalls <= 0) {

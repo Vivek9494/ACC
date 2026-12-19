@@ -1,4 +1,16 @@
-import { currentOverSummary } from '../../src/components/scoring/cockpit/cockpit-stats';
+import {
+  bowlerFieldTooltip,
+  currentOverSummary,
+} from '../../src/components/scoring/cockpit/cockpit-stats';
+
+describe('bowlerFieldTooltip', () => {
+  it('adds the Wd / NB figures the compact bowler row leaves out', () => {
+    expect(bowlerFieldTooltip('Kiran Iyer', { wides: 2, noBalls: 1 })).toBe(
+      'Kiran Iyer · Wd 2 · NB 1',
+    );
+    expect(bowlerFieldTooltip('Select bowler', undefined)).toBe('Select bowler');
+  });
+});
 
 function inningsAt(legalBalls: number): Parameters<typeof currentOverSummary>[0] {
   const balls = Array.from({ length: legalBalls % 6 || 6 }, () => '·');

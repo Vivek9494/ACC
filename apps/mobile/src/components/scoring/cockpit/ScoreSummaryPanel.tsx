@@ -9,7 +9,7 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import type { ViewStyle } from 'react-native';
 import { Pressable, ScrollView, View } from 'react-native';
-import { useRef, useState } from 'react';
+import { createElement, useRef, useState } from 'react';
 
 import { Text, Button, FIELD_ORANGE } from '@acc/ui';
 import { colors } from '../../../theme/colors';
@@ -21,6 +21,7 @@ import { BOWLER_PLAY_CONTROL_DROPDOWN_W, BowlerInlineSelect } from './BowlerInli
 import { CockpitPanel } from './CockpitPanel';
 import { CockpitRecordTossDialog } from './CockpitRecordTossDialog';
 import {
+  bowlerFieldTooltip,
   currentOverSummary,
   currentRunRate,
   lastFiveOversLine,
@@ -94,14 +95,14 @@ const STAT_ROW: ViewStyle = {
   gap: 16,
 };
 
-/** Bowler row: label 70 + dropdown 148 + figures 220 + two 5px gaps. */
-const PLAY_COL_MIN_W = 448;
+/** Bowler row: label 70 + dropdown 148 + figures 168 + two 5px gaps. */
+const PLAY_COL_MIN_W = 396;
 
 /** Two equal Play Control columns (NV Play shape); stacked when the panel can't fit both. */
 const PLAY_GRID: ViewStyle = {
   display: 'grid' as unknown as ViewStyle['display'],
   gridTemplateColumns: `repeat(auto-fit, minmax(min(100%, ${PLAY_COL_MIN_W}px), 1fr))`,
-  gap: 14,
+  gap: 10,
   marginTop: 10,
   paddingTop: 8,
   borderTopWidth: 1,
@@ -134,7 +135,7 @@ const ROW: ViewStyle = {
   flexDirection: 'row',
   alignItems: 'center',
   gap: 4,
-  minHeight: 33,
+  minHeight: 30,
 };
 
 const LABEL_DROPDOWN_GAP = 5;
@@ -145,10 +146,10 @@ const ROW_LABEL_GAP: ViewStyle = {
   gap: LABEL_DROPDOWN_GAP,
 };
 
-const BOWLER_STAT_LABELS = ['O', 'M', 'R', 'W', 'Eco', 'Wd', 'NB'] as const;
+const BOWLER_STAT_LABELS = ['O', 'M', 'R', 'W', 'Eco'] as const;
 const BOWLER_FIGURES_GRID: ViewStyle = {
   display: 'grid' as unknown as ViewStyle['display'],
-  gridTemplateColumns: '36px 24px 32px 24px 44px 24px 24px',
+  gridTemplateColumns: '36px 24px 32px 24px 44px',
   columnGap: 2,
   flexShrink: 0,
   alignItems: 'center',
@@ -368,15 +369,13 @@ function batterStats(card: BatterCard | undefined): (string | number)[] {
 }
 
 function bowlerStats(card: BowlerCard | undefined): (string | number)[] {
-  if (!card) return ['—', '—', '—', '—', '—', '—', '—'];
+  if (!card) return ['—', '—', '—', '—', '—'];
   return [
     card.oversText,
     card.maidens,
     card.runsConceded,
     card.wickets,
     formatBowlerEconomyDisplay(card),
-    card.wides,
-    card.noBalls,
   ];
 }
 
@@ -594,14 +593,18 @@ export function ScoreSummaryPanel({
 
           <View style={ROW_LABEL_GAP}>
             <RowLabel label="Bowler" compact />
-            <BowlerInlineSelect
-              matchId={matchId}
-              inningsId={inningsId}
-              displayName={bowlerName}
-              selectedUserId={bowlerId}
-              onSelect={onSelectBowler}
-              width={BOWLER_PLAY_CONTROL_DROPDOWN_W}
-            />
+            {createElement(
+              'div',
+              { title: bowlerFieldTooltip(bowlerName, bowlerCard), style: { display: 'contents' } },
+              <BowlerInlineSelect
+                matchId={matchId}
+                inningsId={inningsId}
+                displayName={bowlerName}
+                selectedUserId={bowlerId}
+                onSelect={onSelectBowler}
+                width={BOWLER_PLAY_CONTROL_DROPDOWN_W}
+              />,
+            )}
             <BowlerFiguresGrid mode="values" values={bowlerStats(bowlerCard)} />
           </View>
 
@@ -613,11 +616,9 @@ export function ScoreSummaryPanel({
               </Text>
             </View>
             <UndoIconBtn onPress={onUndo} disabled={working} />
-            <View style={{ flex: 1 }} />
-          </View>
-
-          <View style={ROW_LABEL_GAP}>
-            <RowLabel label="This over" compact />
+            <Text className="ml-2 shrink-0 font-sans text-caption text-on-surface-variant">
+              This over
+            </Text>
             <ThisOverBalls
               balls={thisOverBalls}
               pendingLabel={pendingLabel}
