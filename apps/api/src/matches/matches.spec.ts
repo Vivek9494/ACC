@@ -21,6 +21,7 @@ type AnyMock = jest.Mock;
 
 interface PrismaMock {
   tournament: { findUnique: AnyMock; update: AnyMock };
+  tournamentGroup: { count: AnyMock };
   match: {
     findUnique: AnyMock;
     findFirst: AnyMock;
@@ -114,6 +115,7 @@ function buildService(): {
       count: jest.fn().mockResolvedValue(0),
     },
     team: { count: jest.fn().mockResolvedValue(2) },
+    tournamentGroup: { count: jest.fn().mockResolvedValue(0) },
     teamMembership: { findMany: jest.fn().mockResolvedValue([]) },
     registration: { findMany: jest.fn().mockResolvedValue([]) },
     suspension: { findMany: jest.fn().mockResolvedValue([]) },

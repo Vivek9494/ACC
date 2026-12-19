@@ -271,7 +271,7 @@ describe('GroupsService.create', () => {
         }),
       },
       tournamentGroup: { findFirst: jest.fn().mockResolvedValue(null) },
-      match: { findMany: jest.fn().mockResolvedValue([]) },
+      match: { findMany: jest.fn().mockResolvedValue([]), count: jest.fn().mockResolvedValue(0) },
       $transaction: jest.fn(async (fn: (client: typeof tx) => Promise<unknown>) => fn(tx)),
     };
     const service = new GroupsService(
