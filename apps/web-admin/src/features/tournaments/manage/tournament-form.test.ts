@@ -18,11 +18,14 @@ import { deleteTournamentDescription } from './DeleteTournamentDialog';
 import {
   emptyTournamentForm,
   hydrateTournamentForm,
+  matchSavedAplType,
   numberOfTeamsOptions,
   scopeLabelFor,
   serverFieldErrors,
+  setupSnapshot,
   toCreateTournamentRequest,
   toUpdateTournamentRequest,
+  tournamentSetupChanged,
   validateTournamentForm,
   withBallType,
   withProvince,
@@ -277,9 +280,9 @@ describe('hydrateTournamentForm', () => {
       minTeamCount: 4,
       datesWithMatches: [day(10)],
       groupCount: 2,
-      scopeLabel: 'Championship League',
-      centerNames: ['A', 'B'],
+      hasTeamsOrMatches: true,
     });
+    expect(values).toMatchObject({ citySelection: CitySelection.Apl, centerIds: ['a', 'b'] });
   });
 
   it('turns leather dates into a from/end span', () => {
@@ -397,7 +400,11 @@ describe('payloads', () => {
     const { values, context } = hydrateTournamentForm(editData());
     const body = toUpdateTournamentRequest({ ...values, name: 'Renamed' }, context, null);
     // Year is editable on update and always sent.
-    expect(body).toMatchObject({ name: 'Renamed', year: Number(values.year), knockoutTeamCount: 4 });
+    expect(body).toMatchObject({
+      name: 'Renamed',
+      year: Number(values.year),
+      knockoutTeamCount: 4,
+    });
     // Server keeps the existing province; setup fields only go when the setup changed.
     for (const omitted of [
       'provinceId',
@@ -425,11 +432,79 @@ describe('payloads', () => {
     ).not.toHaveProperty('provinceId');
   });
 
-  it('update sends ball type and scope when the setup changed', () => {
+  it('update with unchanged setup sends no setup fields', () => {
     const { values, context } = hydrateTournamentForm(editData());
-    expect(
-      toUpdateTournamentRequest(values, context, null, { setupChanged: true }),
-    ).toHaveProperty('ballType', values.ballType);
+    const initialSetup = setupSnapshot(values);
+    const body = toUpdateTournamentRequest(values, context, null, { initialSetup });
+    expect(body.year).toBe(FUTURE_YEAR);
+    for (const setup of ['ballType', 'citySelection', 'centerIds', 'tournamentTypeDefinitionId']) {
+      expect(body).not.toHaveProperty(setup);
+    }
+  });
+
+  it('update with changed Year / Ball Type / Tournament Type sends them', () => {
+    const { values, context } = hydrateTournamentForm(editData());
+    const initialSetup = setupSnapshot(values);
+    const year = String(FUTURE_YEAR + 1);
+
+    const toLeather = toUpdateTournamentRequest(
+      { ...withBallType(values, BallType.Leather), year },
+      context,
+      null,
+      { initialSetup },
+    );
+    expect(toLeather).toMatchObject({ year: FUTURE_YEAR + 1, ballType: BallType.Leather });
+    // ACC has no knockout stage.
+    expect(toLeather).not.toHaveProperty('knockoutTeamCount');
+
+    const toInterCenter = toUpdateTournamentRequest(
+      { ...withScope(values, CitySelection.Multi, []), centerIds: ['a', 'c'] },
+      context,
+      null,
+      { initialSetup },
+    );
+    expect(toInterCenter).toMatchObject({
+      ballType: BallType.Tennis,
+      citySelection: CitySelection.Multi,
+      centerIds: ['a', 'c'],
+    });
+  });
+
+  it('setup change detection ignores center order', () => {
+    const { values } = hydrateTournamentForm(editData());
+    const initialSetup = setupSnapshot(values);
+    expect(tournamentSetupChanged(initialSetup, { ...values, centerIds: ['b', 'a'] })).toBe(false);
+    expect(tournamentSetupChanged(initialSetup, { ...values, centerIds: ['a'] })).toBe(true);
+  });
+
+  it('edit resolves the saved APL catalog type from its centers', () => {
+    const { values } = hydrateTournamentForm(editData());
+    const catalog = [
+      {
+        id: 'apl',
+        code: 'APL',
+        name: 'APL',
+        provinceId: 'on',
+        ballType: BallType.Tennis,
+        centerIds: ['x'],
+      },
+      {
+        id: 'ab',
+        code: 'AB',
+        name: 'A+B',
+        provinceId: 'on',
+        ballType: BallType.Tennis,
+        centerIds: ['b', 'a'],
+      },
+    ];
+    expect(matchSavedAplType(values, catalog)).toBe('ab');
+    expect(matchSavedAplType({ ...values, centerIds: ['z'] }, catalog)).toBe('apl');
+    expect(matchSavedAplType({ ...values, tournamentTypeDefinitionId: 'ab' }, catalog)).toBeNull();
+  });
+
+  it('keeps an older saved year selectable', () => {
+    expect(yearOptions(new Date(2026, 0, 1), '2020')[0]).toBe('2020');
+    expect(yearOptions(new Date(2026, 0, 1), '2026')).toEqual(['2025', '2026', '2027', '2028']);
   });
 
   it('update omits knockout size once a bracket exists', () => {

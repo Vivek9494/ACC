@@ -23,6 +23,7 @@ import { Link, useNavigate, useParams } from 'react-router';
 import { toast } from 'sonner';
 
 import { useAuth } from '@/auth/auth-context';
+import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { QueryErrorCard } from '@/components/QueryErrorCard';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -40,11 +41,15 @@ import {
   emptyTournamentForm,
   hydrateTournamentForm,
   knockoutTeamCountOptions,
+  matchSavedAplType,
   numberOfTeamsOptions,
+  resolveEditTournamentType,
   scopeSelectValue,
   serverFieldErrors,
+  setupSnapshot,
   toCreateTournamentRequest,
   toUpdateTournamentRequest,
+  tournamentSetupChanged,
   validateTournamentForm,
   withBallType,
   withProvince,
@@ -236,12 +241,27 @@ function TournamentForm({
   const isTennis = values.ballType === BallType.Tennis;
   const isLeather = values.ballType === BallType.Leather;
   const effectiveProvinceId = isAdmin ? values.provinceId : (user?.provinceId ?? values.provinceId);
-  const catalog = useTournamentTypeCatalog(effectiveProvinceId, !isEdit && isTennis);
+  const catalog = useTournamentTypeCatalog(effectiveProvinceId, isTennis);
+  const [initialSetup, setInitialSetup] = useState(() =>
+    initialValues ? setupSnapshot(initialValues) : null,
+  );
+  const [confirmSetup, setConfirmSetup] = useState(false);
+
+  // Edit: the API returns the saved APL centers, not the catalog id; prefill it once
+  // and treat it as the saved setup so an untouched form still sends no setup fields.
+  useEffect(() => {
+    if (!isEdit || !isTennis || !catalog.data) return;
+    const id = matchSavedAplType(values, catalog.data);
+    if (!id) return;
+    setValues((v) => ({ ...v, tournamentTypeDefinitionId: id }));
+    setInitialSetup((s) =>
+      s && s.citySelection === CitySelection.Apl && s.tournamentTypeDefinitionId === null
+        ? { ...s, tournamentTypeDefinitionId: id }
+        : s,
+    );
+  }, [isEdit, isTennis, catalog.data, values]);
   const provinceCenters = useMemo(
-    () =>
-      effectiveProvinceId
-        ? centersInProvince(centers.data ?? [], effectiveProvinceId)
-        : [],
+    () => (effectiveProvinceId ? centersInProvince(centers.data ?? [], effectiveProvinceId) : []),
     [centers.data, effectiveProvinceId],
   );
 
@@ -257,7 +277,9 @@ function TournamentForm({
     if (isEdit || !user) return;
     if (!isAdmin) {
       if (user.provinceId) {
-        setValues((v) => (v.provinceId === user.provinceId ? v : { ...v, provinceId: user.provinceId }));
+        setValues((v) =>
+          v.provinceId === user.provinceId ? v : { ...v, provinceId: user.provinceId },
+        );
         setReadOnlyProvinceName(user.provinceName);
       }
       return;
@@ -345,12 +367,26 @@ function TournamentForm({
       return;
     }
     setFormError(null);
+    if (
+      context?.hasTeamsOrMatches &&
+      initialSetup &&
+      tournamentSetupChanged(initialSetup, values)
+    ) {
+      setConfirmSetup(true);
+      return;
+    }
+    await save();
+  };
+
+  /** Server rejections (e.g. setup locked once matches started) land in the form error. */
+  const save = async () => {
     try {
       const saved =
         context && tournamentId
           ? await updateTournament.mutateAsync(
               toUpdateTournamentRequest(values, context, posterKey, {
                 includeProvinceId: isAdmin,
+                initialSetup: initialSetup ?? undefined,
               }),
             )
           : await createTournament.mutateAsync(
@@ -381,7 +417,7 @@ function TournamentForm({
     { value: CitySelection.Multi, label: 'Inter-Center' },
   ];
   const showKnockout = isEdit
-    ? supportsKnockoutStage(context.tournamentType)
+    ? supportsKnockoutStage(resolveEditTournamentType(values, context.tournamentType))
     : supportsKnockoutStageOnCreate(values.ballType);
   const totalTeams = values.numberOfTeams ? Number(values.numberOfTeams) : 0;
   const knockoutReady = isEdit
@@ -418,56 +454,49 @@ function TournamentForm({
             label="Ball Type"
             error={errors.ballType}
           >
-            {isEdit ? (
-              <ReadOnlyValue id="tournament-ball-type">
-                {values.ballType ? BALL_TYPE_LABELS[values.ballType] : '—'}
-              </ReadOnlyValue>
-            ) : (
-              <div
-                id="tournament-ball-type"
-                role="radiogroup"
-                aria-label="Ball type"
-                className="grid grid-cols-2 gap-2"
-              >
-                {BALL_TYPE_OPTIONS.map((ballType) => (
-                  <button
-                    key={ballType}
-                    type="button"
-                    role="radio"
-                    aria-checked={values.ballType === ballType}
-                    onClick={() => {
-                      if (values.ballType === ballType) return;
-                      setValues((v) => withBallType(v, ballType));
-                      setErrors({});
-                    }}
-                    className={cn(
-                      'h-9 rounded-md border px-3 text-sm font-medium shadow-xs transition-colors',
-                      values.ballType === ballType
-                        ? 'border-primary bg-primary text-primary-foreground'
-                        : 'bg-card hover:bg-muted',
-                      errors.ballType && 'border-destructive',
-                    )}
-                  >
-                    {BALL_TYPE_LABELS[ballType]}
-                  </button>
-                ))}
-              </div>
-            )}
+            <div
+              id="tournament-ball-type"
+              role="radiogroup"
+              aria-label="Ball type"
+              className="grid grid-cols-2 gap-2"
+            >
+              {BALL_TYPE_OPTIONS.map((ballType) => (
+                <button
+                  key={ballType}
+                  type="button"
+                  role="radio"
+                  aria-checked={values.ballType === ballType}
+                  onClick={() => {
+                    if (values.ballType === ballType) return;
+                    setValues((v) => withBallType(v, ballType));
+                    setErrors({});
+                  }}
+                  className={cn(
+                    'h-9 rounded-md border px-3 text-sm font-medium shadow-xs transition-colors',
+                    values.ballType === ballType
+                      ? 'border-primary bg-primary text-primary-foreground'
+                      : 'bg-card hover:bg-muted',
+                    errors.ballType && 'border-destructive',
+                  )}
+                >
+                  {BALL_TYPE_LABELS[ballType]}
+                </button>
+              ))}
+            </div>
           </FieldShell>
 
           <FieldShell id="tournament-year" field="year" label="Tournament Year" error={errors.year}>
-            {isEdit ? (
-              <ReadOnlyValue id="tournament-year">{values.year}</ReadOnlyValue>
-            ) : (
-              <ChoiceSelect
-                id="tournament-year"
-                value={values.year}
-                onChange={(year) => update({ year }, ['year'])}
-                options={yearOptions().map((y) => ({ value: y, label: y }))}
-                placeholder="Select year"
-                invalid={Boolean(errors.year)}
-              />
-            )}
+            <ChoiceSelect
+              id="tournament-year"
+              value={values.year}
+              onChange={(year) => update({ year }, ['year'])}
+              options={yearOptions(new Date(), initialValues?.year).map((y) => ({
+                value: y,
+                label: y,
+              }))}
+              placeholder="Select year"
+              invalid={Boolean(errors.year)}
+            />
           </FieldShell>
         </div>
       </Section>
@@ -575,75 +604,58 @@ function TournamentForm({
           )}
 
           {isTennis ? (
-            isEdit ? (
-              <div className="grid gap-5 @lg:grid-cols-2">
-                <FieldShell id="tournament-scope" label="Tournament Type">
-                  <ReadOnlyValue id="tournament-scope">{context.scopeLabel}</ReadOnlyValue>
-                </FieldShell>
-                {context.centerNames.length > 0 ? (
-                  <FieldShell id="tournament-centers" label="Centers">
-                    <ReadOnlyValue id="tournament-centers">
-                      {context.centerNames.length === 1
-                        ? context.centerNames[0]
-                        : `${context.centerNames.length} centers selected`}
-                    </ReadOnlyValue>
-                  </FieldShell>
-                ) : null}
-              </div>
-            ) : (
-              <>
-                <FieldShell
+            <>
+              <FieldShell
+                id="tournament-scope"
+                field="citySelection"
+                label="Tournament Type"
+                error={errors.citySelection}
+                hint={
+                  effectiveProvinceId && catalog.isSuccess && catalog.data.length === 0
+                    ? 'No tournament types for this province yet — pick Inter-Center or add a type under Geography.'
+                    : undefined
+                }
+              >
+                <ChoiceSelect
                   id="tournament-scope"
-                  field="citySelection"
-                  label="Tournament Type"
-                  error={errors.citySelection}
+                  value={scopeSelectValue(values)}
+                  onChange={(scope) => {
+                    setValues((v) => withScope(v, scope, catalog.data ?? []));
+                    setErrors((e) => ({ ...e, citySelection: undefined, centers: undefined }));
+                  }}
+                  options={scopeOptions}
+                  placeholder={
+                    !effectiveProvinceId
+                      ? 'Select a province first'
+                      : catalog.isLoading
+                        ? 'Loading…'
+                        : 'Select scope'
+                  }
+                  disabled={!effectiveProvinceId || catalog.isLoading}
+                  invalid={Boolean(errors.citySelection)}
+                />
+              </FieldShell>
+              {values.citySelection === CitySelection.Multi ? (
+                <FieldShell
+                  id="tournament-centers"
+                  field="centers"
+                  label="Centers"
+                  error={errors.centers}
                   hint={
-                    effectiveProvinceId && catalog.isSuccess && catalog.data.length === 0
-                      ? 'No tournament types for this province yet — pick Inter-Center or add a type under Geography.'
+                    user?.role === UserRole.ClubManager
+                      ? 'Center Sevaks of the selected centers will manage this tournament — Club Managers can’t edit or delete a multi-center tournament after it’s created.'
                       : undefined
                   }
                 >
-                  <ChoiceSelect
-                    id="tournament-scope"
-                    value={scopeSelectValue(values)}
-                    onChange={(scope) => {
-                      setValues((v) => withScope(v, scope, catalog.data ?? []));
-                      setErrors((e) => ({ ...e, citySelection: undefined, centers: undefined }));
-                    }}
-                    options={scopeOptions}
-                    placeholder={
-                      !effectiveProvinceId
-                        ? 'Select a province first'
-                        : catalog.isLoading
-                          ? 'Loading…'
-                          : 'Select scope'
-                    }
-                    disabled={!effectiveProvinceId || catalog.isLoading}
-                    invalid={Boolean(errors.citySelection)}
+                  <CentersField
+                    centers={provinceCenters}
+                    value={values.centerIds}
+                    onChange={(centerIds) => update({ centerIds }, ['centers'])}
+                    invalid={Boolean(errors.centers)}
                   />
                 </FieldShell>
-                {values.citySelection === CitySelection.Multi ? (
-                  <FieldShell
-                    id="tournament-centers"
-                    field="centers"
-                    label="Centers"
-                    error={errors.centers}
-                    hint={
-                      user?.role === UserRole.ClubManager
-                        ? 'Center Sevaks of the selected centers will manage this tournament — Club Managers can’t edit or delete a multi-center tournament after it’s created.'
-                        : undefined
-                    }
-                  >
-                    <CentersField
-                      centers={provinceCenters}
-                      value={values.centerIds}
-                      onChange={(centerIds) => update({ centerIds }, ['centers'])}
-                      invalid={Boolean(errors.centers)}
-                    />
-                  </FieldShell>
-                ) : null}
-              </>
-            )
+              ) : null}
+            </>
           ) : null}
 
           {isTennis ? (
@@ -894,6 +906,16 @@ function TournamentForm({
           {isEdit ? 'Save changes' : 'Create tournament'}
         </Button>
       </div>
+
+      <ConfirmDialog
+        open={confirmSetup}
+        onOpenChange={setConfirmSetup}
+        title="Change tournament setup?"
+        description="This tournament already has teams or matches. Changing the ball type or tournament type may affect existing teams, schedules and points. Continue?"
+        confirmLabel="Change anyway"
+        destructive
+        onConfirm={save}
+      />
     </form>
   );
 }

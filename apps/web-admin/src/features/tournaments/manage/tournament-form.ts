@@ -1,4 +1,5 @@
 import {
+  APL_TOURNAMENT_TYPE_CODE,
   APP_SHORT_NAME,
   BallType,
   CitySelection,
@@ -74,8 +75,8 @@ export interface TournamentEditContext {
   groupCount: number;
   hasKnockoutBracket: boolean;
   venueTimezone: string;
-  scopeLabel: string;
-  centerNames: string[];
+  /** Setup changes on such a tournament ask for confirmation first (mobile parity). */
+  hasTeamsOrMatches: boolean;
   initialLeatherFromDate: string;
   initialLeatherEndDate: string;
 }
@@ -118,9 +119,11 @@ export function emptyTournamentForm(year: number = new Date().getFullYear()): To
 }
 
 /** Last year through two years ahead — same range as mobile. */
-export function yearOptions(now: Date = new Date()): string[] {
+export function yearOptions(now: Date = new Date(), keep?: string | null): string[] {
   const current = now.getFullYear();
-  return [current - 1, current, current + 1, current + 2].map(String);
+  const years = [current - 1, current, current + 1, current + 2].map(String);
+  // Edit: an older saved year stays selectable.
+  return keep && !years.includes(keep) ? [keep, ...years] : years;
 }
 
 /** Edit can't drop below the teams already added. */
@@ -226,6 +229,80 @@ export function withScope(
   };
 }
 
+/** Ball type + Tournament Type scope; setup goes in the update body only when this changed. */
+export interface TournamentSetupSnapshot {
+  ballType: BallType | null;
+  citySelection: CitySelection | null;
+  tournamentTypeDefinitionId: string | null;
+  centerIds: string[];
+}
+
+export function setupSnapshot(values: TournamentFormValues): TournamentSetupSnapshot {
+  return {
+    ballType: values.ballType,
+    citySelection: values.citySelection,
+    tournamentTypeDefinitionId: values.tournamentTypeDefinitionId,
+    centerIds: [...values.centerIds],
+  };
+}
+
+/** Same comparison as mobile `setupFieldsChanged` (center order ignored). */
+export function tournamentSetupChanged(
+  initial: TournamentSetupSnapshot,
+  values: TournamentFormValues,
+): boolean {
+  const sameCenters =
+    initial.centerIds.length === values.centerIds.length &&
+    initial.centerIds.every((id) => values.centerIds.includes(id));
+  return (
+    initial.ballType !== values.ballType ||
+    initial.citySelection !== values.citySelection ||
+    initial.tournamentTypeDefinitionId !== values.tournamentTypeDefinitionId ||
+    !sameCenters
+  );
+}
+
+/** Type the server will resolve for the edited setup (mobile `resolvedTournamentType`). */
+export function resolveEditTournamentType(
+  values: TournamentFormValues,
+  saved: TournamentType,
+): TournamentType {
+  if (values.ballType === BallType.Leather) return TournamentType.ACC;
+  if (values.ballType === BallType.Tennis) {
+    if (values.citySelection === CitySelection.Apl) return TournamentType.APL;
+    if (
+      values.citySelection === CitySelection.Multi ||
+      values.citySelection === CitySelection.Single
+    ) {
+      return TournamentType.Center;
+    }
+  }
+  return saved;
+}
+
+/**
+ * The edit-form API returns centers but not the catalog type id; pick the APL catalog
+ * entry with the same centers, else the province's APL entry (mobile edit prefill).
+ */
+export function matchSavedAplType(
+  values: TournamentFormValues,
+  catalog: readonly TournamentTypeDefinitionCatalogEntry[],
+): string | null {
+  if (values.citySelection !== CitySelection.Apl || values.tournamentTypeDefinitionId) return null;
+  const byCenters = catalog.find(
+    (entry) =>
+      values.centerIds.length > 0 &&
+      entry.centerIds.length === values.centerIds.length &&
+      entry.centerIds.every((id) => values.centerIds.includes(id)),
+  );
+  const byAplCode = catalog.find(
+    (entry) =>
+      entry.code === APL_TOURNAMENT_TYPE_CODE ||
+      entry.name.trim().toUpperCase() === APL_TOURNAMENT_TYPE_CODE,
+  );
+  return (byCenters ?? byAplCode)?.id ?? null;
+}
+
 /** Mobile scope label for the locked Tournament Type row on Edit. */
 export function scopeLabelFor(
   data: Pick<TournamentEditFormData, 'ballType' | 'type' | 'scopeDisplay'>,
@@ -277,6 +354,7 @@ export function hydrateTournamentForm(data: TournamentEditFormData): {
       leatherEndDate,
       provinceId: data.provinceId,
       citySelection: data.scopeDisplay.citySelection,
+      centerIds: [...data.scopeDisplay.centerIds],
       locationAddress: data.locationAddress ?? '',
       latitude: data.latitude,
       longitude: data.longitude,
@@ -307,8 +385,10 @@ export function hydrateTournamentForm(data: TournamentEditFormData): {
       groupCount: data.groupCount,
       hasKnockoutBracket: data.hasKnockoutBracket,
       venueTimezone: data.timezone ?? DEFAULT_VENUE_TIMEZONE,
-      scopeLabel: scopeLabelFor(data),
-      centerNames: [...data.scopeDisplay.centerNames],
+      hasTeamsOrMatches:
+        data.teamCount > 0 ||
+        data.datesWithMatches.length > 0 ||
+        data.teams.some((team) => team.hasMatches),
       initialLeatherFromDate: leatherFromDate,
       initialLeatherEndDate: leatherEndDate,
     },
@@ -378,7 +458,7 @@ export function validateTournamentForm(
     initialLeatherEndDate: context.initialLeatherEndDate,
     minTeamCount: context.minTeamCount,
     datesWithMatches: context.datesWithMatches,
-    tournamentType: context.tournamentType,
+    tournamentType: resolveEditTournamentType(values, context.tournamentType),
     groupCount: context.groupCount,
     knockoutTeamCount: values.knockoutTeamCount,
     hasKnockoutBracket: context.hasKnockoutBracket,
@@ -406,14 +486,15 @@ export function toUpdateTournamentRequest(
   values: TournamentFormValues,
   context: TournamentEditContext,
   newPosterStorageKey: string | null,
-  options?: { includeProvinceId?: boolean; setupChanged?: boolean },
+  options?: { includeProvinceId?: boolean; initialSetup?: TournamentSetupSnapshot },
 ): UpdateTournamentRequest {
   return buildUpdateTournamentRequest(
     values,
     {
-      tournamentType: context.tournamentType,
+      tournamentType: resolveEditTournamentType(values, context.tournamentType),
       hasKnockoutBracket: context.hasKnockoutBracket,
-      setupChanged: options?.setupChanged === true,
+      setupChanged:
+        options?.initialSetup !== undefined && tournamentSetupChanged(options.initialSetup, values),
       includeProvinceId: options?.includeProvinceId,
     },
     newPosterStorageKey,
