@@ -254,6 +254,7 @@ export default function LiveScoringScreen(): React.ReactElement {
 
       <WicketDismissalSheet
         ref={refs.wicket}
+        presentation={useCockpit ? 'modal' : 'sheet'}
         matchId={matchId ?? ''}
         inningsId={inn?.inningsId ?? ''}
         freeHitActive={Boolean(inn?.freeHitNext)}

@@ -28,10 +28,13 @@ import {
   type ReactElement,
 } from 'react';
 import {
+  FlatList,
+  Modal,
   Pressable,
   StyleSheet,
   useWindowDimensions,
   View,
+  type FlatListProps,
   type LayoutChangeEvent,
   type ListRenderItemInfo,
 } from 'react-native';
@@ -100,6 +103,16 @@ export const WICKET_TYPE_GRID: readonly (readonly WicketFlowType[])[] = [
   [WicketFlowType.Retired, WicketFlowType.Mankad],
 ] as const;
 
+/** Cockpit modal: same order as the 2-column grid, four per row. */
+const WICKET_TYPE_GRID_4COL: readonly (readonly WicketFlowType[])[] = [
+  [WicketFlowType.Bowled, WicketFlowType.Caught, WicketFlowType.Lbw, WicketFlowType.RunOut],
+  [WicketFlowType.Stumped, WicketFlowType.HitWicket, WicketFlowType.Retired, WicketFlowType.Mankad],
+];
+const GRID_4COL = 4;
+const MODAL_LIST_MAX_HEIGHT = 680;
+const MODAL_CARD_PAD_TOP = 16;
+const MODAL_HEIGHT_MS = 200;
+
 type SheetStep = 'type' | 'details' | 'next-batter';
 
 const CLOSE_SIZE = 36;
@@ -122,6 +135,8 @@ export interface WicketDismissalSheetHandle {
 }
 
 export interface WicketDismissalSheetProps {
+  /** `modal` = centred dialog with a compact 4-column type grid (cockpit). Default `sheet`. */
+  presentation?: 'sheet' | 'modal';
   matchId: string;
   inningsId: string;
   freeHitActive: boolean;
@@ -198,10 +213,13 @@ function DismissalOptionButton({
   label,
   selected,
   onPress,
+  compact = false,
 }: {
   label: string;
   selected: boolean;
   onPress: () => void;
+  /** Cockpit 4-column grid: 36px tall, 14px label. */
+  compact?: boolean;
 }): ReactElement {
   return (
     <Button
@@ -213,13 +231,19 @@ function DismissalOptionButton({
         onPress();
       }}
       className="flex-1"
-      style={selected ? styles.optionButton : [styles.optionButton, styles.optionButtonIdle]}
+      style={
+        compact
+          ? styles.optionButtonCompact
+          : selected
+            ? styles.optionButton
+            : [styles.optionButton, styles.optionButtonIdle]
+      }
     >
       <Text
         style={{
           zIndex: 1,
           fontFamily: 'Montserrat_600SemiBold',
-          fontSize: 15,
+          fontSize: compact ? 14 : 15,
           color: selected ? '#FFFFFF' : NAVY,
           textAlign: 'center',
         }}
@@ -229,6 +253,14 @@ function DismissalOptionButton({
       </Text>
     </Button>
   );
+}
+
+/** BottomSheetFlatList needs a gorhom sheet parent; the modal uses a plain FlatList. */
+function PickerFlatList<T>({
+  modal,
+  ...props
+}: FlatListProps<T> & { modal: boolean }): ReactElement {
+  return modal ? <FlatList {...props} /> : <BottomSheetFlatList {...props} />;
 }
 
 function ChipButton({
@@ -336,6 +368,7 @@ export const WicketDismissalSheet = forwardRef<
   WicketDismissalSheetProps
 >(function WicketDismissalSheet(
   {
+    presentation = 'sheet',
     matchId,
     inningsId,
     freeHitActive,
@@ -426,11 +459,41 @@ export const WicketDismissalSheet = forwardRef<
     contentOpacity.value = 1;
   }, [clearAdvanceTimer, contentOpacity]);
 
+  const handleDismissed = useCallback(() => {
+    resetSelection();
+    if (!skipCancelOnDismissRef.current) {
+      onCancel();
+    }
+    skipCancelOnDismissRef.current = false;
+  }, [onCancel, resetSelection]);
+
+  const isModal = presentation === 'modal';
+  const [modalVisible, setModalVisible] = useState(false);
+  const surface = useMemo<AppBottomSheetHandle>(
+    () =>
+      isModal
+        ? {
+            present: () => setModalVisible(true),
+            dismiss: () => {
+              setModalVisible(false);
+              handleDismissed();
+            },
+            // The modal sizes itself per step; there are no snap points.
+            snapToIndex: (): void => undefined,
+          }
+        : {
+            present: () => sheetRef.current?.present(),
+            dismiss: () => sheetRef.current?.dismiss(),
+            snapToIndex: (index: number) => sheetRef.current?.snapToIndex(index),
+          },
+    [handleDismissed, isModal],
+  );
+
   const dismissSheet = useCallback(() => {
     skipCancelOnDismissRef.current = true;
-    sheetRef.current?.dismiss();
+    surface.dismiss();
     onCancel();
-  }, [onCancel]);
+  }, [onCancel, surface]);
 
   const loadFielders = useCallback(async () => {
     if (!matchId || !inningsId) return;
@@ -472,7 +535,7 @@ export const WicketDismissalSheet = forwardRef<
         skipCancelOnDismissRef.current = false;
         resetSelection();
         onOpen?.();
-        sheetRef.current?.present();
+        surface.present();
         // Warm cache again in case the epoch didn't move.
         void loadFielders();
         void loadIncomingBatters();
@@ -488,22 +551,30 @@ export const WicketDismissalSheet = forwardRef<
         setStep('next-batter');
         contentOpacity.value = 1;
         onOpen?.();
-        sheetRef.current?.present();
-        sheetRef.current?.snapToIndex(SNAP_LIST);
+        surface.present();
+        surface.snapToIndex(SNAP_LIST);
         void loadIncomingBatters();
       },
       dismiss: () => {
         skipCancelOnDismissRef.current = true;
-        sheetRef.current?.dismiss();
+        surface.dismiss();
       },
     }),
-    [clearAdvanceTimer, contentOpacity, loadFielders, loadIncomingBatters, onOpen, resetSelection],
+    [
+      clearAdvanceTimer,
+      contentOpacity,
+      loadFielders,
+      loadIncomingBatters,
+      onOpen,
+      resetSelection,
+      surface,
+    ],
   );
 
   const runContentFade = useCallback(
     (toStep: SheetStep, snapIndex: number, afterSwap?: () => void) => {
       // Height animates immediately; content crossfades over the same window.
-      sheetRef.current?.snapToIndex(snapIndex);
+      surface.snapToIndex(snapIndex);
       contentOpacity.value = withTiming(0, {
         duration: FADE_OUT_MS,
         easing: Easing.out(Easing.cubic),
@@ -518,7 +589,7 @@ export const WicketDismissalSheet = forwardRef<
         });
       }, FADE_OUT_MS);
     },
-    [contentOpacity],
+    [contentOpacity, surface],
   );
 
   function advanceToDetails(type: WicketFlowType): void {
@@ -740,9 +811,11 @@ export const WicketDismissalSheet = forwardRef<
   const showAddBatsmanByName = batsmanData?.battingSideIsExternal === true;
 
   function renderTypeStep(): ReactElement {
-    const rows = freeHitActive
-      ? ([[WicketFlowType.RunOut, WicketFlowType.Mankad]] as const)
-      : WICKET_TYPE_GRID;
+    const rows: readonly (readonly WicketFlowType[])[] = freeHitActive
+      ? [[WicketFlowType.RunOut, WicketFlowType.Mankad]]
+      : isModal
+        ? WICKET_TYPE_GRID_4COL
+        : WICKET_TYPE_GRID;
     return (
       <View style={styles.typeStep}>
         {freeHitActive ? (
@@ -757,17 +830,24 @@ export const WicketDismissalSheet = forwardRef<
             Free hit — only run out and mankad are allowed.
           </Text>
         ) : null}
-        <View style={styles.grid}>
+        <View style={isModal ? styles.gridCompact : styles.grid}>
           {rows.map((row) => (
-            <View key={row.join(',')} style={styles.gridRow}>
+            <View key={row.join(',')} style={isModal ? styles.gridRowCompact : styles.gridRow}>
               {row.map((type) => (
                 <DismissalOptionButton
                   key={type}
                   label={WICKET_FLOW_TYPE_LABELS[type]}
                   selected={flowType === type}
                   onPress={() => pickFlowType(type)}
+                  compact={isModal}
                 />
               ))}
+              {/* Keep column widths when a row is short (free hit). */}
+              {isModal
+                ? Array.from({ length: GRID_4COL - row.length }, (_, i) => (
+                    <View key={`pad-${i}`} style={styles.gridPad} />
+                  ))
+                : null}
             </View>
           ))}
         </View>
@@ -818,6 +898,33 @@ export const WicketDismissalSheet = forwardRef<
       (flowType === WicketFlowType.Caught ||
         flowType === WicketFlowType.RunOut ||
         (flowType === WicketFlowType.Stumped && !wicketKeeperId)));
+
+  // Modal height: fixed for list steps, measured for compact ones; tweened between steps.
+  const modalListHeight = Math.min(Math.round(windowHeight * 0.8), MODAL_LIST_MAX_HEIGHT);
+  const [modalCompactHeight, setModalCompactHeight] = useState(0);
+  const modalHeight = useSharedValue(0);
+  const modalHeightStyle = useAnimatedStyle(() =>
+    modalHeight.value > 0 ? { height: modalHeight.value } : {},
+  );
+  useEffect(() => {
+    if (!isModal) return;
+    if (!modalVisible) {
+      // Next open starts at its natural size instead of tweening from the last step.
+      modalHeight.value = 0;
+      setModalCompactHeight(0);
+      return;
+    }
+    const target = needsListLayout
+      ? modalListHeight
+      : modalCompactHeight > 0
+        ? modalCompactHeight + MODAL_CARD_PAD_TOP
+        : 0;
+    if (target === 0) return;
+    modalHeight.value =
+      modalHeight.value === 0
+        ? target
+        : withTiming(target, { duration: MODAL_HEIGHT_MS, easing: Easing.out(Easing.cubic) });
+  }, [isModal, modalCompactHeight, modalHeight, modalListHeight, modalVisible, needsListLayout]);
 
   function shouldShowSummary(): boolean {
     if (step !== 'details' || !flowType) return false;
@@ -1142,7 +1249,8 @@ export const WicketDismissalSheet = forwardRef<
               <Button label="Retry" onPress={() => void loadIncomingBatters()} className="" />
             </View>
           ) : (
-            <BottomSheetFlatList
+            <PickerFlatList
+              modal={isModal}
               data={batsmanData?.players ?? []}
               keyExtractor={(row: BatsmanPickerPlayerRow) => row.userId}
               style={styles.flexList}
@@ -1171,7 +1279,8 @@ export const WicketDismissalSheet = forwardRef<
       <View style={styles.listStepBody}>
         {renderDetailsFixedControls()}
         {renderFielderError()}
-        <BottomSheetFlatList
+        <PickerFlatList
+          modal={isModal}
           data={fielderPlayers}
           keyExtractor={(row: FielderPickerPlayerRow) => row.userId}
           style={styles.flexList}
@@ -1273,9 +1382,11 @@ export const WicketDismissalSheet = forwardRef<
    * Fixed snap points (step-1 measured once, list = 85%). Content crossfades;
    * list steps are a fixed column: header / BottomSheetFlatList / in-flow footer.
    */
+  // Modal compact steps size to content; flex:1 would collapse in an auto-height card.
+  const fill = isModal && !needsListLayout ? null : styles.sheetFill;
   const sheetBody = (
-    <View style={styles.sheetFill}>
-      <Animated.View style={[styles.sheetFill, contentFadeStyle]}>
+    <View style={fill}>
+      <Animated.View style={[fill, contentFadeStyle]}>
         {needsListLayout ? (
           <View style={styles.listSheetRoot}>
             <SheetHeader
@@ -1288,8 +1399,16 @@ export const WicketDismissalSheet = forwardRef<
             {renderListFooter()}
           </View>
         ) : (
-          <View style={styles.compactRoot}>
-            <View onLayout={step === 'type' ? onStep1Layout : undefined}>
+          <View style={fill}>
+            <View
+              onLayout={
+                isModal
+                  ? (event) => setModalCompactHeight(Math.ceil(event.nativeEvent.layout.height))
+                  : step === 'type'
+                    ? onStep1Layout
+                    : undefined
+              }
+            >
               <SheetHeader
                 title={headerTitle}
                 subtitle={headerSubtitle}
@@ -1314,24 +1433,35 @@ export const WicketDismissalSheet = forwardRef<
 
   return (
     <>
-      <AppBottomSheet
-        ref={sheetRef}
-        wrapInBottomSheetView={false}
-        hapticOnPresent
-        snapPoints={snapPoints}
-        index={SNAP_STEP1}
-        animationConfigs={WICKET_SHEET_SNAP_TIMING}
-        enableContentPanningGesture={!needsListLayout}
-        onDismiss={() => {
-          resetSelection();
-          if (!skipCancelOnDismissRef.current) {
-            onCancel();
-          }
-          skipCancelOnDismissRef.current = false;
-        }}
-      >
-        {sheetBody}
-      </AppBottomSheet>
+      {isModal ? (
+        <Modal
+          visible={modalVisible}
+          transparent
+          animationType="fade"
+          onRequestClose={() => surface.dismiss()}
+        >
+          <Pressable style={styles.modalBackdrop} onPress={() => surface.dismiss()}>
+            <Animated.View style={[styles.modalCard, modalHeightStyle]}>
+              <Pressable style={fill} onPress={(event) => event.stopPropagation()}>
+                {sheetBody}
+              </Pressable>
+            </Animated.View>
+          </Pressable>
+        </Modal>
+      ) : (
+        <AppBottomSheet
+          ref={sheetRef}
+          wrapInBottomSheetView={false}
+          hapticOnPresent
+          snapPoints={snapPoints}
+          index={SNAP_STEP1}
+          animationConfigs={WICKET_SHEET_SNAP_TIMING}
+          enableContentPanningGesture={!needsListLayout}
+          onDismiss={handleDismissed}
+        >
+          {sheetBody}
+        </AppBottomSheet>
+      )}
 
       <AddExternalBowlerDialog
         visible={showAddFielder}
@@ -1440,9 +1570,6 @@ const styles = StyleSheet.create({
   sheetFill: {
     flex: 1,
   },
-  compactRoot: {
-    flex: 1,
-  },
   listSheetRoot: {
     flex: 1,
     flexDirection: 'column',
@@ -1491,6 +1618,46 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 12,
     overflow: 'visible',
+  },
+  gridCompact: {
+    gap: 10,
+  },
+  gridRowCompact: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  gridPad: {
+    flex: 1,
+  },
+  /** Button adds px-5 via className; override padding here so labels fit 4-up. */
+  optionButtonCompact: {
+    flex: 1,
+    height: 36,
+    minHeight: 36,
+    maxHeight: 36,
+    borderRadius: 15,
+    paddingHorizontal: 8,
+  },
+  modalBackdrop: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: 24,
+    backgroundColor: 'rgba(1, 64, 109, 0.35)',
+  },
+  modalCard: {
+    width: '100%',
+    maxWidth: 560,
+    overflow: 'hidden',
+    paddingTop: MODAL_CARD_PAD_TOP,
+    borderRadius: radius,
+    backgroundColor: '#FFFFFF',
+    shadowColor: NAVY,
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.18,
+    shadowRadius: 24,
+    elevation: 12,
   },
   caughtQuickRow: {
     flexDirection: 'row',
