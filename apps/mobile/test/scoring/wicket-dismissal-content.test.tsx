@@ -248,7 +248,12 @@ describe('dismissal types', () => {
   it.each([
     ['Bowled', WicketFlowType.Bowled, DismissalType.Bowled, 'Hari One b Ajay Bowler'],
     ['LBW', WicketFlowType.Lbw, DismissalType.Lbw, 'lbw b Ajay Bowler'],
-    ['Hit Wicket', WicketFlowType.HitWicket, DismissalType.HitWicket, 'hit wicket b Ajay Bowler'],
+    [
+      'Hit Wicket',
+      WicketFlowType.HitWicket,
+      DismissalType.HitWicket,
+      'Hari One hit wicket b Ajay Bowler',
+    ],
   ])('%s: striker out, no fielder', async (label, flowType, dismissalType, summary) => {
     const props = setup();
     await open();
