@@ -39,10 +39,31 @@ export function isWicketBallCode(code: string): boolean {
   return code === 'W' || code.endsWith('+W');
 }
 
+/**
+ * One lowercase chip format for extras: "wd+2", "nb+4", "nb+1lb", "nb+2b", "lb+2", "b+2",
+ * "pen+5", "bonus+2". Engine codes stay as they are (the overlay parses them).
+ */
+export function extrasChipLabel(code: string): string {
+  const nbExtras = /^(\d+)(Lb|B)\+Nb$/.exec(code);
+  if (nbExtras) {
+    const [, runs = '', kind = ''] = nbExtras;
+    return `nb+${runs}${kind.toLowerCase()}`;
+  }
+  const byes = /^(Lb|B)(\d+)$/.exec(code);
+  if (byes) {
+    const [, kind = '', runs = ''] = byes;
+    return runs === '1' ? kind.toLowerCase() : `${kind.toLowerCase()}+${runs}`;
+  }
+  if (/^(Wd|Nb|Pen)([+-]\d+)?$/.test(code)) return code.toLowerCase();
+  return code;
+}
+
 /** Maps an engine timeline code to a compact chip label + keypad-matched colors. */
 export function recentBallChipStyle(code: string, isWicket: boolean): RecentBallChipStyle {
   if (isWicket || isWicketBallCode(code)) {
-    const label = isWicketBallCode(code) ? code : 'W';
+    const label = isWicketBallCode(code)
+      ? code.replace(/^(.+)\+W$/, (_, extras: string) => `${extrasChipLabel(extras)}+W`)
+      : 'W';
     return { label, variant: 'wicket', ...VARIANT_STYLES.wicket };
   }
   if (code === '·' || code === '0') {
@@ -57,31 +78,9 @@ export function recentBallChipStyle(code: string, isWicket: boolean): RecentBall
   if (code === '1' || code === '2' || code === '3') {
     return { label: code, variant: 'runs', ...VARIANT_STYLES.runs };
   }
-  if (code.startsWith('Wd')) {
-    return { label: code.replace(/^Wd/, 'wd'), variant: 'grey', ...VARIANT_STYLES.grey };
-  }
-  if (code.startsWith('Nb')) {
-    return { label: code.replace(/^Nb/, 'nb'), variant: 'grey', ...VARIANT_STYLES.grey };
-  }
-  if (code.startsWith('Lb')) {
-    const runs = code.slice(2);
-    const label = runs === '' || runs === '1' ? 'lb' : `lb+${runs}`;
-    return { label, variant: 'grey', ...VARIANT_STYLES.grey };
-  }
-  if (/^B\d+$/.test(code)) {
-    const runs = code.slice(1);
-    const label = runs === '1' ? 'b' : `b+${runs}`;
-    return { label, variant: 'grey', ...VARIANT_STYLES.grey };
-  }
-  if (code.startsWith('Pen+')) {
-    return { label: code.toLowerCase(), variant: 'grey', ...VARIANT_STYLES.grey };
-  }
-  if (code.startsWith('Pen-')) {
-    return { label: code.toLowerCase(), variant: 'grey', ...VARIANT_STYLES.grey };
-  }
   if (code === 'Drop') {
     return { label: 'drop', variant: 'grey', ...VARIANT_STYLES.grey };
   }
 
-  return { label: code, variant: 'grey', ...VARIANT_STYLES.grey };
+  return { label: extrasChipLabel(code), variant: 'grey', ...VARIANT_STYLES.grey };
 }
