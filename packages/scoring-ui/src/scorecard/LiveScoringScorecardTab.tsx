@@ -60,9 +60,9 @@ function formatScorecardExtrasLabel(extras: InningsScorecard['extras']): string 
     `B ${extras.byes}`,
     `LB ${extras.legByes}`,
   ];
-  if (extras.penalties > 0) {
-    parts.push(`P ${extras.penalties}`);
-  }
+  const bonus = extras.bonus ?? 0;
+  if (extras.penalties - bonus > 0) parts.push(`P ${extras.penalties - bonus}`);
+  if (bonus !== 0) parts.push(`BONUS ${bonus}`);
   return `Extras (${parts.join(', ')})`;
 }
 

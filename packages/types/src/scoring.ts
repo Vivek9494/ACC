@@ -398,7 +398,10 @@ export interface ExtrasBreakdown {
   noBalls: number;
   byes: number;
   legByes: number;
+  /** All penalty-type runs, bonus included. */
   penalties: number;
+  /** Bonus runs (no beneficiary team) within `penalties`; absent on older scorecards. */
+  bonus?: number;
   total: number;
 }
 
@@ -758,7 +761,9 @@ export function extrasBreakdownParts(extras: ExtrasBreakdown): string[] {
   if (extras.byes > 0) parts.push(`b ${extras.byes}`);
   if (extras.legByes > 0) parts.push(`lb ${extras.legByes}`);
   if (extras.noBalls > 0) parts.push(`nb ${extras.noBalls}`);
-  if (extras.penalties > 0) parts.push(`p ${extras.penalties}`);
+  const bonus = extras.bonus ?? 0;
+  if (extras.penalties - bonus > 0) parts.push(`p ${extras.penalties - bonus}`);
+  if (bonus !== 0) parts.push(`bonus ${bonus}`);
   return parts;
 }
 

@@ -331,6 +331,7 @@ export function deriveInnings(events: ScoringEvent[], ctx: InningsContext = {}):
     byes: 0,
     legByes: 0,
     penalties: 0,
+    bonus: 0,
     total: 0,
   };
 
@@ -506,6 +507,7 @@ export function deriveInnings(events: ScoringEvent[], ctx: InningsContext = {}):
       case DeliveryType.PenaltyRuns:
         if (penaltyCountsForInnings(e, ctx.battingTeamId)) {
           extras.penalties += e.extraRuns;
+          if (!e.penaltyBeneficiaryTeamId) extras.bonus = (extras.bonus ?? 0) + e.extraRuns;
         }
         break;
       default:

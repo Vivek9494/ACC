@@ -243,7 +243,7 @@ describe.each(MODES)('deliveries (%s)', (mode) => {
       score: '5/0',
       overs: '0.0',
       striker: 'h1',
-      extras: { penalties: 5, total: 5 },
+      extras: { penalties: 5, bonus: 0, total: 5 },
       balls: ['pen+5'],
     });
 
@@ -268,7 +268,7 @@ describe.each(MODES)('deliveries (%s)', (mode) => {
     expect(d.view()).toMatchObject({
       score: '2/0',
       overs: '0.0',
-      extras: { penalties: 2 },
+      extras: { penalties: 2, bonus: 2 },
       balls: ['bonus+2'],
     });
 

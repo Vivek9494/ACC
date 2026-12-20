@@ -1,6 +1,6 @@
 import 'reflect-metadata';
 
-import { DeliveryType, DismissalType, InningsCloseReason } from '@acc/types';
+import { DeliveryType, DismissalType, InningsCloseReason, extrasBreakdownParts } from '@acc/types';
 
 import { deriveInnings, deliveryVacatedCrease, resolveLiveParticipants } from './fold';
 import {
@@ -1160,6 +1160,19 @@ describe('Scoring engine — penalty runs (§12.1)', () => {
     expect(before.runs).toBe(4);
     expect(after.runs).toBe(1);
     expect(after.legalBalls).toBe(1);
+  });
+
+  it('keeps bonus separate from penalty runs in the extras line', () => {
+    const card = deriveInnings(
+      innings([
+        { type: DeliveryType.Bye, extraRuns: 4 },
+        { type: DeliveryType.PenaltyRuns, extraRuns: 5, penaltyBeneficiaryTeamId: 'TEAM_A' },
+        { type: DeliveryType.PenaltyRuns, extraRuns: 2 },
+      ]),
+      { battingTeamId: 'TEAM_A' },
+    );
+    expect(card.extras).toMatchObject({ byes: 4, penalties: 7, bonus: 2, total: 11 });
+    expect(extrasBreakdownParts(card.extras)).toEqual(['b 4', 'p 5', 'bonus 2']);
   });
 });
 
