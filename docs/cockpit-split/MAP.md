@@ -1,6 +1,6 @@
 # Cockpit / Mobile coupling map (Plan A — Step 0)
 
-Originally a read-only survey (Step 0). Updated through Step **2a-3** (2026-12-19). **Step 2a complete.**
+Originally a read-only survey (Step 0). Updated through Step **2b** (2026-12-20). **Step 2a complete; 2b code complete, checks pending (§9.6).**
 
 - **1b** — dead dialogs removed; §2 / §6 / R7 / R10.
 - **1c** — end-of-over aligned (ball saved first); cockpit no-ball + byes/LB; Electron always cockpit + `minWidth` 1024; Retry shares post-save prompts with first save. R1 / R2 resolved; R3 mitigated for Electron.
@@ -40,6 +40,12 @@ Originally a read-only survey (Step 0). Updated through Step **2a-3** (2026-12-1
     - `CockpitHeaderMenus` is a menu, not on the host.
     - `CancelledMatchBanner` / `MatchResultBanner` are still mobile.
     - `useScoringSheets` is still in mobile.
+- **2b** — new `apps/cockpit` (Expo web, v1.1.0) next to the unchanged mobile cockpit; not in production yet. See **§9**.
+  - Routes: `/login`, `/forgot-password` → `/enter-otp` → `/reset-password`, `/change-password` (forced), `/broadcast-home` (Electron only, D3), `/matches` (browser home: live + upcoming matches the scorer can score), `/matches/[matchId]/score`, `+not-found`. Same paths as before for everything Electron and OBS load.
+  - Score route renders `CockpitScoringScreen` only, on `useLiveScoring` + the one modal host; cockpit wicket slots (`cockpit-slots.tsx`). Route pickers unused (`consumeRoutePick` → null). On completion the page stays (no scorecard route).
+  - Auth: `@acc/api-client` session, `platform` header `web` / `electron`; "Remember me" and forgot password as on the old site (§9.2).
+  - Tests: cockpit keyboard/focus suites moved from mobile; cockpit-mode characterization suite on the new route (`apps/cockpit/test/scoring`, edits listed in §9.4). Mobile's own dual-mode suites stay until the mobile cockpit code is removed.
+  - Shared: `@acc/theme/tailwind-preset` (both apps); both Metro configs resolve `nativewind` / `react-native-css-interop` from the app (the packages' own peer variant left `@acc/ui` unstyled on iOS).
 
 §0 is the current layout. §1 describes the **pre-1e** `score.tsx` monolith (line numbers approximate after 1c-2) and is kept as the coupling record; §0.4 maps each tag to its new home.
 
@@ -731,3 +737,59 @@ Doing only the dialogs + R4 first (about 4 days) removes the most painful coupli
 | R18 | The `asc-cockpit` site doubles as an unadvertised mobile web app; Step 2 removes it | Accepted: mobile-web hosting retired (D5) |
 | R19 | Shared dialogs with two presentations can drift in layout (one shell gets fixes, the other doesn't) | One body component per dialog, shells only differ in container; test both presentations |
 | R20 | Real Railway `CORS_ORIGINS` value unknown (examples updated in 2.0 to all four origins) | Verify Railway matches `.env.production.example` |
+
+---
+
+## 9. Step 2b: `apps/cockpit`, and readiness for 2c
+
+### 9.1 Local dev and deploy
+
+- `pnpm dev:cockpit` (port 8086) uses `apps/cockpit/.env` (git-ignored); `pnpm dev:cockpit:local` writes a marked `.env.local` pointing at the practice API and removes it on exit. ASC Broadcast dev defaults to `http://localhost:8086` (`ASC_COCKPIT_URL` overrides).
+- `apps/cockpit/netlify.toml`: builds `@acc/cockpit^...` then `export:web`, publishes `apps/cockpit/dist`, production API + overlay URLs, `/` → `/download/index.html` (forced), `/*` → SPA, same security headers as mobile.
+- Preview site **`asc-cockpit-preview`** (manual deploys only, no repo link): `https://asc-cockpit-preview.netlify.app`. Needs that origin in Railway `CORS_ORIGINS` while it exists.
+
+### 9.2 Decisions (2b)
+
+| # | Decision |
+|---|---|
+| E1 | Download page kept at `/` exactly as before (copied to `apps/cockpit/public/download`); its footer link reads "Sign in to the scoring cockpit" → `/login`. Signed-in home stays `/broadcast-home` (Electron) / `/matches` (browser) |
+| E2 | Login keys unchanged (`acc.accessToken`, `acc.refreshToken`, `acc.authUser`; one definition in `@acc/api-client` `session.ts`), so sessions survive the switch. No migration needed |
+| E3 | "Remember me on this computer" (browser only; hidden in Electron as before): same keys `acc.rememberMe` / `acc.rememberedMobile`, prefills the number, sends `rememberMe` to the API (longer refresh idle window, as before). New: unchecked keeps tokens in `sessionStorage`, checked in `localStorage`; reads check both, so old-site sessions keep working. Electron always uses `localStorage` |
+| E4 | Forgot password → OTP → reset password: same API flow as mobile, browser only (link hidden in Electron as before) |
+| E5 | Old mobile-web paths (`admin`, `captain`, `center-sevak`, `club-manager`, `home`, `tournaments`, `registrations`, `signup`, `guest`, `matches/<id>` except `/score`, plus `participation-polls`, `stats`, `edit-profile`, `forced-password-change`, `geofence-poc`) go to `/broadcast-home` (Electron) / `/matches` (browser), or `/login` when signed out — done in the app's not-found screen (`lib/legacy-paths.ts`); Netlify's SPA fallback already serves them. Other unknown paths show "Page not found" |
+| E6 | No service worker on the old site and HTML is `max-age=0, must-revalidate`, so nothing to unregister |
+
+### 9.3 Rollback facts for 2c (read 2026-12-20, before switching)
+
+| `asc-cockpit` setting | Value today |
+|---|---|
+| Published deploy | `6b28602ac88fc172d25e2f11` (commit `46c54aa`, 2026-12-20 23:11 UTC) |
+| Repo / branch | `github.com/Vivek9494/ACC`, `main`, auto-builds on push |
+| Base directory | empty (repo root) |
+| Package directory | `apps/mobile` (so Netlify reads `apps/mobile/netlify.toml`) |
+| Build command | from `apps/mobile/netlify.toml` (UI field: `pnpm --filter @acc/types build && pnpm --filter @acc/mobile run export:web`) |
+| Publish directory | `dist` under the package directory (`apps/mobile/dist`) |
+| Env | in `apps/mobile/netlify.toml` (`EXPO_PUBLIC_API_URL`, `EXPO_PUBLIC_OVERLAY_URL`, `SECRETS_SCAN_OMIT_PATHS`); no UI env vars |
+
+**Rollback:** Netlify → asc-cockpit → Deploys → `6b28602ac88fc172d25e2f11` → "Publish deploy" (instant). Then set Package directory back to `apps/mobile` so the next push builds the mobile export again.
+
+### 9.4 Tests moved / edited (2b)
+
+- Moved unchanged: `cockpit-dialogs-focus.web`, `modal-shell-keyboard.web`, `modal-keyboard`, `cockpit-stats`, `ball-by-ball-cells`.
+- Copied cockpit-mode cases of `score-conflict`, `score-deliveries`, `score-overs-innings`, `score-wickets` onto a cockpit-only harness (same driver API, same probe names). Edits: mobile-only blocks and the mobile sheet `presentCount` checks removed; ternaries reduced to the cockpit branch; `WicketFlowType` from `@acc/scoring-ui`; **"target reached" now expects no `router.replace`** (the cockpit stays on the score page, §9 route decision).
+- New: `remember-me.web` (storage switch, old keys), `legacy-paths`.
+
+### 9.5 Ready for 2c
+
+- Ready: download page, remember-me, forgot password, old-path redirects, rollback facts above, `apps/cockpit/netlify.toml`.
+- 2c switch = on `asc-cockpit`: Package directory `apps/mobile` → `apps/cockpit` (base stays empty; the toml supplies command, publish dir and env). Same domain, so Electron, OBS and CORS are unchanged.
+- Before 2c: local full pass and the preview check against production (§9.6).
+- Leftovers: the mobile cockpit code and its dual-mode tests stay in `apps/mobile` until 2c is confirmed; `text-[12px]` type-scale warnings copied into the cockpit; Expo patch versions behind the recommended ones (both apps, kept equal on purpose).
+
+### 9.6 2b checks
+
+| Check | Status |
+|---|---|
+| Tests / typecheck / lint | pass (cockpit 140 tests; lint 226 errors, unchanged) |
+| Preview against production (admin login + home) | pending: Netlify visitor protection returns 401; preview origin not yet in `CORS_ORIGINS` |
+| Local full pass (practice match) | pending |
