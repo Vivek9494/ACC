@@ -5,6 +5,7 @@ import {
   DeliveryType,
   DismissalType,
   Permission,
+  PREVIOUS_OVER_BOWLER_MESSAGE,
   STALE_SCORECARD_ERROR,
 } from '@acc/types';
 import { BadRequestException, ConflictException, Logger, NotFoundException } from '@nestjs/common';
@@ -902,6 +903,44 @@ describe('ScoringService — append-only persistence & derivation', () => {
         expectedVersion: version(),
       }),
     ).rejects.toThrow(BadRequestException);
+  });
+
+  it('applies Law 17.8 to mid-over replacements and to the over after a split over', async () => {
+    const { prisma, matches } = makeDb();
+    seedMatch(matches);
+    const service = makeService(prisma);
+    await service.startInnings(scorer, 'match-1', { expectedVersion: 0 });
+    const inningsId = (await prisma.innings.findMany({ where: { matchId: 'match-1' } }))[0]!.id as string;
+    const version = (): number => matches.get('match-1')!.scorecardVersion as number;
+    const ball = (bowlerId: string) =>
+      service.recordDelivery(scorer, 'match-1', inningsId, {
+        type: DeliveryType.Legal,
+        strikerId: 'A',
+        nonStrikerId: 'B',
+        bowlerId,
+        runsBat: 0,
+        expectedVersion: version(),
+      });
+    const rule = { response: { error: 'CONSECUTIVE_OVER', message: PREVIOUS_OVER_BOWLER_MESSAGE } };
+
+    for (let i = 0; i < 6; i += 1) await ball('X');
+    for (let i = 0; i < 2; i += 1) await ball('Y');
+
+    // Y is replaced mid-over 2: X bowled over 1, so X may not take over.
+    await expect(
+      service.setInningsParticipants(scorer, 'match-1', inningsId, {
+        bowlerId: 'X',
+        expectedVersion: version(),
+      }),
+    ).rejects.toMatchObject(rule);
+    await expect(ball('X')).rejects.toMatchObject(rule);
+
+    for (let i = 0; i < 4; i += 1) await ball('Z');
+
+    // Over 2 was split between Y and Z: neither may bowl over 3.
+    await expect(ball('Y')).rejects.toMatchObject(rule);
+    await expect(ball('Z')).rejects.toMatchObject(rule);
+    await expect(ball('X')).resolves.toBeDefined();
   });
 });
 

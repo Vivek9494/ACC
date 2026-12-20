@@ -61,9 +61,13 @@ describe('bowler picker eligibility', () => {
     expect(isConsecutiveOverViolation(events, 'bowler-b')).toBe(false);
   });
 
-  it('does not block consecutive rule mid-over', () => {
-    const events = [legalBall(2, 3, 'bowler-a')];
-    expect(isConsecutiveOverViolation(events, 'bowler-a')).toBe(false);
+  it('mid-over: the current bowler stays eligible, the previous over bowler does not', () => {
+    const events: ScoringEvent[] = [];
+    for (let ball = 1; ball <= 6; ball += 1) events.push(legalBall(1, ball, 'bowler-a'));
+    events.push(legalBall(2, 1, 'bowler-b'), legalBall(2, 2, 'bowler-b'));
+    expect(isConsecutiveOverViolation(events, 'bowler-b')).toBe(false);
+    expect(isConsecutiveOverViolation(events, 'bowler-a')).toBe(true);
+    expect(isConsecutiveOverViolation(events, 'bowler-c')).toBe(false);
   });
 
   it('detects quota reached from legal balls', () => {

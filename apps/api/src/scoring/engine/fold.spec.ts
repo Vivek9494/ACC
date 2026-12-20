@@ -1213,6 +1213,37 @@ describe('Scoring engine — consecutive over rule', () => {
     expect(isConsecutiveOverViolation(events, 'X')).toBe(true);
     expect(isConsecutiveOverViolation(events, 'Y')).toBe(false);
   });
+
+  const over = (bowlerId: string, balls = 6): Spec[] =>
+    Array.from({ length: balls }, () => ({ ...dot(), bowlerId }));
+
+  it('blocks the previous over bowler as a mid-over replacement (Law 17.8)', () => {
+    const events = innings([...over('X'), ...over('Y', 2)]);
+    expect(isConsecutiveOverViolation(events, 'X')).toBe(true);
+    expect(isConsecutiveOverViolation(events, 'Z')).toBe(false);
+    expect(isConsecutiveOverViolation(events, 'Y')).toBe(false);
+  });
+
+  it('blocks both halves of a split over (even a wide-only part) from the next over', () => {
+    const events = innings([
+      ...over('X'),
+      ...over('Y', 3),
+      { type: DeliveryType.Wide, extraRuns: 1, bowlerId: 'Z' },
+      ...over('Z', 3),
+    ]);
+    expect(isConsecutiveOverViolation(events, 'Y')).toBe(true);
+    expect(isConsecutiveOverViolation(events, 'Z')).toBe(true);
+    expect(isConsecutiveOverViolation(events, 'X')).toBe(false);
+  });
+
+  it('ignores non-ball events when deciding who bowled the previous over', () => {
+    const events = innings([
+      ...over('X', 3),
+      { type: DeliveryType.PenaltyRuns, extraRuns: 5, bowlerId: 'Y' },
+      ...over('X', 3),
+    ]);
+    expect(isConsecutiveOverViolation(events, 'Y')).toBe(false);
+  });
 });
 
 describe('Scoring engine — persisted participant selections', () => {

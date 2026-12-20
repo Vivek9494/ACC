@@ -873,6 +873,11 @@ export const BowlerPickerIneligibility = {
 export type BowlerPickerIneligibility =
   (typeof BowlerPickerIneligibility)[keyof typeof BowlerPickerIneligibility];
 
+/** Law 17.8: picker hint and API error for a bowler who bowled any part of the previous over. */
+export const PREVIOUS_OVER_BOWLER_HINT = 'Bowled the previous over';
+export const PREVIOUS_OVER_BOWLER_MESSAGE =
+  'A bowler who bowled any part of the previous over cannot bowl until the next over';
+
 export interface BowlerPickerPlayerRow {
   /** Registered user id or external player id (opaque participant id). */
   userId: string;

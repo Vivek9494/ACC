@@ -14,6 +14,7 @@ import {
   MatchState,
   type InningsScorecard,
   isExternalOpponentMatch,
+  PREVIOUS_OVER_BOWLER_HINT,
 } from '@acc/types';
 import {
   BadRequestException,
@@ -408,7 +409,7 @@ export class BowlerPickerService {
       return {
         selectable: false,
         ineligibility: BowlerPickerIneligibility.ConsecutiveOver,
-        ineligibilityHint: 'Bowled previous over',
+        ineligibilityHint: PREVIOUS_OVER_BOWLER_HINT,
       };
     }
     return { selectable: true, ineligibility: null, ineligibilityHint: null };

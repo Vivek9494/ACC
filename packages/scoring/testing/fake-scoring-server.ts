@@ -27,6 +27,7 @@ import {
   type SetInningsParticipantsRequest,
   type SquadPlayerView,
   type UndoDeliveryRequest,
+  PREVIOUS_OVER_BOWLER_MESSAGE,
 } from '@acc/types';
 
 import {
@@ -397,7 +398,7 @@ export class FakeScoringServer {
         );
       }
       if (isConsecutiveOverViolation(events, req.bowlerId)) {
-        throw badRequest('CONSECUTIVE_OVER', 'A bowler cannot bowl two consecutive overs');
+        throw badRequest('CONSECUTIVE_OVER', PREVIOUS_OVER_BOWLER_MESSAGE);
       }
     }
 
@@ -552,7 +553,7 @@ export class FakeScoringServer {
       this.assertNonStrikerChangeAllowed(inn, req.nonStrikerId);
     }
     if (req.bowlerId && isConsecutiveOverViolation(inn.events, req.bowlerId)) {
-      throw badRequest('CONSECUTIVE_OVER', 'A bowler cannot bowl two consecutive overs');
+      throw badRequest('CONSECUTIVE_OVER', PREVIOUS_OVER_BOWLER_MESSAGE);
     }
     this.assertDistinctCreaseSlots(inn, req);
     if (req.strikerId !== undefined) inn.selectedStrikerId = req.strikerId;

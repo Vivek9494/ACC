@@ -11,7 +11,12 @@ import {
   type LiveScoringAdapters,
   type WicketDismissalResult,
 } from '@acc/scoring';
-import { DeliveryType, DismissalType, WicketFlowType } from '@acc/types';
+import {
+  DeliveryType,
+  DismissalType,
+  PREVIOUS_OVER_BOWLER_MESSAGE,
+  WicketFlowType,
+} from '@acc/types';
 import { act, renderHook } from '@testing-library/react-native';
 
 import {
@@ -263,7 +268,7 @@ describe('over end (next-over bowler)', () => {
 
     expect(ui.close).not.toHaveBeenCalled();
     expect(ui.setConfirming.mock.calls).toEqual([[true], [false]]);
-    expect(scoring().error).toBe('A bowler cannot bowl two consecutive overs');
+    expect(scoring().error).toBe(PREVIOUS_OVER_BOWLER_MESSAGE);
   });
 });
 

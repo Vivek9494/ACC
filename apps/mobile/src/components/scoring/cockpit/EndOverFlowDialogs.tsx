@@ -1,4 +1,4 @@
-import type { BowlerPickerPlayerRow } from '@acc/types';
+import { PREVIOUS_OVER_BOWLER_HINT, type BowlerPickerPlayerRow } from '@acc/types';
 import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, View } from 'react-native';
 
@@ -81,7 +81,7 @@ export function ConfirmNextBowlerDialog({
   inningsId,
   upcomingOver,
   previousOverBowlerId,
-  disabledReason = 'Bowled previous over',
+  disabledReason = PREVIOUS_OVER_BOWLER_HINT,
   onCancel,
   onConfirm,
   confirming = false,

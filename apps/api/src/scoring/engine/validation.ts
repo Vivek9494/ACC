@@ -1,5 +1,6 @@
 import { DeliveryType, DismissalType } from '@acc/types';
 
+import { occupiesBallSlot } from './fold';
 import { nextBallPosition } from './position';
 import type { ScoringEvent } from './types';
 
@@ -8,15 +9,20 @@ export function isDismissalAllowedOnFreeHit(dismissalType: DismissalType): boole
   return dismissalType === DismissalType.RunOut;
 }
 
-/** Bowler who delivered the last ball of a completed over, if any. */
-export function bowlerOfOver(events: ScoringEvent[], overNumber: number): string | null {
-  const inOver = events.filter((e) => e.overNumber === overNumber && e.bowlerId);
-  return inOver.at(-1)?.bowlerId ?? null;
+/** Every bowler who delivered any ball (wides and no-balls included) in the over. */
+export function bowlersOfOver(events: ScoringEvent[], overNumber: number): Set<string> {
+  const ids = new Set<string>();
+  for (const e of events) {
+    if (e.overNumber === overNumber && e.bowlerId && occupiesBallSlot(e.type)) ids.add(e.bowlerId);
+  }
+  return ids;
 }
 
 /**
- * A bowler may not bowl consecutive overs (§9.4 max overs is separate).
- * Enforced when the next delivery starts a new over.
+ * Law 17.8 (§9.4 max overs is separate): whoever bowled any part of the previous
+ * over may not bowl the next delivery — not at the start of an over (no
+ * consecutive overs, even when the previous over was split) and not as a
+ * mid-over replacement.
  */
 export function isConsecutiveOverViolation(
   events: ScoringEvent[],
@@ -26,11 +32,10 @@ export function isConsecutiveOverViolation(
     return false;
   }
   const next = nextBallPosition(events);
-  if (next.overNumber <= 1 || next.ballNumber !== 1) {
+  if (next.overNumber <= 1) {
     return false;
   }
-  const previousOverBowler = bowlerOfOver(events, next.overNumber - 1);
-  return previousOverBowler === bowlerId;
+  return bowlersOfOver(events, next.overNumber - 1).has(bowlerId);
 }
 
 /**

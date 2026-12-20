@@ -3,7 +3,7 @@
  * Cockpit end-of-over matches mobile: save the 6th ball first, then pick the bowler
  * (cockpit keeps its End Over / Next Bowler dialogs; see MAP.md Step 1c).
  */
-import { DeliveryType, DismissalType } from '@acc/types';
+import { DeliveryType, DismissalType, PREVIOUS_OVER_BOWLER_MESSAGE } from '@acc/types';
 import { act } from '@testing-library/react-native';
 
 import { WicketFlowType } from '../../src/components/scoring/WicketDismissalSheet';
@@ -77,7 +77,7 @@ describe('end of over — mobile', () => {
 
     expect(d.view()).toMatchObject({
       bowler: null,
-      error: 'A bowler cannot bowl two consecutive overs',
+      error: PREVIOUS_OVER_BOWLER_MESSAGE,
       prompt: MOBILE_BOWLER_PROMPT,
     });
   });

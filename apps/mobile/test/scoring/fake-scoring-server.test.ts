@@ -200,4 +200,38 @@ describe('FakeScoringServer rejects like the real API', () => {
       expect(card.innings[0]?.wickets).toBe(1);
     });
   });
+
+  describe('Law 17.8 (previous over bowler)', () => {
+    const ball = (bowlerId: string) =>
+      server.recordDelivery('inn-1', {
+        type: DeliveryType.Legal,
+        runsBat: 0,
+        strikerId: 'h1',
+        nonStrikerId: 'h2',
+        bowlerId,
+        expectedVersion: server.version,
+      });
+
+    it('rejects the previous over bowler as a mid-over replacement', () => {
+      for (let i = 0; i < 6; i += 1) ball('a1');
+      for (let i = 0; i < 2; i += 1) ball('a2');
+      expectApiError(
+        () =>
+          server.setInningsParticipants('inn-1', {
+            expectedVersion: server.version,
+            bowlerId: 'a1',
+          }),
+        'CONSECUTIVE_OVER',
+      );
+      expectApiError(() => ball('a1'), 'CONSECUTIVE_OVER');
+    });
+
+    it('rejects both bowlers of a split over for the next over', () => {
+      for (let i = 0; i < 3; i += 1) ball('a1');
+      for (let i = 0; i < 3; i += 1) ball('a2');
+      expectApiError(() => ball('a1'), 'CONSECUTIVE_OVER');
+      expectApiError(() => ball('a2'), 'CONSECUTIVE_OVER');
+      expect(() => ball('a3')).not.toThrow();
+    });
+  });
 });

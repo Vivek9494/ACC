@@ -6,6 +6,7 @@ import {
   type BatsmanPickerRole as BatsmanPickerRoleValue,
   type InningsScorecard,
   type MatchDetail,
+  PREVIOUS_OVER_BOWLER_HINT,
   type ScorecardResponse,
 } from '@acc/types';
 import type { IncomingCreaseSlot } from '@acc/api-client';
@@ -338,7 +339,7 @@ export function CockpitScoringDialogs({
         matchId={matchId}
         inningsId={inningsId}
         upcomingOver={upcomingOverNumber(inn.legalBalls)}
-        disabledReason={inn.legalBalls % 6 === 0 ? 'Bowled previous over' : 'Current bowler'}
+        disabledReason={inn.legalBalls % 6 === 0 ? PREVIOUS_OVER_BOWLER_HINT : 'Current bowler'}
         previousOverBowlerId={
           cockpit.endOverFinishedBowlerId ?? inn.currentBowlerId ?? scoring.bowlerId
         }

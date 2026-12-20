@@ -25,6 +25,7 @@ import {
   type ResetMatchScoringRequest,
   ScoringMode,
   LIVE_MATCH_STATES,
+  PREVIOUS_OVER_BOWLER_MESSAGE,
 } from '@acc/types';
 import {
   BadRequestException,
@@ -1284,9 +1285,9 @@ export class ScoringService {
         const events = (await this.liveDeliveries(inningsId)).map((d) => toScoringEvent(d));
         if (isConsecutiveOverViolation(events, req.bowlerId)) {
           throw new BadRequestException({
-            message: 'A bowler cannot bowl two consecutive overs',
+            message: PREVIOUS_OVER_BOWLER_MESSAGE,
             error: 'CONSECUTIVE_OVER',
-            fields: { bowlerId: 'Select a different bowler for this over' },
+            fields: { bowlerId: 'Select a different bowler' },
           });
         }
       }
@@ -1527,9 +1528,9 @@ export class ScoringService {
 
       if (isConsecutiveOverViolation(events, req.bowlerId)) {
         throw new BadRequestException({
-          message: 'A bowler cannot bowl two consecutive overs',
+          message: PREVIOUS_OVER_BOWLER_MESSAGE,
           error: 'CONSECUTIVE_OVER',
-          fields: { bowlerId: 'Select a different bowler for this over' },
+          fields: { bowlerId: 'Select a different bowler' },
         });
       }
     }

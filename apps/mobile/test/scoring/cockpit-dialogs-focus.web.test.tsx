@@ -4,7 +4,7 @@
  */
 import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { BatsmanPickerRole, BatsmanPickerStatus } from '@acc/types';
+import { BatsmanPickerRole, BatsmanPickerStatus, PREVIOUS_OVER_BOWLER_HINT } from '@acc/types';
 import { createRef } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
@@ -107,6 +107,37 @@ describe('End Over → Next Bowler', () => {
     await waitFor(() => expect(focusedText()).toContain('Kiran Bowler'));
     const previous = screen.getByText('Aditya Bowler').closest('[aria-disabled]');
     expect(previous?.getAttribute('aria-disabled')).toBe('true');
+  });
+
+  it('mid-over: the previous over bowler (server rule) and the current bowler are both disabled', async () => {
+    bowlerPicker.mockResolvedValue({
+      players: [
+        { ...bowlerRow('a1', 'Aditya', false), ineligibilityHint: PREVIOUS_OVER_BOWLER_HINT },
+        bowlerRow('a2', 'Kiran'),
+        bowlerRow('a3', 'Ravi'),
+      ],
+    } as unknown as Awaited<ReturnType<typeof getBowlerPicker>>);
+    render(
+      <ConfirmNextBowlerDialog
+        visible
+        matchId="m1"
+        inningsId="i1"
+        upcomingOver={3}
+        previousOverBowlerId="a2"
+        disabledReason="Current bowler"
+        onConfirm={jest.fn()}
+        onCancel={jest.fn()}
+      />,
+    );
+    await waitFor(() => expect(focusedText()).toContain('Ravi Bowler'));
+    for (const [name, reason] of [
+      ['Aditya Bowler', PREVIOUS_OVER_BOWLER_HINT],
+      ['Kiran Bowler', 'Current bowler'],
+    ]) {
+      const row = screen.getByText(name).closest('[aria-disabled]');
+      expect(row?.getAttribute('aria-disabled')).toBe('true');
+      expect(row?.textContent).toContain(reason);
+    }
   });
 
   it('Enter while the list is still loading does nothing (never closes or discards)', async () => {
