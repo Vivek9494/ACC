@@ -9,7 +9,7 @@ import { act } from '@testing-library/react-native';
 import { WicketFlowType } from '../../src/components/scoring/WicketDismissalSheet';
 import { ApiRequestError } from '@acc/api-client';
 import { router } from '../mocks/expo-router';
-import { FakeScoringServer, MATCH_ID } from './fake-scoring-server';
+import { FakeScoringServer, MATCH_ID } from '@acc/scoring/testing/fake-scoring-server';
 import { probes } from './probes';
 import {
   MODES,

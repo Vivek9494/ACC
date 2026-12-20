@@ -9,7 +9,8 @@
     ".": {
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
-    }
+    },
+    "./testing/*": "./testing/*.ts"
   },
   "files": ["dist"],
   "scripts": {

@@ -6,7 +6,7 @@
 import { DeliveryType, DismissalType } from '@acc/types';
 
 import { ApiRequestError } from '@acc/api-client';
-import { FakeScoringServer } from './fake-scoring-server';
+import { FakeScoringServer } from '@acc/scoring/testing/fake-scoring-server';
 
 function expectApiError(fn: () => unknown, code: string): void {
   try {

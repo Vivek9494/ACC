@@ -222,7 +222,11 @@ function TwoDialogs(): React.ReactElement {
   const [end, setEnd] = useState(false);
   return (
     <ScoringModalHost>
-      <Pressable accessibilityRole="button" accessibilityLabel="open end" onPress={() => setEnd(true)}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="open end"
+        onPress={() => setEnd(true)}
+      >
         <Text>open end</Text>
       </Pressable>
       <HostedDialog label="Change Overs" open={overs} onClose={() => setOvers(false)} />

@@ -6,7 +6,7 @@
 import { DeliveryType } from '@acc/types';
 import { act } from '@testing-library/react-native';
 
-import { AWAY, FakeScoringServer, HOME, MATCH_ID } from './fake-scoring-server';
+import { AWAY, FakeScoringServer, HOME, MATCH_ID } from '@acc/scoring/testing/fake-scoring-server';
 import { probes } from './probes';
 import { MODES, api, lastDeliveryBody, renderScoreScreen, type ScoreDriver } from './score-harness';
 

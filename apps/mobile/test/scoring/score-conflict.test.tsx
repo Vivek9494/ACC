@@ -8,9 +8,9 @@ import { act } from '@testing-library/react-native';
 
 import { ApiRequestError as ClientApiRequestError } from '@acc/api-client';
 import { router } from '../mocks/expo-router';
-import { emitScorerRevoked } from '../mocks/live-socket';
+import { emitScorerRevoked } from '@acc/scoring/testing/live-socket-mock';
 import { WicketFlowType } from '../../src/components/scoring/WicketDismissalSheet';
-import { FakeScoringServer, MATCH_ID } from './fake-scoring-server';
+import { FakeScoringServer, MATCH_ID } from '@acc/scoring/testing/fake-scoring-server';
 import { probes, sheetLog } from './probes';
 import { MODES, api, renderScoreScreen, wicket, type ScoreDriver } from './score-harness';
 
@@ -34,7 +34,9 @@ function seedNineWickets(server: FakeScoringServer): void {
       dismissal: { type: DismissalType.Bowled, dismissedId: live.currentStrikerId! },
     });
     const after = server.getScorecard().innings.at(-1)!;
-    server.externalParticipants(after.currentStrikerId ? { nonStrikerId: `h${i + 3}` } : { strikerId: `h${i + 3}` });
+    server.externalParticipants(
+      after.currentStrikerId ? { nonStrikerId: `h${i + 3}` } : { strikerId: `h${i + 3}` },
+    );
     if (!after.currentBowlerId) server.externalParticipants({ bowlerId: 'a3' });
   }
 }
@@ -50,12 +52,22 @@ describe.each(MODES)('save failures (%s)', (mode) => {
   describe('delivery version conflict', () => {
     beforeEach(async () => {
       // Another device scores a single (h1 → strike moves to h2) before our tap lands.
-      server.externalDelivery({ type: DeliveryType.Legal, runsBat: 1, strikerId: 'h1', nonStrikerId: 'h2', bowlerId: 'a1' });
+      server.externalDelivery({
+        type: DeliveryType.Legal,
+        runsBat: 1,
+        strikerId: 'h1',
+        nonStrikerId: 'h2',
+        bowlerId: 'a1',
+      });
       await d.runs(4);
     });
 
     it('refetches the latest score and holds the failed ball for Retry', async () => {
-      expect(api.recordDelivery).toHaveBeenLastCalledWith(MATCH_ID, 'inn-1', expect.objectContaining({ expectedVersion: 1 }));
+      expect(api.recordDelivery).toHaveBeenLastCalledWith(
+        MATCH_ID,
+        'inn-1',
+        expect.objectContaining({ expectedVersion: 1 }),
+      );
       expect(api.getScorecard).toHaveBeenCalledTimes(2);
       expect(d.view()).toMatchObject({
         score: '1/0',
@@ -86,14 +98,23 @@ describe.each(MODES)('save failures (%s)', (mode) => {
         batters: { h1: '1(1)', h2: '4(1)' },
         saveStatus: { kind: 'idle' },
       });
-      expect(server.liveInnings.events.at(-1)).toMatchObject({ strikerId: 'h2', nonStrikerId: 'h1', runsBat: 4 });
+      expect(server.liveInnings.events.at(-1)).toMatchObject({
+        strikerId: 'h2',
+        nonStrikerId: 'h1',
+        runsBat: 4,
+      });
     });
 
     it('Discard drops the failed ball and keeps the refetched score', async () => {
       await d.discardSave();
 
       expect(api.recordDelivery).toHaveBeenCalledTimes(1);
-      expect(d.view()).toMatchObject({ score: '1/0', overs: '0.1', striker: 'h2', saveStatus: { kind: 'idle' } });
+      expect(d.view()).toMatchObject({
+        score: '1/0',
+        overs: '0.1',
+        striker: 'h2',
+        saveStatus: { kind: 'idle' },
+      });
     });
   });
 
@@ -110,7 +131,11 @@ describe.each(MODES)('save failures (%s)', (mode) => {
     await d.retrySave();
 
     expect(api.recordDelivery).toHaveBeenCalledTimes(2);
-    expect(api.recordDelivery).toHaveBeenLastCalledWith(MATCH_ID, 'inn-1', expect.objectContaining({ runsBat: 2, expectedVersion: 1 }));
+    expect(api.recordDelivery).toHaveBeenLastCalledWith(
+      MATCH_ID,
+      'inn-1',
+      expect.objectContaining({ runsBat: 2, expectedVersion: 1 }),
+    );
     expect(d.view()).toMatchObject({ score: '2/0', overs: '0.1', saveStatus: { kind: 'idle' } });
   });
 
@@ -118,7 +143,13 @@ describe.each(MODES)('save failures (%s)', (mode) => {
     await d.runs(1);
     await d.runs(2);
     const ourLastId = server.liveInnings.events.at(-1)!.deliveryId;
-    server.externalDelivery({ type: DeliveryType.Legal, runsBat: 0, strikerId: 'h2', nonStrikerId: 'h1', bowlerId: 'a1' });
+    server.externalDelivery({
+      type: DeliveryType.Legal,
+      runsBat: 0,
+      strikerId: 'h2',
+      nonStrikerId: 'h1',
+      bowlerId: 'a1',
+    });
     const theirBallId = server.liveInnings.events.at(-1)!.deliveryId;
 
     await d.undo();
@@ -148,7 +179,12 @@ describe.each(MODES)('save failures (%s)', (mode) => {
       'inn-1',
       expect.objectContaining({ deliveryId: theirBallId, expectedVersion: 4 }),
     );
-    expect(d.view()).toMatchObject({ score: '3/0', overs: '0.2', balls: ['1', '2'], saveStatus: { kind: 'idle' } });
+    expect(d.view()).toMatchObject({
+      score: '3/0',
+      overs: '0.2',
+      balls: ['1', '2'],
+      saveStatus: { kind: 'idle' },
+    });
   });
 
   it('match not live: blocked dialog, nothing held for Retry', async () => {

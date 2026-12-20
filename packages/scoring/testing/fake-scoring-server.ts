@@ -42,8 +42,8 @@ import {
   nextBallPosition,
   occupiesBallSlot,
   type ScoringEvent,
-} from '../../../api/src/scoring/engine';
-import { ApiRequestError } from '../mocks/api';
+} from '../../../apps/api/src/scoring/engine';
+import { ApiRequestError } from '@acc/api-client';
 
 export const MATCH_ID = 'match-1';
 export const HOME = 'team-home';
@@ -320,7 +320,10 @@ export class FakeScoringServer {
     req: Omit<RecordDeliveryRequest, 'expectedVersion'>,
   ): void {
     if (!inningsAcceptsDelivery(events)) {
-      throw badRequest('INNINGS_CLOSED', 'The innings is closed; no further deliveries may be recorded');
+      throw badRequest(
+        'INNINGS_CLOSED',
+        'The innings is closed; no further deliveries may be recorded',
+      );
     }
 
     const isPenalty = req.type === DeliveryType.PenaltyRuns;
@@ -339,7 +342,10 @@ export class FakeScoringServer {
       }
     } else if (!isCatchDrop) {
       if ((req.extraRuns ?? 0) < 0) {
-        throw badRequest('INVALID_EXTRA_RUNS', 'Extra runs cannot be negative for this delivery type');
+        throw badRequest(
+          'INVALID_EXTRA_RUNS',
+          'Extra runs cannot be negative for this delivery type',
+        );
       }
       if (req.type === DeliveryType.Wide && (req.extraRuns ?? 0) < 1) {
         throw badRequest('INVALID_WIDE_RUNS', 'A wide must include at least the 1-run penalty');
@@ -347,7 +353,10 @@ export class FakeScoringServer {
       if (req.type === DeliveryType.NoBall) {
         const penalty = req.extraRuns ?? 0;
         if (penalty < 1) {
-          throw badRequest('INVALID_NO_BALL_RUNS', 'A no-ball must include at least the 1-run penalty');
+          throw badRequest(
+            'INVALID_NO_BALL_RUNS',
+            'A no-ball must include at least the 1-run penalty',
+          );
         }
         const bat = req.runsBat ?? 0;
         const bye = req.noBallByeRuns ?? 0;
@@ -404,12 +413,13 @@ export class FakeScoringServer {
 
   /** Mirrors ScoringService.assertDistinctCreaseSlots. */
   private assertDistinctCreaseSlots(inn: FakeInnings, req: SetInningsParticipantsRequest): void {
-    const striker =
-      req.strikerId !== undefined ? req.strikerId : inn.selectedStrikerId;
-    const nonStriker =
-      req.nonStrikerId !== undefined ? req.nonStrikerId : inn.selectedNonStrikerId;
+    const striker = req.strikerId !== undefined ? req.strikerId : inn.selectedStrikerId;
+    const nonStriker = req.nonStrikerId !== undefined ? req.nonStrikerId : inn.selectedNonStrikerId;
     if (striker && nonStriker && striker === nonStriker) {
-      throw badRequest('DUPLICATE_CREASE_PLAYERS', 'Striker and non-striker must be different players');
+      throw badRequest(
+        'DUPLICATE_CREASE_PLAYERS',
+        'Striker and non-striker must be different players',
+      );
     }
   }
 
@@ -442,7 +452,10 @@ export class FakeScoringServer {
   private appendEndInningsMarker(inn: FakeInnings): void {
     const events = inn.events;
     if (!inningsAcceptsDelivery(events)) {
-      throw badRequest('INNINGS_CLOSED', 'The innings is closed; no further deliveries may be recorded');
+      throw badRequest(
+        'INNINGS_CLOSED',
+        'The innings is closed; no further deliveries may be recorded',
+      );
     }
     const position = currentEventPosition(events);
     this.deliveryCounter += 1;
@@ -480,7 +493,10 @@ export class FakeScoringServer {
     inn.selectedBowlerId = null;
   }
 
-  private appendDelivery(inn: FakeInnings, req: Omit<RecordDeliveryRequest, 'expectedVersion'>): void {
+  private appendDelivery(
+    inn: FakeInnings,
+    req: Omit<RecordDeliveryRequest, 'expectedVersion'>,
+  ): void {
     const events = inn.events;
     this.assertCanAppendDelivery(events, req);
     const slot = occupiesBallSlot(req.type);
@@ -586,10 +602,7 @@ export class FakeScoringServer {
     return this.getScorecard();
   }
 
-  private assertUndoTargetsLast(
-    requestedId: string | undefined,
-    lastId: string | undefined,
-  ): void {
+  private assertUndoTargetsLast(requestedId: string | undefined, lastId: string | undefined): void {
     if (requestedId != null && requestedId !== lastId) {
       throw new ApiRequestError(409, {
         code: 'VERSION_CONFLICT',

@@ -1,6 +1,6 @@
 /**
  * Mock for `@acc/api-client` request surface. Opt in per test file:
- *   jest.mock('@acc/api-client', () => require('<path>/test/mocks/api'));
+ *   jest.mock('@acc/api-client', () => require('@acc/scoring/testing/api-client-mock'));
  * Error classes and pure helpers are the real ones; every request function is a
  * jest.fn that throws until a test (or the fake scoring server) installs an implementation.
  * Live-socket hooks are stubbed so tests never open sockets.

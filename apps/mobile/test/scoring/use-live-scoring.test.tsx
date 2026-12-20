@@ -14,13 +14,16 @@ import {
 import { DeliveryType, DismissalType, WicketFlowType } from '@acc/types';
 import { act, renderHook } from '@testing-library/react-native';
 
-import { useScoringSheets, type WicketSheetHandle } from '../../src/components/scoring/useScoringSheets';
+import {
+  useScoringSheets,
+  type WicketSheetHandle,
+} from '../../src/components/scoring/useScoringSheets';
 import { consumeScoringPickResult, setScoringPickResult } from '../../src/lib/scoring-pick-session';
-import * as api from '../mocks/api';
+import * as api from '@acc/scoring/testing/api-client-mock';
 import { resetRouterMock, useFocusEffect } from '../mocks/expo-router';
-import { FakeScoringServer, MATCH_ID } from './fake-scoring-server';
+import { FakeScoringServer, MATCH_ID } from '@acc/scoring/testing/fake-scoring-server';
 
-jest.mock('@acc/api-client', () => jest.requireActual('../mocks/api'));
+jest.mock('@acc/api-client', () => jest.requireActual('@acc/scoring/testing/api-client-mock'));
 
 const CONFLICT_MESSAGE = 'The scorecard changed on another device. Showing the latest score.';
 
@@ -149,7 +152,9 @@ function seedNineWickets(server: FakeScoringServer): void {
       dismissal: { type: DismissalType.Bowled, dismissedId: live.currentStrikerId! },
     });
     const after = server.getScorecard().innings.at(-1)!;
-    server.externalParticipants(after.currentStrikerId ? { nonStrikerId: `h${i + 3}` } : { strikerId: `h${i + 3}` });
+    server.externalParticipants(
+      after.currentStrikerId ? { nonStrikerId: `h${i + 3}` } : { strikerId: `h${i + 3}` },
+    );
     if (!after.currentBowlerId) server.externalParticipants({ bowlerId: 'a3' });
   }
 }
@@ -164,7 +169,11 @@ describe('record → save → prompt order', () => {
     await run(() => scoring().recordRuns(1, false));
 
     expect(calls).toEqual(['api:recordDelivery', 'saved']);
-    expect(scoring()).toMatchObject({ strikerId: 'h2', nonStrikerId: 'h1', saveStatus: { kind: 'idle' } });
+    expect(scoring()).toMatchObject({
+      strikerId: 'h2',
+      nonStrikerId: 'h1',
+      saveStatus: { kind: 'idle' },
+    });
   });
 
   it('mobile 6th ball: the bowler prompt fires inside the save, before saved', async () => {
@@ -204,7 +213,10 @@ describe('wicket → incoming → bowler', () => {
 
     expect(outcome).toBe('need-incoming');
     expect(calls).toEqual(['api:recordDelivery', 'saved']);
-    expect(scoring()).toMatchObject({ needsIncomingBatter: true, scoringPrompt: 'Select incoming batter' });
+    expect(scoring()).toMatchObject({
+      needsIncomingBatter: true,
+      scoringPrompt: 'Select incoming batter',
+    });
 
     // Crease tap goes to the wicket sheet's Next batter step, never a batter picker.
     calls.length = 0;
@@ -259,7 +271,13 @@ describe('save conflict → Retry / Discard', () => {
   async function conflicted() {
     const server = new FakeScoringServer();
     const scoring = await renderLiveScoring(server);
-    server.externalDelivery({ type: DeliveryType.Legal, runsBat: 1, strikerId: 'h1', nonStrikerId: 'h2', bowlerId: 'a1' });
+    server.externalDelivery({
+      type: DeliveryType.Legal,
+      runsBat: 1,
+      strikerId: 'h1',
+      nonStrikerId: 'h2',
+      bowlerId: 'a1',
+    });
     await run(() => scoring().recordRuns(4, true));
     return scoring;
   }
@@ -279,12 +297,16 @@ describe('save conflict → Retry / Discard', () => {
     const scoring = await conflicted();
     await run(() => scoring().retryFailedWrite());
 
-    expect(api.recordDelivery).toHaveBeenLastCalledWith(MATCH_ID, 'inn-1', expect.objectContaining({
-      runsBat: 4,
-      strikerId: 'h2',
-      nonStrikerId: 'h1',
-      expectedVersion: 2,
-    }));
+    expect(api.recordDelivery).toHaveBeenLastCalledWith(
+      MATCH_ID,
+      'inn-1',
+      expect.objectContaining({
+        runsBat: 4,
+        strikerId: 'h2',
+        nonStrikerId: 'h1',
+        expectedVersion: 2,
+      }),
+    );
     expect(scoring().saveStatus).toEqual({ kind: 'idle' });
     expect(scoring().inn?.runs).toBe(5);
   });
@@ -306,7 +328,13 @@ describe('targeted undo', () => {
     await run(() => scoring().recordRuns(1, false));
     await run(() => scoring().recordRuns(2, false));
     const ourLastId = server.liveInnings.events.at(-1)!.deliveryId;
-    server.externalDelivery({ type: DeliveryType.Legal, runsBat: 0, strikerId: 'h2', nonStrikerId: 'h1', bowlerId: 'a1' });
+    server.externalDelivery({
+      type: DeliveryType.Legal,
+      runsBat: 0,
+      strikerId: 'h2',
+      nonStrikerId: 'h1',
+      bowlerId: 'a1',
+    });
     const theirBallId = server.liveInnings.events.at(-1)!.deliveryId;
 
     await run(() => scoring().undo());
@@ -367,7 +395,13 @@ describe('merging a newer live card', () => {
     const server = new FakeScoringServer();
     const scoring = await renderLiveScoring(server);
     const stale = server.getScorecard();
-    server.externalDelivery({ type: DeliveryType.Legal, runsBat: 1, strikerId: 'h1', nonStrikerId: 'h2', bowlerId: 'a1' });
+    server.externalDelivery({
+      type: DeliveryType.Legal,
+      runsBat: 1,
+      strikerId: 'h1',
+      nonStrikerId: 'h2',
+      bowlerId: 'a1',
+    });
     const frame = server.getScorecard();
 
     const merged = freshestScorecard(scoring().card, frame);
@@ -383,7 +417,13 @@ describe('merging a newer live card', () => {
     const server = new FakeScoringServer();
     const scoring = await renderLiveScoring(server);
     for (let i = 0; i < 6; i += 1) {
-      server.externalDelivery({ type: DeliveryType.Legal, runsBat: 0, strikerId: 'h1', nonStrikerId: 'h2', bowlerId: 'a1' });
+      server.externalDelivery({
+        type: DeliveryType.Legal,
+        runsBat: 0,
+        strikerId: 'h1',
+        nonStrikerId: 'h2',
+        bowlerId: 'a1',
+      });
     }
 
     await run(() => scoring().syncFromCard(server.getScorecard()));
@@ -399,7 +439,9 @@ describe('useScoringSheets (screen-side sheets)', () => {
     resetRouterMock();
     installServer(server);
     let latest: LiveScoring | null = null;
-    const sheetAdapters: { current: ReturnType<typeof useScoringSheets>['adapters'] | null } = { current: null };
+    const sheetAdapters: { current: ReturnType<typeof useScoringSheets>['adapters'] | null } = {
+      current: null,
+    };
     const adapters: LiveScoringAdapters = {
       ...fakeAdapters('mobile', () => latest),
       presentIncomingBatter: () => sheetAdapters.current?.presentIncomingBatter(),
@@ -458,7 +500,11 @@ describe('useScoringSheets (screen-side sheets)', () => {
 
   it('presentIncomingBatter marks the wicket sheet open for the hook and presents Next batter', async () => {
     const { result } = await renderWithSheets();
-    const wicket: WicketSheetHandle = { present: jest.fn(), dismiss: jest.fn(), presentIncoming: jest.fn() };
+    const wicket: WicketSheetHandle = {
+      present: jest.fn(),
+      dismiss: jest.fn(),
+      presentIncoming: jest.fn(),
+    };
     result.current.sheets.refs.wicket.current = wicket;
 
     await run(() => result.current.sheets.adapters.presentIncomingBatter());
@@ -481,7 +527,11 @@ describe('useScoringSheets (screen-side sheets)', () => {
     let latest: LiveScoring | null = null;
     const endInnings = { present: jest.fn(), dismiss: jest.fn() };
     const { result } = renderHook(() => {
-      latest = useLiveScoring(MATCH_ID, session, fakeAdapters('mobile', () => latest));
+      latest = useLiveScoring(
+        MATCH_ID,
+        session,
+        fakeAdapters('mobile', () => latest),
+      );
       const sheets = useScoringSheets(latest);
       sheets.refs.endInnings.current = endInnings;
       return { scoring: latest, sheets };

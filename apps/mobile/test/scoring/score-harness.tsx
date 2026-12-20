@@ -22,13 +22,13 @@ import {
   type WicketDismissalResult,
 } from '../../src/components/scoring/WicketDismissalSheet';
 import { setScoringPickResult } from '../../src/lib/scoring-pick-session';
-import * as api from '../mocks/api';
+import * as api from '@acc/scoring/testing/api-client-mock';
 import { setViewportWidth } from '../mocks/desktop-layout';
 import { resetRouterMock, router, setSearchParams, triggerFocus } from '../mocks/expo-router';
-import { FakeScoringServer, MATCH_ID } from './fake-scoring-server';
+import { FakeScoringServer, MATCH_ID } from '@acc/scoring/testing/fake-scoring-server';
 import { probes, resetProbes, sheetLog } from './probes';
 
-jest.mock('@acc/api-client', () => require('../mocks/api'));
+jest.mock('@acc/api-client', () => require('@acc/scoring/testing/api-client-mock'));
 jest.mock('../../src/lib/auth-context', () => require('../mocks/auth-context'));
 jest.mock('../../src/lib/desktop-layout', () => require('../mocks/desktop-layout'));
 jest.mock('../../src/lib/confirm-destructive-delete', () => ({

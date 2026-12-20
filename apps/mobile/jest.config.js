@@ -3,6 +3,8 @@ const moduleNameMapper = {
   '^@acc/types$': '<rootDir>/../../packages/types/src/index.ts',
   '^@acc/api-client$': '<rootDir>/../../packages/api-client/src/index.ts',
   '^@acc/scoring$': '<rootDir>/../../packages/scoring/src/index.ts',
+  // Test-only helpers (fake scoring server, api-client mock); never in the app bundle.
+  '^@acc/scoring/testing/(.*)$': '<rootDir>/../../packages/scoring/testing/$1',
   '^@acc/ui$': '<rootDir>/../../packages/ui/src/index.ts',
   '^@acc/ui/(.*)$': '<rootDir>/../../packages/ui/src/$1',
   '^@acc/scoring-ui$': '<rootDir>/../../packages/scoring-ui/src/index.ts',
