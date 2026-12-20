@@ -13,7 +13,17 @@
   EXPO_PUBLIC_API_URL = "https://acc-api-production.up.railway.app"
   EXPO_PUBLIC_OVERLAY_URL = "https://acc-overlay.netlify.app"
 
-# Expo Router single-page output: every route resolves to the SPA shell.
+# The bare domain is the public download page (public/download). `force` is required
+# because dist/index.html (the SPA shell) exists and would otherwise win. The desktop
+# app loads /login and in-app links never load "/" directly.
+[[redirects]]
+  from = "/"
+  to = "/download/index.html"
+  status = 200
+  force = true
+
+# Expo Router single-page output: every other path resolves to the SPA shell; old
+# mobile-web paths are sent home by the app's not-found screen.
 [[redirects]]
   from = "/*"
   to = "/index.html"

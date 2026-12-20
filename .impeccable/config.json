@@ -11,6 +11,24 @@
         ],
         "createdAt": "2026-12-07T00:33:33.677Z",
         "reason": "Existing live score header uses the same orange left accent as Card accent / MatchSummaryCard; not introduced in this slice."
+      },
+      {
+        "rule": "low-contrast",
+        "value": "*",
+        "files": [
+          "apps/cockpit/public/download/index.html"
+        ],
+        "createdAt": "2026-12-20T23:42:49.405Z",
+        "reason": "user instruction (Step 2b item 3): keep the existing download page served at / exactly as now; verbatim copy of apps/mobile/public/download"
+      },
+      {
+        "rule": "cream-palette",
+        "value": "*",
+        "files": [
+          "apps/cockpit/public/download/index.html"
+        ],
+        "createdAt": "2026-12-20T23:42:49.425Z",
+        "reason": "user instruction (Step 2b item 3): keep the existing download page served at / exactly as now; verbatim copy of apps/mobile/public/download"
       }
     ]
   }
