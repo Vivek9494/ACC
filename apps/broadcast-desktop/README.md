@@ -18,7 +18,7 @@ Prerequisites: API + Expo web (cockpit) running, e.g.:
 ```bash
 pnpm db:up
 pnpm dev:api
-pnpm --filter @acc/mobile web   # or pnpm dev:mobile then press w — port 8081
+pnpm dev:cockpit                # port 8086
 ```
 
 Broadcast app:
@@ -28,10 +28,10 @@ pnpm install --filter @acc/broadcast-desktop...
 pnpm dev:broadcast
 ```
 
-Cockpit origin override (default `http://localhost:8081`):
+Cockpit origin override (default `http://localhost:8086`):
 
 ```bash
-ASC_COCKPIT_URL=http://localhost:8081 pnpm dev:broadcast
+ASC_COCKPIT_URL=http://localhost:8086 pnpm dev:broadcast
 ```
 
 Sign in inside the BrowserView, then pick a tournament and match on broadcast
@@ -45,7 +45,7 @@ cockpit layout (and OBS block) appears.
 Packaged builds load the **hosted cockpit** at `https://asc-cockpit.netlify.app`
 (Netlify site built from `apps/mobile/netlify.toml`; its origin must be in the
 API's `CORS_ORIGINS`). `ASC_COCKPIT_URL` still overrides it (https, or
-http://localhost for testing). Dev (`electron .`) defaults to `http://localhost:8081`.
+http://localhost for testing). Dev (`electron .`) defaults to `http://localhost:8086`.
 
 ```bash
 pnpm --filter @acc/broadcast-desktop dist:mac   # dist/ASC-Broadcast-mac.dmg (universal)

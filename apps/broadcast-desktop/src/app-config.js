@@ -5,7 +5,7 @@
  */
 
 const PRODUCTION_COCKPIT_URL = 'https://asc-cockpit.netlify.app';
-const DEV_COCKPIT_URL = 'http://localhost:8081';
+const DEV_COCKPIT_URL = 'http://localhost:8086';
 
 /**
  * @param {{ isPackaged: boolean, override?: string }} opts
