@@ -1,10 +1,12 @@
 import { APP_ORG_NAME, AuthErrorCode } from '@acc/types';
 import { ApiRequestError, SessionExpiredError } from '@acc/api-client';
 import { Button, Text, TextInput } from '@acc/ui';
+import { Link } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 
 import { AuthCard } from '../src/components/ui/AuthCard';
+import { Checkbox } from '../src/components/ui/Checkbox';
 import { PasswordToggle } from '../src/components/ui/PasswordToggle';
 import { useAuth } from '../src/lib/auth-context';
 import {
@@ -13,6 +15,12 @@ import {
   validateLoginMobile,
   validateLoginPassword,
 } from '../src/lib/login-messages';
+import {
+  loadRememberMePreferences,
+  rememberMeAvailable,
+  saveRememberMeFlag,
+  saveRememberedMobile,
+} from '../src/lib/remember-me';
 
 function mapLoginApiError(err: unknown): string {
   if (err instanceof SessionExpiredError) {
@@ -39,7 +47,10 @@ function mapLoginApiError(err: unknown): string {
 /** The root layout redirects once signed in (home, or the forced password change). */
 export default function LoginScreen(): React.ReactElement {
   const { signIn } = useAuth();
-  const [mobileNumber, setMobileNumber] = useState('');
+  const showBrowserOptions = rememberMeAvailable();
+  const [saved] = useState(loadRememberMePreferences);
+  const [rememberMe, setRememberMe] = useState(saved.rememberMe);
+  const [mobileNumber, setMobileNumber] = useState(saved.mobileNumber ?? '');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [mobileError, setMobileError] = useState<string | undefined>();
@@ -57,7 +68,13 @@ export default function LoginScreen(): React.ReactElement {
 
     setSubmitting(true);
     try {
-      await signIn({ mobileNumber: loginMobileForApi(mobileNumber), password: password.trim() });
+      await signIn({
+        mobileNumber: loginMobileForApi(mobileNumber),
+        password: password.trim(),
+        rememberMe,
+      });
+      if (rememberMe) saveRememberedMobile(mobileNumber);
+      else saveRememberMeFlag(false);
     } catch (err) {
       setFormError(mapLoginApiError(err));
     } finally {
@@ -106,6 +123,30 @@ export default function LoginScreen(): React.ReactElement {
             <PasswordToggle visible={showPassword} onToggle={() => setShowPassword((v) => !v)} />
           }
         />
+
+        {showBrowserOptions ? (
+          <View className="w-full flex-row items-center justify-between gap-3">
+            <Checkbox
+              className="min-w-0 flex-1"
+              checked={rememberMe}
+              onChange={(checked) => {
+                setRememberMe(checked);
+                saveRememberMeFlag(checked);
+              }}
+              accessibilityLabel="Remember me on this computer"
+            >
+              <Text className="font-sans text-base text-on-surface">
+                Remember me on this computer
+              </Text>
+            </Checkbox>
+            <Link
+              href="/forgot-password"
+              className="shrink-0 font-sans-semibold text-sm text-primary"
+            >
+              Forgot password?
+            </Link>
+          </View>
+        ) : null}
 
         {formError ? (
           <View className="rounded-control bg-primary-50 px-4 py-3">

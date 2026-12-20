@@ -25,6 +25,8 @@ import {
   setUnauthorizedHandler,
 } from '@acc/api-client';
 
+import { clearRememberMePreferences } from './remember-me';
+
 export type AuthStatus = 'loading' | 'authenticated' | 'unauthenticated';
 
 interface AuthContextValue {
@@ -73,6 +75,7 @@ export function AuthProvider({ children }: { children: ReactNode }): ReactElemen
     } catch {
       // Best-effort server invalidation; always clear local session.
     }
+    clearRememberMePreferences();
     await clearSession();
   }, [clearSession]);
 
