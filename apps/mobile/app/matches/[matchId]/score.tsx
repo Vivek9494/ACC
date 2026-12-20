@@ -232,7 +232,12 @@ export default function LiveScoringScreen(): React.ReactElement {
   }
 
   const keypadNotReady = scoring.keypadNotReady || cockpit.endOverStep != null;
-  const dialogOpen = sheets.anyOpen || cockpit.showCockpitSettings || cockpit.endOverStep != null;
+  const dialogOpen =
+    sheets.anyOpen ||
+    cockpit.showCockpitSettings ||
+    cockpit.showObsSettings ||
+    cockpit.batsmanDialog != null ||
+    cockpit.endOverStep != null;
 
   return (
     <SafeAreaView className="flex-1 bg-background" edges={['top']}>
@@ -258,7 +263,6 @@ export default function LiveScoringScreen(): React.ReactElement {
         <CockpitScoringScreen
           scoring={scoring}
           sheets={sheets}
-          cockpit={cockpit}
           matchId={matchId}
           match={match}
           user={user}
@@ -454,17 +458,17 @@ export default function LiveScoringScreen(): React.ReactElement {
             router.replace(homeRouteForUser(user));
           }}
         />
-      </ScoringModalHost>
 
-      {useCockpit && matchId && inn?.inningsId ? (
-        <CockpitScoringDialogs
-          scoring={scoring}
-          cockpit={cockpit}
-          matchId={matchId}
-          inningsId={inn.inningsId}
-          inn={inn}
-        />
-      ) : null}
+        {useCockpit && matchId && inn?.inningsId ? (
+          <CockpitScoringDialogs
+            scoring={scoring}
+            cockpit={cockpit}
+            matchId={matchId}
+            inningsId={inn.inningsId}
+            inn={inn}
+          />
+        ) : null}
+      </ScoringModalHost>
     </SafeAreaView>
   );
 }

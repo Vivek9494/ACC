@@ -1,9 +1,12 @@
 import { useEffect, useState } from 'react';
-import { Modal, Pressable, View } from 'react-native';
+import { View } from 'react-native';
 
+import { HostedModal } from '@acc/scoring-ui';
 import { Button, Text, TextInput } from '@acc/ui';
 import { KeyboardAwareFormScrollView } from '../../ui/KeyboardAwareFormScrollView';
 import type { AscObsBridge, AscObsConfig } from '../../../types/asc-broadcast';
+
+const CARD = { maxWidth: 512, maxHeight: '90%', paddingTop: 0, paddingBottom: 0 } as const;
 
 const EMPTY_CONFIG: AscObsConfig = {
   host: '127.0.0.1',
@@ -72,17 +75,13 @@ export function ObsConnectionSettingsModal({
   };
 
   return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
-      <Pressable
-        className="flex-1 items-center justify-center bg-scrim px-4"
-        onPress={onClose}
-        accessibilityRole="button"
-        accessibilityLabel="Close settings"
-      >
-        <Pressable
-          className="max-h-[90%] w-full max-w-lg overflow-hidden rounded-control border border-outline-variant bg-surface"
-          onPress={(e) => e.stopPropagation()}
-        >
+    <HostedModal
+      open={visible}
+      onRequestClose={onClose}
+      onSubmit={saving ? undefined : () => void onSave()}
+      cardStyle={CARD}
+      content={
+        <>
           <View className="border-b border-outline-variant px-4 py-3">
             <Text className="font-sans-bold text-base text-on-surface">OBS connection</Text>
             <Text className="mt-1 font-sans text-[12px] text-on-surface-variant">
@@ -201,13 +200,11 @@ export function ObsConnectionSettingsModal({
                 autoCapitalize="none"
                 autoCorrect={false}
               />
-              {error ? (
-                <Text className="font-sans text-[12px] text-primary">{error}</Text>
-              ) : null}
+              {error ? <Text className="font-sans text-[12px] text-primary">{error}</Text> : null}
             </View>
           </KeyboardAwareFormScrollView>
-        </Pressable>
-      </Pressable>
-    </Modal>
+        </>
+      }
+    />
   );
 }

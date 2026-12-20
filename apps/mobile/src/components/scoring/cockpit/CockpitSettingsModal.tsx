@@ -1,10 +1,13 @@
 import { Ionicons } from '@expo/vector-icons';
 import { parseYoutubeVideoId } from '@acc/types';
 import { useEffect, useState } from 'react';
-import { Modal, Pressable, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
 import { updateMatchYoutubeUrl } from '@acc/api-client';
-import { Button, Text, TextInput, FIELD_ORANGE, INPUT_SHADOW_STYLE } from '@acc/ui';
+import { HostedModal } from '@acc/scoring-ui';
+import { Button, Text, TextInput, FIELD_ORANGE } from '@acc/ui';
+
+const CARD = { maxWidth: 384, paddingTop: 0, paddingBottom: 0 };
 
 export interface CockpitSettingsModalProps {
   visible: boolean;
@@ -102,13 +105,13 @@ export function CockpitSettingsModal({
   }
 
   return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
-      <Pressable className="flex-1 items-center justify-center bg-scrim px-4" onPress={onClose}>
-        <Pressable
-          className="w-full max-w-sm overflow-hidden rounded-control bg-surface"
-          style={INPUT_SHADOW_STYLE}
-          onPress={(event) => event.stopPropagation()}
-        >
+    <HostedModal
+      open={visible}
+      onRequestClose={onClose}
+      onSubmit={saving ? undefined : () => void handleSave()}
+      cardStyle={CARD}
+      content={
+        <>
           <View className="flex-row items-center justify-between border-b border-outline-variant px-4 py-3">
             <Text className="font-sans-bold text-lg text-on-surface">Settings</Text>
             <Pressable
@@ -137,9 +140,7 @@ export function CockpitSettingsModal({
               delay vs live scoring. Saved per match.
             </Text>
 
-            {error ? (
-              <Text className="font-sans text-sm text-primary">{error}</Text>
-            ) : null}
+            {error ? <Text className="font-sans text-sm text-primary">{error}</Text> : null}
             <View className="flex-row gap-2">
               <Button label="Cancel" variant="tertiary" onPress={onClose} className="flex-1" />
               <Button
@@ -150,8 +151,8 @@ export function CockpitSettingsModal({
               />
             </View>
           </View>
-        </Pressable>
-      </Pressable>
-    </Modal>
+        </>
+      }
+    />
   );
 }

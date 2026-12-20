@@ -9,3 +9,6 @@ window.matchMedia = (query: string): MediaQueryList => ({
   removeEventListener: () => undefined,
   dispatchEvent: () => false,
 });
+
+// Icon fonts load through expo-asset, which has no registry in jsdom.
+jest.mock('@expo/vector-icons', () => new Proxy({}, { get: () => (): null => null }));

@@ -24,7 +24,7 @@ import {
   type WicketDismissalSurface,
 } from './WicketDismissalContent';
 import type { WicketDismissalPresentationProps } from './WicketDismissalSheet';
-import { ModalShell } from '../dialog/modal';
+import { HostedModal } from '../dialog/modal';
 
 const MODAL_LIST_MAX_HEIGHT = 680;
 const MODAL_CARD_PAD_TOP = 16;
@@ -94,26 +94,27 @@ export const WicketDismissalModal = forwardRef<
   const fill = wicket.needsListLayout ? styles.fill : null;
   return (
     <>
-      <ModalShell
-        visible={visible}
+      <HostedModal
+        open={visible}
         onRequestClose={() => surface.dismiss()}
         onSubmit={wicket.enterAction}
         focusKey={wicket.step}
         cardStyle={styles.card}
-      >
-        <Animated.View style={[styles.body, heightStyle]}>
-          <View style={fill}>
-            <WicketDismissalContent
-              wicket={wicket}
-              PlayerRow={slots.PlayerRow}
-              PickerList={ModalPickerList}
-              typeGridColumns={4}
-              fitContent
-              onCompactLayout={(h, version) => setMeasured({ version, height: h })}
-            />
-          </View>
-        </Animated.View>
-      </ModalShell>
+        content={
+          <Animated.View style={[styles.body, heightStyle]}>
+            <View style={fill}>
+              <WicketDismissalContent
+                wicket={wicket}
+                PlayerRow={slots.PlayerRow}
+                PickerList={ModalPickerList}
+                typeGridColumns={4}
+                fitContent
+                onCompactLayout={(h, version) => setMeasured({ version, height: h })}
+              />
+            </View>
+          </Animated.View>
+        }
+      />
       <WicketDismissalAddPlayerDialogs wicket={wicket} slots={slots} />
     </>
   );

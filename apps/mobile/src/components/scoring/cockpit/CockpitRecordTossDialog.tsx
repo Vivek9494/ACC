@@ -1,18 +1,11 @@
 import { MatchSide, type MatchDetail, type TossDecision } from '@acc/types';
 import * as Haptics from 'expo-haptics';
 import { useEffect, useState } from 'react';
-import {
-  LayoutAnimation,
-  Modal,
-  Platform,
-  Pressable,
-  StyleSheet,
-  UIManager,
-  View,
-} from 'react-native';
+import { LayoutAnimation, Platform, Pressable, StyleSheet, UIManager, View } from 'react-native';
 
 import { ApiRequestError, startScoring } from '@acc/api-client';
-import { Button, TeamAvatar, Text, INPUT_SHADOW_STYLE } from '@acc/ui';
+import { HostedModal } from '@acc/scoring-ui';
+import { Button, TeamAvatar, Text } from '@acc/ui';
 import { radius } from '../../../theme/radius';
 
 const UNSELECTED_BORDER = '#DCEBEE';
@@ -21,6 +14,7 @@ const SELECTED_BORDER = '#01B4BA';
 const SELECTED_LABEL = '#00858A';
 const NAVY = '#01406D';
 const CANCEL_ORANGE = '#FF7A0F';
+const CARD = { maxWidth: 512, paddingTop: 0, paddingBottom: 0 };
 
 if (Platform.OS === 'android' && UIManager.setLayoutAnimationEnabledExperimental != null) {
   UIManager.setLayoutAnimationEnabledExperimental(true);
@@ -155,13 +149,14 @@ export function CockpitRecordTossDialog({
     winnerName && decisionWord ? `${winnerName} won the toss and chose to ${decisionWord}` : null;
 
   return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
-      <Pressable className="flex-1 justify-center bg-on-surface/40 px-4" onPress={onClose}>
-        <Pressable
-          className="mx-auto w-full max-w-lg overflow-hidden rounded-control border border-outline-variant bg-surface"
-          style={INPUT_SHADOW_STYLE}
-          onPress={(event) => event.stopPropagation()}
-        >
+    <HostedModal
+      open={visible}
+      onRequestClose={onClose}
+      onSubmit={canSubmit && !submitting ? () => void handleSubmit() : undefined}
+      dismissOnBackdrop={!submitting}
+      cardStyle={CARD}
+      content={
+        <>
           <View className="border-b border-surface-container px-6 py-5">
             <Text className="font-sans-bold text-xl text-on-surface">Match Setup</Text>
           </View>
@@ -258,9 +253,9 @@ export function CockpitRecordTossDialog({
               </Text>
             </Pressable>
           </View>
-        </Pressable>
-      </Pressable>
-    </Modal>
+        </>
+      }
+    />
   );
 }
 

@@ -99,9 +99,9 @@ const ENABLED = ':not([disabled]):not([aria-disabled="true"])';
  * ✕ (Cancel), so Enter can never fire a red action by default. Never the backdrop or card.
  */
 export function initialFocusTarget(card: HTMLElement, submittable: boolean): HTMLElement | null {
-  const buttons = [
-    ...card.querySelectorAll<HTMLElement>(`button${ENABLED}, [role="button"]${ENABLED}`),
-  ];
+  const buttons = Array.from(
+    card.querySelectorAll<HTMLElement>(`button${ENABLED}, [role="button"]${ENABLED}`),
+  );
   const body = buttons.filter((button) => button.getAttribute('aria-label') !== 'Close');
   return (
     card.querySelector<HTMLElement>(`input${ENABLED}, textarea${ENABLED}`) ??
@@ -113,22 +113,32 @@ export function initialFocusTarget(card: HTMLElement, submittable: boolean): HTM
   );
 }
 
-/** Web: Esc closes on the first press, even from a text field (capture, before the input). */
+/**
+ * Web: Esc closes on the first press, even from a text field (capture, before the input).
+ * Only while focus is in this card (or nowhere): a sub-dialog above it handles its own Esc.
+ */
 function useEscapeToClose(
   active: boolean,
   onRequestCloseRef: MutableRefObject<() => void>,
+  cardId: string,
 ): void {
   useEffect(() => {
     if (Platform.OS !== 'web' || !active || typeof window === 'undefined') return;
+    function ours(event: KeyboardEvent): boolean {
+      if (event.key !== 'Escape') return false;
+      const target = event.target;
+      if (!(target instanceof Node) || target === document.body) return true;
+      return document.getElementById(cardId)?.contains(target) === true;
+    }
     function onKeyDown(event: KeyboardEvent): void {
-      if (event.key !== 'Escape') return;
+      if (!ours(event)) return;
       event.preventDefault();
       event.stopPropagation();
       onRequestCloseRef.current();
     }
     // react-native-web's Modal also closes on Esc keyup; swallow it so one press closes once.
     function onKeyUp(event: KeyboardEvent): void {
-      if (event.key === 'Escape') event.stopPropagation();
+      if (ours(event)) event.stopPropagation();
     }
     window.addEventListener('keydown', onKeyDown, true);
     window.addEventListener('keyup', onKeyUp, true);
@@ -136,7 +146,7 @@ function useEscapeToClose(
       window.removeEventListener('keydown', onKeyDown, true);
       window.removeEventListener('keyup', onKeyUp, true);
     };
-  }, [active, onRequestCloseRef]);
+  }, [active, onRequestCloseRef, cardId]);
 }
 
 /** Web: initial focus when a dialog opens or the host swaps content (not when a pick enables Enter). */
@@ -155,6 +165,11 @@ function useInitialFocus(
     // async, so keep looking for a field / option for a few frames unless the user moved on.
     const attempt = (): void => {
       const card = document.getElementById(cardId);
+      // A list still loading (Next Bowler): wait for its options rather than parking on Cancel.
+      if (card?.querySelector('[aria-busy="true"]')) {
+        frame = requestAnimationFrame(attempt);
+        return;
+      }
       const target = card ? initialFocusTarget(card, submittableRef.current) : null;
       const active = document.activeElement;
       const untouched = placed == null || active === placed || !card?.contains(active);
@@ -254,7 +269,7 @@ export function ModalShell({
   useBackdropFocusGuard(visible, submittableRef, cardId, backdropId);
   const onRequestCloseRef = useRef(onRequestClose);
   onRequestCloseRef.current = onRequestClose;
-  useEscapeToClose(visible, onRequestCloseRef);
+  useEscapeToClose(visible, onRequestCloseRef, cardId);
 
   // Fade in only: a closing dialog disappears at once, so its content never lingers.
   return (
@@ -291,6 +306,8 @@ interface HostedEntry {
   onSubmit?: () => void;
   dismissOnBackdrop?: boolean;
   cardStyle?: StyleProp<ViewStyle>;
+  /** Changes when the dialog moves to another step (re-applies initial focus). */
+  focusKey?: string;
 }
 
 interface ModalHostApi {
@@ -340,7 +357,7 @@ export function ScoringModalHost({ children }: { children: ReactNode }): ReactEl
         onSubmit={active?.onSubmit}
         dismissOnBackdrop={active?.dismissOnBackdrop}
         cardStyle={active?.cardStyle}
-        focusKey={activeId}
+        focusKey={`${activeId}:${active?.focusKey ?? ''}`}
       >
         {active?.content}
       </ModalShell>
@@ -369,6 +386,7 @@ export function HostedModal({
       onSubmit={entry.onSubmit}
       dismissOnBackdrop={entry.dismissOnBackdrop}
       cardStyle={entry.cardStyle}
+      focusKey={entry.focusKey}
     >
       {entry.content}
     </ModalShell>

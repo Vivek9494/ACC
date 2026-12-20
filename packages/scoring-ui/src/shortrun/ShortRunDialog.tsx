@@ -340,6 +340,7 @@ export const ShortRunModal = forwardRef<ShortRunDialogHandle, ShortRunDialogProp
       <HostedModal
         open={open}
         onRequestClose={dialog.handleClose}
+        focusKey={dialog.runsRun == null ? 'runs-run' : 'runs-short'}
         content={<ShortRunContent dialog={dialog} compact />}
       />
     );
