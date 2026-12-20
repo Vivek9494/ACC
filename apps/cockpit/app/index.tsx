@@ -1,10 +1,9 @@
-import { Text } from '@acc/ui';
-import { View } from 'react-native';
+import { Redirect } from 'expo-router';
 
-export default function Index() {
-  return (
-    <View className="flex-1 items-center justify-center bg-background">
-      <Text variant="section">ASC Cockpit</Text>
-    </View>
-  );
+import { useAuth } from '../src/lib/auth-context';
+import { cockpitHomeRoute } from '../src/lib/cockpit-environment';
+
+export default function Index(): React.ReactElement {
+  const { status } = useAuth();
+  return <Redirect href={status === 'authenticated' ? cockpitHomeRoute() : '/login'} />;
 }
