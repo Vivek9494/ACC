@@ -75,6 +75,8 @@ export interface ScoringInputPanelProps {
   onOpenMore: () => void;
   /** Opens PenaltyRunsDialog (fixed 5-run penalty + team). Distinct from Bonus ±. */
   onPenalty: () => void;
+  /** Changes after every saved ball or undo (scorecard version): the nb toggle goes back to Bat. */
+  resetKey?: number;
 }
 
 const CLUSTER_GRID: ViewStyle = {
@@ -184,8 +186,14 @@ export function ScoringInputPanel({
   onOpenBonus,
   onOpenMore,
   onPenalty,
+  resetKey,
 }: ScoringInputPanelProps): React.ReactElement {
-  const [noBallSource, setNoBallSource] = useState<NoBallBranch>('OFF_BAT');
+  const [sourceState, setSourceState] = useState<{ key?: number; value: NoBallBranch }>({
+    key: resetKey,
+    value: 'OFF_BAT',
+  });
+  const noBallSource = sourceState.key === resetKey ? sourceState.value : 'OFF_BAT';
+  const setNoBallSource = (value: NoBallBranch): void => setSourceState({ key: resetKey, value });
 
   const noBallValues = noBallSource === 'OFF_BAT' ? NO_BALL_OFF_BAT : NO_BALL_EXTRA_RUNS;
   const noBallLabel =
@@ -239,7 +247,7 @@ export function ScoringInputPanel({
                     onPress={() => setNoBallSource(option.value)}
                     className={`px-1 py-0.5 ${active ? 'bg-secondary-800' : 'bg-surface-container-low'}`}
                     accessibilityRole="button"
-                    accessibilityState={{ selected: active }}
+                    aria-pressed={active}
                     accessibilityLabel={`No-ball source ${option.label}`}
                   >
                     <Text

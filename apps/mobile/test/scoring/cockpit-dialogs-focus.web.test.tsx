@@ -25,6 +25,7 @@ import {
   ConfirmNextBowlerDialog,
   EndOverConfirmDialog,
 } from '../../src/components/scoring/cockpit/EndOverFlowDialogs';
+import { ScoringInputPanel } from '../../src/components/scoring/cockpit/ScoringInputPanel';
 import { SelectBatsmanDialog } from '../../src/components/scoring/cockpit/SelectBatsmanDialog';
 
 jest.mock('@acc/api-client', () => ({
@@ -205,6 +206,41 @@ it('Wicket modal focuses the first How-out option; Esc closes once', async () =>
   await waitFor(() => expect(focusedText()).toBe('Bowled'));
   await user.keyboard('{Escape}');
   expect(onCancel).toHaveBeenCalledTimes(1);
+});
+
+it('the no-ball Bat/Byes/LB toggle goes back to Bat after every saved ball or undo', async () => {
+  const user = userEvent.setup();
+  const onNoBall = jest.fn();
+  const props = {
+    disabled: false,
+    onRuns: jest.fn(),
+    onWide: jest.fn(),
+    onNoBall,
+    onBye: jest.fn(),
+    onLegBye: jest.fn(),
+    onWicket: jest.fn(),
+    onOpenCatchDrop: jest.fn(),
+    onOpenBonus: jest.fn(),
+    onOpenMore: jest.fn(),
+    onPenalty: jest.fn(),
+  };
+  const selected = (label: string) =>
+    screen.getByLabelText(`No-ball source ${label}`).getAttribute('aria-pressed');
+  const { rerender } = render(<ScoringInputPanel {...props} resetKey={7} />);
+
+  await user.click(screen.getByLabelText('No-ball source Byes'));
+  expect(selected('Byes')).toBe('true');
+  await user.click(screen.getByText('2B nb'));
+  expect(onNoBall).toHaveBeenLastCalledWith({ branch: 'BYE', byeRuns: 2 });
+
+  rerender(<ScoringInputPanel {...props} resetKey={8} />);
+  expect(selected('Bat')).toBe('true');
+  await user.click(screen.getByText('nb+1'));
+  expect(onNoBall).toHaveBeenLastCalledWith({ branch: 'OFF_BAT', runsBat: 1 });
+
+  await user.click(screen.getByLabelText('No-ball source LB'));
+  rerender(<ScoringInputPanel {...props} resetKey={7} />);
+  expect(selected('Bat')).toBe('true');
 });
 
 describe('More follow-ups on the host', () => {

@@ -377,6 +377,7 @@ export function ScoringCockpit({
                   onOpenBonus={onOpenBonus}
                   onOpenMore={onOpenMore}
                   onPenalty={onPenalty}
+                  resetKey={card?.version}
                 />
               </View>
               <View style={BALLS_COL}>
