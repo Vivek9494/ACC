@@ -1,0 +1,12 @@
+{
+  "extends": "expo/tsconfig.base",
+  "compilerOptions": {
+    "strict": true,
+    "jsx": "react-native",
+    "module": "preserve",
+    "moduleResolution": "bundler",
+    "resolveJsonModule": true
+  },
+  "files": ["nativewind-env.d.ts", "src/types/react-native-nativewind.d.ts"],
+  "include": ["**/*.ts", "**/*.tsx", "app.json", "expo-env.d.ts", ".expo/types/**/*.ts", "nativewind-env.d.ts"]
+}
