@@ -20,6 +20,9 @@ import { ConfirmSheetProvider } from '../src/components/ui/ConfirmSheetProvider'
 import { AuthProvider, useAuth } from '../src/lib/auth-context';
 import { cockpitHomeRoute } from '../src/lib/cockpit-environment';
 
+/** Pages a signed-out user may stay on; signed-in users are sent home from them. */
+const SIGNED_OUT_PAGES = new Set(['login', 'forgot-password', 'enter-otp', 'reset-password']);
+
 /** Signed out → /login; forced change → /change-password; signed in on an auth page → home. */
 function RootNavigator(): React.ReactElement | null {
   const { status, user } = useAuth();
@@ -31,14 +34,14 @@ function RootNavigator(): React.ReactElement | null {
   useEffect(() => {
     if (status === 'loading' || first === '+not-found') return;
     if (status === 'unauthenticated') {
-      if (first !== 'login') router.replace('/login');
+      if (first === undefined || !SIGNED_OUT_PAGES.has(first)) router.replace('/login');
       return;
     }
     if (user?.mustChangePassword) {
       if (first !== 'change-password') router.replace('/change-password');
       return;
     }
-    if (first === 'login' || first === 'change-password') {
+    if ((first !== undefined && SIGNED_OUT_PAGES.has(first)) || first === 'change-password') {
       router.replace(cockpitHomeRoute());
     }
   }, [status, user?.mustChangePassword, first, router]);
