@@ -1,6 +1,6 @@
 # Cockpit / Mobile coupling map (Plan A — Step 0)
 
-Originally a read-only survey (Step 0). Updated through Step **2a-2** (2026-12-18):
+Originally a read-only survey (Step 0). Updated through Step **2a-3** (2026-12-19). **Step 2a complete.**
 
 - **1b** — dead dialogs removed; §2 / §6 / R7 / R10.
 - **1c** — end-of-over aligned (ball saved first); cockpit no-ball + byes/LB; Electron always cockpit + `minWidth` 1024; Retry shares post-save prompts with first save. R1 / R2 resolved; R3 mitigated for Electron.
@@ -24,6 +24,22 @@ Originally a read-only survey (Step 0). Updated through Step **2a-2** (2026-12-1
   - End Innings keeps its own layout (title, warning subtitle, one destructive button) rather than Confirm's Cancel + Confirm footer, so the mobile sheet is unchanged.
   - `Dialog` and `openAfterMenuClose` moved to `@acc/ui`.
   - Tests: 18 content tests (`test/scoring/scoring-dialogs-content.test.tsx`: each dialog, host content swap, `enterSubmits`). Characterization tests unchanged; the harness maps each `Cockpit<Name>` export to the same probe (`cockpitProbeModule`).
+- **2a-3** — every cockpit dialog on the one modal host, R4, small fixes, test helpers.
+  - **Host rules** (`dialog/modal.tsx`): initial focus is the first meaningful control (input, selected option, first option, else the primary/first button) and never the card or backdrop. It waits while the card has `aria-busy`, and `focusKey` re-focuses on step changes (wicket steps, Short Run step 2). Enter with no selection does nothing; on an option it selects, and a second Enter confirms. Esc is handled at the window in the capture phase, so it closes on the first press even from a text input. Opening a dialog closes the previous one (no stacking), and closing is instant with the content cleared.
+  - On the host: wicket, End Over confirm, Next Bowler, Select Batsman, cockpit settings, OBS settings. The toss dialog and the app-level `ConfirmModal` render outside the host but use the same `ModalShell` rules.
+  - **R4 closed:** one bowler flow. At an over boundary it's End Over confirm → Next Bowler (previous bowler disabled). Off a boundary or before ball 1 it goes straight to Next Bowler (current bowler disabled). The striker, non-striker and bowler fields (`CreaseField`) open the hosted pickers. The inline popovers are deleted, and no cockpit path pushes `/select-bowler` or `/select-batsman`. API: `resolveLiveParticipants` honours a mid-over bowler selection.
+  - Small fixes: the Bat/Byes/LB toggle resets to Bat after every ball and undo; the extras line shows `bonus N` apart from `p N`; the hit-wicket summary names the batter; ball chips use one lowercase format (`nb+4`, `nb+1lb`, `nb+2b`, `wd+2`, `pen+5`, `bonus+2`).
+  - D4: the scorecard components were already in `@acc/scoring-ui/scorecard` (2a-1/2a-2). The cockpit keeps its own panel.
+  - Test helpers: the fake scoring server, the `@acc/api-client` mock and the live-socket mock moved to `packages/scoring/testing/` (import `@acc/scoring/testing/*`, outside `src`, never in `dist`). The harness, probes and expo-router/layout/storage mocks stay in `apps/mobile/test` because they render the mobile route.
+  - Tests: real-focus web tests (`cockpit-dialogs-focus.web.test.tsx`, `modal-shell-keyboard.web.test.tsx`) cover initial focus per dialog, Next Bowler Enter with/without selection, Esc from the Change Overs input, no stacking from More, and the toggle reset. Browser pass on PRACTICE-1: every over end including over 1, keyboard Next Bowler, Change Overs Esc, More without stacking, and nb+byes then a normal ball all pass. The keypad is fully visible at 1366×768, 1440×900 and 1920×1080.
+  - **2a leftovers:**
+    - Mid-over replacement bowler: Next Bowler disables only the current bowler, so the bowler of the previous over can finish the over (Law 17.8 forbids it).
+    - The byes no-ball row has no `5B nb`.
+    - The LBW summary doesn't name the batter.
+    - `ConfirmModal` (app provider) is outside the host and could stack over a hosted dialog.
+    - `CockpitHeaderMenus` is a menu, not on the host.
+    - `CancelledMatchBanner` / `MatchResultBanner` are still mobile.
+    - `useScoringSheets` is still in mobile.
 
 §0 is the current layout. §1 describes the **pre-1e** `score.tsx` monolith (line numbers approximate after 1c-2) and is kept as the coupling record; §0.4 maps each tag to its new home.
 
@@ -115,8 +131,8 @@ Done in 1f:
 
 Remaining:
 
-- **R4:** cockpit `openBowlerPicker` off an over boundary still pushes the mobile `/select-bowler` route (inherits `requestBowlerPick`).
-- **R6:** the shared sheets/dialogs (§2) are still mobile gorhom components mounted by `score.tsx` with the 50 ms hand-off, now owned by `useScoringSheets`. Step 2 needs them as a package or desktop modals.
+- ~~**R4:** cockpit `openBowlerPicker` off an over boundary still pushes the mobile `/select-bowler` route~~ → closed in 2a-3 (Next Bowler dialog).
+- ~~**R6:** the shared sheets/dialogs (§2) are still mobile gorhom components~~ → resolved in 2a-2/2a-3 (`@acc/scoring-ui`, one modal host).
 - Other `hasAscObsBridge()` callers outside the scoring route (login, `_layout`, `Select`, `ScoringCockpit`'s OBS panel, `configure-api-client`, broadcast-home) are unchanged.
 - `incomingBatterAutoPromptKey` in `@acc/api-client` is now unused by the app (still exported).
 - OBS settings subscription now registers before the load effect (`useCockpitScoring` runs first). The two are independent.
