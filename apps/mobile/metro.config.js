@@ -69,11 +69,16 @@ config.resolver.extraNodeModules = {
 // extraNodeModules is only a fallback: pnpm links expo-location to a second expo peer
 // variant, which bundles a second HMR client that crashes Metro on web. Force one expo.
 const expoDir = resolvePackageDir('expo');
+// @acc/ui and @acc/scoring-ui get their own css-interop peer variant; on native, styles
+// injected into the app's copy are invisible to theirs, so resolve both from the app.
+const appPinned = ['nativewind', 'react-native-css-interop'];
+const isModule = (moduleName, name) => moduleName === name || moduleName.startsWith(`${name}/`);
 const upstreamResolveRequest = config.resolver.resolveRequest;
 config.resolver.resolveRequest = (context, moduleName, platform) => {
-  const pinned =
-    moduleName === 'expo' || moduleName.startsWith('expo/')
-      ? { ...context, originModulePath: path.join(expoDir, 'package.json') }
+  const pinned = isModule(moduleName, 'expo')
+    ? { ...context, originModulePath: path.join(expoDir, 'package.json') }
+    : appPinned.some((name) => isModule(moduleName, name))
+      ? { ...context, originModulePath: path.join(projectRoot, 'package.json') }
       : context;
   return (upstreamResolveRequest ?? context.resolveRequest)(pinned, moduleName, platform);
 };
