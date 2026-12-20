@@ -1,10 +1,22 @@
 import { EmptyState } from '@acc/ui';
-import { useRouter } from 'expo-router';
+import { Redirect, usePathname, useRouter } from 'expo-router';
 import { View } from 'react-native';
 
-/** Unknown path; "/" redirects to login or the signed-in home. */
-export default function NotFoundScreen(): React.ReactElement {
+import { useAuth } from '../src/lib/auth-context';
+import { cockpitHomeRoute } from '../src/lib/cockpit-environment';
+import { isLegacyMobilePath } from '../src/lib/legacy-paths';
+
+/** Old mobile-web paths go home (or to login); anything else shows "not found". */
+export default function NotFoundScreen(): React.ReactElement | null {
   const router = useRouter();
+  const pathname = usePathname();
+  const { status } = useAuth();
+
+  if (isLegacyMobilePath(pathname)) {
+    if (status === 'loading') return null;
+    return <Redirect href={status === 'authenticated' ? cockpitHomeRoute() : '/login'} />;
+  }
+
   return (
     <View className="flex-1 justify-center bg-background px-6">
       <EmptyState
