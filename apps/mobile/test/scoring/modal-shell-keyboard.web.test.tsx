@@ -3,7 +3,11 @@ import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { Pressable, Text, TextInput } from 'react-native';
 
-import { ModalShell } from '../../../../packages/scoring-ui/src/dialog/modal';
+import {
+  HostedModal,
+  ModalShell,
+  ScoringModalHost,
+} from '../../../../packages/scoring-ui/src/dialog/modal';
 
 /** jsdom never fires animationend; react-native-web's Modal handles Esc only after its fade-in ends. */
 function finishModalFade(): void {
@@ -144,13 +148,103 @@ describe('ModalShell keyboard (react-native-web, real focus)', () => {
     expect(onConfirm).not.toHaveBeenCalled();
   });
 
-  it('Esc closes', async () => {
+  it('Esc closes once', async () => {
     const user = userEvent.setup();
     const onClose = jest.fn();
     render(<Picker onConfirm={jest.fn()} onClose={onClose} />);
     finishModalFade();
     await waitFor(() => expect(document.activeElement?.textContent).toBe('Asha'));
     await user.keyboard('{Escape}');
-    expect(onClose).toHaveBeenCalled();
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('Esc closes on the first press from inside a text field (Change Overs), before the fade ends', async () => {
+    const user = userEvent.setup();
+    const onClose = jest.fn();
+    render(
+      <ModalShell visible onRequestClose={onClose} onSubmit={jest.fn()}>
+        <TextInput accessibilityLabel="Overs" defaultValue="20" />
+      </ModalShell>,
+    );
+    const input = screen.getByLabelText('Overs');
+    await waitFor(() => expect(document.activeElement).toBe(input));
+    await user.keyboard('{Escape}');
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('a confirm-only dialog (Change Target notice, Short Run step 2) focuses its confirm button, never the card', async () => {
+    const user = userEvent.setup();
+    const onOk = jest.fn();
+    render(
+      <ModalShell visible onRequestClose={jest.fn()} onSubmit={onOk}>
+        <Pressable accessibilityRole="button" accessibilityLabel="Close" onPress={jest.fn()}>
+          <Text>✕</Text>
+        </Pressable>
+        <Pressable accessibilityRole="button" accessibilityLabel="Back" onPress={jest.fn()}>
+          <Text>Back</Text>
+        </Pressable>
+        <Pressable accessibilityRole="button" accessibilityLabel="OK" onPress={onOk}>
+          <Text>OK</Text>
+        </Pressable>
+      </ModalShell>,
+    );
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByLabelText('OK')));
+    await user.keyboard('{Enter}');
+    expect(onOk).toHaveBeenCalledTimes(1);
+  });
+});
+
+function HostedDialog({
+  label,
+  open,
+  onClose,
+}: {
+  label: string;
+  open: boolean;
+  onClose: () => void;
+}): React.ReactElement {
+  return (
+    <HostedModal
+      open={open}
+      onRequestClose={onClose}
+      content={
+        <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onClose}>
+          <Text>{label}</Text>
+        </Pressable>
+      }
+    />
+  );
+}
+
+/** Change Overs open; End Innings opens without closing it first (e.g. from a follow-up). */
+function TwoDialogs(): React.ReactElement {
+  const [overs, setOvers] = useState(true);
+  const [end, setEnd] = useState(false);
+  return (
+    <ScoringModalHost>
+      <Pressable accessibilityRole="button" accessibilityLabel="open end" onPress={() => setEnd(true)}>
+        <Text>open end</Text>
+      </Pressable>
+      <HostedDialog label="Change Overs" open={overs} onClose={() => setOvers(false)} />
+      <HostedDialog label="End Innings" open={end} onClose={() => setEnd(false)} />
+    </ScoringModalHost>
+  );
+}
+
+describe('ScoringModalHost', () => {
+  it('never stacks: opening a dialog closes the one under it', async () => {
+    render(<TwoDialogs />);
+    expect(screen.getByLabelText('Change Overs')).toBeTruthy();
+    act(() => fireEvent.click(screen.getByLabelText('open end')));
+    await waitFor(() => expect(screen.getByLabelText('End Innings')).toBeTruthy());
+    act(() => fireEvent.click(screen.getByLabelText('End Innings')));
+    expect(screen.queryByLabelText('Change Overs')).toBeNull();
+    expect(screen.queryByLabelText('End Innings')).toBeNull();
+  });
+
+  it('clears the content as soon as the dialog closes (no stale card after OK)', () => {
+    render(<TwoDialogs />);
+    act(() => fireEvent.click(screen.getByLabelText('Change Overs')));
+    expect(screen.queryByText('Change Overs')).toBeNull();
   });
 });

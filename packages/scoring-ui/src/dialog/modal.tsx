@@ -94,19 +94,49 @@ const ENABLED = ':not([disabled]):not([aria-disabled="true"])';
 
 /**
  * Where focus lands in a dialog: its text field, else the selected option, else the
- * first option. Without those, a dialog with a safe primary action focuses the card
- * (Enter confirms); others focus the first button (✕ / Cancel), so Enter can never
- * fire a red action by default. Never the backdrop.
+ * first option, else a button. A dialog with a safe primary action focuses its last
+ * button (the confirm: Enter presses it); others focus the first button past the header
+ * ✕ (Cancel), so Enter can never fire a red action by default. Never the backdrop or card.
  */
 export function initialFocusTarget(card: HTMLElement, submittable: boolean): HTMLElement | null {
+  const buttons = [
+    ...card.querySelectorAll<HTMLElement>(`button${ENABLED}, [role="button"]${ENABLED}`),
+  ];
+  const body = buttons.filter((button) => button.getAttribute('aria-label') !== 'Close');
   return (
     card.querySelector<HTMLElement>(`input${ENABLED}, textarea${ENABLED}`) ??
     card.querySelector<HTMLElement>(`[aria-selected="true"]${ENABLED}`) ??
     card.querySelector<HTMLElement>(`[aria-selected]${ENABLED}`) ??
-    (submittable
-      ? card
-      : card.querySelector<HTMLElement>(`button${ENABLED}, [role="button"]${ENABLED}`))
+    (submittable ? body.at(-1) : body[0]) ??
+    buttons[0] ??
+    null
   );
+}
+
+/** Web: Esc closes on the first press, even from a text field (capture, before the input). */
+function useEscapeToClose(
+  active: boolean,
+  onRequestCloseRef: MutableRefObject<() => void>,
+): void {
+  useEffect(() => {
+    if (Platform.OS !== 'web' || !active || typeof window === 'undefined') return;
+    function onKeyDown(event: KeyboardEvent): void {
+      if (event.key !== 'Escape') return;
+      event.preventDefault();
+      event.stopPropagation();
+      onRequestCloseRef.current();
+    }
+    // react-native-web's Modal also closes on Esc keyup; swallow it so one press closes once.
+    function onKeyUp(event: KeyboardEvent): void {
+      if (event.key === 'Escape') event.stopPropagation();
+    }
+    window.addEventListener('keydown', onKeyDown, true);
+    window.addEventListener('keyup', onKeyUp, true);
+    return () => {
+      window.removeEventListener('keydown', onKeyDown, true);
+      window.removeEventListener('keyup', onKeyUp, true);
+    };
+  }, [active, onRequestCloseRef]);
 }
 
 /** Web: initial focus when a dialog opens or the host swaps content (not when a pick enables Enter). */
@@ -153,7 +183,7 @@ function useBackdropFocusGuard(
   useEffect(() => {
     if (Platform.OS !== 'web' || !visible || typeof document === 'undefined') return;
     const onBackdrop = (target: EventTarget | null): boolean =>
-      target instanceof HTMLElement && target.id === backdropId;
+      target instanceof HTMLElement && (target.id === backdropId || target.id === cardId);
     function focusCard(): void {
       const card = document.getElementById(cardId);
       if (card) (initialFocusTarget(card, submittableRef.current) ?? card).focus();
@@ -200,8 +230,8 @@ export interface ModalShellProps {
 
 /**
  * Cockpit dialog chrome: centred card (max-width 560, radius 15) on the navy backdrop.
- * Esc / backdrop close; react-native-web's Modal traps focus. With `onSubmit` the card
- * takes the initial focus so Enter confirms; without it, the first button does.
+ * Esc / backdrop close; react-native-web's Modal traps focus. Initial focus per
+ * {@link initialFocusTarget}; with `onSubmit`, Enter confirms unless a control has focus.
  */
 export function ModalShell({
   visible,
@@ -222,9 +252,18 @@ export function ModalShell({
   useInitialFocus(visible, focusKey, submittableRef, cardId);
   const backdropId = `${cardId}-backdrop`;
   useBackdropFocusGuard(visible, submittableRef, cardId, backdropId);
+  const onRequestCloseRef = useRef(onRequestClose);
+  onRequestCloseRef.current = onRequestClose;
+  useEscapeToClose(visible, onRequestCloseRef);
 
+  // Fade in only: a closing dialog disappears at once, so its content never lingers.
   return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={onRequestClose}>
+    <Modal
+      visible={visible}
+      transparent
+      animationType={visible ? 'fade' : 'none'}
+      onRequestClose={onRequestClose}
+    >
       <Pressable
         nativeID={backdropId}
         style={modalStyles.backdrop}
@@ -236,7 +275,7 @@ export function ModalShell({
           style={[modalStyles.card, cardStyle]}
           onPress={swallowPress}
           nativeID={cardId}
-          tabIndex={submittable ? 0 : -1}
+          tabIndex={-1}
           accessibilityViewIsModal
         >
           {children}
@@ -285,10 +324,12 @@ export function ScoringModalHost({ children }: { children: ReactNode }): ReactEl
   );
   const activeId = entries.at(-1)?.[0];
   const active = entries.at(-1)?.[1] ?? null;
-  // Keep the last card on screen while the modal fades out.
-  const lastRef = useRef<HostedEntry | null>(null);
-  if (active) lastRef.current = active;
-  const shown = active ?? lastRef.current;
+  const entriesRef = useRef(entries);
+  entriesRef.current = entries;
+  // Never stacked: a newly opened dialog closes whichever ones were still open under it.
+  useEffect(() => {
+    for (const [, entry] of entriesRef.current.slice(0, -1)) entry.onRequestClose();
+  }, [activeId]);
 
   return (
     <ModalHostContext.Provider value={api}>
@@ -298,10 +339,10 @@ export function ScoringModalHost({ children }: { children: ReactNode }): ReactEl
         onRequestClose={() => active?.onRequestClose()}
         onSubmit={active?.onSubmit}
         dismissOnBackdrop={active?.dismissOnBackdrop}
-        cardStyle={shown?.cardStyle}
+        cardStyle={active?.cardStyle}
         focusKey={activeId}
       >
-        {shown?.content}
+        {active?.content}
       </ModalShell>
     </ModalHostContext.Provider>
   );
