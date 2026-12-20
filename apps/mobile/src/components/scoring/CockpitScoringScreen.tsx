@@ -10,12 +10,13 @@ import {
 } from '@acc/types';
 import type { IncomingCreaseSlot } from '@acc/api-client';
 import { isMatchScoringAllowed } from '@acc/api-client';
-import type {
-  BatterPickRequest,
-  DeliveryBody,
-  LiveScoring,
-  LiveScoringAdapters,
-  PickDialogUi,
+import {
+  needsBowlerSelection,
+  type BatterPickRequest,
+  type DeliveryBody,
+  type LiveScoring,
+  type LiveScoringAdapters,
+  type PickDialogUi,
 } from '@acc/scoring';
 import { useEffect, useState } from 'react';
 import { View } from 'react-native';
@@ -73,21 +74,25 @@ export function useCockpitScoring(
     return obs.onOpenSettings(() => setShowObsSettings(true));
   }, [obs]);
 
-  /** Recovery / end-over: Next Bowler dialog without navigating to the full-page picker. */
-  function openNextBowlerDialog(liveInnings: InningsScorecard): void {
+  /**
+   * Every cockpit bowler change (never the mobile route): at an over end still waiting for
+   * a bowler, End Over confirm → Next Bowler; otherwise (opening bowler, mid-over swap)
+   * straight to Next Bowler. The last bowler in the timeline is disabled.
+   */
+  function openBowlerChange(liveInnings: InningsScorecard | null): void {
     const scoring = getScoring();
-    if (!scoring.matchId || !liveInnings.inningsId) return;
+    if (!scoring.matchId || !liveInnings?.inningsId || liveInnings.closed) return;
     if (endOverStep != null) return;
     if (!isMatchScoringAllowed(scoring.match)) {
       scoring.showScoringBlocked();
       return;
     }
     scoring.suppressBowlerPrompt(null);
-    if (endOverFinishedBowlerId == null) {
-      const lastWithBowler = [...liveInnings.timeline].reverse().find((entry) => entry.bowlerId);
-      setEndOverFinishedBowlerId(lastWithBowler?.bowlerId ?? null);
-    }
-    setEndOverStep('bowler');
+    const lastWithBowler = [...liveInnings.timeline].reverse().find((entry) => entry.bowlerId);
+    setEndOverFinishedBowlerId((current) => current ?? lastWithBowler?.bowlerId ?? null);
+    setEndOverStep(
+      needsBowlerSelection(liveInnings, liveInnings.currentBowlerId) ? 'confirm' : 'bowler',
+    );
   }
 
   function clearEndOverFlow(opts: { suppressBowlerAutoPrompt?: boolean } = {}): void {
@@ -137,7 +142,8 @@ export function useCockpitScoring(
     requestBatterPick: ({ role, otherSlotUserId, incomingSlot }: BatterPickRequest): void => {
       setBatsmanDialog((current) => current ?? { role, otherSlotUserId, incomingSlot });
     },
-    requestNextOverBowler: openNextBowlerDialog,
+    requestBowlerPick: (): void => openBowlerChange(getScoring().inn),
+    requestNextOverBowler: openBowlerChange,
     onOverBoundaryAfterSave: openEndOverConfirmAfterSavedBall,
     ...(capabilities.clips ? { scheduleClipAfterDelivery } : {}),
   } satisfies Partial<LiveScoringAdapters>;
@@ -217,7 +223,6 @@ export function CockpitHeaderTrailing({
 export interface CockpitScoringScreenProps {
   scoring: LiveScoring;
   sheets: ScoringSheets;
-  cockpit: CockpitScoring;
   matchId: string;
   match: MatchDetail;
   user: AuthUser | null;
@@ -231,7 +236,6 @@ export interface CockpitScoringScreenProps {
 export function CockpitScoringScreen({
   scoring,
   sheets,
-  cockpit,
   matchId,
   match,
   user,
@@ -291,13 +295,9 @@ export function CockpitScoringScreen({
       onOpenMore={scoring.rainPaused ? () => undefined : () => sheets.refs.more.current?.present()}
       onPenalty={() => sheets.handleMoreSelect('PENALTY')}
       onUndo={scoring.undo}
-      onSelectStriker={(userId) =>
-        scoring.selectBatterInline('striker', userId, cockpit.batsmanPickUi)
-      }
-      onSelectNonStriker={(userId) =>
-        scoring.selectBatterInline('nonStriker', userId, cockpit.batsmanPickUi)
-      }
-      onSelectBowler={(userId) => scoring.selectBowlerInline(userId)}
+      onPickStriker={() => scoring.openBatsmanPicker('striker')}
+      onPickNonStriker={() => scoring.openBatsmanPicker('nonStriker')}
+      onPickBowler={() => scoring.openBowlerPicker()}
       needsIncomingBatter={scoring.needsIncomingBatter}
       onPickIncomingBatter={scoring.openIncomingBatterFromWicketSheet}
       working={keypadBusy}
@@ -338,6 +338,7 @@ export function CockpitScoringDialogs({
         matchId={matchId}
         inningsId={inningsId}
         upcomingOver={upcomingOverNumber(inn.legalBalls)}
+        disabledReason={inn.legalBalls % 6 === 0 ? 'Bowled previous over' : 'Current bowler'}
         previousOverBowlerId={
           cockpit.endOverFinishedBowlerId ?? inn.currentBowlerId ?? scoring.bowlerId
         }

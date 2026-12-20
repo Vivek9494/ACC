@@ -511,26 +511,6 @@ export function useLiveScoring(
     });
   }
 
-  /** Inline crease pick — same write as the Select Batsman dialog. */
-  function selectBatterInline(
-    role: 'striker' | 'nonStriker',
-    userId: string,
-    ui: PickDialogUi = {},
-  ): void {
-    if (inn && needIncomingBatter(inn)) {
-      openIncomingBatterFromWicketSheet();
-      return;
-    }
-    applyPick(
-      {
-        kind: 'batsman',
-        role: role === 'striker' ? BatsmanPickerRole.Striker : BatsmanPickerRole.NonStriker,
-        userId,
-      },
-      ui,
-    );
-  }
-
   session.useFocusEffect(
     useCallback(() => {
       const pick = session.consumeRoutePick();
@@ -991,16 +971,20 @@ export function useLiveScoring(
       showScoringBlocked();
       return;
     }
-    if (inn.closed || !needsBowlerSelection(inn, inn.currentBowlerId)) {
+    // Any bowler change (over end or mid-over); re-picking the current bowler is a no-op.
+    if (inn.closed || nextBowlerId === inn.currentBowlerId) {
       setError(null);
       ui.close?.();
       return;
     }
     // On failure the next-bowler UI stays open — ball is already saved; never a half-updated over.
+    const previousBowlerId = inn.currentBowlerId ?? null;
+    dispatch({ type: 'SET_CREASE', bowlerId: nextBowlerId });
     await savePick({ kind: 'bowler', userId: nextBowlerId }, card, inn.inningsId, {
       ui,
       bumpWicketEpoch: true,
       fallbackError: 'Could not set the next bowler.',
+      onRejected: () => dispatch({ type: 'SET_CREASE', bowlerId: previousBowlerId }),
     });
   }
 
@@ -1243,9 +1227,7 @@ export function useLiveScoring(
     openBowlerPicker,
     beginRoutePicker,
     suppressBowlerPrompt,
-    selectBatterInline,
     applyBatsmanPick: applyPick,
-    selectBowlerInline: (userId: string): void => applyPick({ kind: 'bowler', userId }),
     setNextOverBowler,
 
     recordRuns: (runs: number, isBoundary: boolean): void => {

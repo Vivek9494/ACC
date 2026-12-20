@@ -16,8 +16,7 @@ import { colors } from '../../../theme/colors';
 import { TYPE } from '../../../theme/typography';
 import { canCorrectNonStriker } from '../canCorrectNonStriker';
 import { recentBallChipStyle } from '@acc/scoring-ui';
-import { BatterInlineSelect } from './BatterInlineSelect';
-import { BOWLER_PLAY_CONTROL_DROPDOWN_W, BowlerInlineSelect } from './BowlerInlineSelect';
+import { BOWLER_PLAY_CONTROL_DROPDOWN_W, CreaseField } from './CreaseField';
 import { CockpitPanel } from './CockpitPanel';
 import { CockpitRecordTossDialog } from './CockpitRecordTossDialog';
 import {
@@ -44,13 +43,10 @@ export interface ScoreSummaryPanelProps {
   strikerCard: BatterCard | undefined;
   nonStrikerCard: BatterCard | undefined;
   bowlerCard: BowlerCard | undefined;
-  /** Desktop inline select — same setInningsParticipants path as the mobile picker. */
-  onSelectStriker: (userId: string) => void;
-  onSelectNonStriker: (userId: string) => void;
-  onSelectBowler: (userId: string) => void;
-  /** Vacant crease after a wicket — open wicket sheet Next batter (not the inline dropdown). */
-  needsIncomingBatter?: boolean;
-  onPickIncomingBatter?: () => void;
+  /** Crease fields open the hosted Select Batsman / Next Bowler dialogs. */
+  onPickStriker: () => void;
+  onPickNonStriker: () => void;
+  onPickBowler: () => void;
   /** Live undo last delivery (same as keyboard Backspace). */
   onUndo: () => void;
   working?: boolean;
@@ -412,11 +408,9 @@ export function ScoreSummaryPanel({
   strikerCard,
   nonStrikerCard,
   bowlerCard,
-  onSelectStriker,
-  onSelectNonStriker,
-  onSelectBowler,
-  needsIncomingBatter = false,
-  onPickIncomingBatter,
+  onPickStriker,
+  onPickNonStriker,
+  onPickBowler,
   onUndo,
   working,
   pendingLabel = null,
@@ -472,8 +466,6 @@ export function ScoreSummaryPanel({
   const partnershipStats: (string | number)[] = partnership
     ? [partnership.runs, partnership.balls, partnershipBounds.fours, partnershipBounds.sixes]
     : ['—', '—', '—', '—'];
-
-  const inningsId = innings.inningsId ?? '';
 
   return (
     <CockpitPanel title="Score Summary & Play Control" live fitContent>
@@ -539,39 +531,21 @@ export function ScoreSummaryPanel({
 
           <View style={ROW_LABEL_GAP}>
             <RowLabel label="Striker" />
-            <BatterInlineSelect
-              matchId={matchId}
-              inningsId={inningsId}
-              role="striker"
-              otherSlotUserId={nonStrikerId}
+            <CreaseField
+              accessibilityLabel="Select striker"
               displayName={strikerName}
-              selectedUserId={strikerId}
-              onSelect={onSelectStriker}
-              onOpenInstead={
-                innings.closed || (needsIncomingBatter && !strikerId)
-                  ? onPickIncomingBatter
-                  : undefined
-              }
+              onPress={onPickStriker}
             />
             <StatValues values={batterStats(strikerCard)} />
           </View>
 
           <View style={ROW_LABEL_GAP}>
             <RowLabel label="Non-striker" />
-            <BatterInlineSelect
-              matchId={matchId}
-              inningsId={inningsId}
-              role="nonStriker"
-              otherSlotUserId={strikerId}
+            <CreaseField
+              accessibilityLabel="Select non-striker"
               displayName={nonStrikerName}
-              selectedUserId={nonStrikerId}
-              onSelect={onSelectNonStriker}
               changeAllowed={nonStrikerChangeAllowed}
-              onOpenInstead={
-                innings.closed || (needsIncomingBatter && !nonStrikerId)
-                  ? onPickIncomingBatter
-                  : undefined
-              }
+onPress={onPickNonStriker}
             />
             <StatValues values={batterStats(nonStrikerCard)} />
           </View>
@@ -596,12 +570,10 @@ export function ScoreSummaryPanel({
             {createElement(
               'div',
               { title: bowlerFieldTooltip(bowlerName, bowlerCard), style: { display: 'contents' } },
-              <BowlerInlineSelect
-                matchId={matchId}
-                inningsId={inningsId}
+              <CreaseField
+                accessibilityLabel="Select bowler"
                 displayName={bowlerName}
-                selectedUserId={bowlerId}
-                onSelect={onSelectBowler}
+                onPress={onPickBowler}
                 width={BOWLER_PLAY_CONTROL_DROPDOWN_W}
               />,
             )}

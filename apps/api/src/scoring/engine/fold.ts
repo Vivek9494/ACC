@@ -946,7 +946,8 @@ export function resolveLiveParticipants(
 
   if (folded.legalBalls === 0 || atOverBoundary) {
     bowler = ctx.selectedBowlerId ?? null;
-  } else if (bowler === null && ctx.selectedBowlerId != null) {
+  } else if (ctx.selectedBowlerId != null) {
+    // The selection lasts the whole over, so a mid-over change (injury) takes effect at once.
     bowler = ctx.selectedBowlerId;
   }
 

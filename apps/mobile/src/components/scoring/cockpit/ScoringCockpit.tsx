@@ -217,9 +217,9 @@ export interface ScoringCockpitProps {
   onOpenMore: () => void;
   onPenalty: () => void;
   onUndo: () => void;
-  onSelectStriker: (userId: string) => void;
-  onSelectNonStriker: (userId: string) => void;
-  onSelectBowler: (userId: string) => void;
+  onPickStriker: () => void;
+  onPickNonStriker: () => void;
+  onPickBowler: () => void;
   /** Vacant crease after a wicket — open wicket sheet Next batter. */
   needsIncomingBatter?: boolean;
   onPickIncomingBatter?: () => void;
@@ -272,9 +272,9 @@ export function ScoringCockpit({
   onOpenMore,
   onPenalty,
   onUndo,
-  onSelectStriker,
-  onSelectNonStriker,
-  onSelectBowler,
+  onPickStriker,
+  onPickNonStriker,
+  onPickBowler,
   needsIncomingBatter = false,
   onPickIncomingBatter,
   working,
@@ -354,11 +354,9 @@ export function ScoringCockpit({
                   strikerCard={strikerCard}
                   nonStrikerCard={nonStrikerCard}
                   bowlerCard={bowlerCard}
-                  onSelectStriker={onSelectStriker}
-                  onSelectNonStriker={onSelectNonStriker}
-                  onSelectBowler={onSelectBowler}
-                  needsIncomingBatter={needsIncomingBatter}
-                  onPickIncomingBatter={onPickIncomingBatter}
+                  onPickStriker={onPickStriker}
+                  onPickNonStriker={onPickNonStriker}
+                  onPickBowler={onPickBowler}
                   onUndo={onUndo}
                   working={working}
                   pendingLabel={pendingLabel}

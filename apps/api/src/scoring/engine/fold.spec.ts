@@ -1269,6 +1269,15 @@ describe('Scoring engine — persisted participant selections', () => {
     });
   });
 
+  it('a mid-over bowler change (persisted selection) replaces the folded bowler', () => {
+    expect(
+      resolveLiveParticipants(
+        { striker: 'A', nonStriker: 'B', currentBowlerId: 'X', legalBalls: 3 },
+        { selectedBowlerId: 'Y' },
+      ).currentBowlerId,
+    ).toBe('Y');
+  });
+
   it('replaces a non-striker who has not batted when a new selection is persisted', () => {
     const events = innings([
       { type: DeliveryType.Legal, runsBat: 0, strikerId: 'A', nonStrikerId: 'B' },

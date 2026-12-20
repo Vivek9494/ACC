@@ -274,8 +274,8 @@ export interface ScoreDriver {
   discardSave: () => Promise<void>;
   /** Re-run the screen's focus effect (returning from another route). */
   refocus: () => Promise<void>;
-  /** Cockpit only: inline crease picker. */
-  selectNonStriker: (userId: string) => Promise<void>;
+  /** Cockpit only: tap the Play Control bowler field. */
+  pickBowler: () => Promise<void>;
   /** Tap crease / prompt to open Next batter (wicket sheet), both modes. */
   openIncomingBatterPrompt: () => Promise<void>;
 }
@@ -501,7 +501,7 @@ export async function renderScoreScreen(
         )(),
       ),
     refocus: () => step(() => triggerFocus()),
-    selectNonStriker: (userId) => step(() => cockpit().onSelectNonStriker(userId)),
+    pickBowler: () => step(() => cockpit().onPickBowler()),
     openIncomingBatterPrompt: () =>
       step(() => {
         if (mode === 'cockpit') {

@@ -226,6 +226,53 @@ describe('end of over — cockpit', () => {
     await d.undo();
     expect(d.view()).toMatchObject({ overs: '1.0', bowler: 'a3', keypadDisabled: false });
   });
+
+  it('R4: after “No”, the bowler field reopens End Over → Next Bowler, never the mobile route', async () => {
+    await d.runs(0);
+    await d.endOverNo();
+
+    await d.pickBowler();
+    expect(d.opened()).toMatchObject({ cockpitDialogs: ['EndOverConfirm'], route: null });
+
+    await d.endOverYes();
+    expect(d.opened().cockpitDialogs).toEqual(['ConfirmNextBowler']);
+    expect(probes.ConfirmNextBowlerDialog.props()).toMatchObject({ previousOverBowlerId: 'a1' });
+    await d.chooseNextBowler('a3');
+    expect(d.view()).toMatchObject({ bowler: 'a3', keypadDisabled: false });
+    expect(router.push).not.toHaveBeenCalled();
+  });
+
+  it('R4: off an over boundary the bowler field opens Next Bowler (current bowler disabled) and swaps mid-over', async () => {
+    await d.pickBowler();
+
+    expect(d.opened()).toMatchObject({ cockpitDialogs: ['ConfirmNextBowler'], route: null });
+    expect(probes.ConfirmNextBowlerDialog.props()).toMatchObject({
+      upcomingOver: 1,
+      previousOverBowlerId: 'a1',
+      disabledReason: 'Current bowler',
+    });
+
+    await d.chooseNextBowler('a3');
+
+    expect(api.setInningsParticipants).toHaveBeenLastCalledWith(MATCH_ID, 'inn-1', {
+      expectedVersion: 6,
+      bowlerId: 'a3',
+    });
+    expect(d.view()).toMatchObject({ overs: '0.5', bowler: 'a3', keypadDisabled: false });
+    expect(d.opened().cockpitDialogs).toEqual([]);
+    expect(router.push).not.toHaveBeenCalled();
+  });
+});
+
+describe('opening bowler — cockpit', () => {
+  it('R4: over 1 with no bowler opens Next Bowler, never the mobile route', async () => {
+    const server = new FakeScoringServer();
+    const d = await renderScoreScreen('cockpit', server);
+    await d.pickBowler();
+    expect(d.opened()).toMatchObject({ cockpitDialogs: ['ConfirmNextBowler'], route: null });
+    expect(probes.ConfirmNextBowlerDialog.props()).toMatchObject({ upcomingOver: 1 });
+    expect(router.push).not.toHaveBeenCalled();
+  });
 });
 
 describe('last-ball wicket → next batter → new bowler', () => {
@@ -298,6 +345,9 @@ describe('last-ball wicket → next batter → new bowler', () => {
       expectedVersion: 7,
       nonStrikerId: 'h3',
     });
+    // Same flow as every over end: End Over confirm → Next Bowler.
+    expect(d.opened().cockpitDialogs).toEqual(['EndOverConfirm']);
+    await d.endOverYes();
     expect(d.opened().cockpitDialogs).toEqual(['ConfirmNextBowler']);
 
     await d.chooseNextBowler('a3');

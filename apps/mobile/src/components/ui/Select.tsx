@@ -70,8 +70,7 @@ interface AnchorRect {
 
 /**
  * Dropdown field matching the shared input style.
- * Mobile: bottom-sheet modal picker. Electron (ASC Broadcast): anchored inline menu
- * (same pattern as BatterInlineSelect / BowlerInlineSelect).
+ * Mobile: bottom-sheet modal picker. Electron (ASC Broadcast): anchored inline menu.
  */
 export function Select({
   label,
