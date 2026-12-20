@@ -140,6 +140,42 @@ function useInitialFocus(
   }, [visible, focusKey, submittableRef, cardId]);
 }
 
+/**
+ * Web: the backdrop is never a keyboard target. A focus trap or another modal's focus
+ * restore can land on it after the initial focus ran; Enter there would dismiss.
+ */
+function useBackdropFocusGuard(
+  visible: boolean,
+  submittableRef: MutableRefObject<boolean>,
+  cardId: string,
+  backdropId: string,
+): void {
+  useEffect(() => {
+    if (Platform.OS !== 'web' || !visible || typeof document === 'undefined') return;
+    const onBackdrop = (target: EventTarget | null): boolean =>
+      target instanceof HTMLElement && target.id === backdropId;
+    function focusCard(): void {
+      const card = document.getElementById(cardId);
+      if (card) (initialFocusTarget(card, submittableRef.current) ?? card).focus();
+    }
+    function onFocusIn(event: FocusEvent): void {
+      if (onBackdrop(event.target)) focusCard();
+    }
+    function onKeyDown(event: KeyboardEvent): void {
+      if ((event.key !== 'Enter' && event.key !== ' ') || !onBackdrop(event.target)) return;
+      event.preventDefault();
+      event.stopPropagation();
+      focusCard();
+    }
+    document.addEventListener('focusin', onFocusIn, true);
+    window.addEventListener('keydown', onKeyDown, true);
+    return () => {
+      document.removeEventListener('focusin', onFocusIn, true);
+      window.removeEventListener('keydown', onKeyDown, true);
+    };
+  }, [visible, submittableRef, cardId, backdropId]);
+}
+
 /** Taps on the card must not reach the backdrop. */
 function swallowPress(event: GestureResponderEvent | undefined): void {
   event?.stopPropagation();
@@ -184,10 +220,13 @@ export function ModalShell({
   const submittableRef = useRef(submittable);
   submittableRef.current = submittable;
   useInitialFocus(visible, focusKey, submittableRef, cardId);
+  const backdropId = `${cardId}-backdrop`;
+  useBackdropFocusGuard(visible, submittableRef, cardId, backdropId);
 
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onRequestClose}>
       <Pressable
+        nativeID={backdropId}
         style={modalStyles.backdrop}
         onPress={dismissOnBackdrop ? onRequestClose : undefined}
         tabIndex={-1}

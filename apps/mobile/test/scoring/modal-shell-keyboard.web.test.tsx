@@ -124,6 +124,26 @@ describe('ModalShell keyboard (react-native-web, real focus)', () => {
     expect(onDelete).toHaveBeenCalledTimes(1);
   });
 
+  it('focus that lands on the backdrop (focus trap / another modal closing) moves into the card', async () => {
+    render(<Picker onConfirm={jest.fn()} onClose={jest.fn()} />);
+    await waitFor(() => expect(document.activeElement?.textContent).toBe('Asha'));
+    act(() => screen.getByLabelText('Dismiss').focus());
+    expect(document.activeElement?.textContent).toBe('Asha');
+  });
+
+  it('Enter on the backdrop with nothing selected never dismisses (Next Bowler)', () => {
+    const onClose = jest.fn();
+    const onConfirm = jest.fn();
+    render(<Picker onConfirm={onConfirm} onClose={onClose} />);
+    const backdrop = screen.getByLabelText('Dismiss');
+    act(() => {
+      fireEvent.keyDown(backdrop, { key: 'Enter' });
+      fireEvent.keyUp(backdrop, { key: 'Enter' });
+    });
+    expect(onClose).not.toHaveBeenCalled();
+    expect(onConfirm).not.toHaveBeenCalled();
+  });
+
   it('Esc closes', async () => {
     const user = userEvent.setup();
     const onClose = jest.fn();
