@@ -1,0 +1,27 @@
+# ASC scoring cockpit (apps/cockpit, Expo web) — Netlify PREVIEW site.
+# Not asc-cockpit.netlify.app: that site still builds apps/mobile until cut-over.
+# Build from monorepo root (base directory empty); publish only the Expo web export.
+# The site origin must be listed in the API's CORS_ORIGINS on Railway.
+
+[build]
+  # `^...` builds every workspace package the app depends on (their dist/ is git-ignored).
+  command = "pnpm --filter '@acc/cockpit^...' run build && pnpm --filter @acc/cockpit run export:web"
+  publish = "apps/cockpit/dist"
+
+[build.environment]
+  # Inlined into the bundle at build time (EXPO_PUBLIC_*).
+  EXPO_PUBLIC_API_URL = "https://acc-api-production.up.railway.app"
+  EXPO_PUBLIC_OVERLAY_URL = "https://acc-overlay.netlify.app"
+
+# Expo Router single-page output: every route resolves to the SPA shell.
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200
+
+[[headers]]
+  for = "/*"
+  [headers.values]
+    Content-Security-Policy = "frame-ancestors 'none'"
+    X-Content-Type-Options = "nosniff"
+    Referrer-Policy = "strict-origin-when-cross-origin"
