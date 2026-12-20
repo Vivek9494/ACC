@@ -495,9 +495,15 @@ describe('useScoringSheets (screen-side sheets)', () => {
     result.current.sheets.refs.changeTargetBlocked.current = blocked;
     result.current.sheets.refs.changeTarget.current = target;
 
-    await run(() => result.current.sheets.handleMoreSelect('CHANGE_TARGET'));
-    expect(blocked.present).not.toHaveBeenCalled();
-    await settle(60);
+    jest.useFakeTimers();
+    try {
+      act(() => result.current.sheets.handleMoreSelect('CHANGE_TARGET'));
+      act(() => jest.advanceTimersByTime(49));
+      expect(blocked.present).not.toHaveBeenCalled();
+      act(() => jest.advanceTimersByTime(1));
+    } finally {
+      jest.useRealTimers();
+    }
 
     expect(blocked.present).toHaveBeenCalledTimes(1);
     expect(target.present).not.toHaveBeenCalled();
