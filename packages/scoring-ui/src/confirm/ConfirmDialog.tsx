@@ -12,7 +12,7 @@ import { useCallback, useEffect, useRef, useState, type ReactElement } from 'rea
 import { StyleSheet, View } from 'react-native';
 
 import { DialogHeader } from '../dialog/chrome';
-import { ModalShell } from '../dialog/modal';
+import { HostedModal } from '../dialog/modal';
 
 const MUTED = '#4F7393';
 
@@ -167,16 +167,15 @@ export function ConfirmModal(props: ConfirmSheetProps): ReactElement {
   const hide = useCallback(() => undefined, []);
   const dialog = useConfirmDialog(props, hide);
   return (
-    <ModalShell
-      visible={props.request != null}
+    <HostedModal
+      open={props.request != null}
       onRequestClose={dialog.close}
       onSubmit={
         props.request?.confirmVariant === 'destructive' ? undefined : () => void dialog.confirm()
       }
       dismissOnBackdrop={!dialog.saving}
-    >
-      <ConfirmContent dialog={dialog} />
-    </ModalShell>
+      content={<ConfirmContent dialog={dialog} />}
+    />
   );
 }
 

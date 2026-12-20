@@ -318,11 +318,17 @@ interface ModalHostApi {
 const ModalHostContext = createContext<ModalHostApi | null>(null);
 
 /**
- * One cockpit modal for all scoring dialogs. The newest open dialog owns the card,
- * so closing one and opening another in the same update (More → Short Run) swaps
- * the content inside the same modal instead of stacking a second one.
+ * One cockpit modal for all dialogs. The newest open dialog owns the card, so
+ * closing one and opening another in the same update (More → Short Run) swaps
+ * the content inside the same modal instead of stacking a second one. A nested
+ * host joins the outer one, so the whole app shares a single stack.
  */
 export function ScoringModalHost({ children }: { children: ReactNode }): ReactElement {
+  const outer = useContext(ModalHostContext);
+  return outer ? <>{children}</> : <ModalHostRoot>{children}</ModalHostRoot>;
+}
+
+function ModalHostRoot({ children }: { children: ReactNode }): ReactElement {
   const [entries, setEntries] = useState<readonly (readonly [string, HostedEntry])[]>([]);
   const api = useMemo<ModalHostApi>(
     () => ({

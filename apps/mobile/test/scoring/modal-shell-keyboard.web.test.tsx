@@ -8,6 +8,10 @@ import {
   ModalShell,
   ScoringModalHost,
 } from '../../../../packages/scoring-ui/src/dialog/modal';
+import {
+  ConfirmModal,
+  type ConfirmSheetRequest,
+} from '../../../../packages/scoring-ui/src/confirm/ConfirmDialog';
 
 /** jsdom never fires animationend; react-native-web's Modal handles Esc only after its fade-in ends. */
 function finishModalFade(): void {
@@ -250,5 +254,34 @@ describe('ScoringModalHost', () => {
     render(<TwoDialogs />);
     act(() => fireEvent.click(screen.getByLabelText('Change Overs')));
     expect(screen.queryByText('Change Overs')).toBeNull();
+  });
+
+  it('the app-level Confirm (outer host) replaces a scoring dialog (nested host) instead of stacking', async () => {
+    const onConfirm = jest.fn();
+    function App(): React.ReactElement {
+      const [overs, setOvers] = useState(true);
+      const [request, setRequest] = useState<ConfirmSheetRequest | null>(null);
+      return (
+        <ScoringModalHost>
+          <ScoringModalHost>
+            <HostedDialog label="Change Overs" open={overs} onClose={() => setOvers(false)} />
+          </ScoringModalHost>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="ask"
+            onPress={() => setRequest({ title: 'Reset match?', onConfirm })}
+          >
+            <Text>ask</Text>
+          </Pressable>
+          <ConfirmModal request={request} onDismiss={() => setRequest(null)} />
+        </ScoringModalHost>
+      );
+    }
+    render(<App />);
+    expect(screen.getByLabelText('Change Overs')).toBeTruthy();
+    act(() => fireEvent.click(screen.getByLabelText('ask')));
+    await waitFor(() => expect(screen.getByText('Reset match?')).toBeTruthy());
+    expect(screen.queryByLabelText('Change Overs')).toBeNull();
+    expect(document.querySelectorAll('[aria-modal="true"]').length).toBeLessThanOrEqual(1);
   });
 });
