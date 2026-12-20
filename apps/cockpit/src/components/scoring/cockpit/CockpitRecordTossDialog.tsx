@@ -1,0 +1,284 @@
+import { MatchSide, type MatchDetail, type TossDecision } from '@acc/types';
+import * as Haptics from 'expo-haptics';
+import { useEffect, useState } from 'react';
+import { LayoutAnimation, Platform, Pressable, StyleSheet, UIManager, View } from 'react-native';
+
+import { ApiRequestError, startScoring } from '@acc/api-client';
+import { HostedModal } from '@acc/scoring-ui';
+import { Button, TeamAvatar, Text } from '@acc/ui';
+import { radius } from '@acc/theme';
+
+const UNSELECTED_BORDER = '#DCEBEE';
+const SELECTED_FILL = '#DFF6F6';
+const SELECTED_BORDER = '#01B4BA';
+const SELECTED_LABEL = '#00858A';
+const NAVY = '#01406D';
+const CANCEL_ORANGE = '#FF7A0F';
+const CARD = { maxWidth: 512, paddingTop: 0, paddingBottom: 0 };
+
+if (Platform.OS === 'android' && UIManager.setLayoutAnimationEnabledExperimental != null) {
+  UIManager.setLayoutAnimationEnabledExperimental(true);
+}
+
+function animateActionsReveal(): void {
+  LayoutAnimation.configureNext({
+    duration: 200,
+    create: {
+      type: LayoutAnimation.Types.easeInEaseOut,
+      property: LayoutAnimation.Properties.opacity,
+    },
+    update: { type: LayoutAnimation.Types.easeInEaseOut },
+    delete: {
+      type: LayoutAnimation.Types.easeInEaseOut,
+      property: LayoutAnimation.Properties.opacity,
+    },
+  });
+}
+
+function lightSelectHaptic(): void {
+  void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => undefined);
+}
+
+function TossChoiceCard({
+  selected,
+  onPress,
+  accessibilityLabel,
+  children,
+}: {
+  selected: boolean;
+  onPress: () => void;
+  accessibilityLabel: string;
+  children: React.ReactNode;
+}): React.ReactElement {
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      aria-selected={selected}
+      accessibilityLabel={accessibilityLabel}
+      className="flex-1 active:opacity-80"
+      style={[styles.choiceCard, selected ? styles.choiceSelected : styles.choiceUnselected]}
+    >
+      {children}
+    </Pressable>
+  );
+}
+
+export interface CockpitRecordTossDialogProps {
+  visible: boolean;
+  matchId: string;
+  match: MatchDetail;
+  onClose: () => void;
+  /** Called after toss + first innings open succeed — parent should reload match/scorecard. */
+  onRecorded: () => void | Promise<void>;
+}
+
+/**
+ * Electron/desktop cockpit — Match Setup toss modal (same shell as
+ * SelectBatsmanDialog). Calls startScoring so Live + innings 1 open after toss.
+ * Mobile Home uses {@link MatchSetupDialog} from Start Match.
+ */
+export function CockpitRecordTossDialog({
+  visible,
+  matchId,
+  match,
+  onClose,
+  onRecorded,
+}: CockpitRecordTossDialogProps): React.ReactElement {
+  const [tossWinner, setTossWinner] = useState<MatchSide | null>(null);
+  const [tossDecision, setTossDecision] = useState<TossDecision | null>(null);
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!visible) {
+      setTossWinner(null);
+      setTossDecision(null);
+      setError(null);
+      setSubmitting(false);
+    }
+  }, [visible, matchId]);
+
+  const teamAName = match.homeTeamName ?? 'Team A';
+  const teamBName = match.awayTeamName ?? match.externalOpponentName ?? 'Team B';
+  const canSubmit = Boolean(tossWinner && tossDecision);
+
+  function selectTossWinner(side: MatchSide): void {
+    lightSelectHaptic();
+    const revealing = tossDecision != null && tossWinner == null;
+    if (revealing) {
+      animateActionsReveal();
+    }
+    setTossWinner(side);
+  }
+
+  function selectTossDecision(decision: TossDecision): void {
+    lightSelectHaptic();
+    const revealing = tossWinner != null && tossDecision == null;
+    if (revealing) {
+      animateActionsReveal();
+    }
+    setTossDecision(decision);
+  }
+
+  async function handleSubmit(): Promise<void> {
+    if (!tossWinner || !tossDecision) {
+      return;
+    }
+    setSubmitting(true);
+    setError(null);
+    try {
+      await startScoring(matchId, { tossWinner, decision: tossDecision });
+      await onRecorded();
+      onClose();
+    } catch (err) {
+      setError(err instanceof ApiRequestError ? err.message : 'Could not start scoring.');
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  const teamSides = [
+    { side: MatchSide.TeamA, name: teamAName, logoUrl: null as string | null },
+    { side: MatchSide.TeamB, name: teamBName, logoUrl: null as string | null },
+  ];
+  const winnerName =
+    tossWinner === MatchSide.TeamA ? teamAName : tossWinner === MatchSide.TeamB ? teamBName : null;
+  const decisionWord = tossDecision === 'BAT' ? 'bat' : tossDecision === 'BOWL' ? 'bowl' : null;
+  const summaryLine =
+    winnerName && decisionWord ? `${winnerName} won the toss and chose to ${decisionWord}` : null;
+
+  return (
+    <HostedModal
+      open={visible}
+      onRequestClose={onClose}
+      onSubmit={canSubmit && !submitting ? () => void handleSubmit() : undefined}
+      dismissOnBackdrop={!submitting}
+      cardStyle={CARD}
+      content={
+        <>
+          <View className="border-b border-surface-container px-6 py-5">
+            <Text className="font-sans-bold text-xl text-on-surface">Match Setup</Text>
+          </View>
+
+          <View className="gap-6 px-6 py-6">
+            {error ? (
+              <View className="rounded-control bg-primary-50 px-4 py-3">
+                <Text className="font-sans text-sm text-primary">{error}</Text>
+              </View>
+            ) : null}
+
+            <View className="gap-3">
+              <Text className="font-sans-medium text-xs uppercase tracking-wider text-on-surface-variant">
+                Who won the toss?
+              </Text>
+              <View className="flex-row gap-3">
+                {teamSides.map((team) => {
+                  const selected = tossWinner === team.side;
+                  return (
+                    <TossChoiceCard
+                      key={team.side}
+                      selected={selected}
+                      onPress={() => selectTossWinner(team.side)}
+                      accessibilityLabel={`${team.name}${selected ? ', selected' : ''}`}
+                    >
+                      <View className="items-center gap-2">
+                        <TeamAvatar name={team.name} logoUrl={team.logoUrl} />
+                        <Text
+                          className="text-center font-sans-semibold text-sm"
+                          style={{ color: selected ? SELECTED_LABEL : NAVY }}
+                        >
+                          {team.name}
+                        </Text>
+                      </View>
+                    </TossChoiceCard>
+                  );
+                })}
+              </View>
+            </View>
+
+            <View className="gap-3">
+              <Text className="font-sans-medium text-xs uppercase tracking-wider text-on-surface-variant">
+                Choose to
+              </Text>
+              <View className="flex-row gap-3">
+                {(['BAT', 'BOWL'] as TossDecision[]).map((decision) => {
+                  const selected = tossDecision === decision;
+                  const label = decision === 'BAT' ? 'Bat' : 'Bowl';
+                  return (
+                    <TossChoiceCard
+                      key={decision}
+                      selected={selected}
+                      onPress={() => selectTossDecision(decision)}
+                      accessibilityLabel={`${label}${selected ? ', selected' : ''}`}
+                    >
+                      <Text
+                        className="text-center font-sans-semibold text-base"
+                        style={{ color: selected ? SELECTED_LABEL : NAVY }}
+                      >
+                        {label}
+                      </Text>
+                    </TossChoiceCard>
+                  );
+                })}
+              </View>
+            </View>
+
+            {canSubmit && summaryLine ? (
+              <View className="gap-4">
+                <Text variant="body" className="text-center font-sans" style={{ color: NAVY }}>
+                  {summaryLine}
+                </Text>
+                <Button
+                  disabled={submitting}
+                  loading={submitting}
+                  onPress={() => void handleSubmit()}
+                  fullWidth
+                  className="w-full"
+                  label={submitting ? 'Starting…' : 'Start Scoring'}
+                />
+              </View>
+            ) : null}
+
+            <Pressable
+              onPress={onClose}
+              disabled={submitting}
+              accessibilityRole="button"
+              accessibilityLabel="Cancel"
+              className="items-center justify-center active:opacity-70"
+              style={styles.cancelTap}
+            >
+              <Text className="font-sans-semibold text-sm" style={{ color: CANCEL_ORANGE }}>
+                Cancel
+              </Text>
+            </Pressable>
+          </View>
+        </>
+      }
+    />
+  );
+}
+
+const styles = StyleSheet.create({
+  choiceCard: {
+    position: 'relative',
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: radius,
+    padding: 16,
+    overflow: 'hidden',
+  },
+  choiceUnselected: {
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1,
+    borderColor: UNSELECTED_BORDER,
+  },
+  choiceSelected: {
+    backgroundColor: SELECTED_FILL,
+    borderWidth: 1.5,
+    borderColor: SELECTED_BORDER,
+  },
+  cancelTap: {
+    minHeight: 44,
+  },
+});
