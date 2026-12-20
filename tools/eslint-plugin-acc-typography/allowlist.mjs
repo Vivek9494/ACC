@@ -60,7 +60,12 @@ export const SUB_CAPTION_ALLOWLIST_ENTRIES = [
 ];
 
 /** Glob/path list consumed by eslint.config.mjs (rule off only for these files). */
-export const SUB_CAPTION_ALLOWLIST = SUB_CAPTION_ALLOWLIST_ENTRIES.map((e) => e.path);
+export const SUB_CAPTION_ALLOWLIST = SUB_CAPTION_ALLOWLIST_ENTRIES.flatMap((e) =>
+  // apps/cockpit carries copies of the mobile cockpit panels (same reasons) until mobile drops them.
+  e.path.startsWith('apps/mobile/src/components/scoring/cockpit/')
+    ? [e.path, e.path.replace('apps/mobile/', 'apps/cockpit/')]
+    : [e.path],
+);
 
 /** Shared form controls — fontSize must stay ≥16 (iOS focus zoom). */
 export const INPUT_COMPONENT_GLOBS = [
