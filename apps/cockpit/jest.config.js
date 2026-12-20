@@ -31,7 +31,7 @@ module.exports = {
       // react-native-web in jsdom: real DOM focus and key events (user-event).
       displayName: 'web',
       preset: 'jest-expo/web',
-      setupFiles: ['<rootDir>/test/setup.ts', '<rootDir>/test/setup.web.ts'],
+      setupFiles: ['<rootDir>/test/setup.web.ts'],
       testMatch: ['<rootDir>/test/**/*.web.test.ts?(x)'],
       moduleNameMapper,
       transformIgnorePatterns,
