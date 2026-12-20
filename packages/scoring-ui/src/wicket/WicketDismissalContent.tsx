@@ -495,7 +495,7 @@ export function useWicketDismissal(props: WicketDismissalProps, surface: WicketD
       case WicketFlowType.Bowled:
         return `${batter} b ${bowler}`;
       case WicketFlowType.Lbw:
-        return `lbw b ${bowler}`;
+        return `${batter} lbw b ${bowler}`;
       case WicketFlowType.HitWicket:
         return `${batter} hit wicket b ${bowler}`;
       case WicketFlowType.Caught:

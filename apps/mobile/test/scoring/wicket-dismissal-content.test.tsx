@@ -247,7 +247,7 @@ describe('How-out step', () => {
 describe('dismissal types', () => {
   it.each([
     ['Bowled', WicketFlowType.Bowled, DismissalType.Bowled, 'Hari One b Ajay Bowler'],
-    ['LBW', WicketFlowType.Lbw, DismissalType.Lbw, 'lbw b Ajay Bowler'],
+    ['LBW', WicketFlowType.Lbw, DismissalType.Lbw, 'Hari One lbw b Ajay Bowler'],
     [
       'Hit Wicket',
       WicketFlowType.HitWicket,
