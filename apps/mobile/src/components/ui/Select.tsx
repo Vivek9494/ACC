@@ -1,5 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
-import { useMemo, useRef, useState, type ReactNode } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import {
   ActivityIndicator,
   FlatList,
@@ -7,10 +7,8 @@ import {
   Modal,
   Pressable,
   View,
-  type View as RNView,
 } from 'react-native';
 
-import { hasAscObsBridge } from '../../lib/asc-broadcast-bridge';
 import {
   DEFAULT_PLACEHOLDER_COLOR,
   FIELD_ORANGE,
@@ -61,17 +59,7 @@ export interface SelectProps {
   compact?: boolean;
 }
 
-interface AnchorRect {
-  x: number;
-  y: number;
-  width: number;
-  height: number;
-}
-
-/**
- * Dropdown field matching the shared input style.
- * Mobile: bottom-sheet modal picker. Electron (ASC Broadcast): anchored inline menu.
- */
+/** Dropdown field matching the shared input style; opens a bottom-sheet modal picker. */
 export function Select({
   label,
   labelVariant = 'brand',
@@ -90,10 +78,7 @@ export function Select({
   renderOptionLabel,
   compact = false,
 }: SelectProps): React.ReactElement {
-  const isElectronShell = hasAscObsBridge();
-  const fieldRef = useRef<RNView>(null);
   const [open, setOpen] = useState(false);
-  const [anchor, setAnchor] = useState<AnchorRect | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const safeOptions = options ?? [];
   const selected = safeOptions.find((o) => o.value === value);
@@ -126,20 +111,11 @@ export function Select({
   function openPicker(): void {
     Keyboard.dismiss();
     setSearchQuery('');
-    if (isElectronShell) {
-      fieldRef.current?.measureInWindow((x, y, width, height) => {
-        setAnchor({ x, y, width, height });
-        setOpen(true);
-      });
-      return;
-    }
-    setAnchor(null);
     setOpen(true);
   }
 
   function closePicker(): void {
     setOpen(false);
-    setAnchor(null);
     setSearchQuery('');
   }
 
@@ -147,10 +123,6 @@ export function Select({
     onChange(optionValue);
     closePicker();
   }
-
-  const menuWidth = Math.max(anchor?.width ?? 240, 240);
-  const menuTop = (anchor?.y ?? 0) + (anchor?.height ?? 0) + 4;
-  const menuLeft = anchor?.x ?? 0;
 
   const optionsList = loading ? (
     <View className="items-center py-8">
@@ -163,7 +135,7 @@ export function Select({
       keyboardShouldPersistTaps="handled"
       nestedScrollEnabled
       style={{ flexGrow: 0 }}
-      contentContainerStyle={{ paddingBottom: isElectronShell ? 4 : 8 }}
+      contentContainerStyle={{ paddingBottom: 8 }}
       renderItem={({ item }) => {
         const active = item.value === value;
         return (
@@ -201,7 +173,7 @@ export function Select({
   return (
     <View className={containerClassName}>
       {label ? <Text className={labelClassName(labelVariant)}>{label}</Text> : null}
-      <View ref={fieldRef} collapsable={false}>
+      <View>
         <Pressable
           disabled={fieldDisabled}
           onPress={openPicker}
@@ -244,80 +216,39 @@ export function Select({
         </View>
       ) : null}
 
-      {isElectronShell ? (
-        <Modal visible={open} transparent animationType="fade" onRequestClose={closePicker}>
-          <View className="flex-1">
-            <Pressable
-              className="absolute inset-0"
-              onPress={closePicker}
-              accessibilityLabel="Close"
-            />
-            {anchor ? (
-              <View
-                className="absolute overflow-hidden rounded-control border border-outline-variant bg-surface px-2 pt-2"
-                style={{
-                  top: menuTop,
-                  left: menuLeft,
-                  width: menuWidth,
-                  maxHeight: 280,
-                  shadowColor: '#000',
-                  shadowOpacity: 0.12,
-                  shadowRadius: 8,
-                  shadowOffset: { width: 0, height: 4 },
-                  elevation: 6,
-                }}
-              >
-                {searchable ? (
-                  <TextInput
-                    label=""
-                    value={searchQuery}
-                    onChangeText={setSearchQuery}
-                    placeholder={searchPlaceholder}
-                    autoCapitalize="none"
-                    autoCorrect={false}
-                    containerClassName="mb-2"
-                  />
-                ) : null}
-                {optionsList}
-              </View>
+      <Modal
+        visible={open}
+        transparent
+        animationType="slide"
+        // Keep the underlying form ScrollView mounted/offset (iOS Modal default
+        // can reset KeyboardAwareFormScrollView to the top).
+        presentationStyle="overFullScreen"
+        onRequestClose={closePicker}
+      >
+        <Pressable className="flex-1 justify-end bg-scrim" onPress={closePicker}>
+          <View
+            className="max-h-[70%] rounded-t-control bg-surface px-4 pb-8 pt-4"
+            onStartShouldSetResponder={() => true}
+          >
+            <View className="mb-3 h-1 w-10 self-center rounded-full bg-stone-200" />
+            {label ? (
+              <Text className="mb-3 font-sans-bold text-base text-text">{label}</Text>
             ) : null}
+            {searchable ? (
+              <TextInput
+                label=""
+                value={searchQuery}
+                onChangeText={setSearchQuery}
+                placeholder={searchPlaceholder}
+                autoCapitalize="none"
+                autoCorrect={false}
+                containerClassName="mb-3"
+              />
+            ) : null}
+            {optionsList}
           </View>
-        </Modal>
-      ) : (
-        <Modal
-          visible={open}
-          transparent
-          animationType="slide"
-          // Keep the underlying form ScrollView mounted/offset (iOS Modal default
-          // can reset KeyboardAwareFormScrollView to the top).
-          presentationStyle="overFullScreen"
-          onRequestClose={closePicker}
-        >
-          <Pressable className="flex-1 justify-end bg-scrim" onPress={closePicker}>
-            <View
-              className="max-h-[70%] rounded-t-control bg-surface px-4 pb-8 pt-4"
-              onStartShouldSetResponder={() => true}
-            >
-              <View className="mb-3 h-1 w-10 self-center rounded-full bg-stone-200" />
-              {label ? (
-                <Text className="mb-3 font-sans-bold text-base text-text">{label}</Text>
-              ) : null}
-              {searchable ? (
-                <TextInput
-                  label=""
-                  value={searchQuery}
-                  onChangeText={setSearchQuery}
-                  placeholder={searchPlaceholder}
-                  autoCapitalize="none"
-                  autoCorrect={false}
-                  containerClassName="mb-3"
-                />
-              ) : null}
-              {optionsList}
-            </View>
-          </Pressable>
-        </Modal>
-      )}
+        </Pressable>
+      </Modal>
     </View>
   );
 }

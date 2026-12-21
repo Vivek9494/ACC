@@ -26,7 +26,7 @@ export function ScoringSaveStatusBar({
   status: ScoringSaveStatus;
   onRetry: () => void;
   onDiscard: () => void;
-  /** Optional layout classes when the banner is visible (e.g. cockpit margins). */
+  /** Optional layout classes when the banner is visible (e.g. extra margins). */
   className?: string;
 }): ReactElement | null {
   const [showSyncingHint, setShowSyncingHint] = useState(false);

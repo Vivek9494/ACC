@@ -3,7 +3,7 @@ import * as SecureStore from 'expo-secure-store';
 
 /**
  * Key-value persistence: Keychain/Keystore on native, localStorage on web.
- * Auth v1 on desktop web uses localStorage (not httpOnly cookies).
+ * Auth v1 on web (local dev) uses localStorage (not httpOnly cookies).
  *
  * iOS: AFTER_FIRST_UNLOCK so background geofence can read tokens while locked
  * (default WHEN_UNLOCKED cannot). Migrate existing items once on launch.

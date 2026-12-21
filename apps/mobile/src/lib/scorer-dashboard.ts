@@ -25,12 +25,12 @@ export function scorerDashboardButtonLabel(match: ScorerStartableMatch): string 
 }
 
 /**
- * Open the scoring cockpit from a role dashboard.
+ * Open live scoring from a role dashboard.
  * Uses the root Expo Router singleton + the same string href as Match Details
  * Continue Scoring — nested Admin/Captain tab routers on native can no-op when
  * pushing a dynamic pathname object onto a different stack.
  */
-function pushScoreCockpit(matchId: string): void {
+function pushLiveScoring(matchId: string): void {
   rootRouter.push(`/matches/${matchId}/score`);
 }
 
@@ -44,7 +44,7 @@ export function handleScorerDashboardPress(
     isLiveScoringMode(match.scoringMode) &&
     isScorerMatchResumable(match.state, match.hasScoringSession)
   ) {
-    pushScoreCockpit(match.matchId);
+    pushLiveScoring(match.matchId);
     return;
   }
   if (match.bothTeamsFinalized) {
@@ -55,7 +55,7 @@ export function handleScorerDashboardPress(
       onOpenMatchSetup(match);
       return;
     }
-    pushScoreCockpit(match.matchId);
+    pushLiveScoring(match.matchId);
     return;
   }
 

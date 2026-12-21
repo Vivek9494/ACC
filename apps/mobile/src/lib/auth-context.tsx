@@ -30,7 +30,7 @@ import { Platform } from 'react-native';
 
 import { clearRememberMePreferences } from './remember-me';
 
-/** Native-only push; web/cockpit never loads push-registration. */
+/** Native-only push; web never loads push-registration. */
 async function registerDeviceForPush(): Promise<void> {
   if (Platform.OS === 'web') return;
   const m = await import('./push-registration');

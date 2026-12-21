@@ -1,7 +1,7 @@
 /**
  * The shared scoring dialogs (More + follow-ups, admin, catch drop, confirm), driven
- * through their cockpit modal presentation: the content and controller are the same
- * ones the mobile sheets render.
+ * through their modal presentation (renders without gorhom): the content and
+ * controller are the same ones the mobile sheets render.
  */
 import { getFielderPicker } from '@acc/api-client';
 import {

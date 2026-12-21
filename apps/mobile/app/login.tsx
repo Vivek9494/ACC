@@ -1,11 +1,7 @@
 import { APP_ORG_NAME, APP_SHORT_NAME, AuthErrorCode } from '@acc/types';
 import { Link, useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
-import {
-  ScrollView,
-  View,
-  type ViewStyle,
-} from 'react-native';
+import { View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Button, Text, TextInput } from '@acc/ui';
@@ -13,7 +9,6 @@ import { Checkbox } from '../src/components/ui/Checkbox';
 import { KeyboardAwareFormScrollView } from '../src/components/ui/KeyboardAwareFormScrollView';
 import { PasswordToggle } from '../src/components/ui/PasswordToggle';
 import { ApiRequestError, SessionExpiredError } from '@acc/api-client';
-import { hasAscObsBridge } from '../src/lib/asc-broadcast-bridge';
 import { useAuth } from '../src/lib/auth-context';
 import {
   LOGIN_MESSAGES,
@@ -21,56 +16,11 @@ import {
   validateLoginMobile,
   validateLoginPassword,
 } from '../src/lib/login-messages';
-import { radius } from '../src/theme/radius';
 import {
   loadRememberMePreferences,
   saveRememberedMobile,
   saveRememberMeFlag,
 } from '../src/lib/remember-me';
-
-/** RN Web extras used only on the Electron BrowserView login chrome. */
-type ElectronWebViewStyle = Omit<ViewStyle, 'minHeight'> & {
-  minHeight?: number | string;
-  backgroundImage?: string;
-  boxShadow?: string;
-};
-
-/** ASC Broadcast shell `.match-view` page chrome (Electron BrowserView only). */
-const ELECTRON_SHELL_STYLE: ElectronWebViewStyle = {
-  flex: 1,
-  width: '100%',
-  // Viewport fill — RN Web ScrollView flexGrow centering is unreliable without this.
-  minHeight: '100vh',
-  backgroundColor: '#f7f2eb',
-  // RN Web — matches broadcast-desktop shell.css body background.
-  backgroundImage:
-    'radial-gradient(ellipse at top, #fff8f0 0%, transparent 55%), linear-gradient(165deg, #f7f2eb 0%, #ebe3d8 100%)',
-};
-
-/** Center the login card like shell.css `.match-view { place-items: center }`. */
-const ELECTRON_CENTER_CONTENT: ElectronWebViewStyle = {
-  flexGrow: 1,
-  minHeight: '100vh',
-  justifyContent: 'center',
-  alignItems: 'center',
-  paddingHorizontal: 16,
-  paddingVertical: 32,
-};
-
-/** ASC Broadcast shell `.card` (match-entry) — Electron BrowserView only. */
-const ELECTRON_CARD_STYLE: ElectronWebViewStyle = {
-  width: '100%',
-  maxWidth: 420,
-  paddingTop: 32,
-  paddingHorizontal: 28,
-  paddingBottom: 28,
-  borderRadius: radius,
-  backgroundColor: '#ffffff',
-  borderWidth: 1,
-  borderColor: '#e0d5cb',
-  // RN Web — matches shell.css `.card` box-shadow.
-  boxShadow: '0 18px 40px rgba(28, 20, 16, 0.08)',
-};
 
 function mapLoginApiError(err: unknown): string {
   if (err instanceof SessionExpiredError) {
@@ -97,7 +47,6 @@ function mapLoginApiError(err: unknown): string {
 export default function LoginScreen(): React.ReactElement {
   const { signIn } = useAuth();
   const router = useRouter();
-  const isElectronShell = hasAscObsBridge();
   const [mobileNumber, setMobileNumber] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -176,7 +125,7 @@ export default function LoginScreen(): React.ReactElement {
 
   const formBody = (
     <>
-      <View className={`gap-2 ${isElectronShell ? '' : 'mt-8'}`}>
+      <View className="mt-8 gap-2">
         <Text className="font-sans-medium text-sm uppercase tracking-widest text-primary">
           {APP_ORG_NAME}
         </Text>
@@ -212,23 +161,21 @@ export default function LoginScreen(): React.ReactElement {
           }
         />
 
-        {!isElectronShell ? (
-          <View className="w-full flex-row items-center justify-between gap-3">
-            <Checkbox
-              className="min-w-0 flex-1"
-              checked={rememberMe}
-              onChange={onRememberMeChange}
-            >
-              <Text className="font-sans text-base text-on-surface">Remember Me</Text>
-            </Checkbox>
-            <Link
-              href="/forgot-password"
-              className="shrink-0 font-sans-semibold text-sm text-primary"
-            >
-              Forgot password?
-            </Link>
-          </View>
-        ) : null}
+        <View className="w-full flex-row items-center justify-between gap-3">
+          <Checkbox
+            className="min-w-0 flex-1"
+            checked={rememberMe}
+            onChange={onRememberMeChange}
+          >
+            <Text className="font-sans text-base text-on-surface">Remember Me</Text>
+          </Checkbox>
+          <Link
+            href="/forgot-password"
+            className="shrink-0 font-sans-semibold text-sm text-primary"
+          >
+            Forgot password?
+          </Link>
+        </View>
 
         {formError ? (
           <View className="rounded-control bg-primary-50 px-4 py-3">
@@ -243,41 +190,22 @@ export default function LoginScreen(): React.ReactElement {
           className="mt-2"
         />
 
-        {!isElectronShell ? (
-          <Button
-            variant="secondary"
-            label="Continue as Guest"
-            onPress={() => router.replace('/guest')}
-            accessibilityLabel="Continue as Guest"
-          />
-        ) : null}
+        <Button
+          variant="secondary"
+          label="Continue as Guest"
+          onPress={() => router.replace('/guest')}
+          accessibilityLabel="Continue as Guest"
+        />
       </View>
 
-      {!isElectronShell ? (
-        <View className="mt-auto flex-row justify-center gap-1 pt-6">
-          <Text className="font-sans text-sm text-on-surface-variant">New to {APP_SHORT_NAME}?</Text>
-          <Link href="/signup" className="font-sans-semibold text-sm text-primary">
-            Create an account
-          </Link>
-        </View>
-      ) : null}
+      <View className="mt-auto flex-row justify-center gap-1 pt-6">
+        <Text className="font-sans text-sm text-on-surface-variant">New to {APP_SHORT_NAME}?</Text>
+        <Link href="/signup" className="font-sans-semibold text-sm text-primary">
+          Create an account
+        </Link>
+      </View>
     </>
   );
-
-  if (isElectronShell) {
-    return (
-      <View style={ELECTRON_SHELL_STYLE as never}>
-        <ScrollView
-          style={{ flex: 1, width: '100%' }}
-          contentContainerStyle={ELECTRON_CENTER_CONTENT as never}
-          keyboardShouldPersistTaps="handled"
-          showsVerticalScrollIndicator={false}
-        >
-          <View style={ELECTRON_CARD_STYLE as never}>{formBody}</View>
-        </ScrollView>
-      </View>
-    );
-  }
 
   return (
     <SafeAreaView className="flex-1 bg-background">

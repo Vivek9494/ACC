@@ -23,7 +23,6 @@ import { buildNavTheme, colors } from '@/theme/colors';
 import { AuthProvider, useAuth } from '../src/lib/auth-context';
 import { GuestProvinceProvider } from '../src/lib/guest-province-context';
 import { GlobalAttendanceMonitor } from '../src/components/attendance/GlobalAttendanceMonitor';
-import { hasAscObsBridge } from '../src/lib/asc-broadcast-bridge';
 import { ConfirmSheetProvider } from '../src/components/ui/ConfirmSheetProvider';
 import { AppToastHost } from '../src/lib/app-toast';
 import { homeRouteForUser } from '../src/lib/home-route';
@@ -82,14 +81,6 @@ function RootNavigator(): React.ReactElement {
       return;
     }
     if (status === 'authenticated' && onAuthRoute) {
-      // Electron BrowserView: return to ASC Broadcast match entry; web → role home.
-      if (
-        hasAscObsBridge() &&
-        typeof window.ascBroadcast?.returnToBroadcastHome === 'function'
-      ) {
-        window.ascBroadcast.returnToBroadcastHome();
-        return;
-      }
       router.replace(homeRouteForUser(user));
     } else if (status === 'unauthenticated' && !onAuthRoute && !guestRoute) {
       router.replace('/login');

@@ -43,7 +43,7 @@ export interface MobileScoringScreenProps {
   sheets: ScoringSheets;
   user: AuthUser | null;
   viewTab: ScoringViewTab;
-  /** Hook keypad gate, plus a cockpit End Over step left open across a resize. */
+  /** Keypad gate from `useLiveScoring`. */
   keypadNotReady: boolean;
   onBack: () => void;
 }

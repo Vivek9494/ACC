@@ -15,7 +15,6 @@ import { PasswordToggle } from '../src/components/ui/PasswordToggle';
 import { Button, Text, TextInput, FIELD_ORANGE } from '@acc/ui';
 import { KeyboardAwareFormScrollView } from '../src/components/ui/KeyboardAwareFormScrollView';
 import { ApiRequestError, completeForcedPasswordChange } from '@acc/api-client';
-import { hasAscObsBridge } from '../src/lib/asc-broadcast-bridge';
 import { useAuth } from '../src/lib/auth-context';
 import { homeRouteForUser } from '../src/lib/home-route';
 
@@ -61,13 +60,6 @@ export default function ForcedPasswordChangeScreen(): React.ReactElement {
     try {
       await completeForcedPasswordChange({ newPassword: password });
       clearMustChangePassword();
-      if (
-        hasAscObsBridge() &&
-        typeof window.ascBroadcast?.returnToBroadcastHome === 'function'
-      ) {
-        window.ascBroadcast.returnToBroadcastHome();
-        return;
-      }
       if (user) {
         router.replace(homeRouteForUser({ ...user, mustChangePassword: undefined }));
       } else {

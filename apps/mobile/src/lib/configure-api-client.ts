@@ -6,7 +6,6 @@ import { createApiClient, type AppPlatform } from '@acc/api-client';
 import { Platform } from 'react-native';
 
 import appJson from '../../app.json';
-import { hasAscObsBridge } from './asc-broadcast-bridge';
 import { resolveApiBaseUrl } from './api-base-url';
 import {
   deleteSecureItem,
@@ -16,13 +15,12 @@ import {
 } from './secure-storage';
 
 function resolveAppPlatform(): AppPlatform {
-  if (Platform.OS === 'web' && hasAscObsBridge()) return 'electron';
   if (Platform.OS === 'ios') return 'ios';
   if (Platform.OS === 'android') return 'android';
   return 'web';
 }
 
-/** Same Expo `version` as cockpit/web — they share this app config. */
+/** Expo `version` from app.json, sent with every request. */
 export const APP_VERSION = appJson.expo.version;
 
 createApiClient({
