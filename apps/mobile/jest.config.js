@@ -24,16 +24,6 @@ module.exports = {
       preset: 'jest-expo',
       setupFiles: ['<rootDir>/test/setup.ts'],
       testMatch: ['<rootDir>/test/**/*.test.ts?(x)', '<rootDir>/src/**/*.test.ts?(x)'],
-      testPathIgnorePatterns: ['\\.web\\.test\\.tsx?$'],
-      moduleNameMapper,
-      transformIgnorePatterns,
-    },
-    {
-      // react-native-web in jsdom: real DOM focus and key events (user-event).
-      displayName: 'web',
-      preset: 'jest-expo/web',
-      setupFiles: ['<rootDir>/test/setup.web.ts'],
-      testMatch: ['<rootDir>/test/**/*.web.test.ts?(x)'],
       moduleNameMapper,
       transformIgnorePatterns,
     },

@@ -18,5 +18,5 @@ export interface TournamentLocationMapHandle {
 
 export type TournamentLocationMapRef = Ref<TournamentLocationMapHandle | null>;
 
-/** Metro resolves `.native` / `.web` at bundle time; web re-export satisfies TypeScript. */
-export { TournamentLocationMap } from './TournamentLocationMap.web';
+/** Metro resolves `.native` at bundle time; this re-export satisfies TypeScript. */
+export { TournamentLocationMap } from './TournamentLocationMap.native';

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Expo against the local practice API. Expo web reads EXPO_PUBLIC_* from apps/mobile/.env
-# regardless of shell overrides, so .env is swapped for a local copy and restored on exit.
+# Expo (iOS/Android simulators) against the local practice API. Expo reads EXPO_PUBLIC_* from
+# apps/mobile/.env regardless of shell overrides, so .env is swapped for a local copy and restored on exit.
 set -euo pipefail
 cd "$(dirname "$0")/../apps/mobile"
 API_URL="${PRACTICE_API_URL:-http://localhost:3001}"

@@ -94,9 +94,6 @@
     "experiments": {
       "typedRoutes": true
     },
-    "web": {
-      "favicon": "./assets/acc_favicon.png"
-    },
     "extra": {
       "router": {},
       "eas": {
