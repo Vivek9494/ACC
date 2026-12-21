@@ -763,7 +763,7 @@ Doing only the dialogs + R4 first (about 4 days) removes the most painful coupli
 
 | `asc-cockpit` setting | Value today |
 |---|---|
-| Published deploy | `6b28602ac88fc172d25e2f11` (commit `46c54aa`, 2026-12-20 23:11 UTC) |
+| Published deploy | `6b287d1e605dd576fe0ce22b` (commit `b8e7d13`, 2026-12-21 01:15 UTC; re-read just before the 2c switch, the earlier `6b28602ac88fc172d25e2f11` is superseded) |
 | Repo / branch | `github.com/Vivek9494/ACC`, `main`, auto-builds on push |
 | Base directory | empty (repo root) |
 | Package directory | `apps/mobile` (so Netlify reads `apps/mobile/netlify.toml`) |
@@ -771,7 +771,7 @@ Doing only the dialogs + R4 first (about 4 days) removes the most painful coupli
 | Publish directory | `dist` under the package directory (`apps/mobile/dist`) |
 | Env | in `apps/mobile/netlify.toml` (`EXPO_PUBLIC_API_URL`, `EXPO_PUBLIC_OVERLAY_URL`, `SECRETS_SCAN_OMIT_PATHS`); no UI env vars |
 
-**Rollback:** Netlify → asc-cockpit → Deploys → `6b28602ac88fc172d25e2f11` → "Publish deploy" (instant). Then set Package directory back to `apps/mobile` so the next push builds the mobile export again.
+**Rollback:** Netlify → asc-cockpit → Deploys → `6b287d1e605dd576fe0ce22b` → "Publish deploy" (instant). Then set Package directory back to `apps/mobile` so the next push builds the mobile export again.
 
 ### 9.4 Tests moved / edited (2b)
 
@@ -791,7 +791,7 @@ Doing only the dialogs + R4 first (about 4 days) removes the most painful coupli
 | Check | Status |
 |---|---|
 | Tests / typecheck / lint | pass (cockpit 140 tests; lint 226 errors, unchanged) |
-| Preview against production (admin login + home) | pending: the site still has Netlify team-login protection (`sso_login`, all deploys; on by default for the team), so it returns 401; production CORS does not yet allow the preview origin |
+| Preview against production (admin login + home) | pass (2026-12-20): team-login protection turned off, preview origin added to Railway `CORS_ORIGINS` and applied; admin login and home page load against production (read-only, no scoring) |
 | Local full pass (practice match) | pass: forced password change, remember-me, forgot password page, old-path redirects, home, every extra and wicket type, More options, catch drop, undo, Next Bowler, chase to result, keyboard (focus, Enter, Esc), no console errors, Montserrat loads |
 | Sizes 1366×768 / 1440×900 / 1920×1080 | pass after the 2b fixes (below). Keypad (28px keys) ends at 702 / 756 / 677px, status bar at 744 / 876 / 1056 |
 | Ball by Ball at 1366 / 1440 / 1920 | pass: no sideways scroll (403/403, 422/422, 566/566), all 7 columns, 12px text |
