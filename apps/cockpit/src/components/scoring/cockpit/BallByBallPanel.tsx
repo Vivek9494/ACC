@@ -1,3 +1,4 @@
+import { Ionicons } from '@expo/vector-icons';
 import { recentBallChipStyle } from '@acc/scoring-ui';
 import { groupTimelineByOver, type InningsScorecard, type TimelineEntry } from '@acc/types';
 import { createElement, useEffect, useState, type CSSProperties, type ReactNode } from 'react';
@@ -8,7 +9,8 @@ import type { AscObsStatus } from '../../../types/asc-broadcast';
 import { TYPE } from '@acc/theme';
 import { CockpitPanel } from './CockpitPanel';
 import { canPlayBoundaryClips, isOnAirReplayBusy } from './boundary-clip-capture';
-import { radius } from '@acc/theme';
+import { dropFielderId, shortRunMark } from './cockpit-stats';
+import { colors, radius } from '@acc/theme';
 
 /**
  * Same naming authority as scorecard tables (`nameOf` from display.players + squads).
@@ -30,6 +32,20 @@ export function extrasCellLabel(code: string): string {
 /** Runs column — blank for events that aren't a ball (drop, retired hurt, impact player, end). */
 export function runsCellLabel(entry: Pick<TimelineEntry, 'code' | 'runs'>): string {
   return ['Drop', 'RH', 'IMP', 'End'].includes(entry.code) ? '' : String(entry.runs);
+}
+
+/** Extras column plus the short-run mark ("sr", "nb+2 sr"). */
+export function ballMarksLabel(entry: Pick<TimelineEntry, 'code' | 'runsShort'>): string {
+  return [extrasCellLabel(entry.code), shortRunMark(entry)].filter(Boolean).join(' ');
+}
+
+/** Spoken ball reference: "ball 3.4", or "wd in over 4" for a ball that isn't legal. */
+export function ballReference(
+  entry: Pick<TimelineEntry, 'label' | 'code' | 'overNumber'>,
+): string {
+  if (entry.label) return `ball ${entry.label}`;
+  const kind = extrasCellLabel(entry.code) || 'event';
+  return entry.overNumber === null ? kind : `${kind} in over ${entry.overNumber}`;
 }
 
 function groupEntriesByOver(timeline: InningsScorecard['timeline']): {
@@ -57,7 +73,9 @@ function groupEntriesByOver(timeline: InningsScorecard['timeline']): {
     }));
 }
 
-const TABLE_MIN_WIDTH = 506;
+/** Fixed columns (# 34, R 28, Extras 60, Wkt 38, Video 48) + two 80px name columns — fits a 1366 panel. */
+const TABLE_MIN_WIDTH = 368;
+const CELL_PAD = '3px 4px';
 
 const SCROLL_BODY: ViewStyle = {
   flex: 1,
@@ -80,20 +98,22 @@ const TH_STYLE: CSSProperties = {
   position: 'sticky',
   top: 0,
   zIndex: 1,
-  padding: '3px 6px',
+  padding: CELL_PAD,
   textAlign: 'left',
   fontSize: TYPE.caption,
   fontWeight: 600,
   textTransform: 'uppercase',
-  letterSpacing: '0.04em',
   color: 'var(--color-on-surface-variant, #78716c)',
   backgroundColor: 'var(--color-surface-container-low, #f5f5f4)',
   borderBottom: '1px solid var(--color-outline-variant, #e7e5e4)',
   whiteSpace: 'nowrap',
+  // Overflowing header text would widen the scroll area.
+  overflow: 'hidden',
+  textOverflow: 'ellipsis',
 };
 
 const TD_STYLE: CSSProperties = {
-  padding: '3px 6px',
+  padding: CELL_PAD,
   fontSize: TYPE.caption,
   color: 'var(--color-on-surface, #1c1917)',
   borderBottom:
@@ -121,26 +141,20 @@ const TD_CENTER: CSSProperties = {
 const TH_RUNS: CSSProperties = {
   ...TH_STYLE,
   textAlign: 'right',
-  paddingRight: 14,
+  paddingRight: 6,
 };
 
 const TD_RUNS: CSSProperties = {
   ...TD_RIGHT,
-  paddingRight: 14,
+  paddingRight: 6,
 };
 
-const TH_EXTRAS: CSSProperties = {
-  ...TH_STYLE,
-  paddingLeft: 10,
-};
+const TH_EXTRAS: CSSProperties = TH_STYLE;
 
-const TD_EXTRAS: CSSProperties = {
-  ...TD_STYLE,
-  paddingLeft: 10,
-};
+const TD_EXTRAS: CSSProperties = TD_ELLIPSIS;
 
 const OVER_ROW: CSSProperties = {
-  padding: '3px 6px',
+  padding: CELL_PAD,
   fontSize: TYPE.caption,
   fontWeight: 700,
   color: 'var(--color-on-surface-variant, #78716c)',
@@ -172,38 +186,31 @@ const VIDEO_PLACEHOLDER: CSSProperties = {
   whiteSpace: 'nowrap',
 };
 
-const VIDEO_MARKED: CSSProperties = {
-  display: 'inline-block',
-  padding: '0 5px',
+/** Icon-only 32px video controls. */
+const VIDEO_ICON_BOX: CSSProperties = {
+  display: 'inline-flex',
+  alignItems: 'center',
+  justifyContent: 'center',
+  width: 32,
+  height: 20,
+  padding: 0,
   margin: 0,
-  border: '1px solid color-mix(in srgb, var(--color-primary, #ff7a0f) 45%, transparent)',
   borderRadius: radius,
+  verticalAlign: 'middle',
+};
+
+const VIDEO_MARKED: CSSProperties = {
+  ...VIDEO_ICON_BOX,
+  border: '1px solid color-mix(in srgb, var(--color-primary, #ff7a0f) 45%, transparent)',
   background: 'color-mix(in srgb, var(--color-primary, #ff7a0f) 12%, transparent)',
-  color: 'var(--color-primary, #ff7a0f)',
-  fontSize: TYPE.caption,
-  fontWeight: 700,
-  lineHeight: '16px',
-  letterSpacing: '0.02em',
-  textTransform: 'uppercase',
   cursor: 'default',
-  whiteSpace: 'nowrap',
 };
 
 const PLAY_BTN: CSSProperties = {
-  display: 'inline-block',
-  padding: '0 8px',
-  margin: 0,
+  ...VIDEO_ICON_BOX,
   border: 'none',
-  borderRadius: radius,
   background: 'var(--color-primary, #ff7a0f)',
-  color: '#fff',
-  fontSize: TYPE.caption,
-  fontWeight: 700,
-  lineHeight: '18px',
-  letterSpacing: '0.02em',
-  textTransform: 'uppercase',
   cursor: 'pointer',
-  whiteSpace: 'nowrap',
 };
 
 const PLAY_BTN_DISABLED: CSSProperties = {
@@ -216,19 +223,20 @@ function Colgroup(): ReactNode {
   return createElement(
     'colgroup',
     null,
-    createElement('col', { style: { width: 40 } }),
-    createElement('col', { style: { width: 96 } }),
-    createElement('col', { style: { width: 132 } }),
-    createElement('col', { style: { width: 36 } }),
-    createElement('col', { style: { width: 52 } }),
-    createElement('col', { style: { width: 44 } }),
-    createElement('col', { style: { width: 64 } }),
+    createElement('col', { style: { width: 34 } }),
+    createElement('col'),
+    createElement('col'),
+    createElement('col', { style: { width: 28 } }),
+    createElement('col', { style: { width: 60 } }),
+    createElement('col', { style: { width: 38 } }),
+    createElement('col', { style: { width: 48 } }),
   );
 }
 
 /** Per-ball video cell — Play (OBS on air) / Marked / —. */
 function VideoCell({
   ballId,
+  ballRef,
   deliveryId,
   highlightMarker,
   videoPath,
@@ -237,6 +245,8 @@ function VideoCell({
   onPlay,
 }: {
   ballId: string;
+  /** "ball 3.4" — for labels; `ballId` stays a data attribute only. */
+  ballRef: string;
   deliveryId?: string | null;
   highlightMarker: TimelineEntry['highlightMarker'];
   videoPath?: string | null;
@@ -260,8 +270,8 @@ function VideoCell({
         disabled,
         title: disabled
           ? 'Replay on air — return to live before playing another clip'
-          : `Play boundary clip on air${clipPath ? `\n${clipPath}` : ''}`,
-        'aria-label': `Play ball ${ballId} boundary clip on air`,
+          : `Watch clip of ${ballRef} (plays on air)${clipPath ? `\n${clipPath}` : ''}`,
+        'aria-label': `Watch clip of ${ballRef}`,
         style: disabled ? PLAY_BTN_DISABLED : PLAY_BTN,
         onClick: () => {
           if (disabled) return;
@@ -271,7 +281,7 @@ function VideoCell({
           });
         },
       },
-      'Play',
+      <Ionicons name="play" size={14} color={colors.textInverse} />,
     );
   }
 
@@ -285,10 +295,11 @@ function VideoCell({
         title: highlightMarker
           ? `${highlightMarker.boundaryRuns} marked @ ${highlightMarker.markedAt}`
           : 'Boundary marked',
-        'aria-label': 'Boundary highlight marked',
+        'aria-label': `Boundary highlight marked for ${ballRef}`,
+        role: 'img',
         style: VIDEO_MARKED,
       },
-      'Marked',
+      <Ionicons name="bookmark" size={12} color={colors.primary} />,
     );
   }
 
@@ -299,7 +310,7 @@ function VideoCell({
       'data-ball-id': ballId,
       disabled: true,
       title: 'Ball clip — coming soon',
-      'aria-label': `Ball ${ballId} video clip unavailable`,
+      'aria-label': `No clip for ${ballRef}`,
       style: VIDEO_PLACEHOLDER,
     },
     '—',
@@ -408,17 +419,39 @@ export function BallByBallPanel({
       );
       for (const entry of over.entries) {
         const ballId = entry.deliveryId ?? String(entry.sequence);
+        const ballRef = ballReference(entry);
         const batter = ballParticipantLabel(entry.strikerId, nameOf);
         const bowler = ballParticipantLabel(entry.bowlerId, nameOf);
+        const fielderId = entry.code === 'Drop' ? dropFielderId(innings, entry.sequence) : null;
+        const dropLine = fielderId ? `${batter} dropped by ${nameOf(fielderId)}` : null;
+        const marks = ballMarksLabel(entry);
+        const shorts = entry.runsShort ?? 0;
         bodyRows.push(
           createElement(
             'tr',
             { key: entry.sequence },
             createElement('td', { style: TD_STYLE }, entry.label),
-            createElement('td', { style: TD_ELLIPSIS, title: batter }, batter),
-            createElement('td', { style: TD_ELLIPSIS, title: bowler }, bowler),
+            ...(dropLine
+              ? [
+                  createElement(
+                    'td',
+                    { key: 'who', colSpan: 2, style: TD_ELLIPSIS, title: `${dropLine} (bowler ${bowler})` },
+                    dropLine,
+                  ),
+                ]
+              : [
+                  createElement('td', { key: 'bat', style: TD_ELLIPSIS, title: batter }, batter),
+                  createElement('td', { key: 'bowl', style: TD_ELLIPSIS, title: bowler }, bowler),
+                ]),
             createElement('td', { style: TD_RUNS }, runsCellLabel(entry)),
-            createElement('td', { style: TD_EXTRAS }, extrasCellLabel(entry.code)),
+            createElement(
+              'td',
+              {
+                style: TD_EXTRAS,
+                title: shorts > 0 ? `${marks} — ${shorts} run${shorts === 1 ? '' : 's'} short` : marks,
+              },
+              marks,
+            ),
             createElement(
               'td',
               { style: TD_CENTER },
@@ -429,6 +462,7 @@ export function BallByBallPanel({
               { style: TD_CENTER },
               VideoCell({
                 ballId,
+                ballRef,
                 deliveryId: entry.deliveryId,
                 highlightMarker: entry.highlightMarker,
                 videoPath: entry.videoPath,
