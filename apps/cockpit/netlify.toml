@@ -1,5 +1,4 @@
-# ASC scoring cockpit (apps/cockpit, Expo web) — Netlify PREVIEW site.
-# Not asc-cockpit.netlify.app: that site still builds apps/mobile until cut-over.
+# ASC scoring cockpit (apps/cockpit, Expo web) — Netlify site asc-cockpit.
 # Build from monorepo root (base directory empty); publish only the Expo web export.
 # The site origin must be listed in the API's CORS_ORIGINS on Railway.
 
@@ -12,6 +11,9 @@
   # Inlined into the bundle at build time (EXPO_PUBLIC_*).
   EXPO_PUBLIC_API_URL = "https://acc-api-production.up.railway.app"
   EXPO_PUBLIC_OVERLAY_URL = "https://acc-overlay.netlify.app"
+  # Netlify scans the whole repo; apps/mobile/app.json holds the Expo Google Maps client
+  # key (public by design). Omit that tree — do NOT disable smart detection.
+  SECRETS_SCAN_OMIT_PATHS = "apps/mobile/**"
 
 # The bare domain is the public download page (public/download). `force` is required
 # because dist/index.html (the SPA shell) exists and would otherwise win. The desktop
