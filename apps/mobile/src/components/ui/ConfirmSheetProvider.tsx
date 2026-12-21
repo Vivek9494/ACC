@@ -9,10 +9,8 @@ import {
   type ReactNode,
 } from 'react';
 
-import { ConfirmModal, ScoringModalHost } from '@acc/scoring-ui';
+import { ScoringModalHost } from '@acc/scoring-ui';
 
-import { isCockpitEnvironment } from '../../lib/cockpit-environment';
-import { useDesktopLayout } from '../../lib/desktop-layout';
 import { ConfirmSheet, type ConfirmSheetRequest } from './ConfirmSheet';
 
 type ConfirmSheetContextValue = {
@@ -40,13 +38,11 @@ export function useConfirmSheet(): ConfirmSheetContextValue {
 }
 
 /**
- * Hosts one ConfirmSheet (cockpit: ConfirmModal) for the app — place under BottomSheetModalProvider.
- * Also the app-wide modal host, so the cockpit Confirm replaces any open dialog instead of stacking.
+ * Hosts one ConfirmSheet for the app — place under BottomSheetModalProvider. Also the
+ * app-wide modal host for the shared dialogs.
  */
 export function ConfirmSheetProvider({ children }: { children: ReactNode }): ReactElement {
   const [request, setRequest] = useState<ConfirmSheetRequest | null>(null);
-  const { isDesktop } = useDesktopLayout();
-  const Confirm = isCockpitEnvironment(isDesktop) ? ConfirmModal : ConfirmSheet;
 
   const openConfirm = useCallback((next: ConfirmSheetRequest) => {
     setRequest(next);
@@ -67,7 +63,7 @@ export function ConfirmSheetProvider({ children }: { children: ReactNode }): Rea
     <ConfirmSheetContext.Provider value={value}>
       <ScoringModalHost>
         {children}
-        <Confirm request={request} onDismiss={() => setRequest(null)} />
+        <ConfirmSheet request={request} onDismiss={() => setRequest(null)} />
       </ScoringModalHost>
     </ConfirmSheetContext.Provider>
   );

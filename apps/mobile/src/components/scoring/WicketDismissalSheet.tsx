@@ -1,5 +1,4 @@
 import {
-  WicketDismissalModal as SharedWicketDismissalModal,
   WicketDismissalSheet as SharedWicketDismissalSheet,
   type WicketDismissalHandle,
   type WicketDismissalProps,
@@ -35,12 +34,5 @@ const SLOTS: WicketDismissalSlots = {
 export const WicketDismissalSheet = forwardRef<WicketDismissalHandle, WicketDismissalProps>(
   function WicketDismissalSheet(props, ref): ReactElement {
     return <SharedWicketDismissalSheet ref={ref} {...props} slots={SLOTS} />;
-  },
-);
-
-/** Cockpit wicket dialog (centred modal, 4-column grid). */
-export const WicketDismissalModal = forwardRef<WicketDismissalHandle, WicketDismissalProps>(
-  function WicketDismissalModal(props, ref): ReactElement {
-    return <SharedWicketDismissalModal ref={ref} {...props} slots={SLOTS} />;
   },
 );

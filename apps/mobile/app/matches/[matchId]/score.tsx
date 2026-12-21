@@ -8,69 +8,33 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ScoringModalHost } from '@acc/scoring-ui';
 
-import {
-  BonusRunsDialog,
-  CockpitBonusRunsDialog,
-} from '../../../src/components/scoring/BonusRunsDialog';
+import { BonusRunsDialog } from '../../../src/components/scoring/BonusRunsDialog';
 import { ByesDialog } from '../../../src/components/scoring/ByesDialog';
-import {
-  CatchDropFielderPicker,
-  CockpitCatchDropFielderPicker,
-} from '../../../src/components/scoring/CatchDropFielderPicker';
-import {
-  CockpitHeaderTrailing,
-  CockpitScoringDialogs,
-  CockpitScoringScreen,
-  useCockpitScoring,
-} from '../../../src/components/scoring/CockpitScoringScreen';
+import { CatchDropFielderPicker } from '../../../src/components/scoring/CatchDropFielderPicker';
 import { LegByesDialog } from '../../../src/components/scoring/LegByesDialog';
 import {
   MobileScoringScreen,
   ScoringViewToggle,
   type ScoringViewTab,
 } from '../../../src/components/scoring/MobileScoringScreen';
-import {
-  CockpitMoreOptionsModal,
-  MoreOptionsModal,
-} from '../../../src/components/scoring/MoreOptionsModal';
+import { MoreOptionsModal } from '../../../src/components/scoring/MoreOptionsModal';
 import { NoBallDialog } from '../../../src/components/scoring/NoBallDialog';
-import {
-  CockpitPenaltyRunsDialog,
-  PenaltyRunsDialog,
-} from '../../../src/components/scoring/PenaltyRunsDialog';
+import { PenaltyRunsDialog } from '../../../src/components/scoring/PenaltyRunsDialog';
 import {
   ChangeOversDialog,
   ChangeTargetBlockedDialog,
   ChangeTargetDialog,
-  CockpitChangeOversDialog,
-  CockpitChangeTargetBlockedDialog,
-  CockpitChangeTargetDialog,
-  CockpitEndInningsConfirmDialog,
-  CockpitScoringNotAllowedDialog,
   EndInningsConfirmDialog,
   ScoringNotAllowedDialog,
 } from '../../../src/components/scoring/ScoringAdminDialogs';
-import {
-  CockpitScorerRevokedDialog,
-  ScorerRevokedDialog,
-} from '../../../src/components/scoring/ScorerRevokedDialog';
-import {
-  CockpitShortRunDialog,
-  ShortRunDialog,
-} from '../../../src/components/scoring/ShortRunDialog';
-import {
-  WicketDismissalModal,
-  WicketDismissalSheet,
-} from '../../../src/components/scoring/WicketDismissalSheet';
+import { ScorerRevokedDialog } from '../../../src/components/scoring/ScorerRevokedDialog';
+import { ShortRunDialog } from '../../../src/components/scoring/ShortRunDialog';
+import { WicketDismissalSheet } from '../../../src/components/scoring/WicketDismissalSheet';
 import { WideBallDialog } from '../../../src/components/scoring/WideBallDialog';
 import { useScoringSheets } from '../../../src/components/scoring/useScoringSheets';
-import { CockpitSettingsModal } from '../../../src/components/scoring/cockpit/CockpitSettingsModal';
-import { ObsConnectionSettingsModal } from '../../../src/components/scoring/cockpit/ObsConnectionSettingsModal';
 import { Button, Text, FIELD_ORANGE } from '@acc/ui';
 import { ScreenHeader } from '../../../src/components/ui/ScreenHeader';
 import { useAuth } from '../../../src/lib/auth-context';
-import { getCockpitCapabilities, isCockpitEnvironment } from '../../../src/lib/cockpit-environment';
-import { useDesktopLayout } from '../../../src/lib/desktop-layout';
 import { homeRouteForUser } from '../../../src/lib/home-route';
 import {
   consumeScoringPickResult,
@@ -78,35 +42,16 @@ import {
 } from '../../../src/lib/scoring-pick-session';
 
 /**
- * Live scoring route. Picks mobile vs cockpit (the only place that decides), wires the
- * mode adapters into `useLiveScoring`, and mounts the shared sheets/dialogs.
+ * Live scoring route: wires the route adapters into `useLiveScoring` and mounts the
+ * shared sheets/dialogs.
  */
 export default function LiveScoringScreen(): React.ReactElement {
   const { matchId } = useLocalSearchParams<{ matchId: string }>();
   const router = useRouter();
   const { user, status: authStatus } = useAuth();
-  const { isDesktop } = useDesktopLayout();
-  const useCockpit = isCockpitEnvironment(isDesktop);
-  const WicketDialog = useCockpit ? WicketDismissalModal : WicketDismissalSheet;
-  const CatchDropDialog = useCockpit ? CockpitCatchDropFielderPicker : CatchDropFielderPicker;
-  const BonusDialog = useCockpit ? CockpitBonusRunsDialog : BonusRunsDialog;
-  const MoreDialog = useCockpit ? CockpitMoreOptionsModal : MoreOptionsModal;
-  const TargetBlockedDialog = useCockpit
-    ? CockpitChangeTargetBlockedDialog
-    : ChangeTargetBlockedDialog;
-  const NotAllowedDialog = useCockpit ? CockpitScoringNotAllowedDialog : ScoringNotAllowedDialog;
-  const EndInningsDialog = useCockpit ? CockpitEndInningsConfirmDialog : EndInningsConfirmDialog;
-  const PenaltyDialog = useCockpit ? CockpitPenaltyRunsDialog : PenaltyRunsDialog;
-  const ShortRun = useCockpit ? CockpitShortRunDialog : ShortRunDialog;
-  const TargetDialog = useCockpit ? CockpitChangeTargetDialog : ChangeTargetDialog;
-  const OversDialog = useCockpit ? CockpitChangeOversDialog : ChangeOversDialog;
-  const RevokedDialog = useCockpit ? CockpitScorerRevokedDialog : ScorerRevokedDialog;
-  const capabilities = getCockpitCapabilities();
   const [scoringViewTab, setScoringViewTab] = useState<ScoringViewTab>('live');
 
-  const cockpit = useCockpitScoring(capabilities, () => scoring);
-
-  const routeAdapters: LiveScoringAdapters = {
+  const adapters: LiveScoringAdapters = {
     requestBatterPick: ({ matchId: id, inningsId, role, otherSlotUserId, incomingSlot }) => {
       scoring.beginRoutePicker('batsman');
       router.push({
@@ -131,16 +76,11 @@ export default function LiveScoringScreen(): React.ReactElement {
         },
       });
     },
-    dismissBatterPick: () => cockpit.setBatsmanDialog(null),
     presentIncomingBatter: () => sheets.adapters.presentIncomingBatter(),
     isWicketSheetOpen: () => sheets.adapters.isWicketSheetOpen(),
     presentInningsEnd: () => sheets.adapters.presentInningsEnd(),
     onMatchCompleted: () => {
-      // Final contest decided → leave live scoring (plain Chrome).
-      // ASC Broadcast stays on the cockpit so Full Match Highlight can build + play.
-      if (!capabilities.nativeWindow) {
-        router.replace(`/matches/${matchId}/scorecard`);
-      }
+      router.replace(`/matches/${matchId}/scorecard`);
     },
     onSaved: () => {
       void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => undefined);
@@ -156,20 +96,14 @@ export default function LiveScoringScreen(): React.ReactElement {
       consumeRoutePick: consumeScoringPickResult,
       restoreRoutePick: setScoringPickResult,
     },
-    useCockpit ? { ...routeAdapters, ...cockpit.adapters } : routeAdapters,
+    adapters,
   );
-  // Cockpit: More's follow-up opens in the same update, so the modal host swaps content.
-  const sheets = useScoringSheets(scoring, useCockpit ? 0 : 50);
+  const sheets = useScoringSheets(scoring);
   const { match, card, inn } = scoring;
   const { refs } = sheets;
 
-  /** Deep-linked score has no history. Electron → Match-ID entry; browser → role home. */
+  /** Deep-linked score has no history, so back goes to the role home. */
   function goToRoleHome(): void {
-    const nativeWindow = capabilities.nativeWindow;
-    if (typeof nativeWindow?.returnToBroadcastHome === 'function') {
-      nativeWindow.returnToBroadcastHome();
-      return;
-    }
     router.replace(homeRouteForUser(user));
   }
 
@@ -231,14 +165,6 @@ export default function LiveScoringScreen(): React.ReactElement {
     );
   }
 
-  const keypadNotReady = scoring.keypadNotReady || cockpit.endOverStep != null;
-  const dialogOpen =
-    sheets.anyOpen ||
-    cockpit.showCockpitSettings ||
-    cockpit.showObsSettings ||
-    cockpit.batsmanDialog != null ||
-    cockpit.endOverStep != null;
-
   return (
     <SafeAreaView className="flex-1 bg-background" edges={['top']}>
       <ScreenHeader
@@ -246,42 +172,22 @@ export default function LiveScoringScreen(): React.ReactElement {
         showProfileMenu={false}
         onBack={goToRoleHome}
         trailing={
-          useCockpit && match ? (
-            <CockpitHeaderTrailing
-              scoring={scoring}
-              cockpit={cockpit}
-              capabilities={capabilities}
-              match={match}
-              onNewMatch={goToRoleHome}
-            />
-          ) : inn != null ? (
+          inn != null ? (
             <ScoringViewToggle value={scoringViewTab} onChange={setScoringViewTab} />
           ) : undefined
         }
       />
-      {useCockpit && match && matchId && (inn || capabilities.nativeWindow) ? (
-        <CockpitScoringScreen
-          scoring={scoring}
-          sheets={sheets}
-          matchId={matchId}
-          match={match}
-          user={user}
-          keypadNotReady={keypadNotReady}
-          dialogOpen={dialogOpen}
-        />
-      ) : (
-        <MobileScoringScreen
-          scoring={scoring}
-          sheets={sheets}
-          user={user}
-          viewTab={scoringViewTab}
-          keypadNotReady={keypadNotReady}
-          onBack={goToRoleHome}
-        />
-      )}
+      <MobileScoringScreen
+        scoring={scoring}
+        sheets={sheets}
+        user={user}
+        viewTab={scoringViewTab}
+        keypadNotReady={scoring.keypadNotReady}
+        onBack={goToRoleHome}
+      />
 
       <ScoringModalHost>
-        <CatchDropDialog
+        <CatchDropFielderPicker
           ref={refs.catchDrop}
           matchId={matchId ?? ''}
           inningsId={inn?.inningsId ?? ''}
@@ -295,7 +201,7 @@ export default function LiveScoringScreen(): React.ReactElement {
           }}
         />
 
-        <WicketDialog
+        <WicketDismissalSheet
           ref={refs.wicket}
           matchId={matchId ?? ''}
           inningsId={inn?.inningsId ?? ''}
@@ -354,7 +260,7 @@ export default function LiveScoringScreen(): React.ReactElement {
           }}
         />
 
-        <BonusDialog
+        <BonusRunsDialog
           ref={refs.bonus}
           onOpen={() => sheets.setSheetOpen('bonus', true)}
           onCancel={() => sheets.setSheetOpen('bonus', false)}
@@ -364,30 +270,14 @@ export default function LiveScoringScreen(): React.ReactElement {
           }}
         />
 
-        <MoreDialog
+        <MoreOptionsModal
           ref={refs.more}
           onOpen={() => sheets.setSheetOpen('more', true)}
           onCancel={() => sheets.setSheetOpen('more', false)}
           onSelect={sheets.handleMoreSelect}
         />
 
-        {capabilities.obs ? (
-          <ObsConnectionSettingsModal
-            visible={cockpit.showObsSettings}
-            bridge={capabilities.obs}
-            onClose={() => cockpit.setShowObsSettings(false)}
-          />
-        ) : null}
-
-        <CockpitSettingsModal
-          visible={cockpit.showCockpitSettings}
-          matchId={matchId}
-          youtubeUrl={match?.youtubeUrl ?? null}
-          onClose={() => cockpit.setShowCockpitSettings(false)}
-          onYoutubeUrlSaved={scoring.setYoutubeUrl}
-        />
-
-        <TargetBlockedDialog
+        <ChangeTargetBlockedDialog
           ref={refs.changeTargetBlocked}
           onOpen={() => sheets.setSheetOpen('changeTargetBlocked', true)}
           onClose={() => {
@@ -396,13 +286,13 @@ export default function LiveScoringScreen(): React.ReactElement {
           }}
         />
 
-        <NotAllowedDialog
+        <ScoringNotAllowedDialog
           visible={scoring.scoringBlockedOpen}
           message={scoring.scoringBlockedMessage}
           onClose={scoring.dismissScoringBlocked}
         />
 
-        <EndInningsDialog
+        <EndInningsConfirmDialog
           ref={refs.endInnings}
           summary={scoring.inningsEnd}
           onOpen={() => sheets.setSheetOpen('endInnings', true)}
@@ -412,7 +302,7 @@ export default function LiveScoringScreen(): React.ReactElement {
           }}
         />
 
-        <PenaltyDialog
+        <PenaltyRunsDialog
           ref={refs.penalty}
           teamOptions={scoring.penaltyTeamOptions}
           onOpen={() => sheets.setSheetOpen('penalty', true)}
@@ -423,7 +313,7 @@ export default function LiveScoringScreen(): React.ReactElement {
           }}
         />
 
-        <ShortRun
+        <ShortRunDialog
           ref={refs.shortRun}
           onOpen={() => sheets.setSheetOpen('shortRun', true)}
           onCancel={sheets.closeMoreFlows}
@@ -433,7 +323,7 @@ export default function LiveScoringScreen(): React.ReactElement {
           }}
         />
 
-        <TargetDialog
+        <ChangeTargetDialog
           ref={refs.changeTarget}
           currentTarget={card?.effectiveTarget ?? inn?.target ?? null}
           onOpen={() => sheets.setSheetOpen('changeTarget', true)}
@@ -441,7 +331,7 @@ export default function LiveScoringScreen(): React.ReactElement {
           onConfirm={(target) => scoring.changeTarget(target, sheets.closeMoreFlows)}
         />
 
-        <OversDialog
+        <ChangeOversDialog
           ref={refs.changeOvers}
           currentOvers={scoring.totalOvers}
           legalBalls={inn?.legalBalls ?? 0}
@@ -450,7 +340,7 @@ export default function LiveScoringScreen(): React.ReactElement {
           onConfirm={(overs) => scoring.changeOvers(overs, sheets.closeMoreFlows)}
         />
 
-        <RevokedDialog
+        <ScorerRevokedDialog
           visible={scoring.scorerRevokedOpen}
           reason={scoring.scorerRevokedReason}
           onDismiss={() => {
@@ -458,16 +348,6 @@ export default function LiveScoringScreen(): React.ReactElement {
             router.replace(homeRouteForUser(user));
           }}
         />
-
-        {useCockpit && matchId && inn?.inningsId ? (
-          <CockpitScoringDialogs
-            scoring={scoring}
-            cockpit={cockpit}
-            matchId={matchId}
-            inningsId={inn.inningsId}
-            inn={inn}
-          />
-        ) : null}
       </ScoringModalHost>
     </SafeAreaView>
   );

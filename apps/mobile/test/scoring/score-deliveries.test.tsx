@@ -1,14 +1,13 @@
 /**
- * Characterization: non-wicket deliveries on the live scoring screen, both modes.
+ * Characterization: non-wicket deliveries on the live scoring screen.
  * Locks the request score.tsx sends, what the screen shows after the server
  * responds, and what Undo restores. Expectations describe CURRENT behaviour.
  */
 import { DeliveryType } from '@acc/types';
-import { act } from '@testing-library/react-native';
 
 import { AWAY, FakeScoringServer, HOME, MATCH_ID } from '@acc/scoring/testing/fake-scoring-server';
 import { probes } from './probes';
-import { MODES, api, lastDeliveryBody, renderScoreScreen, type ScoreDriver } from './score-harness';
+import { api, lastDeliveryBody, renderScoreScreen, type ScoreDriver } from './score-harness';
 
 const CREASE = { strikerId: 'h1', nonStrikerId: 'h2', bowlerId: 'a1' };
 
@@ -33,10 +32,10 @@ async function undoToStart(d: ScoreDriver, expectedVersion: number): Promise<voi
   });
 }
 
-describe.each(MODES)('deliveries (%s)', (mode) => {
+describe('deliveries', () => {
   let d: ScoreDriver;
   beforeEach(async () => {
-    d = await renderScoreScreen(mode, new FakeScoringServer());
+    d = await renderScoreScreen(new FakeScoringServer());
   });
 
   it.each([
@@ -70,7 +69,7 @@ describe.each(MODES)('deliveries (%s)', (mode) => {
       keypadDisabled: false,
       saveStatus: { kind: 'idle' },
     });
-    expect(d.opened()).toEqual({ sheets: [], route: null, cockpitDialogs: [] });
+    expect(d.opened()).toEqual({ sheets: [], route: null });
 
     await undoToStart(d, 2);
   });
@@ -115,7 +114,7 @@ describe.each(MODES)('deliveries (%s)', (mode) => {
     await d.wide(ran);
 
     expect(lastDeliveryBody()).toEqual({ type: DeliveryType.Wide, extraRuns: 1 + ran, ...CREASE });
-    expect(probes.WideBallDialog.presentCount()).toBe(mode === 'mobile' ? 1 : 0);
+    expect(probes.WideBallDialog.presentCount()).toBe(1);
     expect(d.view()).toMatchObject({
       score,
       overs: '0.0',
@@ -143,7 +142,7 @@ describe.each(MODES)('deliveries (%s)', (mode) => {
       ...boundary,
       ...CREASE,
     });
-    expect(probes.NoBallDialog.presentCount()).toBe(mode === 'mobile' ? 1 : 0);
+    expect(probes.NoBallDialog.presentCount()).toBe(1);
     expect(d.view()).toMatchObject({
       score,
       overs: '0.0',
@@ -163,7 +162,7 @@ describe.each(MODES)('deliveries (%s)', (mode) => {
     await d.bye(runs);
 
     expect(lastDeliveryBody()).toEqual({ type: DeliveryType.Bye, extraRuns: runs, ...CREASE });
-    expect(probes.ByesDialog.presentCount()).toBe(mode === 'mobile' ? 1 : 0);
+    expect(probes.ByesDialog.presentCount()).toBe(1);
     expect(d.view()).toMatchObject({
       score: `${runs}/0`,
       overs: '0.1',
@@ -184,7 +183,7 @@ describe.each(MODES)('deliveries (%s)', (mode) => {
     await d.legBye(runs);
 
     expect(lastDeliveryBody()).toEqual({ type: DeliveryType.LegBye, extraRuns: runs, ...CREASE });
-    expect(probes.LegByesDialog.presentCount()).toBe(mode === 'mobile' ? 1 : 0);
+    expect(probes.LegByesDialog.presentCount()).toBe(1);
     expect(d.view()).toMatchObject({
       score: `${runs}/0`,
       overs: '0.1',
@@ -299,7 +298,7 @@ describe.each(MODES)('deliveries (%s)', (mode) => {
   });
 });
 
-describe.each(MODES)('no-ball + byes / leg-byes (%s)', (mode) => {
+describe('no-ball + byes / leg-byes', () => {
   it.each([
     [
       { branch: 'BYE', byeRuns: 2 } as const,
@@ -318,7 +317,7 @@ describe.each(MODES)('no-ball + byes / leg-byes (%s)', (mode) => {
       { legByes: 1, noBalls: 1 },
     ],
   ])('no-ball + %o', async (selection, runsField, score, striker, code, extras) => {
-    const d = await renderScoreScreen(mode, new FakeScoringServer());
+    const d = await renderScoreScreen(new FakeScoringServer());
     await d.noBall(selection);
 
     expect(lastDeliveryBody()).toEqual({
@@ -331,24 +330,5 @@ describe.each(MODES)('no-ball + byes / leg-byes (%s)', (mode) => {
     expect(d.view()).toMatchObject({ score, overs: '0.0', striker, extras, balls: [code] });
 
     await undoToStart(d, 2);
-  });
-});
-
-describe('cockpit extras entry', () => {
-  it('accepts NoBallSelection on onNoBall (same branches as mobile)', async () => {
-    await renderScoreScreen('cockpit', new FakeScoringServer());
-    const onNoBall = probes.ScoringCockpit.props().onNoBall;
-    expect(typeof onNoBall).toBe('function');
-    expect(probes.NoBallDialog.presentCount()).toBe(0);
-  });
-
-  it('opens Penalty directly without the More sheet', async () => {
-    await renderScoreScreen('cockpit', new FakeScoringServer());
-    await act(async () => {
-      probes.ScoringCockpit.props().onPenalty();
-      await new Promise((resolve) => setTimeout(resolve, 60));
-    });
-    expect(probes.PenaltyRunsDialog.presentCount()).toBe(1);
-    expect(probes.MoreOptionsModal.presentCount()).toBe(0);
   });
 });

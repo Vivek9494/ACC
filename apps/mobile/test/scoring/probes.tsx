@@ -37,12 +37,6 @@ import type { ScoringSaveStatusBar } from '../../src/components/scoring/ScoringS
 import type { ShortRunDialog } from '../../src/components/scoring/ShortRunDialog';
 import type { WicketDismissalSheet } from '../../src/components/scoring/WicketDismissalSheet';
 import type { WideBallDialog } from '../../src/components/scoring/WideBallDialog';
-import type {
-  ConfirmNextBowlerDialog,
-  EndOverConfirmDialog,
-} from '../../src/components/scoring/cockpit/EndOverFlowDialogs';
-import type { ScoringCockpit } from '../../src/components/scoring/cockpit/ScoringCockpit';
-import type { SelectBatsmanDialog } from '../../src/components/scoring/cockpit/SelectBatsmanDialog';
 
 interface SheetHandle {
   present: () => void;
@@ -124,15 +118,7 @@ export const probes = {
   LiveScoringKeypad: createProbe<ComponentProps<typeof LiveScoringKeypad>>('LiveScoringKeypad'),
   ScoringSaveStatusBar:
     createProbe<ComponentProps<typeof ScoringSaveStatusBar>>('ScoringSaveStatusBar'),
-  // Cockpit
-  ScoringCockpit: createProbe<ComponentProps<typeof ScoringCockpit>>('ScoringCockpit'),
-  EndOverConfirmDialog:
-    createProbe<ComponentProps<typeof EndOverConfirmDialog>>('EndOverConfirmDialog'),
-  ConfirmNextBowlerDialog:
-    createProbe<ComponentProps<typeof ConfirmNextBowlerDialog>>('ConfirmNextBowlerDialog'),
-  SelectBatsmanDialog:
-    createProbe<ComponentProps<typeof SelectBatsmanDialog>>('SelectBatsmanDialog'),
-  // Sheets / dialogs mounted in both modes
+  // Sheets / dialogs
   WicketDismissalSheet:
     createProbe<ComponentProps<typeof WicketDismissalSheet>>('WicketDismissalSheet'),
   CatchDropFielderPicker:
@@ -166,16 +152,6 @@ export type ProbeName = keyof typeof probes;
 /** Module-shaped object for a jest.mock factory: { ExportName: probe component }. */
 export function probeModule(...names: ProbeName[]): Record<string, unknown> {
   return Object.fromEntries(names.map((name) => [name, probes[name].Component]));
-}
-
-/** Like {@link probeModule}, plus each `Cockpit<Name>` modal export mapped to the same probe. */
-export function cockpitProbeModule(...names: ProbeName[]): Record<string, unknown> {
-  return Object.fromEntries(
-    names.flatMap((name) => [
-      [name, probes[name].Component],
-      [`Cockpit${name}`, probes[name].Component],
-    ]),
-  );
 }
 
 /** Mock exports that render nothing and are never asserted on. */

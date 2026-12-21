@@ -1,5 +1,5 @@
 /**
- * Characterization: failed saves on the live scoring screen, both modes —
+ * Characterization: failed saves on the live scoring screen —
  * version conflicts (another device scored), timeouts, match-not-live,
  * scorer revocation, and Retry sharing the same post-save prompts as a first save.
  */
@@ -12,7 +12,7 @@ import { emitScorerRevoked } from '@acc/scoring/testing/live-socket-mock';
 import { WicketFlowType } from '../../src/components/scoring/WicketDismissalSheet';
 import { FakeScoringServer, MATCH_ID } from '@acc/scoring/testing/fake-scoring-server';
 import { probes, sheetLog } from './probes';
-import { MODES, api, renderScoreScreen, wicket, type ScoreDriver } from './score-harness';
+import { api, renderScoreScreen, wicket, type ScoreDriver } from './score-harness';
 
 const CONFLICT_MESSAGE = 'The scorecard changed on another device. Showing the latest score.';
 const TIMEOUT = new Error('Request timed out after 15000ms');
@@ -41,12 +41,12 @@ function seedNineWickets(server: FakeScoringServer): void {
   }
 }
 
-describe.each(MODES)('save failures (%s)', (mode) => {
+describe('save failures', () => {
   let server: FakeScoringServer;
   let d: ScoreDriver;
   beforeEach(async () => {
     server = new FakeScoringServer();
-    d = await renderScoreScreen(mode, server);
+    d = await renderScoreScreen(server);
   });
 
   describe('delivery version conflict', () => {
@@ -230,10 +230,10 @@ describe.each(MODES)('save failures (%s)', (mode) => {
   });
 });
 
-describe.each(MODES)('Retry runs the same post-save path (%s)', (mode) => {
+describe('Retry runs the same post-save path', () => {
   it('6th ball fails → Retry succeeds → End Over / next bowler opens', async () => {
     const server = new FakeScoringServer();
-    const d = await renderScoreScreen(mode, server);
+    const d = await renderScoreScreen(server);
     for (let i = 0; i < 5; i += 1) await d.runs(0);
     server.failNext('recordDelivery', TIMEOUT);
 
@@ -243,22 +243,17 @@ describe.each(MODES)('Retry runs the same post-save path (%s)', (mode) => {
       overs: '0.5',
       saveStatus: { kind: 'failed', label: '4', message: 'Save timed out. Tap Retry.' },
     });
-    expect(d.opened().cockpitDialogs).toEqual([]);
     expect(d.opened().route).toBeNull();
 
     await d.retrySave();
 
     expect(d.view()).toMatchObject({ score: '4/0', overs: '1.0', saveStatus: { kind: 'idle' } });
-    if (mode === 'cockpit') {
-      expect(d.opened().cockpitDialogs).toEqual(['EndOverConfirm']);
-    } else {
-      expect(d.opened().route).toBe('/matches/[matchId]/select-bowler');
-    }
+    expect(d.opened().route).toBe('/matches/[matchId]/select-bowler');
   });
 
   it('wicket ball fails → Retry → incoming-batter prompt opens', async () => {
     const server = new FakeScoringServer();
-    const d = await renderScoreScreen(mode, server);
+    const d = await renderScoreScreen(server);
     server.failNext('recordDelivery', TIMEOUT);
 
     await expect(d.wicket(wicket(WicketFlowType.Bowled, { dismissedId: 'h1' }))).rejects.toThrow(
@@ -284,7 +279,7 @@ describe.each(MODES)('Retry runs the same post-save path (%s)', (mode) => {
 
   it('after Retry, crease prompt opens wicket Next batter (not Select Batsman); pick re-enables keypad', async () => {
     const server = new FakeScoringServer();
-    const d = await renderScoreScreen(mode, server);
+    const d = await renderScoreScreen(server);
     server.failNext('recordDelivery', TIMEOUT);
 
     await expect(d.wicket(wicket(WicketFlowType.Bowled, { dismissedId: 'h1' }))).rejects.toThrow(
@@ -298,7 +293,6 @@ describe.each(MODES)('Retry runs the same post-save path (%s)', (mode) => {
     router.push.mockClear();
     await d.openIncomingBatterPrompt();
 
-    expect(d.opened().cockpitDialogs).not.toContain('SelectBatsman');
     expect(d.opened().route).toBeNull();
     expect(router.push).not.toHaveBeenCalled();
 
@@ -315,7 +309,7 @@ describe.each(MODES)('Retry runs the same post-save path (%s)', (mode) => {
 
   it('failed wicket → Retry succeeds → Confirm Wicket does not record a second wicket', async () => {
     const server = new FakeScoringServer();
-    const d = await renderScoreScreen(mode, server);
+    const d = await renderScoreScreen(server);
     const dismissal = wicket(WicketFlowType.Bowled, { dismissedId: 'h1' });
     server.failNext('recordDelivery', TIMEOUT);
 
@@ -341,7 +335,7 @@ describe.each(MODES)('Retry runs the same post-save path (%s)', (mode) => {
   it('innings-ending ball fails → Retry → innings-end confirm opens', async () => {
     const server = new FakeScoringServer();
     seedNineWickets(server);
-    const d = await renderScoreScreen(mode, server);
+    const d = await renderScoreScreen(server);
     const striker = d.view().striker!;
     server.failNext('recordDelivery', TIMEOUT);
 
@@ -353,50 +347,5 @@ describe.each(MODES)('Retry runs the same post-save path (%s)', (mode) => {
 
     expect(d.view()).toMatchObject({ score: '0/10', closed: true, saveStatus: { kind: 'idle' } });
     expect(d.opened().sheets).toContain('EndInningsConfirmDialog');
-  });
-});
-
-describe('cockpit over-end save conflict', () => {
-  it('leaves the failed 6th ball for Retry or Discard (nothing silently dropped)', async () => {
-    const server = new FakeScoringServer();
-    const d = await renderScoreScreen('cockpit', server);
-    for (let i = 0; i < 5; i += 1) await d.runs(0);
-    server.failNext('recordDelivery', conflict());
-
-    await d.runs(4);
-
-    expect(api.recordDelivery).toHaveBeenCalledTimes(6);
-    expect(d.opened().cockpitDialogs).toEqual([]);
-    expect(d.view()).toMatchObject({
-      score: '0/0',
-      overs: '0.5',
-      bowler: 'a1',
-      saveStatus: { kind: 'failed', label: '4', message: CONFLICT_MESSAGE },
-    });
-
-    await d.discardSave();
-    expect(d.view()).toMatchObject({ overs: '0.5', saveStatus: { kind: 'idle' } });
-    expect(api.recordDelivery).toHaveBeenCalledTimes(6);
-
-    server.failNext('recordDelivery', conflict());
-    await d.runs(4);
-    await d.retrySave();
-
-    expect(api.recordDelivery).toHaveBeenLastCalledWith(
-      MATCH_ID,
-      'inn-1',
-      expect.objectContaining({
-        type: DeliveryType.Legal,
-        runsBat: 4,
-        isBoundary: true,
-        expectedVersion: 6,
-      }),
-    );
-    expect(d.view()).toMatchObject({
-      score: '4/0',
-      overs: '1.0',
-      saveStatus: { kind: 'idle' },
-    });
-    expect(d.opened().cockpitDialogs).toEqual(['EndOverConfirm']);
   });
 });

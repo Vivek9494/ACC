@@ -1,5 +1,5 @@
 /**
- * Characterization: wickets on the live scoring screen, both modes. The wicket
+ * Characterization: wickets on the live scoring screen. The wicket
  * sheet is a probe; results are built the same way WicketDismissalSheet builds
  * them (see `wicket()` in the harness). Expectations describe CURRENT behaviour.
  */
@@ -12,26 +12,19 @@ import {
   WICKET_KEEPER,
 } from '@acc/scoring/testing/fake-scoring-server';
 import {
-  MODES,
   api,
   lastDeliveryBody,
   renderScoreScreen,
   wicket,
-  type Mode,
   type ScoreDriver,
 } from './score-harness';
 
 const CREASE = { strikerId: 'h1', nonStrikerId: 'h2', bowlerId: 'a1' };
 
-/** After a mid-innings wicket both modes show only the incoming-batter prompt. */
-function promptAfterWicket(_mode: Mode): string {
-  return 'Select incoming batter';
-}
-
-describe.each(MODES)('wickets (%s)', (mode) => {
+describe('wickets', () => {
   let d: ScoreDriver;
   beforeEach(async () => {
-    d = await renderScoreScreen(mode, new FakeScoringServer());
+    d = await renderScoreScreen(new FakeScoringServer());
   });
 
   it.each([
@@ -56,10 +49,10 @@ describe.each(MODES)('wickets (%s)', (mode) => {
       nonStriker: 'h2',
       bowlerFigures: '0.1-0-1',
       balls: ['W'],
-      prompt: promptAfterWicket(mode),
+      prompt: 'Select incoming batter',
       keypadDisabled: true,
     });
-    expect(d.opened()).toEqual({ sheets: [], route: null, cockpitDialogs: [] });
+    expect(d.opened()).toEqual({ sheets: [], route: null });
 
     await d.incoming('h3');
 

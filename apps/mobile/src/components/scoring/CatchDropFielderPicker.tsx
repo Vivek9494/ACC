@@ -1,5 +1,4 @@
 import {
-  CatchDropFielderModal,
   CatchDropFielderSheet,
   type CatchDropFielderPickerHandle,
   type CatchDropFielderPickerProps,
@@ -20,11 +19,3 @@ export const CatchDropFielderPicker = forwardRef<CatchDropFielderPickerHandle, C
     return <CatchDropFielderSheet ref={ref} {...props} slots={SLOTS} />;
   },
 );
-
-/** Cockpit dropped-catch fielder modal. */
-export const CockpitCatchDropFielderPicker = forwardRef<
-  CatchDropFielderPickerHandle,
-  CatchDropFielderPickerProps
->(function CockpitCatchDropFielderPicker(props, ref): ReactElement {
-  return <CatchDropFielderModal ref={ref} {...props} slots={SLOTS} />;
-});
