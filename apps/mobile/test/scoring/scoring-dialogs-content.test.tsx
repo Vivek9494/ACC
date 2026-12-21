@@ -143,19 +143,18 @@ describe('Short Run', () => {
     const onConfirm = jest.fn();
     render(<ShortRunModal ref={ref} onCancel={jest.fn()} onConfirm={onConfirm} />);
     present(ref);
-    expect(
-      screen.getByText('How many runs were completed before the short was signalled?'),
-    ).toBeTruthy();
+    expect(screen.getByText('Runs completed (including the short one)?')).toBeTruthy();
 
     pressAndHold('3');
-    expect(screen.getByText('1 short · credit 2')).toBeTruthy();
-    expect(screen.getByText('3 short · credit 0')).toBeTruthy();
+    expect(screen.getByText(/^Runs completed: 3\. .*Runs credited/)).toBeTruthy();
+    expect(screen.getByText('1 short · credited 2')).toBeTruthy();
+    expect(screen.getByText('3 short · credited 0')).toBeTruthy();
 
     fireEvent.press(screen.getByText('Back'));
     expect(screen.getByLabelText('6')).toBeTruthy();
 
     pressAndHold('2');
-    pressAndHold('1 short, credit 1');
+    pressAndHold('1 short, credited 1');
     expect(onConfirm).toHaveBeenCalledWith({ runsRun: 2, runsShort: 1 });
   });
 });

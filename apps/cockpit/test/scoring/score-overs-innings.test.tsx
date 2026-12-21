@@ -370,6 +370,11 @@ describe.each(MODES)('innings end (%s)', (mode) => {
 
     expect(d.view()).toMatchObject({ score: '6/0', overs: '0.1', closed: true });
     expect(d.opened().sheets).toContain('EndInningsConfirmDialog');
+    expect(probes.EndInningsConfirmDialog.props().summary).toEqual({
+      title: 'Target reached',
+      chaseLine: 'ACC 6 reached the target of 5 — finish the innings to complete the match.',
+      actionLabel: 'Finish innings',
+    });
     expect(probes.ScoringCockpit.props().resultLine).toBe('ACC 6 won by 10 wickets');
     expect(d.view().prompt).toBe('ACC 6 won by 10 wickets');
 

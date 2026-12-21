@@ -97,7 +97,10 @@ export function isInningsTransitionPending(
 export interface InningsEndSummary {
   /** "All out — 49/10 (8.1 ov)" / "Innings complete" / "Target reached". */
   title: string;
-  /** After the first innings: "ACC 6 need 50 runs from 150 balls". */
+  /**
+   * Body line. After the first innings: "ACC 6 need 50 runs from 150 balls"; when a chase
+   * reached its target: "ACC 6 reached the target of 37 — finish the innings…".
+   */
   chaseLine: string | null;
   /** Primary action: the first innings hands over to the chase. */
   actionLabel: string;
@@ -117,11 +120,19 @@ export function inningsEndSummary(
       : live.closeReason === InningsCloseReason.TargetReached
         ? 'Target reached'
         : 'Innings complete';
+  const labels = card.display.innings.find((row) => row.inningsId === live.inningsId);
   const firstInnings = live.inningsType === InningsType.Normal && live.sequence === 1;
-  if (!firstInnings) return { title, chaseLine: null, actionLabel: 'Finish innings' };
+  if (!firstInnings) {
+    const target = card.effectiveTarget ?? live.target;
+    const reached =
+      live.closeReason === InningsCloseReason.TargetReached && target != null
+        ? `${labels?.battingTeamName ?? 'The batting side'} reached the target of ${target} — finish the innings to complete the match.`
+        : null;
+    return { title, chaseLine: reached, actionLabel: 'Finish innings' };
+  }
 
   const chasingTeam =
-    card.display.innings.find((row) => row.inningsId === live.inningsId)?.bowlingTeamName ??
+    labels?.bowlingTeamName ??
     match.squads.find((s) => s.teamId === live.bowlingTeamId)?.teamName ??
     'Chasing side';
   const target = card.effectiveTarget ?? live.runs + 1;

@@ -252,8 +252,8 @@ export function ShortRunContent({
   const shortOptions = runsRun == null ? [] : Array.from({ length: runsRun }, (_, i) => i + 1);
   const subtitle =
     runsRun == null
-      ? 'How many runs were completed before the short was signalled?'
-      : `Ran ${runsRun}. How many were short? (Credits ${runsRun} minus shorts; strike follows ${runsRun}.)`;
+      ? 'Runs completed (including the short one)?'
+      : `Runs completed: ${runsRun}. How many were short? Runs credited = ${runsRun} minus shorts; strike follows ${runsRun}.`;
   const gridStyle = compact ? styles.gridCompact : styles.grid;
   const rowStyle = compact ? styles.gridRowCompact : styles.gridRow;
 
@@ -285,7 +285,7 @@ export function ShortRunContent({
                 <OptionButton
                   key={short}
                   label={`${short} short`}
-                  detail={`credit ${runsRun - short}`}
+                  detail={`credited ${runsRun - short}`}
                   selected={selected === short}
                   compact={compact}
                   onPress={() => dialog.pickRunsShort(short)}
