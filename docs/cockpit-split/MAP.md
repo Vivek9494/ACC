@@ -1,6 +1,6 @@
 # Cockpit / Mobile coupling map (Plan A — Step 0)
 
-Originally a read-only survey (Step 0). Updated through Step **2b** (2026-12-20). **Step 2a complete; 2b code complete and locally verified; preview check against production pending (§9.6).**
+Originally a read-only survey (Step 0). Updated through Step **2d** (2026-12-20). **Step 2 complete:** the cockpit is `apps/cockpit` (live on `asc-cockpit.netlify.app`, §10) and `apps/mobile` is the iOS/Android app only (§11).
 
 - **1b** — dead dialogs removed; §2 / §6 / R7 / R10.
 - **1c** — end-of-over aligned (ball saved first); cockpit no-ball + byes/LB; Electron always cockpit + `minWidth` 1024; Retry shares post-save prompts with first save. R1 / R2 resolved; R3 mitigated for Electron.
@@ -46,6 +46,8 @@ Originally a read-only survey (Step 0). Updated through Step **2b** (2026-12-20)
   - Auth: `@acc/api-client` session, `platform` header `web` / `electron`; "Remember me" and forgot password as on the old site (§9.2).
   - Tests: cockpit keyboard/focus suites moved from mobile; cockpit-mode characterization suite on the new route (`apps/cockpit/test/scoring`, edits listed in §9.4). Mobile's own dual-mode suites stay until the mobile cockpit code is removed.
   - Shared: `@acc/theme/tailwind-preset` (both apps); both Metro configs resolve `nativewind` / `react-native-css-interop` from the app (the packages' own peer variant left `@acc/ui` unstyled on iOS).
+- **2c** — `asc-cockpit.netlify.app` switched to `apps/cockpit`. See **§10**.
+- **2d** — cockpit, Electron and mobile-web code removed from `apps/mobile`. See **§11**.
 
 §0 is the current layout. §1 describes the **pre-1e** `score.tsx` monolith (line numbers approximate after 1c-2) and is kept as the coupling record; §0.4 maps each tag to its new home.
 
@@ -819,5 +821,29 @@ Doing only the dialogs + R4 first (about 4 days) removes the most painful coupli
 - **Verified on production:** all routes return the shell; bundle hash equals the clean local build; CORS allows the production origin; browser login and old-path redirects (user); Electron (`ASC_COCKPIT_URL=https://asc-cockpit.netlify.app pnpm dev:broadcast`) signs in as Club Manager and opens the scoring screen (user screenshot). No scoring writes were made by the agent.
 - **Gotcha:** unpackaged `pnpm dev:broadcast` loads `http://localhost:8086`, not production; set `ASC_COCKPIT_URL` to test production.
 - **Not verified:** OBS connection and overlays on production; API log check for platform=web/electron, version 1.1.0.
-- **Cleanup:** preview origin removed from Railway `CORS_ORIGINS` (verified not allowed). The `asc-cockpit-preview` Netlify site (id `71b7f306-69c0-4d24-a828-ce2ac22e9e08`) is unused and can be deleted.
-- **Leftovers:** the mobile cockpit code and dual-mode tests are still in `apps/mobile` (removal is a separate step).
+- **Cleanup:** preview origin removed from Railway `CORS_ORIGINS` (verified not allowed); `asc-cockpit-preview` Netlify site deleted.
+- **Rollback after 2d:** `apps/mobile/netlify.toml` is gone, so only "Publish deploy" on `6b287d1e605dd576fe0ce22b` still works (instant, static files). Do **not** switch the package directory back to `apps/mobile`: that build would have no config. The mobile cockpit code removed in 2d also means a rebuilt old site is no longer possible from `main`.
+
+## 11. Step 2d: mobile without the cockpit (2026-12-20)
+
+**Step 2 complete.** `apps/mobile` is the iOS/Android app only; `apps/cockpit` is untouched (its web export hash is unchanged: `index-e303a979…`, same as production).
+
+- **Scoring route:** `score.tsx` renders `MobileScoringScreen` only (route adapters, sheets, no mode switch). `useScoringSheets` always uses the 50 ms gorhom hand-off. The dialog wrapper modules export only the sheet presentations; `ConfirmSheetProvider` always renders `ConfirmSheet` (it is still the app-wide `ScoringModalHost`).
+- **Deleted:** `components/scoring/cockpit/` (34 files), `CockpitScoringScreen`, `app/broadcast-home`, `lib/cockpit-environment`, `lib/desktop-layout`, `lib/asc-broadcast-bridge`, `types/asc-broadcast`, `lib/overlay-url`, keyboard shortcuts (`useScoringKeyboardShortcuts`, `scoring-keyboard-map`), the Electron branches in `_layout` / `login` / `forced-password-change` / `Select` / `configure-api-client` (platform header is now `ios` / `android` / `web`).
+- **Mobile web (D5):** removed `apps/mobile/netlify.toml`, `export:web`, `scripts/flatten-web-assets.js`, `public/download` (served by `apps/cockpit`), the web favicon, the `app.json` `web` block, `TournamentLocationMap.web.tsx` and the `web` Jest project. Nothing needed the Expo web target, so it is gone (`expo start --web` no longer works for mobile). `pnpm dev:mobile:local` (practice API for the simulators) is unchanged.
+- **Dependencies:** removed `react-native-web`, `react-dom`, `@testing-library/react`, `@testing-library/dom`, `@testing-library/user-event`. Mobile never had OBS/overlay/clip/keyboard libraries of its own. Removing any mobile dependency makes pnpm re-resolve an optional `supports-color` peer and duplicate `react-native` (tests fail, bundle grows); `pnpm dedupe` after the change fixes it.
+- **iOS export** (`expo export --platform ios`): 3,042 → 3,007 modules; Hermes bundle 8.61 MB → 8.39 MB; export 19 MB → 18 MB.
+- **Tests:** mobile 243 → 161. The characterization suites (`score-*.test.tsx`, smoke) run mobile only; the cockpit copies were already in `apps/cockpit/test/scoring`. Kept in mobile: `use-live-scoring.test.tsx` (the shared hook's End Over adapter path, tested nowhere else) and `scoring-dialogs-content.test.tsx` (shared dialog content, rendered through the modal shell because it needs no gorhom).
+- **Stays on purpose:** the admin "Broadcast" message feature (`app/admin/broadcast`, `BroadcastBanner`, …) is an in-app announcement, unrelated to ASC Broadcast. Match details still show the match ID "for the OBS overlay" (admins copy it into ASC Broadcast).
+
+**Remaining leftovers (after Step 2):**
+
+- **Remove the legacy no-`deliveryId` undo path once the legacy-undo warning count reaches 0** (all clients ≥ 1.1.0; see 1c-2).
+- `Platform.OS === 'web'` branches in mobile (11 files, e.g. `secure-storage`, `auth-context`) are now dead code.
+- `SECRETS_SCAN_OMIT_PATHS = "apps/mobile/**"` in `apps/cockpit/netlify.toml` stays while the Maps key is in `apps/mobile/app.json`.
+- Your local `apps/mobile/.env` may still set `EXPO_PUBLIC_OVERLAY_URL`; mobile ignores it.
+- web-admin still uses its own fetch layer (not `@acc/api-client` scoring helpers).
+- 2a leftovers still open: mid-over replacement bowler (Law 17.8), no `5B nb` row, LBW summary without the batter's name, `ConfirmModal` outside the host, `CockpitHeaderMenus` not on the host.
+- 2b leftovers: THIS OVER shows "—" for an extras-only new over; Undo isn't greyed at 0.0; Expo patch versions behind recommended (both apps, kept equal).
+- Not verified on production (2c): OBS connection and overlays; API log check for platform / version 1.1.0.
+- R8: the Electron preload contract (`apps/cockpit` types vs `broadcast-desktop/src/panel-preload.js`) is still kept in step by hand.
