@@ -112,7 +112,7 @@ function KeyCap({
     <Pressable
       disabled={disabled || busy || !onPress}
       onPress={onPress}
-      className={`h-7 min-w-0 items-center justify-center rounded px-0.5 ${className} ${
+      className={`h-6 min-w-0 items-center justify-center rounded px-0.5 ${className} ${
         notReady ? 'opacity-40' : 'active:opacity-80'
       }`}
       accessibilityRole="button"
