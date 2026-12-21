@@ -1,6 +1,6 @@
 # Cockpit / Mobile coupling map (Plan A — Step 0)
 
-Originally a read-only survey (Step 0). Updated through Step **2b** (2026-12-20). **Step 2a complete; 2b code complete, checks pending (§9.6).**
+Originally a read-only survey (Step 0). Updated through Step **2b** (2026-12-20). **Step 2a complete; 2b code complete and locally verified; preview check against production pending (§9.6).**
 
 - **1b** — dead dialogs removed; §2 / §6 / R7 / R10.
 - **1c** — end-of-over aligned (ball saved first); cockpit no-ball + byes/LB; Electron always cockpit + `minWidth` 1024; Retry shares post-save prompts with first save. R1 / R2 resolved; R3 mitigated for Electron.
@@ -791,5 +791,8 @@ Doing only the dialogs + R4 first (about 4 days) removes the most painful coupli
 | Check | Status |
 |---|---|
 | Tests / typecheck / lint | pass (cockpit 140 tests; lint 226 errors, unchanged) |
-| Preview against production (admin login + home) | pending: Netlify visitor protection returns 401; preview origin not yet in `CORS_ORIGINS` |
-| Local full pass (practice match) | pending |
+| Preview against production (admin login + home) | pending: the site still has Netlify team-login protection (`sso_login`, all deploys; on by default for the team), so it returns 401; production CORS does not yet allow the preview origin |
+| Local full pass (practice match) | pass: forced password change, remember-me, forgot password page, old-path redirects, home, every extra and wicket type, More options, catch drop, undo, Next Bowler, chase to result, keyboard (focus, Enter, Esc), no console errors, Montserrat loads |
+| Sizes 1366×768 / 1440×900 / 1920×1080 | pass after fix: at 1366×768 the last keypad row was cut off (the 2a check had not accounted for the panel clip and status bar); keys are now `h-6` (24px), last row ends at 732px of the 744px visible |
+
+- **2b leftovers (same code as production mobile, not regressions):** at 1366 and 1440 wide the Ball by Ball table is wider than its panel (Wkt half-cut, Video needs a sideways scroll); a long THIS OVER strip scrolls to the end and clips the first chip; short-run ball row has no short-run label; dropped-catch row doesn't name the fielder; the "Target reached" dialog has no body text and focuses Finish; logout confirm focuses the destructive button; the Remember-me checkbox lacks `aria-checked`; `/tournaments` flashes "Page not found" before the redirect.
