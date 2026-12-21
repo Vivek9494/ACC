@@ -4,7 +4,7 @@
   "private": true,
   "main": "index.js",
   "scripts": {
-    "dev": "expo start --web --port 8086",
+    "dev": "pnpm --filter '@acc/cockpit^...' run build && expo start --web --port 8086",
     "predev": "pnpm --filter @acc/types build && pnpm --filter @acc/theme build && pnpm --filter @acc/api-client build && pnpm --filter @acc/scoring build",
     "export:web": "expo export --platform web --output-dir dist && node scripts/flatten-web-assets.js",
     "typecheck": "tsc --noEmit",
