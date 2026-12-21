@@ -11,11 +11,11 @@ import {
   type SquadPlayerView,
 } from '@acc/types';
 import type { ViewStyle } from 'react-native';
-import { Pressable, View } from 'react-native';
+import { Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
 
 import { useScoringKeyboardShortcuts } from '../../../hooks/useScoringKeyboardShortcuts';
 import { COCKPIT_MAX_WIDTH_PX } from '../../../lib/desktop-layout';
-import { freshestScorecard, useLiveScore } from '@acc/api-client';
+import { freshestScorecard, isMatchScoringAllowed, useLiveScore } from '@acc/api-client';
 import { Text } from '@acc/ui';
 import { ScoringSaveStatusBar, type ScoringSaveStatus } from '../ScoringSaveStatusBar';
 import type { NoBallDeliverySelection as NoBallSelection } from '@acc/api-client';
@@ -58,16 +58,21 @@ const COCKPIT_SHELL: ViewStyle = {
   maxWidth: COCKPIT_MAX_WIDTH_PX,
 };
 
+/** Short windows (1366×768 laptops): tighter gaps so the keypad stays above the status bar. */
+const COMPACT_MAX_HEIGHT_PX = 800;
+
 const COCKPIT_ROOT: ViewStyle = {
   flex: 1,
   minHeight: 0,
   minWidth: 0,
   width: '100%',
-  gap: 7,
-  padding: 7,
-  // Keep grid paint inside the shell — children scroll internally if needed.
-  overflow: 'hidden',
 };
+
+/** Fills the window when it fits; scrolls (never clips) when it doesn't. */
+function cockpitRootContent(compact: boolean): ViewStyle {
+  const gap = compact ? 4 : 7;
+  return { flexGrow: 1, minWidth: 0, width: '100%', gap, padding: gap };
+}
 
 const TOP_GRID: ViewStyle = {
   display: 'grid' as unknown as ViewStyle['display'],
@@ -290,6 +295,8 @@ export function ScoringCockpit({
   const matchFolderStamp = formatMatchFolderStamp(match);
   const scoringReady = Boolean(displayInnings && displayCard);
   const showBallLevel = scorecardHasBallByBall(displayCard ?? card);
+  const compact = useWindowDimensions().height <= COMPACT_MAX_HEIGHT_PX;
+  const rootContent = cockpitRootContent(compact);
 
   useScoringKeyboardShortcuts({
     enabled: keyboardEnabled && scoringReady,
@@ -337,10 +344,11 @@ export function ScoringCockpit({
             ) : null}
           </View>
 
-          <View style={COCKPIT_ROOT}>
-            <View style={TOP_GRID}>
-              <View style={STACK_COL}>
+          <ScrollView style={COCKPIT_ROOT} contentContainerStyle={rootContent}>
+            <View style={[TOP_GRID, { gap: rootContent.gap }]}>
+              <View style={[STACK_COL, { gap: rootContent.gap }]}>
                 <ScoreSummaryPanel
+                  compact={compact}
                   matchId={matchId}
                   match={match}
                   innings={displayInnings}
@@ -357,6 +365,7 @@ export function ScoringCockpit({
                   onPickNonStriker={onPickNonStriker}
                   onPickBowler={onPickBowler}
                   onUndo={onUndo}
+                  undoDisabled={!isMatchScoringAllowed(match)}
                   working={working}
                   pendingLabel={pendingLabel}
                   pendingFailed={pendingFailed}
@@ -364,6 +373,7 @@ export function ScoringCockpit({
                   onTossRecorded={onTossRecorded}
                 />
                 <ScoringInputPanel
+                  compact={compact}
                   disabled={keypadDisabled || !scoringReady}
                   busy={keypadBusy}
                   onRuns={onRuns}
@@ -408,7 +418,7 @@ export function ScoringCockpit({
               </View>
             </View>
 
-            <View style={BOTTOM_BAND}>
+            <View style={[BOTTOM_BAND, { gap: rootContent.gap }]}>
               <View style={OVERLAY_CONTROL_COL}>
                 {displayInnings && displayCard ? (
                   <OverlayControlPanel
@@ -451,7 +461,7 @@ export function ScoringCockpit({
                 />
               </View>
             </View>
-          </View>
+          </ScrollView>
 
           <View className="h-6 flex-row items-center gap-4 border-t border-outline-variant bg-surface px-3">
             <Text className="font-sans text-caption text-on-surface-variant" numberOfLines={1}>

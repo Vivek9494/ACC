@@ -56,6 +56,8 @@ const NO_BALL_SOURCE_OPTIONS: readonly { value: NoBallBranch; label: string }[] 
 
 export interface ScoringInputPanelProps {
   disabled: boolean;
+  /** Short window: tighter gaps between clusters (keys stay 28px). */
+  compact?: boolean;
   /** Saving — ignore presses, keep full opacity. */
   busy?: boolean;
   onRuns: (runs: number, isBoundary: boolean) => void;
@@ -112,7 +114,7 @@ function KeyCap({
     <Pressable
       disabled={disabled || busy || !onPress}
       onPress={onPress}
-      className={`h-6 min-w-0 items-center justify-center rounded px-0.5 ${className} ${
+      className={`h-7 min-w-0 items-center justify-center rounded px-0.5 ${className} ${
         notReady ? 'opacity-40' : 'active:opacity-80'
       }`}
       accessibilityRole="button"
@@ -176,6 +178,7 @@ function noBallSelection(branch: NoBallBranch, runs: number): NoBallSelection {
 
 export function ScoringInputPanel({
   disabled,
+  compact = false,
   busy = false,
   onRuns,
   onWide,
@@ -206,7 +209,9 @@ export function ScoringInputPanel({
 
   return (
     <CockpitPanel title="Scoring" live bodyNoPad fitContent>
-      <View className="flex-row flex-wrap items-end gap-x-2.5 gap-y-2 px-1.5 py-1.5">
+      <View
+        className={`flex-row flex-wrap items-end gap-x-2.5 px-1.5 ${compact ? 'gap-y-1 py-1' : 'gap-y-2 py-1.5'}`}
+      >
         <Cluster label="Runs off the bat">
           {RUNS_OFF_BAT.flat().map(({ runs, boundary }) => (
             <KeyCap

@@ -1,3 +1,4 @@
+import { recentBallChipStyle } from '@acc/scoring-ui';
 import {
   BALLS_PER_OVER,
   groupTimelineByOver,
@@ -5,7 +6,58 @@ import {
   type FallOfWicket,
   type InningsScorecard,
   type OverSummary,
+  type TimelineEntry,
 } from '@acc/types';
+
+/** "sr" on a ball with a short run; empty otherwise. */
+export function shortRunMark(entry: Pick<TimelineEntry, 'runsShort'>): string {
+  return (entry.runsShort ?? 0) > 0 ? 'sr' : '';
+}
+
+/** Fielder who dropped the catch recorded at `sequence`, if any. */
+export function dropFielderId(
+  innings: Pick<InningsScorecard, 'droppedCatchEvents'>,
+  sequence: number,
+): string | null {
+  return innings.droppedCatchEvents?.find((event) => event.sequence === sequence)?.fielderId ?? null;
+}
+
+export interface OverChip {
+  key: string;
+  /** Engine code — drives the chip colours. */
+  code: string;
+  label: string;
+  /** Hover / screen-reader text. */
+  title: string;
+}
+
+/** Chips for the over in progress: short runs read "1 sr", drops name the fielder. */
+export function currentOverChips(
+  innings: Pick<InningsScorecard, 'legalBalls' | 'recentOvers' | 'timeline' | 'droppedCatchEvents'>,
+  nameOf: (id: string | null) => string,
+): OverChip[] {
+  const over = currentOverSummary(innings);
+  if (!over) return [];
+  return innings.timeline
+    .filter((entry) => entry.overNumber === over.overNumber)
+    .map((entry) => {
+      const base = recentBallChipStyle(entry.code, false).label;
+      const sr = shortRunMark(entry);
+      const fielderId = entry.code === 'Drop' ? dropFielderId(innings, entry.sequence) : null;
+      const shorts = entry.runsShort ?? 0;
+      const detail = fielderId
+        ? `Dropped by ${nameOf(fielderId)}`
+        : sr
+          ? `${entry.description} (${shorts} short)`
+          : entry.description;
+      return {
+        key: String(entry.sequence),
+        code: entry.code,
+        label: sr ? `${base} ${sr}` : base,
+        title: entry.label ? `${entry.label}: ${detail}` : detail,
+      };
+    });
+}
 
 /** Hover text for the bowler field: full name plus the extras columns the compact row drops. */
 export function bowlerFieldTooltip(

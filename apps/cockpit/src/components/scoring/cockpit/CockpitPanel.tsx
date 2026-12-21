@@ -20,6 +20,7 @@ export function CockpitPanel({
    * content cannot grow the grid row (Ball by Ball / Main Scoreboard).
    */
   bodyAbsolute,
+  dense,
   style,
 }: {
   title: string;
@@ -31,6 +32,8 @@ export function CockpitPanel({
   bodyNoPad?: boolean;
   fitContent?: boolean;
   bodyAbsolute?: boolean;
+  /** Tighter body padding for short windows. */
+  dense?: boolean;
   style?: object;
 }): React.ReactElement {
   const rootStyle: ViewStyle = fitContent
@@ -66,7 +69,7 @@ export function CockpitPanel({
         ) : null}
       </View>
       <View
-        className={`min-h-0 ${bodyNoPad ? '' : 'p-2.5'}`}
+        className={`min-h-0 ${bodyNoPad ? '' : dense ? 'px-2.5 py-1.5' : 'p-2.5'}`}
         style={bodyStyle}
       >
         {children}

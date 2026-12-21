@@ -21,12 +21,13 @@ import { CockpitPanel } from './CockpitPanel';
 import { CockpitRecordTossDialog } from './CockpitRecordTossDialog';
 import {
   bowlerFieldTooltip,
-  currentOverSummary,
+  currentOverChips,
   currentRunRate,
   lastFiveOversLine,
   lastWicketLine,
   oversRemainingText,
   partnershipBoundaryCounts,
+  type OverChip,
 } from './cockpit-stats';
 
 export interface ScoreSummaryPanelProps {
@@ -49,6 +50,10 @@ export interface ScoreSummaryPanelProps {
   onPickBowler: () => void;
   /** Live undo last delivery (same as keyboard Backspace). */
   onUndo: () => void;
+  /** Scoring no longer allowed (match completed) — Undo greys out like the keypad. */
+  undoDisabled?: boolean;
+  /** Short window: tighter spacing (see ScoringCockpit). */
+  compact?: boolean;
   working?: boolean;
   pendingLabel?: string | null;
   pendingFailed?: boolean;
@@ -105,12 +110,16 @@ const PLAY_GRID: ViewStyle = {
   borderTopColor: '#e7e5e4',
 } as ViewStyle;
 
+const PLAY_GRID_COMPACT: ViewStyle = { gap: 6, marginTop: 6, paddingTop: 6 };
+
 const PLAY_COL: ViewStyle = {
   minWidth: 0,
   display: 'flex',
   flexDirection: 'column',
   gap: 10,
 };
+
+const PLAY_COL_COMPACT: ViewStyle = { gap: 6 };
 
 /** Fixed-width numeric columns so R/B/4/6 and O/M/R/W line up. */
 const STAT_CELL_W = 28;
@@ -293,69 +302,130 @@ function StatValues({
   );
 }
 
-/** Current-over delivery chips — same colour mapping as mobile RecentBallsStrip. */
+/** Fade over a clipped edge of the chip row (web gradient; RN has no gradient style). */
+function EdgeFade({ side }: { side: 'left' | 'right' }): React.ReactElement {
+  return createElement('div', {
+    'aria-hidden': true,
+    style: {
+      position: 'absolute',
+      top: 0,
+      bottom: 0,
+      [side]: 0,
+      width: 18,
+      pointerEvents: 'none',
+      background: `linear-gradient(to ${side === 'left' ? 'right' : 'left'}, ${colors.surface}, transparent)`,
+    },
+  });
+}
+
+function StripScrollButton({
+  direction,
+  onPress,
+}: {
+  direction: 'left' | 'right';
+  onPress: () => void;
+}): React.ReactElement {
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={direction === 'left' ? 'Earlier balls this over' : 'Later balls this over'}
+      className="h-6 w-5 shrink-0 items-center justify-center rounded active:bg-press web:hover:bg-press"
+    >
+      <Text className="font-sans-bold text-caption text-on-surface-variant">
+        {direction === 'left' ? '‹' : '›'}
+      </Text>
+    </Pressable>
+  );
+}
+
+/**
+ * Current-over chips — same colour mapping as mobile RecentBallsStrip. One row pinned to the
+ * newest ball; when it overflows, the clipped edge fades and ‹ › scroll it.
+ */
 function ThisOverBalls({
-  balls,
+  chips,
   pendingLabel,
   pendingFailed,
 }: {
-  balls: readonly string[];
+  chips: readonly OverChip[];
   pendingLabel?: string | null;
   pendingFailed?: boolean;
 }): React.ReactElement {
   const scrollRef = useRef<ScrollView>(null);
-  if (balls.length === 0 && !pendingLabel) {
+  const [scroll, setScroll] = useState({ x: 0, view: 0, content: 0 });
+  if (chips.length === 0 && !pendingLabel) {
     return (
-      <Text className="min-w-0 flex-1 font-sans-medium text-[12px] text-on-surface-variant">—</Text>
+      <Text className="min-w-0 flex-1 font-sans-medium text-caption text-on-surface-variant">—</Text>
     );
   }
 
-  // One scrolling row (pinned to the newest ball) so a long over never grows the panel.
+  const overflows = scroll.content > scroll.view + 1;
+  const clippedLeft = overflows && scroll.x > 1;
+  const clippedRight = overflows && scroll.x + scroll.view < scroll.content - 1;
+  const page = (sign: 1 | -1): void =>
+    scrollRef.current?.scrollTo({ x: Math.max(0, scroll.x + sign * scroll.view * 0.8), animated: true });
+
   return (
-    <ScrollView
-      ref={scrollRef}
-      horizontal
-      showsHorizontalScrollIndicator={false}
-      style={{ flex: 1, minWidth: 0 }}
-      contentContainerStyle={{ alignItems: 'center', gap: 4 }}
-      onContentSizeChange={() => scrollRef.current?.scrollToEnd({ animated: false })}
-    >
-      {balls.map((code, index) => {
-        const chip = recentBallChipStyle(code, false);
-        const textSize =
-          chip.label.length > 3
-            ? 'text-[8px]'
-            : chip.label.length > 2
-              ? 'text-[9px]'
-              : 'text-[10px]';
-        return (
-          <View
-            key={`${index}-${code}`}
-            className={`h-6 min-w-6 items-center justify-center rounded-full px-0.5 ${chip.bgClass}`}
-            accessibilityLabel={`Ball ${index + 1}: ${chip.label}`}
-          >
-            <Text className={`font-sans-bold ${textSize} ${chip.textClass}`} numberOfLines={1}>
-              {chip.label}
-            </Text>
-          </View>
-        );
-      })}
-      {pendingLabel ? (
-        <View
-          className={`h-6 min-w-6 items-center justify-center rounded-full border border-dashed px-0.5 ${pendingFailed ? 'border-error bg-error-container' : 'border-primary bg-primary-50'}`}
-          accessibilityLabel={
-            pendingFailed ? `Not saved ${pendingLabel}` : `Saving ${pendingLabel}`
-          }
+    <View className="min-w-0 flex-1 flex-row items-center">
+      {clippedLeft ? <StripScrollButton direction="left" onPress={() => page(-1)} /> : null}
+      <View className="min-w-0 flex-1" style={{ position: 'relative' }}>
+        <ScrollView
+          ref={scrollRef}
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          scrollEventThrottle={16}
+          contentContainerStyle={{ alignItems: 'center', gap: 4 }}
+          onLayout={(e) => {
+            const view = e.nativeEvent.layout.width;
+            setScroll((s) => ({ ...s, view }));
+          }}
+          onScroll={(e) => {
+            const x = e.nativeEvent.contentOffset.x;
+            setScroll((s) => ({ ...s, x }));
+          }}
+          onContentSizeChange={(content) => {
+            // Pinned to the newest ball; a shrink (new over) may not fire onScroll.
+            setScroll((s) => ({ ...s, content, x: Math.max(0, content - s.view) }));
+            scrollRef.current?.scrollToEnd({ animated: false });
+          }}
         >
-          <Text
-            className={`font-sans-bold text-[10px] ${pendingFailed ? 'text-error' : 'text-primary'}`}
-            numberOfLines={1}
-          >
-            {pendingLabel}
-          </Text>
-        </View>
-      ) : null}
-    </ScrollView>
+          {chips.map((chip) => {
+            const style = recentBallChipStyle(chip.code, false);
+            return createElement(
+              'div',
+              { key: chip.key, title: chip.title, style: { display: 'contents' } },
+              <View
+                className={`h-6 min-w-6 items-center justify-center rounded-full px-1.5 ${style.bgClass}`}
+                accessibilityLabel={chip.title}
+              >
+                <Text className={`font-sans-bold text-caption ${style.textClass}`} numberOfLines={1}>
+                  {chip.label}
+                </Text>
+              </View>,
+            );
+          })}
+          {pendingLabel ? (
+            <View
+              className={`h-6 min-w-6 items-center justify-center rounded-full border border-dashed px-1.5 ${pendingFailed ? 'border-error bg-error-container' : 'border-primary bg-primary-50'}`}
+              accessibilityLabel={
+                pendingFailed ? `Not saved ${pendingLabel}` : `Saving ${pendingLabel}`
+              }
+            >
+              <Text
+                className={`font-sans-bold text-caption ${pendingFailed ? 'text-error' : 'text-primary'}`}
+                numberOfLines={1}
+              >
+                {pendingLabel}
+              </Text>
+            </View>
+          ) : null}
+        </ScrollView>
+        {clippedLeft ? <EdgeFade side="left" /> : null}
+        {clippedRight ? <EdgeFade side="right" /> : null}
+      </View>
+      {clippedRight ? <StripScrollButton direction="right" onPress={() => page(1)} /> : null}
+    </View>
   );
 }
 
@@ -412,6 +482,8 @@ export function ScoreSummaryPanel({
   onPickNonStriker,
   onPickBowler,
   onUndo,
+  undoDisabled = false,
+  compact = false,
   working,
   pendingLabel = null,
   pendingFailed = false,
@@ -460,7 +532,8 @@ export function ScoreSummaryPanel({
   const nonStrikerName = nonStrikerId ? nameOf(nonStrikerId) : 'Select non-striker';
   const nonStrikerChangeAllowed = canCorrectNonStriker(nonStrikerId, nonStrikerCard);
   const bowlerName = bowlerId ? nameOf(bowlerId) : 'Select bowler';
-  const thisOverBalls = currentOverSummary(innings)?.balls ?? [];
+  const thisOverChips = currentOverChips(innings, nameOf);
+  const playCol = compact ? [PLAY_COL, PLAY_COL_COMPACT] : PLAY_COL;
   const partnership = innings.partnership;
   const partnershipBounds = partnershipBoundaryCounts(innings);
   const partnershipStats: (string | number)[] = partnership
@@ -468,7 +541,7 @@ export function ScoreSummaryPanel({
     : ['—', '—', '—', '—'];
 
   return (
-    <CockpitPanel title="Score Summary & Play Control" live fitContent>
+    <CockpitPanel title="Score Summary & Play Control" live fitContent dense={compact}>
       <View style={SUMMARY_TOP}>
         <View style={SUMMARY_LEFT}>
           <View className="flex-row flex-wrap items-baseline gap-x-2 gap-y-0.5">
@@ -524,9 +597,9 @@ export function ScoreSummaryPanel({
         </View>
       </View>
 
-      <View style={PLAY_GRID}>
+      <View style={compact ? [PLAY_GRID, PLAY_GRID_COMPACT] : PLAY_GRID}>
         {/* LEFT — batters R B 4 6 */}
-        <View style={PLAY_COL}>
+        <View style={playCol}>
           <StatHeader labels={['R', 'B', '4', '6']} iconSlots={0} />
 
           <View style={ROW_LABEL_GAP}>
@@ -558,7 +631,7 @@ onPress={onPickNonStriker}
         </View>
 
         {/* RIGHT — bowler figures + over/ball + this over */}
-        <View style={PLAY_COL}>
+        <View style={playCol}>
           <View style={BOWLER_FIGURES_HEADER_ROW}>
             <View style={{ width: ROW_LABEL_W_RIGHT }} />
             <View style={{ width: BOWLER_PLAY_CONTROL_DROPDOWN_W }} />
@@ -587,12 +660,12 @@ onPress={onPickNonStriker}
                 {innings.oversText}
               </Text>
             </View>
-            <UndoIconBtn onPress={onUndo} disabled={working} />
+            <UndoIconBtn onPress={onUndo} disabled={working || undoDisabled} />
             <Text className="ml-2 shrink-0 font-sans text-caption text-on-surface-variant">
               This over
             </Text>
             <ThisOverBalls
-              balls={thisOverBalls}
+              chips={thisOverChips}
               pendingLabel={pendingLabel}
               pendingFailed={pendingFailed}
             />
