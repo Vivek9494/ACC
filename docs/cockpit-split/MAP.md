@@ -804,3 +804,20 @@ Doing only the dialogs + R4 first (about 4 days) removes the most painful coupli
   - `/tournaments` flash: not reproducible (signed in or out, "Page not found" never renders); a render test now pins it.
   - `apps/cockpit` `dev` builds its workspace dependencies first (`@acc/scoring` loads from `dist`; a stale build had hidden the Target reached text).
 - **2b leftovers:** a new over that has only extras so far shows "—" in THIS OVER until its first legal ball (same as production); Undo isn't greyed at 0.0 before the first ball (pressing it does nothing); the Target reached dialog's default focus is "Finish innings" (a safe primary action, by the modal rules).
+
+## 10. Step 2c: production switch (2026-12-20)
+
+**Done.** `asc-cockpit.netlify.app` now builds `apps/cockpit` (package directory `apps/mobile` → `apps/cockpit`; same domain, so Electron, OBS and CORS are unchanged).
+
+| Item | Value |
+|---|---|
+| Rollback deploy (old mobile-web build) | `6b287d1e605dd576fe0ce22b` (commit `b8e7d13`). Netlify → asc-cockpit → Deploys → that deploy → "Publish deploy", then set Package directory back to `apps/mobile` |
+| First cockpit deploy attempt | `6b2884800d53b887f4c9492f`, failed (never published) |
+| Live cockpit deploy | `6b28876561d412cd4fd4bb91` (commit `ff654fd`) |
+
+- **Why the first build failed:** Netlify's secrets scan reads the whole repo and flagged the public Google Maps key in `apps/mobile/app.json`. `apps/cockpit/netlify.toml` now sets `SECRETS_SCAN_OMIT_PATHS = "apps/mobile/**"` (smart detection stays on). Remove it only when that key leaves the repo.
+- **Verified on production:** all routes return the shell; bundle hash equals the clean local build; CORS allows the production origin; browser login and old-path redirects (user); Electron (`ASC_COCKPIT_URL=https://asc-cockpit.netlify.app pnpm dev:broadcast`) signs in as Club Manager and opens the scoring screen (user screenshot). No scoring writes were made by the agent.
+- **Gotcha:** unpackaged `pnpm dev:broadcast` loads `http://localhost:8086`, not production; set `ASC_COCKPIT_URL` to test production.
+- **Not verified:** OBS connection and overlays on production; API log check for platform=web/electron, version 1.1.0.
+- **Cleanup:** preview origin removed from Railway `CORS_ORIGINS` (verified not allowed). The `asc-cockpit-preview` Netlify site (id `71b7f306-69c0-4d24-a828-ce2ac22e9e08`) is unused and can be deleted.
+- **Leftovers:** the mobile cockpit code and dual-mode tests are still in `apps/mobile` (removal is a separate step).
