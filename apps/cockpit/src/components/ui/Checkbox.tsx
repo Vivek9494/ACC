@@ -27,8 +27,8 @@ export function Checkbox({
         className={`h-5 w-5 shrink-0 items-center justify-center rounded-control border ${
           checked ? 'border-primary bg-primary' : 'border-stone-300 bg-surface'
         }`}
-        accessibilityRole="checkbox"
-        accessibilityState={{ checked }}
+        role="checkbox"
+        aria-checked={checked}
         accessibilityLabel={accessibilityLabel}
       >
         {checked ? <Ionicons name="checkmark" size={14} color={colors.text} /> : null}

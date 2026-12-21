@@ -150,6 +150,7 @@ export default function BroadcastHomeScreen(): React.ReactElement {
       title: 'Log out?',
       message: 'The next scorer will need to sign in.',
       confirmLabel: 'Log Out',
+      confirmVariant: 'destructive',
       onConfirm: async () => {
         await signOut();
         router.replace('/login');
