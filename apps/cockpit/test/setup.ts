@@ -14,6 +14,12 @@ jest.mock('expo-haptics', () => ({
   NotificationFeedbackType: { Success: 'success', Warning: 'warning', Error: 'error' },
 }));
 
+// The cockpit card grid measures the DOM; native tests just render the cards in order.
+jest.mock('react-grid-layout', () => ({
+  __esModule: true,
+  default: ({ children }: { children: React.ReactNode }) => children,
+}));
+
 // Full @acc/api-client config (identity + baseUrl + token storage) before any test imports it.
 {
   const store = new Map<string, string>();

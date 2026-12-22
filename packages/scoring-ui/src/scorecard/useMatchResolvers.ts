@@ -48,6 +48,13 @@ function mergeMatchTeams(
   if (match.awayTeamId && match.awayTeamName && !teams.has(match.awayTeamId)) {
     teams.set(match.awayTeamId, match.awayTeamName);
   }
+  // Match detail logos are presigned read URLs; prefer them over the scorecard payload's.
+  if (match.homeTeamId && match.homeTeamLogoUrl) {
+    teamLogos.set(match.homeTeamId, match.homeTeamLogoUrl);
+  }
+  if (match.awayTeamId && match.awayTeamLogoUrl) {
+    teamLogos.set(match.awayTeamId, match.awayTeamLogoUrl);
+  }
 }
 
 function inningsLabelFor(
@@ -108,13 +115,12 @@ export function useScorecardResolvers(
       id ? (teams.get(id) ?? match?.externalOpponentName ?? 'Team') : 'Team';
 
     const battingTeamLabel = (innings: InningsScorecard): BattingTeamLabel => {
-      const fromCard = inningsLabelFor(card, innings);
-      if (fromCard) {
-        return fromCard;
-      }
-      const cached = innings.inningsId != null ? inningsLabels.get(innings.inningsId) : undefined;
-      if (cached) {
-        return cached;
+      const teamLogo = innings.battingTeamId ? teamLogos.get(innings.battingTeamId) : undefined;
+      const labelled =
+        inningsLabelFor(card, innings) ??
+        (innings.inningsId != null ? inningsLabels.get(innings.inningsId) : undefined);
+      if (labelled) {
+        return { name: labelled.name, logoUrl: teamLogo ?? labelled.logoUrl };
       }
       return {
         name: innings.battingTeamId

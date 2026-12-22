@@ -54,14 +54,11 @@ jest.mock('../../src/components/scoring/cockpit/SelectBatsmanDialog', () =>
   jest.requireActual<typeof import('./probes')>('./probes').probeModule('SelectBatsmanDialog'),
 );
 jest.mock('../../src/components/scoring/cockpit/CockpitSettingsModal', () =>
-  jest.requireActual<typeof import('./probes')>('./probes').inertModule('CockpitSettingsHeaderButton', 'CockpitSettingsModal'),
+  jest.requireActual<typeof import('./probes')>('./probes').inertModule('CockpitSettingsModal'),
 );
-jest.mock('../../src/components/scoring/cockpit/CockpitHeaderMenus', () =>
-  jest.requireActual<typeof import('./probes')>('./probes').inertModule('CockpitHeaderMenus'),
-);
-jest.mock('../../src/components/scoring/cockpit/CockpitLogoutHeaderButton', () =>
-  jest.requireActual<typeof import('./probes')>('./probes').inertModule('CockpitLogoutHeaderButton'),
-);
+jest.mock('../../src/components/scoring/cockpit/useCockpitLogout', () => ({
+  useCockpitLogout: () => () => undefined,
+}));
 jest.mock('../../src/components/scoring/cockpit/ObsConnectionSettingsModal', () =>
   jest.requireActual<typeof import('./probes')>('./probes').inertModule('ObsConnectionSettingsModal'),
 );

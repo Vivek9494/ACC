@@ -129,7 +129,7 @@ function disabledLabelColor(resolved: ResolvedVariant, disabledIdle: boolean): s
 export const Button = forwardRef<View, ButtonProps>(function Button(
   {
     variant = 'primary',
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars -- deprecated prop, kept out of `...props`
+    // Deprecated prop, kept out of `...props`.
     size: _size,
     loading = false,
     label,

@@ -36,6 +36,7 @@ import { Button, Text, FIELD_ORANGE } from '@acc/ui';
 import { ScreenHeader } from '../../../src/components/ui/ScreenHeader';
 import { useAuth } from '../../../src/lib/auth-context';
 import { homeRouteForUser } from '../../../src/lib/home-route';
+import { invalidateMatchData } from '../../../src/lib/match-data-invalidation';
 import {
   consumeScoringPickResult,
   setScoringPickResult,
@@ -84,6 +85,7 @@ export default function LiveScoringScreen(): React.ReactElement {
     },
     onSaved: () => {
       void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => undefined);
+      invalidateMatchData();
     },
   };
 

@@ -2,9 +2,7 @@ import {
   GROUP_FORM_MESSAGES,
   GROUP_NAME_MAX_LENGTH,
   MatchSchedulingFormat,
-  normalizeGroupName,
   type CreateGroupRequest,
-  type GroupSummary,
 } from '@acc/types';
 import { IsArray, IsIn, IsOptional, IsString, IsUUID, MaxLength, MinLength } from 'class-validator';
 

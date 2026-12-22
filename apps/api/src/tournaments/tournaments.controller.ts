@@ -14,7 +14,6 @@ import {
   Controller,
   Delete,
   Get,
-  BadRequestException,
   HttpCode,
   HttpStatus,
   Param,

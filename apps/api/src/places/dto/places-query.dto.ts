@@ -3,7 +3,6 @@ import {
   IsLatitude,
   IsLongitude,
   IsNotEmpty,
-  IsOptional,
   IsString,
   MaxLength,
   MinLength,

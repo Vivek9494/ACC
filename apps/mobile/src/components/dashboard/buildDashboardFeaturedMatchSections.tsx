@@ -18,7 +18,7 @@ type FeaturedHref = `/matches/${string}` | `/matches/${string}/live` | `/matches
 
 function titledMatchSection(
   key: string,
-  title: string,
+  title: string | null,
   entries: DashboardFeaturedMatchEntry[],
   onPress: (matchId: string) => void,
   options?: { alternateSurfaces?: boolean },
@@ -29,9 +29,11 @@ function titledMatchSection(
 
   return (
     <View key={key} className="gap-3">
-      <Text variant="section" className="font-sans-bold text-on-surface">
-        {title}
-      </Text>
+      {title ? (
+        <Text variant="section" className="font-sans-bold text-on-surface">
+          {title}
+        </Text>
+      ) : null}
       <DashboardFeaturedMatchList
         entries={entries}
         onPress={onPress}
@@ -61,7 +63,8 @@ export function buildLiveUpcomingMatchSections(
   return [
     titledMatchSection(
       'live-matches',
-      'Live',
+      null, // the card's own Live pill labels it
+
       liveMatches.map(captainFeaturedToEntry),
       pressFor(liveMatches),
     ),

@@ -1,7 +1,7 @@
 import type { MatchDetail, ScorecardResponse } from '@acc/types';
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, ScrollView, View } from 'react-native';
+import { ActivityIndicator, ScrollView } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import {
@@ -11,18 +11,17 @@ import {
   INNINGS_TAB_COUNT,
 } from '@acc/scoring-ui';
 import { MatchTossSummaryLine } from '../../../src/components/match/MatchTossSummaryLine';
-import { Button, Text, FIELD_ORANGE, StatusPill } from '@acc/ui';
+import { ScorecardHeader } from '../../../src/components/match/ScorecardHeader';
+import { Text, FIELD_ORANGE } from '@acc/ui';
 import { ScreenHeader } from '../../../src/components/ui/ScreenHeader';
 import { ApiRequestError, getMatch, getScorecard } from '@acc/api-client';
-import { useAuth } from '../../../src/lib/auth-context';
+import { useMatchScreenNavigation } from '../../../src/lib/match-screen-navigation';
 import { freshestScorecard, useLiveScore } from '@acc/api-client';
 
 /** Read-only live / completed innings scorecard for all users (spec §28). */
 export default function LiveViewScreen(): React.ReactElement {
   const { matchId } = useLocalSearchParams<{ matchId: string }>();
-  const router = useRouter();
-  const { status: authStatus } = useAuth();
-  const isGuest = authStatus !== 'authenticated';
+  const { backFromMatchScreen } = useMatchScreenNavigation();
 
   const [match, setMatch] = useState<MatchDetail | null>(null);
   const [seed, setSeed] = useState<ScorecardResponse | null>(null);
@@ -88,30 +87,10 @@ export default function LiveViewScreen(): React.ReactElement {
 
   return (
     <SafeAreaView className="flex-1 bg-background" edges={['top']}>
-      <ScreenHeader title="Innings scorecard" compact />
+      <ScreenHeader compact onBack={() => backFromMatchScreen(match?.tournamentId)} />
 
       <ScrollView contentContainerClassName="gap-4 px-4 pb-8">
-        <View className="flex-row flex-wrap items-center gap-x-2 gap-y-2">
-          <Text
-            className="min-w-[70%] max-w-full flex-1 font-sans-bold text-lg text-on-surface"
-            numberOfLines={2}
-          >
-            {match
-              ? `${match.homeTeamName ?? 'TBD'} vs ${match.awayTeamName ?? match.externalOpponentName ?? 'TBD'}`
-              : 'Match scorecard'}
-          </Text>
-          <View className="shrink-0 flex-row items-center gap-2">
-            {matchId && !isGuest ? (
-              <Button
-                label="Details"
-                variant="tertiary"
-                className="h-9 px-3"
-                onPress={() => router.push(`/matches/${matchId}`)}
-              />
-            ) : null}
-            {isLive ? <StatusPill variant="live" label="Live" /> : null}
-          </View>
-        </View>
+        <ScorecardHeader match={match} matchId={matchId} />
 
         <MatchTossSummaryLine match={match} />
 

@@ -61,6 +61,7 @@ export type TournamentSubpath =
   | 'teams/[teamId]/edit'
   | 'teams/[teamId]/add-players'
   | 'players/[userId]'
+  | 'player-stats/[userId]'
   | 'registrations'
   | 'registrations/queue'
   | 'registrations/register'

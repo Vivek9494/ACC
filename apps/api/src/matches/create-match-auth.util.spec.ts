@@ -1,4 +1,4 @@
-import { BallType, type AuthUser, Permission, UserRole } from '@acc/types';
+import { BallType, type AuthUser, UserRole } from '@acc/types';
 import { ForbiddenException } from '@nestjs/common';
 
 import {

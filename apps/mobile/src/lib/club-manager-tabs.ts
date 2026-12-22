@@ -1,7 +1,7 @@
 import type { Href } from 'expo-router';
 
 import type { BottomTabItem } from '../components/ui/BottomTabBar';
-import { hrefToPath, navigateRoleTabGroup, roleHubActiveTabKey } from './role-tab-navigation';
+import { navigateRoleTabGroup, roleHubActiveTabKey } from './role-tab-navigation';
 
 export const CLUB_MANAGER_ROLE_ROOT = '/club-manager';
 

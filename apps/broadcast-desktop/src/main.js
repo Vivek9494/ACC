@@ -387,7 +387,22 @@ function buildAppMenu() {
       submenu: [
         { role: 'reload' },
         { role: 'forceReload' },
-        ...(DEVTOOLS_ENABLED ? [{ role: 'toggleDevTools' }] : []),
+        // The cockpit lives in panelView, which covers the window — the built-in role would
+        // open (hidden) DevTools for the empty shell instead.
+        ...(DEVTOOLS_ENABLED
+          ? [
+              {
+                label: 'Toggle Developer Tools',
+                accelerator: isMac ? 'Alt+Command+I' : 'Ctrl+Shift+I',
+                click: () => {
+                  const wc = (panelView ?? mainWindow)?.webContents;
+                  if (!wc) return;
+                  if (wc.isDevToolsOpened()) wc.closeDevTools();
+                  else wc.openDevTools({ mode: 'detach' });
+                },
+              },
+            ]
+          : []),
         { type: 'separator' },
         { role: 'resetZoom' },
         { role: 'zoomIn' },

@@ -33,7 +33,6 @@ import {
   type AdminUsersPage,
   type BirthdayUserSummary,
   type BirthdayTodayCountResponse,
-  type TodayBirthdayUserSummary,
   type BallType,
   type ListAdminUsersParams,
   type CreateAdminUserRequest,
@@ -53,8 +52,6 @@ import {
   type ProfileDetail,
   type RequestProfileMobileOtpRequest,
   type UpdateProfileRequest,
-  type UploadProfilePhotoResponse,
-  type UploadTournamentPosterResponse,
   type AddExternalBatsmanRequest,
   type AddExternalBowlerRequest,
   type AssignScorerRequest,
@@ -201,7 +198,6 @@ import {
   type UpdateProvinceRequest,
   type UpdateRatingsRequest,
   type UpdateTournamentRequest,
-  type UploadTeamLogoResponse,
   type UpsertScorecardSummaryRequest,
   type UpsertScorecardSummaryResponse,
 } from '@acc/types';
@@ -1186,6 +1182,18 @@ export function getProfile(): Promise<ProfileDetail> {
 export function getOwnPlayerStats(ballType: BallType): Promise<OwnPlayerStatsView> {
   const qs = new URLSearchParams({ ballType });
   return apiFetch<OwnPlayerStatsView>(`/profile/stats?${qs.toString()}`);
+}
+
+/** Career stats for a player registered in this tournament (Registered Players). */
+export function getRegisteredPlayerStats(
+  tournamentId: string,
+  userId: string,
+  ballType: BallType,
+): Promise<OwnPlayerStatsView> {
+  const qs = new URLSearchParams({ ballType });
+  return apiFetch<OwnPlayerStatsView>(
+    `/tournaments/${tournamentId}/registrations/${userId}/stats?${qs.toString()}`,
+  );
 }
 
 /** Logged-in player's Man of the Match awards for one ball type (newest first). */

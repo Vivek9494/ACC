@@ -8,7 +8,6 @@ import {
   BallType,
   DEFAULT_MATCH_LIST_SORT,
   TOURNAMENT_SCORER_COUNT,
-  UserRole,
   formatTournamentFeeCad,
 } from '@acc/types';
 import {

@@ -188,6 +188,19 @@ export function canApplyMatchTeamCaptainManualStatus(
   return isCaptainOrViceOfMatchTeam(user, match);
 }
 
+/** User may apply at least one manual status in some state (organizer, assigned scorer, or match captain/VC). */
+export function canManageMatchStatus(
+  user: AuthUser | null | undefined,
+  tournamentCreatedByUserId: string | null | undefined,
+  isAssignedScorer: boolean,
+  match?: MatchTeamSides | null,
+): boolean {
+  return (
+    canApplyScorerManualStatus(user, tournamentCreatedByUserId, isAssignedScorer) ||
+    canApplyMatchTeamCaptainManualStatus(user, match)
+  );
+}
+
 /** Options the current user is allowed to pick in the sheet. */
 export function filterManualMatchStatusOptionsForUser(
   options: ManualMatchStatusOption[],
@@ -198,9 +211,7 @@ export function filterManualMatchStatusOptionsForUser(
 ): ManualMatchStatusOption[] {
   const organizerOk = canApplyOrganizerManualStatus(user, tournamentCreatedByUserId);
   const matchCaptainOk = canApplyMatchTeamCaptainManualStatus(user, match);
-  const scorerOk =
-    canApplyScorerManualStatus(user, tournamentCreatedByUserId, isAssignedScorer) ||
-    matchCaptainOk;
+  const scorerOk = canManageMatchStatus(user, tournamentCreatedByUserId, isAssignedScorer, match);
   const delayCancelOk = organizerOk || matchCaptainOk;
   return options.filter((opt) => {
     if (

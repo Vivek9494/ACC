@@ -9,7 +9,6 @@ import type {
   AuthUser,
   CreateAdminUserResponse,
   GenerateTemporaryPasswordResponse,
-  TodayBirthdayUserSummary,
   BirthdayUserSummary,
   UpdateAdminUserStatusResponse,
 } from '@acc/types';

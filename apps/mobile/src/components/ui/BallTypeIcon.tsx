@@ -1,8 +1,8 @@
 import { BallType, type BallType as BallTypeValue } from '@acc/types';
 import { Image, type ImageStyle, type StyleProp } from 'react-native';
 
-const TENNIS_BALL = require('../../../assets/icons/tennis-ball.png') as number;
-const LEATHER_BALL = require('../../../assets/icons/leather-ball.png') as number;
+import LEATHER_BALL from '../../../assets/icons/leather-ball.png';
+import TENNIS_BALL from '../../../assets/icons/tennis-ball.png';
 
 const BALL_SOURCES: Record<BallTypeValue, { source: number; defaultLabel: string }> = {
   [BallType.Tennis]: {

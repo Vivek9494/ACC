@@ -13,7 +13,6 @@ import { BadRequestException, ForbiddenException, NotFoundException } from '@nes
 import { PermissionService } from '../authz/permission.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { AppSettingsService } from '../settings/app-settings.service';
-import { VIDEO_STORAGE_PROVIDER } from '../video-storage/video-storage.provider';
 import { PlayerSkillVideosService } from './player-skill-videos.service';
 
 const player: AuthUser = {

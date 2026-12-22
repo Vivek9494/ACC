@@ -6,7 +6,7 @@ import {
   OTP_MAX_REQUESTS_PER_DAY,
   OTP_RESEND_COOLDOWN_SECONDS,
 } from '@acc/types';
-import { BadRequestException, ForbiddenException, HttpException, HttpStatus } from '@nestjs/common';
+import { ForbiddenException, HttpException, HttpStatus } from '@nestjs/common';
 import * as bcrypt from 'bcrypt';
 import { Test } from '@nestjs/testing';
 

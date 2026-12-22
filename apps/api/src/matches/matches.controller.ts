@@ -3,7 +3,6 @@ import {
   type ExternalPlayerView,
   type MatchDetail,
   type MatchListItem,
-  type MatchSummary,
   Permission,
   type RoundRobinMatchSetupContext,
   type SquadCandidate,

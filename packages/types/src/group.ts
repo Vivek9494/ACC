@@ -1,6 +1,4 @@
 import type { MatchSchedulingFormat } from './match-scheduling-format';
-import { TOURNAMENT_FORM_MESSAGES } from './tournament-validation';
-
 /** Display name length cap for Create Group. */
 export const GROUP_NAME_MAX_LENGTH = 40;
 

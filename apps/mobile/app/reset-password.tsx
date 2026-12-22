@@ -16,10 +16,7 @@ import { Button, Text, TextInput, FIELD_ORANGE } from '@acc/ui';
 import { KeyboardAwareFormScrollView } from '../src/components/ui/KeyboardAwareFormScrollView';
 import { ScreenHeader } from '../src/components/ui/ScreenHeader';
 import { ApiRequestError, resetPassword } from '@acc/api-client';
-import {
-  mapPasswordResetApiError,
-  PASSWORD_RESET_MESSAGES,
-} from '../src/lib/password-reset-messages';
+import { mapPasswordResetApiError } from '../src/lib/password-reset-messages';
 
 export default function ResetPasswordScreen(): React.ReactElement {
   const router = useRouter();

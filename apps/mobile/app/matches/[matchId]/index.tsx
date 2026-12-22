@@ -2,12 +2,16 @@ import {
   buildMatchPlayingXiFinalizationStatus,
   BallType,
   canManageAdminUsers,
+  canManageMatchStatus,
   canShowUpdateMatchStatusButton,
+  canViewMatchTeamLogistics,
   canViewMatchScorerAssignCard,
   filterManualMatchStatusOptionsForUser,
   getManualMatchStatusOptions,
   isExternalOpponentMatch,
   isCaptainOrViceOfMatchTeam,
+  isMatchStatusOrganizer,
+  isMatchTeamMember,
   MATCH_STATUS_DISPLAY_LABELS,
   MatchSchedulingFormat,
   MatchState,
@@ -50,6 +54,7 @@ import {
   assignScorer,
   getMatch,
   getPlayingXiConfirmFromPoll,
+  getTournament,
   revokeScorer,
   updateManualMatchStatus,
 } from '@acc/api-client';
@@ -57,6 +62,7 @@ import { useAuth } from '../../../src/lib/auth-context';
 import { buildMatchMenuActions } from '../../../src/lib/build-match-menu-actions';
 import { canManageUpcomingMatchSchedule } from '../../../src/lib/can-schedule-matches';
 import { invalidateMatchData } from '../../../src/lib/match-data-invalidation';
+import { useMatchScreenNavigation } from '../../../src/lib/match-screen-navigation';
 import { canLockPlayingXiForTeam, canVerifyPlayingXiForMatch } from '../../../src/lib/team-lead-access';
 import type { Href } from 'expo-router';
 
@@ -90,6 +96,7 @@ function orderSquadPlayers(players: SquadPlayerView[]): SquadPlayerView[] {
 
 export default function MatchDetailScreen(): React.ReactElement {
   const { matchId } = useLocalSearchParams<{ matchId: string }>();
+  const { goToMatchScreen, backFromMatchScreen } = useMatchScreenNavigation();
   const router = useRouter();
   const { user } = useAuth();
 
@@ -139,6 +146,44 @@ export default function MatchDetailScreen(): React.ReactElement {
       match,
     });
   }, [isAssignedScorer, match, user]);
+
+  const tournamentId = match?.tournamentId;
+  const userId = user?.id;
+  const [viewerTeam, setViewerTeam] = useState<{ tournamentId: string; teamId: string | null } | null>(
+    null,
+  );
+  useEffect(() => {
+    if (!tournamentId || !userId) {
+      return;
+    }
+    let cancelled = false;
+    getTournament(tournamentId).then(
+      (tournament) => {
+        if (!cancelled) {
+          setViewerTeam({ tournamentId, teamId: tournament.myTeamId });
+        }
+      },
+      () => undefined,
+    );
+    return () => {
+      cancelled = true;
+    };
+  }, [tournamentId, userId]);
+
+  const showTeamLogistics =
+    match != null &&
+    canViewMatchTeamLogistics(user, {
+      isOrganizer: isMatchStatusOrganizer(user, match.tournamentCreatedByUserId),
+      isMatchTeamMember: isMatchTeamMember(
+        user,
+        viewerTeam?.tournamentId === match.tournamentId ? viewerTeam.teamId : null,
+        match,
+      ),
+    });
+
+  const showMatchStatusCard =
+    match != null &&
+    canManageMatchStatus(user, match.tournamentCreatedByUserId, isAssignedScorer, match);
 
   const statusSheetOptions = useMemo(() => {
     if (!match) {
@@ -307,10 +352,10 @@ export default function MatchDetailScreen(): React.ReactElement {
 
   const scoreViewAction = (() => {
     if (state === 'LIVE' || state === 'RAIN_INTERRUPTED') {
-      return { label: 'View Live Score', href: `/matches/${match.id}/live` as const };
+      return { label: 'View Live Score', screen: 'live' as const };
     }
     if (POST_MATCH.includes(state)) {
-      return { label: 'Scorecard', href: `/matches/${match.id}/scorecard` as const };
+      return { label: 'Scorecard', screen: 'scorecard' as const };
     }
     return null;
   })();
@@ -398,6 +443,7 @@ export default function MatchDetailScreen(): React.ReactElement {
   return (
     <SafeAreaView className="flex-1 bg-background" edges={['top']}>
       <ScreenHeader
+        onBack={() => backFromMatchScreen(match.tournamentId)}
         title={matchTitle}
         subtitle={match.matchCode ?? undefined}
         titleNumberOfLines={2}
@@ -415,6 +461,7 @@ export default function MatchDetailScreen(): React.ReactElement {
         <MatchDetailsSection
           match={match}
           showMatchId={user != null && canManageAdminUsers(user.role)}
+          showTeamLogistics={showTeamLogistics}
         />
 
         {error ? (
@@ -447,7 +494,7 @@ export default function MatchDetailScreen(): React.ReactElement {
             ) : null}
             {scoreViewAction ? (
               <Button
-                onPress={() => router.push(scoreViewAction.href)}
+                onPress={() => goToMatchScreen(match.id, scoreViewAction.screen)}
                 variant="secondary"
                 className={punchAndScoreSideBySide ? ' min-w-0 flex-1' : ''}
                 label={scoreViewAction.label}
@@ -651,15 +698,17 @@ export default function MatchDetailScreen(): React.ReactElement {
           ) : null
         ) : null}
 
-        <MatchStatusCard
-          state={match.state}
-          statusUpdatedAt={match.statusUpdatedAt}
-          statusUpdatedByName={match.statusUpdatedByName}
-          statusChangeReason={match.statusChangeReason}
-          showUpdateButton={showUpdateMatchStatus}
-          working={working}
-          onUpdatePress={() => statusSheetRef.current?.present()}
-        />
+        {showMatchStatusCard ? (
+          <MatchStatusCard
+            state={match.state}
+            statusUpdatedAt={match.statusUpdatedAt}
+            statusUpdatedByName={match.statusUpdatedByName}
+            statusChangeReason={match.statusChangeReason}
+            showUpdateButton={showUpdateMatchStatus}
+            working={working}
+            onUpdatePress={() => statusSheetRef.current?.present()}
+          />
+        ) : null}
       </ScrollView>
 
       <MatchStatusSheet

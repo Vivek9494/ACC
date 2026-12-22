@@ -1,6 +1,6 @@
 import type { CaptainScorerAssignmentMatch, CaptainUpcomingMatchCardView } from '@acc/types';
 import { useRouter, type Href } from 'expo-router';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { MatchPollCardSurface } from './MatchPollCardSurface';
 import { ParticipationPollSection } from './ParticipationPollSection';
@@ -28,9 +28,7 @@ export function CaptainUpcomingMatchCard({
   const router = useRouter();
   const pollOpen = card.participationPoll?.isOpen === true;
   const { actions } = card;
-  const scorerLabel = card.scorerAssignment?.assignedScorer
-    ? 'Switch Scorer'
-    : 'Assign Scorer';
+  const scorerLabel = card.scorerAssignment?.assignedScorer ? 'Switch Scorer' : 'Assign Scorer';
 
   const showConfirmPlaying11 = actions.showConfirmedList && card.playingXiEntry != null;
   const showAssignScorer = actions.showAssignScorer && card.scorerAssignment != null;
@@ -38,8 +36,7 @@ export function CaptainUpcomingMatchCard({
   const showPrimaryActions = showConfirmPlaying11 || showAssignScorer;
   const bothPrimaryActions = showConfirmPlaying11 && showAssignScorer;
 
-  const viewPollId =
-    card.participationPoll?.pollId ?? card.playingXiEntry?.pollId ?? null;
+  const viewPollId = card.participationPoll?.pollId ?? card.playingXiEntry?.pollId ?? null;
   const showViewPoll = viewPollId != null;
 
   function openPlayingXi(): void {
@@ -52,46 +49,46 @@ export function CaptainUpcomingMatchCard({
 
   return (
     <MatchPollCardSurface>
-      <View className="gap-1">
-        <Text
-          className="font-sans-semibold text-xs uppercase tracking-wider"
-          style={{ color: META_ON_CORAL }}
-        >
-          {card.tournamentName}
-        </Text>
-        <View className="flex-row items-center gap-2">
-          <Text className="font-sans text-sm" accessibilityElementsHidden>
-            📅
-          </Text>
+      <View className="gap-3">
+        <View className="gap-2">
           <Text
-            className="font-sans-semibold text-sm"
+            className="font-sans-semibold text-xs uppercase tracking-wider"
             style={{ color: META_ON_CORAL }}
           >
-            {card.dateTimeLine}
+            {card.tournamentName}
           </Text>
+          <View className="flex-row items-center gap-2">
+            <Text className="font-sans text-sm" accessibilityElementsHidden>
+              📅
+            </Text>
+            <Text className="font-sans-semibold text-sm" style={{ color: META_ON_CORAL }}>
+              {card.dateTimeLine}
+            </Text>
+          </View>
+          {card.venue ? (
+            <GroundLocationLink
+              location={{
+                address: card.venue,
+                latitude: null,
+                longitude: null,
+              }}
+              tone="onLightOrange"
+              compact
+            />
+          ) : null}
         </View>
-        {card.venue ? (
-          <GroundLocationLink
-            location={{
-              address: card.venue,
-              latitude: null,
-              longitude: null,
-            }}
-            tone="onLightOrange"
-          />
-        ) : null}
-      </View>
 
-      <View className="flex-row items-center gap-3">
-        <Text
-          className="min-w-0 flex-1 font-sans-bold text-card-title text-white"
-          numberOfLines={1}
-          adjustsFontSizeToFit
-          minimumFontScale={0.85}
-        >
-          {card.matchTitle}
-        </Text>
-        {showViewPoll ? <ViewPollBadge pollId={viewPollId} /> : null}
+        <View className="flex-row items-center gap-3">
+          <Text
+            className="min-w-0 flex-1 font-sans-bold text-card-title text-white"
+            numberOfLines={1}
+            adjustsFontSizeToFit
+            minimumFontScale={0.85}
+          >
+            {card.matchTitle}
+          </Text>
+          {showViewPoll ? <ViewPollBadge pollId={viewPollId} /> : null}
+        </View>
       </View>
 
       {pollOpen && card.participationPoll ? (
@@ -113,9 +110,7 @@ export function CaptainUpcomingMatchCard({
               <Button
                 variant="tertiary"
                 label={
-                  card.playingXiEntry!.hasSavedSquad
-                    ? 'Confirmed Playing 11'
-                    : 'Confirm Playing 11'
+                  card.playingXiEntry!.hasSavedSquad ? 'Confirmed Playing 11' : 'Confirm Playing 11'
                 }
                 onPress={openPlayingXi}
                 fullWidth

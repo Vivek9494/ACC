@@ -22,12 +22,16 @@ import type { ReactElement } from 'react';
 import { ActivityIndicator, View } from 'react-native';
 
 import {
-  CockpitHeaderTrailing,
   CockpitScoringDialogs,
   CockpitScoringScreen,
+  cockpitMenuActions,
   useCockpitScoring,
 } from '../../../src/components/scoring/CockpitScoringScreen';
 import { CATCH_DROP_SLOTS, WICKET_SLOTS } from '../../../src/components/scoring/cockpit-slots';
+import { hasAscObsBridge } from '../../../src/components/scoring/cockpit/BroadcastObsPanel';
+import { useCockpitLayout } from '../../../src/components/scoring/cockpit/cockpit-layout';
+import { CockpitLayoutMenu } from '../../../src/components/scoring/cockpit/CockpitLayoutMenu';
+import { useCockpitLogout } from '../../../src/components/scoring/cockpit/useCockpitLogout';
 import { CockpitSettingsModal } from '../../../src/components/scoring/cockpit/CockpitSettingsModal';
 import { ObsConnectionSettingsModal } from '../../../src/components/scoring/cockpit/ObsConnectionSettingsModal';
 import { useScoringSheets } from '../../../src/components/scoring/useScoringSheets';
@@ -41,6 +45,8 @@ export default function LiveScoringScreen(): ReactElement {
   const router = useRouter();
   const { user, status: authStatus } = useAuth();
   const capabilities = getCockpitCapabilities();
+  const cockpitLayout = useCockpitLayout(user?.id, hasAscObsBridge());
+  const logout = useCockpitLogout();
 
   const cockpit = useCockpitScoring(capabilities, () => scoring);
 
@@ -125,16 +131,18 @@ export default function LiveScoringScreen(): ReactElement {
     <View className="flex-1 bg-background">
       <CockpitHeader
         onBack={goHome}
-        trailing={
-          match ? (
-            <CockpitHeaderTrailing
-              scoring={scoring}
-              cockpit={cockpit}
-              capabilities={capabilities}
-              match={match}
-              onNewMatch={goHome}
-            />
-          ) : undefined
+        leading={
+          <CockpitLayoutMenu
+            layout={cockpitLayout}
+            actions={cockpitMenuActions({
+              scoring,
+              cockpit,
+              capabilities,
+              match,
+              onNewMatch: goHome,
+            })}
+            onLogout={logout}
+          />
         }
       />
       {match && matchId ? (
@@ -146,6 +154,7 @@ export default function LiveScoringScreen(): ReactElement {
           user={user}
           keypadNotReady={keypadNotReady}
           dialogOpen={dialogOpen}
+          layout={cockpitLayout}
         />
       ) : null}
 

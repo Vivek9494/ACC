@@ -396,7 +396,7 @@ export function PollPlayingXiConfirmScreen({
 
   function confirmCarryForward(player: PollSuspensionPlayerRow): void {
     openConfirmSheet({
-      title: 'Carry suspension forward?',
+      title: 'Carry forward Suspension?',
       message: `Carry ${player.firstName} ${player.lastName}'s suspension forward to the next match? They will play this match.`,
       confirmLabel: 'Confirm',
       onConfirm: async () => {

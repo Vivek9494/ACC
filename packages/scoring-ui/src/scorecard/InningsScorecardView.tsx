@@ -207,11 +207,13 @@ function CreaseBatterLine({
 }): React.ReactElement {
   return (
     <View className="flex-row items-center gap-1.5">
-      <Text className="shrink font-sans-semibold text-sm text-on-surface" numberOfLines={1}>
+      <Text
+        className={`flex-1 font-sans-semibold text-sm ${onStrike ? 'text-primary' : 'text-on-surface'}`}
+        numberOfLines={1}
+      >
         {name}
       </Text>
-      {onStrike ? <View className="h-2 w-2 shrink-0 rounded-full bg-primary" /> : null}
-      <Text className="shrink-0 font-sans text-sm text-on-surface">
+      <Text className="shrink-0 text-right font-sans text-sm text-on-surface">
         {formatBatterHeaderFigures(card, onStrike)}
       </Text>
     </View>
@@ -261,7 +263,7 @@ function ScoreHeader({
   const showCrease = showLiveContext && crease.length > 0;
 
   return (
-    <Card accent className="gap-3 overflow-hidden rounded-control">
+    <Card className="gap-3 overflow-hidden rounded-control">
       {/* 1. Team row — logo + name | score + overs */}
       <View className="flex-row items-start justify-between gap-3">
         <View className="min-w-0 flex-1 flex-row items-center gap-3">

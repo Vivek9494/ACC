@@ -3,7 +3,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { palette } from '@/theme/colors';
 
-import { type StatusPillTintTone, Text } from '@acc/ui';
+import { COMPACT_PILL_CLASS, type StatusPillTintTone, Text } from '@acc/ui';
 
 export interface MatchHomeAwayBadgeProps {
   homeAway: HomeAway;
@@ -11,7 +11,7 @@ export interface MatchHomeAwayBadgeProps {
   onTintTone?: StatusPillTintTone;
 }
 
-/** Ground-setup pill — same capsule shape as match-date chip, filled secondary. */
+/** Ground-setup pill — same capsule as compact {@link StatusPill}, filled secondary. */
 export function MatchHomeAwayBadge({
   homeAway,
   onTintTone,
@@ -19,7 +19,7 @@ export function MatchHomeAwayBadge({
   if (onTintTone) {
     const textColor = onTintTone === 'secondary' ? palette.tealText : palette.orangeText;
     return (
-      <View style={styles.onTint}>
+      <View className={`self-start ${COMPACT_PILL_CLASS}`} style={styles.onTintFill}>
         <Text variant="caption" style={[styles.label, { color: textColor }]}>
           {HOME_AWAY_LABELS[homeAway]}
         </Text>
@@ -28,7 +28,7 @@ export function MatchHomeAwayBadge({
   }
 
   return (
-    <View className="self-start rounded-full bg-secondary px-2.5 py-1">
+    <View className={`self-start bg-secondary ${COMPACT_PILL_CLASS}`}>
       <Text variant="caption" className="text-text-inverse" style={styles.label}>
         {HOME_AWAY_LABELS[homeAway]}
       </Text>
@@ -53,11 +53,7 @@ const styles = StyleSheet.create({
   label: {
     fontFamily: 'Montserrat_600SemiBold',
   },
-  onTint: {
-    alignSelf: 'flex-start',
-    borderRadius: 9999,
-    paddingHorizontal: 10,
-    paddingVertical: 4,
+  onTintFill: {
     backgroundColor: '#FFFFFF',
   },
 });

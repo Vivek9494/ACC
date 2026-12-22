@@ -20,7 +20,11 @@ export interface GroundLocationLinkProps {
    * `onLightOrange` → #C85A00 on light-orange / coral card surfaces.
    */
   tone?: GroundLocationLinkTone;
+  /** Hug the text height (tap target kept at 44 via hitSlop) for tightly spaced meta blocks. */
+  compact?: boolean;
 }
+
+const COMPACT_HIT_SLOP = { top: 11, bottom: 11, left: 4, right: 4 } as const;
 
 /**
  * Compact "📍 Ground Location" link for match list cards.
@@ -29,6 +33,7 @@ export interface GroundLocationLinkProps {
 export function GroundLocationLink({
   location,
   tone = 'default',
+  compact = false,
 }: GroundLocationLinkProps): React.ReactElement | null {
   if (!venueLocationIsOpenable(location)) {
     return null;
@@ -53,8 +58,8 @@ export function GroundLocationLink({
       }}
       accessibilityRole="link"
       accessibilityLabel={`Open ground location: ${addressForA11y}`}
-      hitSlop={4}
-      style={styles.hit}
+      hitSlop={compact ? COMPACT_HIT_SLOP : 4}
+      style={compact ? styles.hitCompact : styles.hit}
       className="active:opacity-80"
     >
       <View style={styles.row}>
@@ -73,6 +78,9 @@ const styles = StyleSheet.create({
   hit: {
     minHeight: 44,
     justifyContent: 'center',
+    alignSelf: 'stretch',
+  },
+  hitCompact: {
     alignSelf: 'stretch',
   },
   row: {

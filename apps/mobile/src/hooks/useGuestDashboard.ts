@@ -1,7 +1,9 @@
 import type { GuestDashboard } from '@acc/types';
-import { useCallback, useEffect, useState } from 'react';
+import { useFocusEffect } from 'expo-router';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { getGuestDashboard } from '@acc/api-client';
+import { useHomeLiveRefresh } from './useHomeLiveRefresh';
 import { dashboardFetchError, logFetchError } from '../lib/fetch-error';
 import { useGuestProvince } from '../lib/guest-province-context';
 
@@ -25,30 +27,33 @@ export function useGuestDashboard(): UseGuestDashboardResult {
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  /** `quiet` = background live refresh: no spinner, keeps last good data on error. */
   const load = useCallback(
-    (silent = false) => {
+    (mode: 'initial' | 'pull' | 'quiet' = 'initial') => {
       if (!provinceReady) {
         return () => undefined;
       }
       let cancelled = false;
-      if (silent) {
+      if (mode === 'pull') {
         setRefreshing(true);
-      } else {
+      } else if (mode === 'initial') {
         setIsLoading(true);
       }
-      setError(null);
+      if (mode !== 'quiet') {
+        setError(null);
+      }
       getGuestDashboard(provinceId)
         .then((data) => {
           if (!cancelled) setDashboard(data);
         })
         .catch((err: unknown) => {
           logFetchError('Failed to load guest dashboard', err);
-          if (!cancelled) {
+          if (!cancelled && mode !== 'quiet') {
             setError(dashboardFetchError(err));
           }
         })
         .finally(() => {
-          if (!cancelled) {
+          if (!cancelled && mode !== 'quiet') {
             setIsLoading(false);
             setRefreshing(false);
           }
@@ -61,8 +66,22 @@ export function useGuestDashboard(): UseGuestDashboardResult {
   );
 
   useEffect(() => {
-    return load(false);
+    return load('initial');
   }, [load]);
+
+  const quietRefresh = useCallback(() => {
+    load('quiet');
+  }, [load]);
+  const hasFocused = useRef(false);
+  useFocusEffect(
+    useCallback(() => {
+      if (hasFocused.current) {
+        quietRefresh();
+      }
+      hasFocused.current = true;
+    }, [quietRefresh]),
+  );
+  useHomeLiveRefresh(dashboard?.liveMatches.map((m) => m.matchId) ?? [], quietRefresh);
 
   return {
     dashboard,
@@ -70,10 +89,10 @@ export function useGuestDashboard(): UseGuestDashboardResult {
     refreshing,
     error,
     retry: () => {
-      load(false);
+      load('initial');
     },
     refresh: () => {
-      load(true);
+      load('pull');
     },
   };
 }

@@ -79,6 +79,7 @@ export function TabbedInningsScorecard({
           nameOf={nameOf}
           teamNameOf={teamNameOf}
           totalOvers={pinnedLiveInnings.oversAllotted ?? matchOversPerInnings}
+          teamLogoUrl={battingTeamLabel(pinnedLiveInnings).logoUrl}
           showLiveBadge={false}
         />
       ) : null}

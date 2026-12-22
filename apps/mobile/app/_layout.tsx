@@ -123,6 +123,7 @@ function RootNavigator(): React.ReactElement {
       <Stack.Screen name="tournaments/[id]/teams/[teamId]/add-players" />
       <Stack.Screen name="tournaments/[id]/teams/[teamId]/edit" />
       <Stack.Screen name="tournaments/[id]/players/[userId]" />
+      <Stack.Screen name="tournaments/[id]/player-stats/[userId]" />
       <Stack.Screen name="registrations/[tournamentId]/index" />
       <Stack.Screen name="registrations/[tournamentId]/register" />
       <Stack.Screen name="registrations/[tournamentId]/late-register" />

@@ -15,6 +15,7 @@ import { BallTypeIcon } from './BallTypeIcon';
 import { INPUT_SHADOW_STYLE, Text, StatusPill } from '@acc/ui';
 import { OverflowMenu, type OverflowMenuAction } from './OverflowMenu';
 import { radius } from '../../theme/radius';
+import leatherBallImage from '../../../assets/icons/leather-ball.png';
 
 export interface TournamentDashboardCardProps {
   tournament: TournamentSummary;
@@ -32,7 +33,7 @@ const BANNER_ASPECT = 16 / 9;
 const FALLBACK_GRADIENT = 'linear-gradient(to bottom right, #01406D, #01B4BA)';
 const BADGE_SCRIM = 'linear-gradient(to bottom, rgba(1, 64, 109, 0.25), rgba(1, 64, 109, 0))';
 
-const LEATHER_PATTERN = require('../../../assets/icons/leather-ball.png') as number;
+const LEATHER_PATTERN = leatherBallImage;
 
 function BannerShimmer(): React.ReactElement {
   const opacity = useRef(new Animated.Value(0.45)).current;

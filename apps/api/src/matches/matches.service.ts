@@ -72,7 +72,6 @@ import {
   playingXiSubstitutesMaxMessage,
   RegistrationPlayerType,
   ScorerRevokedReason,
-  buildMatchPlayingXiFinalizationStatus,
   countPlayingXiStarters,
   isDeletableMatchState,
   isExternalOpponentMatch,

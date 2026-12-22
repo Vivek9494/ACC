@@ -28,7 +28,6 @@ import { assertCanManageKnockoutBracket } from './knockout-bracket-auth.util';
 import { buildKnockoutBracketPlan } from './knockout-bracket.generate';
 import { enrichKnockoutBracketMatches } from './knockout-bracket-display';
 import {
-  ACTIVE_KNOCKOUT_MATCH_WHERE,
   activeKnockoutMatchesForBracket,
   activeKnockoutMatchesForTournament,
 } from './knockout-match-query';

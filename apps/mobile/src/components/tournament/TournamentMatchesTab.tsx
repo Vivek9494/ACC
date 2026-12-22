@@ -5,7 +5,6 @@ import {
   MATCH_SCHEDULING_FORMAT_LABELS,
   TournamentDisplayStatus,
   UserRole,
-  canViewAdminUsersDirectory,
   DEFAULT_MATCH_LIST_SORT,
   MatchListSortMode,
   filterMatchList,
@@ -113,7 +112,6 @@ export function TournamentMatchesTab({
   sort,
   onSortChange,
   onScrollListToTop,
-  viewerRegistrationStatus = null,
 }: TournamentMatchesTabProps): React.ReactElement {
   const router = useRouter();
   const { user } = useAuth();
@@ -231,7 +229,6 @@ export function TournamentMatchesTab({
   /** Client hint only — create is gated by Permission.BACKFILL_MATCH on the server. */
   const canBackfillPastMatch =
     user?.role === UserRole.Admin && ballType === BallType.Leather;
-  const showLiveMatchDetails = user != null && canViewAdminUsersDirectory(user.role);
   const manualSchedulingOnly = isManualSchedulingOnly(ballType);
   const showKnockoutChartEntry =
     !manualSchedulingOnly &&
@@ -512,7 +509,6 @@ export function TournamentMatchesTab({
               onMatchPress={(matchId) => router.push(`/matches/${matchId}`)}
               onWatchLivePress={(matchId) => router.push(`/matches/${matchId}/live`)}
               onScorecardPress={(matchId) => router.push(`/matches/${matchId}/scorecard`)}
-              showLiveMatchDetails={showLiveMatchDetails}
             />
           ) : showTeamFilterEmpty && selectedTeamName ? (
             <EmptyState

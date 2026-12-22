@@ -79,13 +79,12 @@ export function MyMatchesScreen(): React.ReactElement {
       }
       setError(err instanceof ApiRequestError ? err.message : 'Could not load your matches.');
     } finally {
-      if (requestIdRef.current !== requestId) {
-        return;
+      if (requestIdRef.current === requestId) {
+        setLoading(false);
+        setRefreshing(false);
+        loadedRef.current = true;
+        setLoaded(true);
       }
-      setLoading(false);
-      setRefreshing(false);
-      loadedRef.current = true;
-      setLoaded(true);
     }
   }, []);
 
@@ -169,32 +168,36 @@ export function MyMatchesScreen(): React.ReactElement {
     <View className="flex-1 bg-background">
       <ScreenHeader showBack={false} title="My Matches" titlePlacement="inline" />
       <View className="gap-4 px-4 pt-2">
-        {showBallTypeTabs ? (
-          <View className="items-end">
-            <MyMatchesBallTypeTabs
-              ballTypes={ballTypes}
-              selected={activeBallType}
-              onSelect={setActiveBallType}
-            />
+        {matches.length > 0 || showBallTypeTabs ? (
+          <View className="flex-row items-center justify-end gap-3">
+            {matches.length > 0 ? (
+              <Select
+                placeholder="All Tournaments"
+                value={tournamentFilter ?? 'all'}
+                options={tournamentOptions}
+                onChange={(value) => setTournamentFilter(value === 'all' ? null : value)}
+                containerClassName="min-w-0 flex-1"
+              />
+            ) : null}
+            {showBallTypeTabs ? (
+              <View className="h-[52px] shrink-0 justify-center">
+                <MyMatchesBallTypeTabs
+                  ballTypes={ballTypes}
+                  selected={activeBallType}
+                  onSelect={setActiveBallType}
+                />
+              </View>
+            ) : null}
           </View>
         ) : null}
 
         {error ? (
           <ErrorState message={error} onRetry={() => void load({ refresh: true })} />
         ) : null}
-
-        {matches.length > 0 ? (
-          <Select
-            placeholder="All Tournaments"
-            value={tournamentFilter ?? 'all'}
-            options={tournamentOptions}
-            onChange={(value) => setTournamentFilter(value === 'all' ? null : value)}
-          />
-        ) : null}
       </View>
       <FlatList
         className="flex-1"
-        contentContainerClassName="gap-4 px-4 pb-8 pt-2"
+        contentContainerClassName="gap-3 px-4 pb-8 pt-3"
         data={visibleMatches}
         keyExtractor={(item) => item.id}
         renderItem={({ item }) => (

@@ -31,6 +31,7 @@ import Animated, {
   useAnimatedScrollHandler,
   useAnimatedStyle,
   useSharedValue,
+  withTiming,
   type SharedValue,
 } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -78,10 +79,57 @@ import {
 } from './tournament-list-filters';
 
 const TAB_GAP = 16;
-const STICKY_BG = '#F5FEFE';
 const LIST_H_PAD = 16;
 const CARD_BODY = 136;
 const CARD_GAP = 12;
+/** Upward scroll travel that brings a collapsed search row back. */
+const REVEAL_ON_SCROLL_UP_PX = 12;
+const REVEAL_MS = 180;
+
+/** Collapsing search row driven by the active tab list (diffClamp-style). */
+interface CollapsingHeaderState {
+  /** 0 = search row fully shown … searchHeight = fully hidden. */
+  collapse: SharedValue<number>;
+  lastY: SharedValue<number>;
+  upTravel: SharedValue<number>;
+  /** Negative while overscrolled at the top (bounce / pull-to-refresh). */
+  pull: SharedValue<number>;
+  /** 1 while the search field is focused or has text. */
+  pinned: SharedValue<number>;
+  searchHeight: SharedValue<number>;
+}
+
+function trackHeaderScroll(
+  state: CollapsingHeaderState,
+  rawY: number,
+  maxY: number,
+): void {
+  'worklet';
+  const y = Math.min(rawY, Math.max(0, maxY));
+  const delta = y - state.lastY.value;
+  state.lastY.value = y;
+  state.pull.value = Math.min(0, rawY);
+
+  if (y <= 0 || state.pinned.value === 1) {
+    state.collapse.value = 0;
+    state.upTravel.value = 0;
+    return;
+  }
+  if (delta > 0) {
+    state.upTravel.value = 0;
+    state.collapse.value = Math.min(state.searchHeight.value, state.collapse.value + delta);
+  } else if (delta < 0 && state.collapse.value > 0) {
+    state.upTravel.value -= delta;
+    if (state.upTravel.value >= REVEAL_ON_SCROLL_UP_PX) {
+      state.upTravel.value = 0;
+      state.collapse.value = withTiming(0, { duration: REVEAL_MS });
+    }
+  }
+  // Never leave a gap above the first card near the top.
+  if (state.collapse.value > y) {
+    state.collapse.value = y;
+  }
+}
 
 /** Session-only remembered tab while the app stays open. */
 let rememberedBrowseTab: TournamentBrowseTabKey | null = null;
@@ -204,7 +252,9 @@ interface TabPageProps {
   allowCreate: boolean;
   user: AuthUser | null;
   activeIndexSV: SharedValue<number>;
-  listScrollY: SharedValue<number>;
+  header: CollapsingHeaderState;
+  /** Full overlay header height (search + chips + tabs). */
+  headerHeight: number;
   onRefresh: () => void;
   onRetry: () => void;
   onGoToTab: (tab: TournamentBrowseTabKey) => void;
@@ -230,7 +280,8 @@ const TournamentBrowseTabPage = memo(function TournamentBrowseTabPage({
   allowCreate,
   user,
   activeIndexSV,
-  listScrollY,
+  header,
+  headerHeight,
   onRefresh,
   onRetry,
   onGoToTab,
@@ -241,9 +292,12 @@ const TournamentBrowseTabPage = memo(function TournamentBrowseTabPage({
 
   const onScroll = useAnimatedScrollHandler({
     onScroll: (event) => {
-      const y = event.contentOffset.y;
       if (activeIndexSV.value === tabIndex) {
-        listScrollY.value = y;
+        trackHeaderScroll(
+          header,
+          event.contentOffset.y,
+          event.contentSize.height - event.layoutMeasurement.height,
+        );
       }
     },
   });
@@ -356,7 +410,7 @@ const TournamentBrowseTabPage = memo(function TournamentBrowseTabPage({
 
   if (loading && data.length === 0) {
     return (
-      <View style={{ width: pageWidth, paddingHorizontal: LIST_H_PAD }}>
+      <View style={{ width: pageWidth, paddingHorizontal: LIST_H_PAD, paddingTop: headerHeight }}>
         <TournamentCardSkeleton />
         <View style={{ height: 12 }} />
         <TournamentCardSkeleton />
@@ -380,10 +434,16 @@ const TournamentBrowseTabPage = memo(function TournamentBrowseTabPage({
       keyboardDismissMode="on-drag"
       contentContainerStyle={[
         styles.listContent,
+        { paddingTop: headerHeight },
         data.length === 0 ? styles.listContentEmpty : null,
       ]}
       refreshControl={
-        <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={FIELD_ORANGE} />
+        <RefreshControl
+          refreshing={refreshing}
+          onRefresh={onRefresh}
+          tintColor={FIELD_ORANGE}
+          progressViewOffset={headerHeight}
+        />
       }
       onScroll={onScroll}
       onMomentumScrollEnd={onScrollEnd}
@@ -443,9 +503,26 @@ export function TournamentsListScreen(): React.ReactElement {
 
   const pagerProgress = useSharedValue(0);
   const pageWidthSV = useSharedValue(0);
-  const listScrollY = useSharedValue(0);
-  const searchHeightSV = useSharedValue(0);
   const activeIndexSV = useSharedValue(0);
+  const headerCollapse = useSharedValue(0);
+  const headerLastY = useSharedValue(0);
+  const headerUpTravel = useSharedValue(0);
+  const headerPull = useSharedValue(0);
+  const headerPinned = useSharedValue(0);
+  const searchHeightSV = useSharedValue(0);
+  const header = useMemo<CollapsingHeaderState>(
+    () => ({
+      collapse: headerCollapse,
+      lastY: headerLastY,
+      upTravel: headerUpTravel,
+      pull: headerPull,
+      pinned: headerPinned,
+      searchHeight: searchHeightSV,
+    }),
+    [headerCollapse, headerLastY, headerPinned, headerPull, headerUpTravel, searchHeightSV],
+  );
+  const [headerHeight, setHeaderHeight] = useState(0);
+  const [searchFocused, setSearchFocused] = useState(false);
 
   // Unfiltered scope list drives which tabs exist; sheet filters + search only affect list content.
   const scopeSections = useMemo(() => groupTournamentBrowseEntries(entries), [entries]);
@@ -584,7 +661,9 @@ export function TournamentsListScreen(): React.ReactElement {
         return tab;
       });
       setVisited((prev) => (prev[tab] ? prev : { ...prev, [tab]: true }));
-      listScrollY.value = listOffsets.current[tab];
+      headerLastY.value = listOffsets.current[tab];
+      headerUpTravel.value = 0;
+      headerCollapse.value = withTiming(0, { duration: REVEAL_MS });
       const width = pageWidthSV.value || pageWidth;
       if (width > 0) {
         pagerRef.current?.scrollTo({
@@ -593,8 +672,24 @@ export function TournamentsListScreen(): React.ReactElement {
         });
       }
     },
-    [activeIndexSV, listScrollY, pageWidth, pageWidthSV, pagerProgress],
+    [
+      activeIndexSV,
+      headerCollapse,
+      headerLastY,
+      headerUpTravel,
+      pageWidth,
+      pageWidthSV,
+      pagerProgress,
+    ],
   );
+
+  const searchPinned = searchFocused || search.length > 0;
+  useEffect(() => {
+    headerPinned.value = searchPinned ? 1 : 0;
+    if (searchPinned) {
+      headerCollapse.value = withTiming(0, { duration: REVEAL_MS });
+    }
+  }, [headerCollapse, headerPinned, searchPinned]);
 
   // Default / recover selected tab when the visible set changes (no flash).
   useEffect(() => {
@@ -731,6 +826,11 @@ export function TournamentsListScreen(): React.ReactElement {
     searchHeightSV.value = event.nativeEvent.layout.height;
   }
 
+  function handleHeaderLayout(event: LayoutChangeEvent): void {
+    const height = event.nativeEvent.layout.height;
+    setHeaderHeight((prev) => (Math.abs(prev - height) < 0.5 ? prev : height));
+  }
+
   function handlePagerLayout(event: LayoutChangeEvent): void {
     const width = event.nativeEvent.layout.width;
     if (width <= 0) {
@@ -795,40 +895,23 @@ export function TournamentsListScreen(): React.ReactElement {
     const index = Math.max(0, visibleTabsRef.current.indexOf(activeTab));
     pagerRef.current?.scrollTo({ x: index * pageWidth, animated: false });
     pagerProgress.value = index;
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- width-only snap
   }, [pageWidth]);
 
   const showTabBar = !loading && !error && visibleTabs.length > 1;
   const showGlobalEmpty = !loading && !error && entries.length === 0;
 
-  const searchCollapseStyle = useAnimatedStyle(() => {
-    const h = searchHeightSV.value;
-    if (h <= 0) {
-      return {};
-    }
-    const y = interpolate(listScrollY.value, [0, h], [0, h], Extrapolation.CLAMP);
-    return {
-      height: h - y,
-      overflow: 'hidden' as const,
-    };
-  });
+  // Overlay header: follows the list down while overscrolled (keeps the iOS
+  // refresh spinner visible), otherwise slides up by the collapsed amount.
+  const headerStyle = useAnimatedStyle(() => ({
+    transform: [
+      { translateY: headerPull.value < 0 ? -headerPull.value : -headerCollapse.value },
+    ],
+  }));
 
-  const searchInnerStyle = useAnimatedStyle(() => {
+  const searchFadeStyle = useAnimatedStyle(() => {
     const h = searchHeightSV.value;
-    if (h <= 0) {
-      return { transform: [{ translateY: 0 }] };
-    }
-    const y = interpolate(listScrollY.value, [0, h], [0, -h], Extrapolation.CLAMP);
-    return { transform: [{ translateY: y }] };
-  });
-
-  const tabChromeStyle = useAnimatedStyle(() => {
-    const stuck =
-      searchHeightSV.value > 0 && listScrollY.value >= searchHeightSV.value - 4;
     return {
-      backgroundColor: stuck ? STICKY_BG : 'transparent',
-      shadowOpacity: stuck ? 0.12 : 0,
-      elevation: stuck ? 4 : 0,
+      opacity: h > 0 ? interpolate(headerCollapse.value, [0, h], [1, 0], Extrapolation.CLAMP) : 1,
     };
   });
 
@@ -839,6 +922,8 @@ export function TournamentsListScreen(): React.ReactElement {
           placeholder="Search tournaments…"
           value={search}
           onChangeText={setSearch}
+          onFocus={() => setSearchFocused(true)}
+          onBlur={() => setSearchFocused(false)}
           autoCapitalize="none"
           autoCorrect={false}
           returnKeyType="search"
@@ -888,62 +973,19 @@ export function TournamentsListScreen(): React.ReactElement {
         className="pt-3 pb-3"
       />
       <KeyboardAwareFormContainer>
-        <View className="flex-1" onLayout={handlePagerLayout}>
-          <Animated.View style={searchCollapseStyle}>
-            <Animated.View style={searchInnerStyle}>
-              <View onLayout={handleSearchLayout} className="z-10 bg-background px-4">
-                {searchRow}
-              </View>
-            </Animated.View>
-          </Animated.View>
-
-          {activeFilterChips.length > 0 ? (
-            <View className="bg-background px-4 pb-2 pt-3">
-              <ScrollView
-                horizontal
-                showsHorizontalScrollIndicator={false}
-                contentContainerStyle={styles.activeChipRow}
-              >
-                {activeFilterChips.map((chip) => (
-                  <Pressable
-                    key={chip.key}
-                    onPress={() => removeFilter(chip.key)}
-                    accessibilityRole="button"
-                    accessibilityLabel={`Remove ${chip.label} filter`}
-                    style={styles.activeChip}
-                  >
-                    <Text style={styles.activeChipLabel}>{chip.label}</Text>
-                    <Text style={styles.activeChipX}>✕</Text>
-                  </Pressable>
-                ))}
-              </ScrollView>
-            </View>
-          ) : null}
-
-          {showTabBar ? (
-            <Animated.View style={[styles.tabChrome, tabChromeStyle]}>
-              <TournamentBrowseTabBar
-                tabs={visibleTabs}
-                activeTab={activeTab}
-                counts={counts}
-                pagerProgress={pagerProgress}
-                onTabPress={goToTab}
-              />
-            </Animated.View>
-          ) : null}
-
+        <View className="flex-1 overflow-hidden" onLayout={handlePagerLayout}>
           {loading && entries.length === 0 ? (
-            <View style={{ paddingHorizontal: LIST_H_PAD }}>
+            <View style={{ paddingHorizontal: LIST_H_PAD, paddingTop: headerHeight }}>
               <TournamentCardSkeleton />
               <View style={{ height: 12 }} />
               <TournamentCardSkeleton />
             </View>
           ) : error && entries.length === 0 ? (
-            <View className="px-4 pt-2">
+            <View className="px-4" style={{ paddingTop: headerHeight + 8 }}>
               <ErrorState message={error} onRetry={onRetry} />
             </View>
           ) : showGlobalEmpty ? (
-            <View style={styles.emptyWrap}>
+            <View style={[styles.emptyWrap, { paddingTop: headerHeight + 48 }]}>
               {(() => {
                 const copy = emptyAllTournamentsCopy();
                 return (
@@ -998,7 +1040,8 @@ export function TournamentsListScreen(): React.ReactElement {
                   allowCreate={allowCreate}
                   user={user}
                   activeIndexSV={activeIndexSV}
-                  listScrollY={listScrollY}
+                  header={header}
+                  headerHeight={headerHeight}
                   onRefresh={onRefresh}
                   onRetry={onRetry}
                   onGoToTab={goToTab}
@@ -1008,6 +1051,51 @@ export function TournamentsListScreen(): React.ReactElement {
               ))}
             </Animated.ScrollView>
           ) : null}
+
+          <Animated.View
+            onLayout={handleHeaderLayout}
+            className="bg-background"
+            style={[styles.headerOverlay, headerStyle]}
+          >
+            <Animated.View onLayout={handleSearchLayout} className="px-4" style={searchFadeStyle}>
+              {searchRow}
+            </Animated.View>
+
+            {activeFilterChips.length > 0 ? (
+              <View className="px-4 pb-2 pt-3">
+                <ScrollView
+                  horizontal
+                  showsHorizontalScrollIndicator={false}
+                  contentContainerStyle={styles.activeChipRow}
+                >
+                  {activeFilterChips.map((chip) => (
+                    <Pressable
+                      key={chip.key}
+                      onPress={() => removeFilter(chip.key)}
+                      accessibilityRole="button"
+                      accessibilityLabel={`Remove ${chip.label} filter`}
+                      style={styles.activeChip}
+                    >
+                      <Text style={styles.activeChipLabel}>{chip.label}</Text>
+                      <Text style={styles.activeChipX}>✕</Text>
+                    </Pressable>
+                  ))}
+                </ScrollView>
+              </View>
+            ) : null}
+
+            {showTabBar ? (
+              <View style={styles.tabChrome}>
+                <TournamentBrowseTabBar
+                  tabs={visibleTabs}
+                  activeTab={activeTab}
+                  counts={counts}
+                  pagerProgress={pagerProgress}
+                  onTabPress={goToTab}
+                />
+              </View>
+            ) : null}
+          </Animated.View>
         </View>
       </KeyboardAwareFormContainer>
 
@@ -1073,13 +1161,16 @@ const styles = StyleSheet.create({
     fontSize: 12,
     color: '#00858A',
   },
+  headerOverlay: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    zIndex: 2,
+  },
   tabChrome: {
     paddingTop: TAB_GAP,
     paddingBottom: TAB_GAP,
-    zIndex: 2,
-    shadowColor: '#01406D',
-    shadowOffset: { width: 0, height: 4 },
-    shadowRadius: 6,
   },
   pager: {
     flex: 1,

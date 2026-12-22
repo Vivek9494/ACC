@@ -6,13 +6,14 @@ import {
 } from '@acc/types';
 import { View } from 'react-native';
 
-import { Text } from '@acc/ui';
+import { CARD_ELEVATION_STYLE, Text } from '@acc/ui';
 
 interface StatCardProps {
   label: string;
   value: string;
   subline?: string | null;
   valueClassName?: string;
+  elevated?: boolean;
   children?: React.ReactNode;
 }
 
@@ -21,10 +22,14 @@ function StatCard({
   value,
   subline,
   valueClassName = 'text-on-surface',
+  elevated = false,
   children,
 }: StatCardProps): React.ReactElement {
   return (
-    <View className="rounded-control border border-outline-variant/30 bg-surface-container-lowest p-4">
+    <View
+      className="rounded-control border border-outline-variant/30 bg-surface-container-lowest p-4"
+      style={elevated ? CARD_ELEVATION_STYLE : undefined}
+    >
       <Text className="font-sans-semibold text-xs uppercase tracking-wider text-on-surface-variant">
         {label}
       </Text>
@@ -40,17 +45,21 @@ function StatCard({
 export interface PlayerProfileCareerStatsGridProps {
   career: PlayerProfileCareerStats;
   showStumpingsCard: boolean;
+  /** Apply the standard card shadow (My Stats tab). */
+  elevated?: boolean;
 }
 
 /** Two-column career stat cards matching the player profile design. */
 export function PlayerProfileCareerStatsGrid({
   career,
   showStumpingsCard,
+  elevated = false,
 }: PlayerProfileCareerStatsGridProps): React.ReactElement {
   return (
     <View className="flex-row flex-wrap gap-3">
       <View className="w-[48%]">
         <StatCard
+          elevated={elevated}
           label="Total Matches"
           value={formatPlayerProfileInteger(career.matches)}
           valueClassName="text-primary"
@@ -58,16 +67,24 @@ export function PlayerProfileCareerStatsGrid({
       </View>
       <View className="w-[48%]">
         <StatCard
+          elevated={elevated}
           label="Total Runs"
           value={formatPlayerProfileInteger(career.runs)}
           valueClassName="text-primary"
         />
       </View>
       <View className="w-[48%]">
-        <StatCard label="Average" value={formatPlayerProfileAverage(career.average)} />
+        <StatCard
+          elevated={elevated}
+          label="Average"
+          value={formatPlayerProfileAverage(career.average)}
+        />
       </View>
       <View className="w-[48%]">
-        <View className="rounded-control border border-outline-variant/30 bg-surface-container-lowest p-4">
+        <View
+          className="rounded-control border border-outline-variant/30 bg-surface-container-lowest p-4"
+          style={elevated ? CARD_ELEVATION_STYLE : undefined}
+        >
           <Text className="font-sans-semibold text-xs uppercase tracking-wider text-on-surface-variant">
             Highest Score
           </Text>
@@ -84,34 +101,56 @@ export function PlayerProfileCareerStatsGrid({
         </View>
       </View>
       <View className="w-[48%]">
-        <StatCard label="Strike Rate" value={formatPlayerProfileStrikeRate(career.strikeRate)} />
-      </View>
-      <View className="w-[48%]">
-        <StatCard label="Total Wickets" value={formatPlayerProfileInteger(career.wickets)} />
+        <StatCard
+          elevated={elevated}
+          label="Strike Rate"
+          value={formatPlayerProfileStrikeRate(career.strikeRate)}
+        />
       </View>
       <View className="w-[48%]">
         <StatCard
+          elevated={elevated}
+          label="Total Wickets"
+          value={formatPlayerProfileInteger(career.wickets)}
+        />
+      </View>
+      <View className="w-[48%]">
+        <StatCard
+          elevated={elevated}
           label="Best Figures"
           value={career.bestBowling ?? '–'}
           subline={career.bestBowlingContext}
         />
       </View>
       <View className="w-[48%]">
-        <StatCard label="Total Catches" value={formatPlayerProfileInteger(career.catches)} />
+        <StatCard
+          elevated={elevated}
+          label="Total Catches"
+          value={formatPlayerProfileInteger(career.catches)}
+        />
       </View>
       {showStumpingsCard ? (
         <View className="w-[48%]">
           <StatCard
+            elevated={elevated}
             label="Total Stumpings"
             value={formatPlayerProfileInteger(career.stumpings)}
           />
         </View>
       ) : null}
       <View className="w-[48%]">
-        <StatCard label="Total Sixes" value={formatPlayerProfileInteger(career.sixes)} />
+        <StatCard
+          elevated={elevated}
+          label="Total Sixes"
+          value={formatPlayerProfileInteger(career.sixes)}
+        />
       </View>
       <View className="w-[48%]">
-        <StatCard label="Total Fours" value={formatPlayerProfileInteger(career.fours)} />
+        <StatCard
+          elevated={elevated}
+          label="Total Fours"
+          value={formatPlayerProfileInteger(career.fours)}
+        />
       </View>
     </View>
   );

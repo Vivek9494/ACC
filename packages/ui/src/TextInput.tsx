@@ -63,7 +63,6 @@ export const TextInput = forwardRef<RNTextInput, TextInputProps>(function TextIn
     [keyboardScroll, onFocus],
   );
 
-  const hasChrome = Boolean(label || leadingIcon || rightAccessory || error);
   let inputClassName = mergeFieldClassName(className, {
     hasLeadingIcon: Boolean(leadingIcon),
     hasTrailingAccessory: Boolean(rightAccessory),

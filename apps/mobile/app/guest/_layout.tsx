@@ -1,4 +1,3 @@
-import { UserRole, type AuthUser } from '@acc/types';
 import { Redirect, Stack } from 'expo-router';
 
 import { useAuth } from '../../src/lib/auth-context';

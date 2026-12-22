@@ -12,7 +12,6 @@ import {
   type PenaltyServingPlayerView,
   type PendingSuspensionRow,
   type PollSuspensionActionedRow,
-  type PollSuspensionPlayerRow,
 } from '@acc/types';
 import {
   BadRequestException,

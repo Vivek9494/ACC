@@ -1,5 +1,4 @@
 import type { CaptainPunchTimeCardView } from '@acc/types';
-import { MaterialIcons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { View } from 'react-native';
 

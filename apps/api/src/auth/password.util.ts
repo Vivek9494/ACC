@@ -42,8 +42,7 @@ export function generateSecureTemporaryPassword(
   for (let attempt = 0; attempt < 8; attempt += 1) {
     const required = [pickChar(UPPER), pickChar(LOWER), pickChar(DIGITS), pickChar(SPECIAL)];
     const rest: string[] = [];
-    const bytes = randomBytes(length - required.length);
-    for (const byte of bytes) {
+    for (let i = required.length; i < length; i += 1) {
       rest.push(pickChar(ALL));
     }
     password = shuffle([...required, ...rest]).join('');

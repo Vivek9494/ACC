@@ -13,6 +13,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BOTTOM_TAB_BAR_PADDING_BOTTOM_MIN, BOTTOM_TAB_BAR_PADDING_TOP } from '@acc/ui';
 
 import { radius } from '../../theme/radius';
+import tabMatchesImage from '../../../assets/icons/tab-matches.png';
+import tabTournamentsImage from '../../../assets/icons/tab-tournaments.png';
 
 type IoniconName = string;
 type MaterialCommunityIconName = string;
@@ -46,8 +48,8 @@ const TAB_EMOJI: Record<string, string> = {
 
 /** Rasterized from the stored SVGs so original colours render without a native SVG module. */
 const TAB_IMAGE: Record<string, ImageSourcePropType> = {
-  Tournaments: require('../../../assets/icons/tab-tournaments.png') as number,
-  Matches: require('../../../assets/icons/tab-matches.png') as number,
+  Tournaments: tabTournamentsImage,
+  Matches: tabMatchesImage,
 };
 
 const EMOJI_FONT = Platform.select({

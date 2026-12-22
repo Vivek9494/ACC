@@ -11,8 +11,12 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Pressable, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { Ionicons } from '@expo/vector-icons';
+
 import { ObsConnectionSettingsModal } from '../src/components/scoring/cockpit/ObsConnectionSettingsModal';
-import { Button, Text, TextInput, Card, CARD_BORDER_CLASS } from '@acc/ui';
+import { useCockpitLogout } from '../src/components/scoring/cockpit/useCockpitLogout';
+import { CockpitHeader } from '../src/components/ui/CockpitHeader';
+import { Button, Text, TextInput, Card, CARD_BORDER_CLASS, FIELD_ORANGE } from '@acc/ui';
 import { KeyboardAwareFormScrollView } from '../src/components/ui/KeyboardAwareFormScrollView';
 import { Select, type SelectOption } from '../src/components/ui/Select';
 import {
@@ -22,8 +26,6 @@ import {
 } from '@acc/api-client';
 import { hasAscObsBridge } from '../src/lib/asc-broadcast-bridge';
 import { cockpitHomeRoute } from '../src/lib/cockpit-environment';
-import { useAuth } from '../src/lib/auth-context';
-import { confirmActionAlert } from '../src/lib/confirm-action-alert';
 import { colors } from '@acc/theme';
 
 const NO_LIVE_TOURNAMENTS_MESSAGE = 'There are no Live tournaments right now.';
@@ -39,7 +41,7 @@ function errorMessage(err: unknown, fallback: string): string {
  */
 export default function BroadcastHomeScreen(): React.ReactElement {
   const router = useRouter();
-  const { signOut } = useAuth();
+  const logout = useCockpitLogout();
   const isElectron = hasAscObsBridge();
   const obsBridge = isElectron ? window.ascBroadcast?.obs : undefined;
 
@@ -145,19 +147,6 @@ export default function BroadcastHomeScreen(): React.ReactElement {
     }
   }, [selectedMatchId]);
 
-  const onLogout = useCallback(() => {
-    confirmActionAlert({
-      title: 'Log out?',
-      message: 'The next scorer will need to sign in.',
-      confirmLabel: 'Log Out',
-      confirmVariant: 'destructive',
-      onConfirm: async () => {
-        await signOut();
-        router.replace('/login');
-      },
-    });
-  }, [router, signOut]);
-
   const tournaments = entry?.tournaments ?? [];
 
   let tournamentStep: React.ReactNode;
@@ -196,6 +185,18 @@ export default function BroadcastHomeScreen(): React.ReactElement {
 
   return (
     <SafeAreaView className="flex-1 bg-background" edges={['top']}>
+      <CockpitHeader
+        trailing={
+          <Pressable
+            onPress={logout}
+            className="h-9 w-9 items-center justify-center rounded-full active:bg-press web:hover:bg-press"
+            accessibilityRole="button"
+            accessibilityLabel="Log out"
+          >
+            <Ionicons name="log-out-outline" size={24} color={FIELD_ORANGE} />
+          </Pressable>
+        }
+      />
       <KeyboardAwareFormScrollView contentContainerClassName="px-4 py-4">
         <View className="flex-1 items-center justify-center py-8">
           <Card className={`w-full max-w-[420px] px-7 pb-7 pt-8 ${CARD_BORDER_CLASS}`}>
@@ -230,18 +231,6 @@ export default function BroadcastHomeScreen(): React.ReactElement {
                     className="w-full"
                   />
                 </>
-              ) : null}
-            </View>
-
-            <View className="mt-6 flex-row gap-3 border-t border-border pt-5">
-              <Button variant="tertiary" label="Log out" onPress={onLogout} className="flex-1" />
-              {obsBridge ? (
-                <Button
-                  variant="secondary"
-                  label="OBS Settings"
-                  onPress={() => setSettingsOpen(true)}
-                  className="flex-1"
-                />
               ) : null}
             </View>
           </Card>

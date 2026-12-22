@@ -209,6 +209,17 @@ function CountChip({
   );
 }
 
+/**
+ * Late Arrival Penalty rows for THIS match: IN voters whose suspension was not
+ * already carried forward / cancelled here (those are back in `in`).
+ */
+function servingPenaltyRows(view: PollPlayingXiSelectionView): PollSuspensionPlayerRow[] {
+  const actionedHere = new Set(view.actionedSuspensions.map((row) => row.userId));
+  return view.pendingSuspensions.filter(
+    (row) => isEligibleSuspensionForManualDecision(row) && !actionedHere.has(row.userId),
+  );
+}
+
 function SuspensionSelectionCard({
   player,
   checked,
@@ -354,8 +365,12 @@ export function PlayingXiSelectionScreen({
   const subShakeX = useRef(new Animated.Value(0)).current;
   const redirectedRef = useRef(false);
 
-  const load = useCallback(async () => {
-    setLoading(true);
+  /** `preserveSelection`: refetch after a penalty action without resetting the captain's picks. */
+  const load = useCallback(async (options?: { preserveSelection?: boolean }) => {
+    const preserve = options?.preserveSelection === true;
+    if (!preserve) {
+      setLoading(true);
+    }
     setError(null);
     try {
       const data = await getPollPlayingXiSelection(pollId);
@@ -374,6 +389,24 @@ export function PlayingXiSelectionScreen({
         return;
       }
       setSelection(data);
+      if (preserve) {
+        const inIds = new Set(data.in.map((player) => player.userId));
+        const penaltyIds = new Set(
+          servingPenaltyRows(data).map((player) => player.userId),
+        );
+        // Keep picks for players still in the pool; newly returned players start unchecked.
+        setPicks((current) => {
+          const merged: Record<string, SquadPick> = {};
+          for (const userId of inIds) {
+            merged[userId] = current[userId] ?? null;
+          }
+          return merged;
+        });
+        setDesignatedServerUserIds(
+          (current) => new Set([...current].filter((userId) => penaltyIds.has(userId))),
+        );
+        return;
+      }
       const initial: Record<string, SquadPick> = {};
       for (const player of data.playingXi) {
         initial[player.userId] = 'PLAYING_XI';
@@ -416,11 +449,9 @@ export function PlayingXiSelectionScreen({
     [picks],
   );
 
-  const pendingSuspensions = selection?.pendingSuspensions ?? [];
-
   const eligibleSuspensions = useMemo(
-    () => pendingSuspensions.filter(isEligibleSuspensionForManualDecision),
-    [pendingSuspensions],
+    () => (selection ? servingPenaltyRows(selection) : []),
+    [selection],
   );
 
   const penaltyPoolUserIds = useMemo(
@@ -457,7 +488,7 @@ export function PlayingXiSelectionScreen({
 
   function confirmCarryForward(player: PollSuspensionPlayerRow): void {
     openConfirmSheet({
-      title: 'Carry suspension forward?',
+      title: 'Carry forward Suspension?',
       message: `Carry ${player.firstName} ${player.lastName}'s suspension forward to the next match? They will play this match.`,
       confirmLabel: 'Confirm',
       onConfirm: async () => {
@@ -465,7 +496,7 @@ export function PlayingXiSelectionScreen({
         setError(null);
         try {
           await carryForwardSuspension(player.suspensionId);
-          await load();
+          await load({ preserveSelection: true });
         } finally {
           setPenaltyWorking(false);
         }
@@ -484,7 +515,7 @@ export function PlayingXiSelectionScreen({
         setError(null);
         try {
           await cancelSuspension(player.suspensionId);
-          await load();
+          await load({ preserveSelection: true });
         } finally {
           setPenaltyWorking(false);
         }

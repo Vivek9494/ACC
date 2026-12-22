@@ -57,14 +57,29 @@ function formatMyMatchDateTimeLine(
   return `${dateLabel} • ${timeLabel}`;
 }
 
+/** Compact card metrics — 3 full cards fit above the tab bar on iPhone 17 Pro. */
+const CARD = {
+  paddingVertical: 14,
+  paddingHorizontal: 16,
+  headerToDateGap: 4,
+  dateToTeamsGap: 6,
+  teamRowPaddingVertical: 4,
+  dividerMarginVertical: 4,
+  resultMarginTop: 6,
+  actionsMarginTop: 12,
+  dateFontSize: 13,
+  dateIconSize: 14,
+  resultFontSize: 13,
+} as const;
+
 /** Full-width team row — logo + name left, score right. */
 function TeamRow({ team }: { team: MyMatchListItem['teamA'] }): React.ReactElement {
   const toneClass = team.isWinner ? 'text-primary' : 'text-on-surface';
   const nameColor = team.isWinner ? colors.primary : colors.text;
 
   return (
-    <View className="flex-row items-center gap-3">
-      <TeamAvatar name={team.name} logoUrl={team.logoUrl} size="xs" />
+    <View className="flex-row items-center gap-3" style={styles.teamRow}>
+      <TeamAvatar name={team.name} logoUrl={team.logoUrl} size="sm" />
       <MarqueeText
         text={team.name}
         align="left"
@@ -72,7 +87,7 @@ function TeamRow({ team }: { team: MyMatchListItem['teamA'] }): React.ReactEleme
         containerStyle={styles.teamNameShell}
       />
       {team.scoreLine ? (
-        <Text variant="cardTitle" className={`shrink-0 font-sans-bold ${toneClass}`}>
+        <Text className={`shrink-0 font-sans-bold ${toneClass}`} style={styles.score}>
           {team.scoreLine}
         </Text>
       ) : null}
@@ -106,34 +121,36 @@ export function MyMatchCard({
     <Pressable
       accessibilityRole="button"
       onPress={cardPress}
-      className={`gap-3 rounded-control border border-outline-variant bg-surface p-4 active:opacity-90 ${isLive ? 'border-primary/30' : isCancelled ? 'border-error/20' : ''}`}
-      style={INPUT_SHADOW_STYLE}
+      className={`rounded-control border border-outline-variant bg-surface active:opacity-90 ${isLive ? 'border-primary/30' : isCancelled ? 'border-error/20' : ''}`}
+      style={[INPUT_SHADOW_STYLE, styles.card]}
     >
-      <View className="flex-row items-start justify-between gap-3">
+      <View className="flex-row items-center justify-between gap-3">
         <Text
           className="min-w-0 flex-1 font-sans-bold text-xs uppercase tracking-wider text-primary"
-          numberOfLines={2}
+          numberOfLines={1}
+          ellipsizeMode="tail"
         >
           {match.tournamentName}
         </Text>
-        <MatchCardDisplayBadge state={match.state} />
+        <MatchCardDisplayBadge state={match.state} size="caption" />
       </View>
 
-      <View className="flex-row items-center gap-2">
-        <MaterialIcons name="event" size={16} color={colors.textMuted} />
-        <Text className="font-sans text-sm text-on-surface-variant">
+      <View className="flex-row items-center gap-2" style={styles.dateRow}>
+        <MaterialIcons name="event" size={CARD.dateIconSize} color={colors.textMuted} />
+        <Text className="font-sans text-on-surface-variant" style={styles.dateText}>
           {formatMyMatchDateTimeLine(match)}
         </Text>
       </View>
 
-      <View className="gap-3">
+      <View style={styles.teams}>
         <TeamRow team={match.teamA} />
-        <View className="h-0.75 bg-separator" />
+        <View className="h-0.75 bg-separator" style={styles.divider} />
         <TeamRow team={match.teamB} />
 
         {showFooterLine ? (
           <Text
-            className={`font-sans-semibold text-sm ${isCompleted ? 'text-primary' : 'text-on-surface-variant'}`}
+            className={`font-sans-semibold ${isCompleted ? 'text-primary' : 'text-on-surface-variant'}`}
+            style={styles.result}
           >
             {match.footerLine}
           </Text>
@@ -145,12 +162,13 @@ export function MyMatchCard({
           label="Watch Live"
           variant="primary"
           className="w-full"
+          style={styles.actions}
           onPress={onWatchLivePress}
         />
       ) : null}
 
       {isCancelled ? (
-        <View className="flex-row gap-2">
+        <View className="flex-row gap-2" style={styles.actions}>
           <Button
             label="Scorecard"
             variant="tertiary"
@@ -165,10 +183,42 @@ export function MyMatchCard({
 }
 
 const styles = StyleSheet.create({
+  card: {
+    paddingVertical: CARD.paddingVertical,
+    paddingHorizontal: CARD.paddingHorizontal,
+  },
+  dateRow: {
+    marginTop: CARD.headerToDateGap,
+  },
+  dateText: {
+    fontSize: CARD.dateFontSize,
+    lineHeight: 18,
+  },
+  teams: {
+    marginTop: CARD.dateToTeamsGap,
+  },
+  teamRow: {
+    paddingVertical: CARD.teamRowPaddingVertical,
+  },
+  divider: {
+    marginVertical: CARD.dividerMarginVertical,
+  },
+  result: {
+    marginTop: CARD.resultMarginTop,
+    fontSize: CARD.resultFontSize,
+    lineHeight: 18,
+  },
+  actions: {
+    marginTop: CARD.actionsMarginTop,
+  },
   teamName: {
     fontFamily: 'Montserrat_700Bold',
-    fontSize: TYPE.cardTitle,
-    lineHeight: 22,
+    fontSize: TYPE.body,
+    lineHeight: 20,
+  },
+  score: {
+    fontSize: TYPE.body,
+    lineHeight: 20,
   },
   teamNameShell: {
     flex: 1,

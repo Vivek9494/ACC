@@ -20,11 +20,9 @@ import {
   type PickDialogUi,
 } from '@acc/scoring';
 import { useEffect, useState } from 'react';
-import { View } from 'react-native';
-
-import { CockpitHeaderMenus } from './cockpit/CockpitHeaderMenus';
-import { CockpitLogoutHeaderButton } from './cockpit/CockpitLogoutHeaderButton';
-import { CockpitSettingsHeaderButton } from './cockpit/CockpitSettingsModal';
+import type { CockpitLayoutControls } from './cockpit/cockpit-layout';
+import { matchesMenuItems, overlayMenuItems } from './cockpit/cockpit-menu-items';
+import type { CockpitMenuActions } from './cockpit/CockpitLayoutMenu';
 import {
   ConfirmNextBowlerDialog,
   EndOverConfirmDialog,
@@ -179,7 +177,22 @@ export function useCockpitScoring(
 
 export type CockpitScoring = ReturnType<typeof useCockpitScoring>;
 
-export function CockpitHeaderTrailing({
+/** Matches ▾ Start Over: confirm, then wipe every ball and the toss. */
+function confirmStartOver(scoring: LiveScoring): void {
+  const { matchId, card } = scoring;
+  if (!matchId || !card) return;
+  const expectedVersion = card.version;
+  confirmDestructiveDeleteAlert({
+    title: 'Start over?',
+    message:
+      'This permanently deletes every ball and innings for this match and clears the toss. ' +
+      'The match returns to Playing 11 Locked and the toss must be recorded again.',
+    onConfirm: () => scoring.startOver(expectedVersion),
+  });
+}
+
+/** Hamburger menu entries: Matches, Overlay, OBS Settings, Settings. */
+export function cockpitMenuActions({
   scoring,
   cockpit,
   capabilities,
@@ -189,36 +202,16 @@ export function CockpitHeaderTrailing({
   scoring: LiveScoring;
   cockpit: CockpitScoring;
   capabilities: CockpitCapabilities;
-  match: MatchDetail;
+  match: MatchDetail | null;
   onNewMatch: () => void;
-}): React.ReactElement {
-  function handleStartOver(): void {
-    const { matchId, card } = scoring;
-    if (!matchId || !card) return;
-    const expectedVersion = card.version;
-    confirmDestructiveDeleteAlert({
-      title: 'Start over?',
-      message:
-        'This permanently deletes every ball and innings for this match and clears the toss. ' +
-        'The match returns to Playing 11 Locked and the toss must be recorded again.',
-      onConfirm: () => scoring.startOver(expectedVersion),
-    });
-  }
-
-  return (
-    <View className="flex-row items-center gap-1">
-      {capabilities.overlays ? (
-        <CockpitHeaderMenus
-          overlayTheme={match.overlayTheme ?? DEFAULT_OVERLAY_THEME}
-          onStartOver={handleStartOver}
-          onNewMatch={onNewMatch}
-          onOpenObsSettings={() => cockpit.setShowObsSettings(true)}
-        />
-      ) : null}
-      <CockpitSettingsHeaderButton onPress={() => cockpit.setShowCockpitSettings(true)} />
-      {capabilities.nativeWindow ? <CockpitLogoutHeaderButton /> : null}
-    </View>
-  );
+}): CockpitMenuActions {
+  const overlays = capabilities.overlays && match != null;
+  return {
+    matches: overlays ? matchesMenuItems(() => confirmStartOver(scoring), onNewMatch) : null,
+    overlay: overlays ? overlayMenuItems(match.overlayTheme ?? DEFAULT_OVERLAY_THEME) : null,
+    onOpenObsSettings: overlays ? () => cockpit.setShowObsSettings(true) : null,
+    onOpenSettings: () => cockpit.setShowCockpitSettings(true),
+  };
 }
 
 export interface CockpitScoringScreenProps {
@@ -231,6 +224,7 @@ export interface CockpitScoringScreenProps {
   keypadNotReady: boolean;
   /** Any sheet / cockpit dialog open — keyboard shortcuts off. */
   dialogOpen: boolean;
+  layout: CockpitLayoutControls;
 }
 
 /** Desktop / ASC Broadcast scoring body. */
@@ -242,6 +236,7 @@ export function CockpitScoringScreen({
   user,
   keypadNotReady,
   dialogOpen,
+  layout,
 }: CockpitScoringScreenProps): React.ReactElement {
   const { card, inn, strikerId, nonStrikerId, bowlerId, keypadBusy } = scoring;
   const inningsLabels = card?.display.innings.find(
@@ -304,6 +299,7 @@ export function CockpitScoringScreen({
       working={keypadBusy}
       onSetShotPlacement={scoring.setShotPlacement}
       onTossRecorded={() => scoring.load()}
+      layout={layout}
     />
   );
 }

@@ -199,7 +199,6 @@ export function createGraphicsStage(
   let activePlayerId: string | null = null;
   let inningsEnsureToken = 0;
   let battingCardEnsureToken = 0;
-  let bowlingCardEnsureToken = 0;
   let inningsCmd = {
     view: 'batting' as InningsBreakView,
     inningsId: null as string | null,
@@ -268,7 +267,6 @@ export function createGraphicsStage(
     activePlayerId = null;
     inningsEnsureToken += 1;
     battingCardEnsureToken += 1;
-    bowlingCardEnsureToken += 1;
     batsmanMatch?.hide();
     bowlerMatch?.hide();
     batsmanCareer?.hide();
@@ -337,7 +335,6 @@ export function createGraphicsStage(
       return;
     }
     if (kind === 'bowling_card') {
-      bowlingCardEnsureToken += 1;
       bowlingCard?.hide();
       return;
     }
@@ -678,7 +675,6 @@ export function createGraphicsStage(
       return;
     }
     if (kind === 'bowling_card') {
-      bowlingCardEnsureToken += 1;
       bowlingCard?.hide();
       return;
     }

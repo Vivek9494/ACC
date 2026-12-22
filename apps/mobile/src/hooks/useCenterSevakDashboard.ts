@@ -9,6 +9,7 @@ import {
 } from '../lib/dashboard-refresh';
 import { dashboardFetchError, logFetchError } from '../lib/fetch-error';
 import { subscribeMatchDataInvalidation } from '../lib/match-data-invalidation';
+import { useHomeLiveRefresh } from './useHomeLiveRefresh';
 
 export interface UseCenterSevakDashboardResult {
   dashboard: CenterSevakDashboard | null;
@@ -52,6 +53,7 @@ export function useCenterSevakDashboard(): UseCenterSevakDashboardResult {
     }, [fetchDashboard]),
   );
   useEffect(() => subscribeMatchDataInvalidation(silentRefresh), [silentRefresh]);
+  useHomeLiveRefresh(dashboard?.liveMatches.map((m) => m.matchId) ?? [], silentRefresh);
   useEffect(
     () => subscribeHomeDashboardRefresh(() => fetchDashboard({ silent: true })),
     [fetchDashboard],

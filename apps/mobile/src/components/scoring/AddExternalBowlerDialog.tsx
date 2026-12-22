@@ -8,7 +8,7 @@ import {
 import { useState } from 'react';
 import { Modal, Pressable, View } from 'react-native';
 
-import { Button, Text, TextInput, FIELD_ORANGE, INPUT_SHADOW_STYLE } from '@acc/ui';
+import { Button, Text, TextInput, INPUT_SHADOW_STYLE } from '@acc/ui';
 import { KeyboardAwareFormScrollView } from '../ui/KeyboardAwareFormScrollView';
 import { Select } from '../ui/Select';
 import { ApiRequestError, addExternalBowler } from '@acc/api-client';

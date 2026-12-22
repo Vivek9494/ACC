@@ -15,11 +15,7 @@ import {
 import type { SelectOption } from '../src/components/ui/Select';
 import { useRouter } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import {
-  ActivityIndicator,
-  Pressable,
-  View,
-} from 'react-native';
+import { ActivityIndicator, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Button, FIELD_ORANGE, Text, TextInput } from '@acc/ui';

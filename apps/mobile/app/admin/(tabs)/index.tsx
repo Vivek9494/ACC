@@ -19,6 +19,7 @@ import {
 import { dashboardFetchError, logFetchError } from '../../../src/lib/fetch-error';
 import { subscribeMatchDataInvalidation } from '../../../src/lib/match-data-invalidation';
 import { useActiveBroadcast } from '../../../src/hooks/useActiveBroadcast';
+import { useHomeLiveRefresh } from '../../../src/hooks/useHomeLiveRefresh';
 
 /** Two caption lines (12/16) so 1- and 2-line labels share the same number baseline. */
 const OVERVIEW_LABEL_MIN_HEIGHT = 32;
@@ -76,6 +77,10 @@ export default function AdminDashboardScreen(): React.ReactElement {
   useEffect(
     () => subscribeHomeDashboardRefresh(() => fetchOverview({ silent: true })),
     [fetchOverview],
+  );
+  useHomeLiveRefresh(
+    overview?.liveMatches.map((m) => m.matchId) ?? [],
+    () => void fetchOverview({ silent: true }),
   );
   useEffect(
     () =>

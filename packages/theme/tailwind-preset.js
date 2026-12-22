@@ -178,7 +178,7 @@ module.exports = {
         input: ['16px', { lineHeight: '24px' }],
         'card-title': ['16px', { lineHeight: '24px' }],
         section: ['18px', { lineHeight: '24px' }],
-        screen: ['20px', { lineHeight: '28px' }],
+        screen: ['30px', { lineHeight: '38px' }],
       },
       // Keep in sync with apps/mobile/src/theme/radius.ts (`radius = 15`).
       // `full` is reserved for circles / status pills / tab pills (exceptions).

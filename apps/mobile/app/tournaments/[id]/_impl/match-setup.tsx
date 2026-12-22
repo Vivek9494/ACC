@@ -34,7 +34,6 @@ import {
   ActivityIndicator,
   LayoutAnimation,
   Platform,
-  Pressable,
   StyleSheet,
   UIManager,
   View,

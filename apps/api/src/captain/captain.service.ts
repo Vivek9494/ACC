@@ -43,15 +43,6 @@ import {
   SCORER_STARTABLE_MATCH_STATES,
 } from '../matches/match-start.utils';
 
-const UPCOMING_STATES: MatchState[] = [
-  MatchState.Scheduled,
-  MatchState.PlayingXiLocked,
-  MatchState.TossCompleted,
-  MatchState.Delayed,
-];
-
-const LIVE_STATES: MatchState[] = [MatchState.Live, MatchState.RainInterrupted];
-
 const XI_BUTTON_MATCH_STATES: MatchState[] = [
   MatchState.Scheduled,
   MatchState.Delayed,

@@ -1,20 +1,25 @@
 import type { VerifiedRegisteredPlayerRow } from '@acc/types';
-import { MaterialIcons } from '@expo/vector-icons';
+import { Ionicons, MaterialIcons } from '@expo/vector-icons';
 import { Pressable, View } from 'react-native';
 
 import { colors } from '@/theme/colors';
 
 import { PlayerAvatar } from '../tournament/PlayerAvatar';
 import { VerifyPlayerRatingsRow } from '../tournament/verify-players/VerifyPlayerRatingsRow';
+import type { RatingKey } from './registered-player-filters';
 import { Button, Text } from '@acc/ui';
 
 export interface RegisteredPlayerListCardProps {
   player: VerifiedRegisteredPlayerRow;
+  /** Whole-card tap — opens the player profile. */
   onPress?: () => void;
   onToggleFavourite?: () => void;
   favouritePending?: boolean;
-  onViewProfile?: () => void;
   onViewVideo?: () => void;
+  /** Ratings the list is currently ranked by. */
+  highlightRatings?: readonly RatingKey[];
+  /** Defaults to "View <name>'s profile". */
+  accessibilityLabel?: string;
 }
 
 /** One verified registrant on the Registered Players / Favourite Players lists. */
@@ -23,15 +28,18 @@ export function RegisteredPlayerListCard({
   onPress,
   onToggleFavourite,
   favouritePending = false,
-  onViewProfile,
   onViewVideo,
+  highlightRatings,
+  accessibilityLabel,
 }: RegisteredPlayerListCardProps): React.ReactElement {
-  const showNameRowActions = onToggleFavourite != null || onViewProfile != null;
+  const fullName = `${player.firstName} ${player.lastName}`;
 
   return (
     <Pressable
       onPress={onPress}
       disabled={!onPress}
+      accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel ?? `View ${fullName}'s profile`}
       className="overflow-hidden rounded-control border border-outline-variant/30 bg-surface-container-lowest p-4 active:opacity-90"
     >
       <View className="flex-row items-center gap-3">
@@ -42,7 +50,7 @@ export function RegisteredPlayerListCard({
         />
         <View className="min-w-0 flex-1">
           <Text className="font-sans-bold text-lg text-on-surface" numberOfLines={1}>
-            {player.firstName} {player.lastName}
+            {fullName}
           </Text>
           <Text
             className="mt-0.5 font-sans text-sm text-on-surface-variant"
@@ -51,32 +59,23 @@ export function RegisteredPlayerListCard({
             {player.centerName}
           </Text>
         </View>
-        {showNameRowActions ? (
-          <View className="shrink-0 flex-row items-center gap-2">
-            {onViewProfile ? (
-              <Button
-                variant="primary"
-                label="View Profile"
-                onPress={onViewProfile}
-                className="h-9 shrink-0 rounded-full px-3"
-              />
-            ) : null}
-            {onToggleFavourite ? (
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={player.isFavourited ? 'Remove favourite' : 'Add favourite'}
-                className="p-1"
-                disabled={favouritePending}
-                onPress={onToggleFavourite}
-              >
-                <MaterialIcons
-                  name={player.isFavourited ? 'favorite' : 'favorite-border'}
-                  size={24}
-                  color={player.isFavourited ? colors.secondary : colors.textMuted}
-                />
-              </Pressable>
-            ) : null}
-          </View>
+        {onToggleFavourite ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={player.isFavourited ? 'Remove favourite' : 'Add favourite'}
+            className="shrink-0 p-1"
+            disabled={favouritePending}
+            onPress={onToggleFavourite}
+          >
+            <MaterialIcons
+              name={player.isFavourited ? 'favorite' : 'favorite-border'}
+              size={24}
+              color={player.isFavourited ? colors.secondary : colors.textMuted}
+            />
+          </Pressable>
+        ) : null}
+        {onPress ? (
+          <Ionicons name="chevron-forward" size={20} color={colors.textMuted} />
         ) : null}
       </View>
 
@@ -85,6 +84,7 @@ export function RegisteredPlayerListCard({
           batting={player.battingRating}
           bowling={player.bowlingRating}
           fielding={player.fieldingRating}
+          highlight={highlightRatings}
         />
       </View>
 

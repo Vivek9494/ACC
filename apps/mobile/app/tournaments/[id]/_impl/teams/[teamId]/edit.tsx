@@ -1,19 +1,13 @@
-import { Ionicons } from '@expo/vector-icons';
 import {
   TEAM_FORM_MESSAGES,
   TEAM_NAME_MAX_LENGTH,
   isMediaStorageKey,
   normalizeTeamName,
-  type TeamDetailView,
   validateTeamName,
 } from '@acc/types';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import {
-  ActivityIndicator,
-  Pressable,
-  View,
-} from 'react-native';
+import { ActivityIndicator, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Button, FIELD_ORANGE, Text, TextInput } from '@acc/ui';
@@ -53,8 +47,6 @@ export default function EditTeamScreen(): React.ReactElement {
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [showSuccessDialog, setShowSuccessDialog] = useState(false);
-  const [teamDetail, setTeamDetail] = useState<TeamDetailView | null>(null);
-
   const previewUri = logo?.uri ?? null;
 
   useEffect(() => {
@@ -72,7 +64,6 @@ export default function EditTeamScreen(): React.ReactElement {
         if (cancelled) {
           return;
         }
-        setTeamDetail(detail);
         setTeamName(detail.name);
         setInitialName(detail.name);
 

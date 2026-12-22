@@ -107,11 +107,14 @@ export interface MatchDetailsSectionProps {
   match: MatchDetail;
   /** Admin-only: show the match UUID (e.g. for OBS overlay). */
   showMatchId?: boolean;
+  /** Home/Away + Reporting Time — match organizers / match-team members only (`canViewMatchTeamLogistics`). */
+  showTeamLogistics?: boolean;
 }
 
 export function MatchDetailsSection({
   match,
   showMatchId = false,
+  showTeamLogistics = false,
 }: MatchDetailsSectionProps): React.ReactElement {
   const { timezone } = resolveVenueDisplayTimezone(match.tournamentTimezone);
   const scheduleLabel = formatMatchDetailScheduleWithDelay(
@@ -123,9 +126,10 @@ export function MatchDetailsSection({
     timezone,
     match.state,
   );
-  const reportingLabel = match.reportingTime
-    ? formatMatchDetailReportingLabel(match.reportingTime, timezone)
-    : null;
+  const reportingLabel =
+    showTeamLogistics && match.reportingTime
+      ? formatMatchDetailReportingLabel(match.reportingTime, timezone)
+      : null;
   const overs = resolveOversAllotment(match.oversPerInnings, match.tournamentOversPerInnings);
   const venue = match.groundLocation?.trim() ?? null;
   const venueLocation = openableVenueFromMatch(match);
@@ -174,7 +178,7 @@ export function MatchDetailsSection({
           {overs != null ? (
             <TournamentDetailInfoRow label="Overs" value={formatOversLabel(overs)} />
           ) : null}
-          {match.homeAway ? (
+          {showTeamLogistics && match.homeAway ? (
             <TournamentDetailInfoRow
               label="Home / Away"
               value={formatMatchGroundSetupLabel(match.homeAway)}

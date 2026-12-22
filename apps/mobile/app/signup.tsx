@@ -12,7 +12,7 @@ import {
   type SignupFieldKey,
   type SignupRequest,
 } from '@acc/types';
-import { Link, useRouter } from 'expo-router';
+import { Link } from 'expo-router';
 import { useCallback, useMemo, useRef, useState } from 'react';
 import {
   Alert,
@@ -49,7 +49,6 @@ import {
 import { useSignupGeography } from '../src/lib/signup-geography';
 
 export default function SignupScreen(): React.ReactElement {
-  const router = useRouter();
   const { register } = useAuth();
   const scrollRef = useRef<ScrollView>(null);
   const fieldOffsets = useRef<Partial<Record<SignupFieldKey, number>>>({});

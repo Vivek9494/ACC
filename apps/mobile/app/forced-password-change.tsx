@@ -1,5 +1,4 @@
 import {
-  AuthErrorCode,
   CHANGE_PASSWORD_MESSAGES,
   isPasswordPolicyCompliant,
   PASSWORD_POLICY_INVALID_MESSAGE,

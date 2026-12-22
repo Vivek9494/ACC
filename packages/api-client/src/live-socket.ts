@@ -105,6 +105,73 @@ export function useLiveScore(
 }
 
 /**
+ * One `/live` socket for several matches (e.g. Home's Live section). Calls
+ * `onChange` — coalesced over `coalesceMs` — when any match gets a frame with a
+ * higher version than one already seen. The snapshot sent on subscribe only
+ * records a baseline, so subscribing does not trigger a refetch.
+ */
+export function useLiveMatchesChanged(
+  matchIds: readonly string[],
+  enabled: boolean,
+  onChange: () => void,
+  coalesceMs = 2_000,
+): void {
+  const onChangeRef = useRef(onChange);
+  onChangeRef.current = onChange;
+  const idsKey = [...matchIds].sort().join(',');
+
+  useEffect(() => {
+    if (!enabled || idsKey === '') {
+      return;
+    }
+    const ids = idsKey.split(',');
+    const seenVersion = new Map<string, number>();
+    let timer: ReturnType<typeof setTimeout> | null = null;
+
+    const socket = io(`${getConfiguredBaseUrl()}${LIVE_NAMESPACE}`, {
+      transports: ['websocket'],
+      forceNew: true,
+    });
+    const subscribeAll = (): void => {
+      for (const matchId of ids) {
+        const msg: LiveSubscribeMessage = { matchId };
+        socket.emit(LiveEvent.Subscribe, msg);
+      }
+    };
+
+    socket.on('connect', subscribeAll);
+    socket.io.on('reconnect', subscribeAll);
+    socket.on(LiveEvent.State, (frame: LiveStateMessage) => {
+      const version = frame.state?.version;
+      if (version == null || !ids.includes(frame.matchId)) {
+        return;
+      }
+      const prev = seenVersion.get(frame.matchId);
+      seenVersion.set(frame.matchId, Math.max(prev ?? version, version));
+      if (prev === undefined || version <= prev || timer) {
+        return;
+      }
+      timer = setTimeout(() => {
+        timer = null;
+        onChangeRef.current();
+      }, coalesceMs);
+    });
+
+    return () => {
+      if (timer) {
+        clearTimeout(timer);
+      }
+      for (const matchId of ids) {
+        const msg: LiveSubscribeMessage = { matchId };
+        socket.emit(LiveEvent.Unsubscribe, msg);
+      }
+      socket.removeAllListeners();
+      socket.disconnect();
+    };
+  }, [enabled, idsKey, coalesceMs]);
+}
+
+/**
  * Listens for mid-match scorer revoke events on the match room. The outgoing
  * scorer's scoring screen subscribes so it can show the revoke dialog.
  */

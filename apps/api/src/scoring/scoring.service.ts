@@ -1129,7 +1129,7 @@ export class ScoringService {
   private async transitionToSuperOverStart(
     user: AuthUser,
     matchId: string,
-    match: Match,
+    _match: Match,
   ): Promise<ScorecardResponse> {
     const allInnings = await this.prisma.innings.findMany({
       where: { matchId },

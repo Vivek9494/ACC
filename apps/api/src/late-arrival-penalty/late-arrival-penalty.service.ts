@@ -7,7 +7,6 @@ import {
   MatchSquadRole,
   MatchState,
   Permission,
-  UserRole,
   computeAttendanceCaptureWindow,
   serverVenueTimezone,
   type AuthUser,

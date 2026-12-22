@@ -25,6 +25,7 @@ import {
 import { dashboardFetchError, logFetchError } from '../../../src/lib/fetch-error';
 import { subscribeMatchDataInvalidation } from '../../../src/lib/match-data-invalidation';
 import { useActiveBroadcast } from '../../../src/hooks/useActiveBroadcast';
+import { useHomeLiveRefresh } from '../../../src/hooks/useHomeLiveRefresh';
 import { useAuth } from '../../../src/lib/auth-context';
 import { useTournamentDetailPress } from '../../../src/lib/use-safe-navigate';
 
@@ -69,6 +70,10 @@ export default function ClubManagerDashboardScreen(): React.ReactElement {
   useEffect(
     () => subscribeHomeDashboardRefresh(() => fetchDashboard({ silent: true })),
     [fetchDashboard],
+  );
+  useHomeLiveRefresh(
+    dashboard?.liveMatches.map((m) => m.matchId) ?? [],
+    () => void fetchDashboard({ silent: true }),
   );
   useEffect(
     () =>

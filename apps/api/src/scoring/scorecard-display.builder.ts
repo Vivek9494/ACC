@@ -137,7 +137,7 @@ export class ScorecardDisplayBuilder {
 
   private resolvePlayerNamesFromMatch(
     match: MatchContext,
-    ids: Set<string>,
+    _ids: Set<string>,
   ): Record<string, string> {
     const players: Record<string, string> = {};
 

@@ -1,4 +1,4 @@
-import { AuditEntityType, MatchSide } from '@acc/types';
+import { AuditEntityType } from '@acc/types';
 import { Injectable } from '@nestjs/common';
 import type { Prisma } from '@prisma/client';
 

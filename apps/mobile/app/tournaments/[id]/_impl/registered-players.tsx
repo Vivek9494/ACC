@@ -1,36 +1,44 @@
 import { MaterialIcons } from '@expo/vector-icons';
 import {
   BallType,
-  CitySelection,
   canViewRegisteredPlayersStatusTabs,
   isRegisteredPlayersConfirmedOnlyViewer,
   compareVerifiedPlayersForSkillFilter,
-  matchesVerifiedPlayerSkillFilter,
-  VERIFIED_PLAYER_SKILL_FILTER_LABELS,
-  VERIFIED_PLAYER_SKILL_FILTER_ORDER,
+  RegistrationStatus,
+  VerifiedPlayerSkillFilter,
   type RegistrationSummary,
-  type TournamentScopeDisplay,
-  type VerifiedPlayerSkillFilter,
   type VerifiedRegisteredPlayerRow,
 } from '@acc/types';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, FlatList, Pressable, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { LeatherRegisteredPlayerListCard } from '../../../../src/components/tournament/LeatherRegisteredPlayerListCard';
 import { RegisteredPlayerListCard } from '../../../../src/components/tournament/RegisteredPlayerListCard';
 import { RegisteredPlayerRegistrationDetailsModal } from '../../../../src/components/tournament/RegisteredPlayerRegistrationDetailsModal';
+import {
+  RegisteredPlayerDetailsSheet,
+  type RegisteredPlayerDetailsSheetHandle,
+} from '../../../../src/components/tournament/RegisteredPlayerDetailsSheet';
+import {
+  RegisteredPlayerFiltersSheet,
+  type RegisteredPlayerFiltersSheetHandle,
+} from '../../../../src/components/tournament/RegisteredPlayerFiltersSheet';
 import { SkillVideoPlayerModal } from '../../../../src/components/tournament/SkillVideoPlayerModal';
+import {
+  compareByRanking,
+  DEFAULT_REGISTERED_PLAYER_FILTERS,
+  RANK_BASIS,
+  RankingSort,
+  registeredPlayerFiltersAreDefault,
+  type RegisteredPlayerSheetFilters,
+} from '../../../../src/components/tournament/registered-player-filters';
 import { Button, TextInput, Text, FIELD_MUTED, FIELD_ORANGE } from '@acc/ui';
 import { CircularAddButton } from '../../../../src/components/ui/CircularAddButton';
 import { ScreenHeader } from '../../../../src/components/ui/ScreenHeader';
 import { KeyboardAwareFormContainer } from '../../../../src/components/ui/KeyboardAwareFormScrollView';
-import {
-  PillTabBar,
-} from '../../../../src/components/ui/PillTabBar';
-import { Select, type SelectOption } from '../../../../src/components/ui/Select';
-import { colors } from '../../../../src/theme/colors';
+import { NavyPillTabBar } from '../../../../src/components/ui/NavyPillTabBar';
 import { useSkillVideoPlayback } from '../../../../src/hooks/useSkillVideoPlayback';
 import {
   ApiRequestError,
@@ -44,44 +52,20 @@ import { tournamentSubpathHref } from '../../../../src/lib/tournament-detail-rou
 
 type TennisStatusTab = 'waitlist' | 'confirmed' | 'declined';
 
-const ALL_CENTER_VALUE = '__all__';
-
 const TENNIS_STATUS_TABS: readonly {
   value: TennisStatusTab;
   label: string;
 }[] = [
-  { value: 'waitlist', label: 'In Waitlist' },
+  { value: 'waitlist', label: 'Waitlist' },
   { value: 'confirmed', label: 'Confirmed' },
   { value: 'declined', label: 'Declined' },
 ];
 
-interface PlayerListFilters {
-  search: string;
-  centerId: string | null;
-}
-
-const EMPTY_FILTERS: PlayerListFilters = {
-  search: '',
-  centerId: null,
+const STATUS_TAB_LABELS: Record<RegistrationStatus, string> = {
+  [RegistrationStatus.InWaitlist]: 'Waitlist',
+  [RegistrationStatus.Confirmed]: 'Confirmed',
+  [RegistrationStatus.Declined]: 'Declined',
 };
-
-function filterHasValues(filters: PlayerListFilters): boolean {
-  return filters.search.trim().length > 0 || filters.centerId != null;
-}
-
-/** APL / multi-center tennis — show participating centers in the filter panel. */
-function shouldShowCenterFilter(
-  isLeather: boolean,
-  scope: TournamentScopeDisplay | null,
-): boolean {
-  if (isLeather || !scope) {
-    return false;
-  }
-  return (
-    scope.citySelection === CitySelection.Apl ||
-    scope.citySelection === CitySelection.Multi
-  );
-}
 
 function matchesPlayerSearch(
   firstName: string,
@@ -103,7 +87,6 @@ export default function VerifiedRegisteredPlayersScreen(): React.ReactElement {
   const { user } = useAuth();
   const { id: tournamentId } = useLocalSearchParams<{ id: string }>();
   const [isLeather, setIsLeather] = useState(false);
-  const [scopeDisplay, setScopeDisplay] = useState<TournamentScopeDisplay | null>(null);
   const [waitlist, setWaitlist] = useState<VerifiedRegisteredPlayerRow[]>([]);
   const [confirmed, setConfirmed] = useState<VerifiedRegisteredPlayerRow[]>([]);
   const [declined, setDeclined] = useState<VerifiedRegisteredPlayerRow[]>([]);
@@ -114,12 +97,13 @@ export default function VerifiedRegisteredPlayersScreen(): React.ReactElement {
   );
   const [canFavourite, setCanFavourite] = useState(false);
   const [canLateRegister, setCanLateRegister] = useState(false);
-  const [filtersOpen, setFiltersOpen] = useState(false);
-  const [draftFilters, setDraftFilters] = useState<PlayerListFilters>(EMPTY_FILTERS);
-  const [appliedFilters, setAppliedFilters] = useState<PlayerListFilters>(EMPTY_FILTERS);
-  const [skillFilter, setSkillFilter] = useState<VerifiedPlayerSkillFilter>(
-    VERIFIED_PLAYER_SKILL_FILTER_ORDER[0],
+  const [search, setSearch] = useState('');
+  const [sheetFilters, setSheetFilters] = useState<RegisteredPlayerSheetFilters>(
+    DEFAULT_REGISTERED_PLAYER_FILTERS,
   );
+  const filtersSheetRef = useRef<RegisteredPlayerFiltersSheetHandle>(null);
+  const detailsSheetRef = useRef<RegisteredPlayerDetailsSheetHandle>(null);
+  const [detailsUserId, setDetailsUserId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [pendingFavouriteUserId, setPendingFavouriteUserId] = useState<string | null>(null);
@@ -131,26 +115,19 @@ export default function VerifiedRegisteredPlayersScreen(): React.ReactElement {
     canViewRegisteredPlayersStatusTabs(user) &&
     (tournamentId == null ||
       !isRegisteredPlayersConfirmedOnlyViewer(user, tournamentId));
-  const showCenterFilter = shouldShowCenterFilter(isLeather, scopeDisplay);
-  const hasAppliedFilters = filterHasValues(appliedFilters);
+  const filtersActive = !registeredPlayerFiltersAreDefault(sheetFilters);
 
-  const centerOptions = useMemo<SelectOption[]>(() => {
-    if (!scopeDisplay) {
-      return [{ value: ALL_CENTER_VALUE, label: 'All centers' }];
-    }
-    const centerIds = scopeDisplay.centerIds ?? [];
-    const centerNames = scopeDisplay.centerNames ?? [];
-    const options: SelectOption[] = [{ value: ALL_CENTER_VALUE, label: 'All centers' }];
-    const count = Math.min(centerIds.length, centerNames.length);
-    for (let i = 0; i < count; i += 1) {
-      const id = centerIds[i];
-      const name = centerNames[i];
-      if (id && name) {
-        options.push({ value: id, label: name });
+  const registeredCenters = useMemo(() => {
+    const byId = new Map<string, string>();
+    for (const player of [...waitlist, ...confirmed, ...declined]) {
+      if (player.centerId && player.centerName) {
+        byId.set(player.centerId, player.centerName);
       }
     }
-    return options;
-  }, [scopeDisplay]);
+    return [...byId]
+      .map(([id, name]) => ({ id, name }))
+      .sort((a, b) => a.name.localeCompare(b.name));
+  }, [waitlist, confirmed, declined]);
 
   const load = useCallback(async () => {
     if (!tournamentId) {
@@ -163,7 +140,6 @@ export default function VerifiedRegisteredPlayersScreen(): React.ReactElement {
       const tournament = await getTournament(tournamentId);
       const leather = tournament.ballType === BallType.Leather;
       setIsLeather(leather);
-      setScopeDisplay(tournament.scopeDisplay);
 
       if (leather) {
         const data = await listLeatherRegisteredPlayers(tournamentId);
@@ -195,7 +171,6 @@ export default function VerifiedRegisteredPlayersScreen(): React.ReactElement {
       setRegisteredCount(0);
       setCanFavourite(false);
       setCanLateRegister(false);
-      setScopeDisplay(null);
       setError(
         err instanceof ApiRequestError
           ? err.message
@@ -223,7 +198,8 @@ export default function VerifiedRegisteredPlayersScreen(): React.ReactElement {
               : declined.length;
         return {
           value: tab.value,
-          label: `${tab.label} (${count})`,
+          label: tab.label,
+          count,
         };
       }),
     [waitlist.length, confirmed.length, declined.length],
@@ -243,62 +219,42 @@ export default function VerifiedRegisteredPlayersScreen(): React.ReactElement {
   }, [showStatusTabs, statusTab, waitlist, confirmed, declined]);
 
   const filteredTennis = useMemo(() => {
-    const q = appliedFilters.search.trim().toLowerCase();
-    const centerId = appliedFilters.centerId;
-    const applySkill = !showStatusTabs || statusTab === 'confirmed';
-    let rows = applySkill
-      ? activeTennisPlayers.filter((player) =>
-          matchesVerifiedPlayerSkillFilter(player, skillFilter),
-        )
-      : activeTennisPlayers;
-
-    if (centerId) {
-      rows = rows.filter((player) => player.centerId === centerId);
-    }
-
-    if (q) {
-      rows = rows.filter((player) =>
+    const q = search.trim().toLowerCase();
+    const { centerId, basis, sort } = sheetFilters;
+    const rows = activeTennisPlayers.filter(
+      (player) =>
+        (!centerId || player.centerId === centerId) &&
         matchesPlayerSearch(player.firstName, player.lastName, player.centerName, q),
+    );
+
+    if (sort !== RankingSort.Default) {
+      return rows.sort((a, b) => compareByRanking(a, b, basis, sort));
+    }
+    if (!showStatusTabs || statusTab === 'confirmed') {
+      return rows.sort((a, b) =>
+        compareVerifiedPlayersForSkillFilter(a, b, VerifiedPlayerSkillFilter.All),
       );
     }
-
-    if (applySkill) {
-      return [...rows].sort((a, b) => compareVerifiedPlayersForSkillFilter(a, b, skillFilter));
-    }
     return rows;
-  }, [activeTennisPlayers, appliedFilters, skillFilter, showStatusTabs, statusTab]);
+  }, [activeTennisPlayers, search, sheetFilters, showStatusTabs, statusTab]);
+
+  const detailsPlayerRow = useMemo(
+    () => activeTennisPlayers.find((player) => player.userId === detailsUserId) ?? null,
+    [activeTennisPlayers, detailsUserId],
+  );
 
   const filteredLeather = useMemo(() => {
-    const q = appliedFilters.search.trim().toLowerCase();
+    const q = search.trim().toLowerCase();
     if (!q) {
       return leatherPlayers;
     }
     return leatherPlayers.filter((player) =>
       matchesPlayerSearch(player.firstName, player.lastName, player.centerName, q),
     );
-  }, [appliedFilters.search, leatherPlayers]);
+  }, [search, leatherPlayers]);
 
-  function toggleFiltersPanel(): void {
-    setFiltersOpen((open) => {
-      const next = !open;
-      if (next) {
-        setDraftFilters(appliedFilters);
-      }
-      return next;
-    });
-  }
-
-  function applyFilters(): void {
-    setAppliedFilters({
-      search: draftFilters.search,
-      centerId: showCenterFilter ? draftFilters.centerId : null,
-    });
-    setFiltersOpen(false);
-  }
-
-  function clearFilters(): void {
-    setDraftFilters(EMPTY_FILTERS);
-    setAppliedFilters(EMPTY_FILTERS);
+  function resetFilters(): void {
+    setSheetFilters(DEFAULT_REGISTERED_PLAYER_FILTERS);
   }
 
   async function toggleFavourite(player: VerifiedRegisteredPlayerRow): Promise<void> {
@@ -329,17 +285,20 @@ export default function VerifiedRegisteredPlayersScreen(): React.ReactElement {
     }
   }
 
-  function openProfile(player: VerifiedRegisteredPlayerRow): void {
+  function openPlayerStats(player: VerifiedRegisteredPlayerRow): void {
     if (!tournamentId) {
       return;
     }
     router.push(
-      tournamentSubpathHref(user, tournamentId, 'players/[userId]', {
+      tournamentSubpathHref(user, tournamentId, 'player-stats/[userId]', {
         userId: player.userId,
-        firstName: player.firstName,
-        lastName: player.lastName,
       }),
     );
+  }
+
+  function openDetails(player: VerifiedRegisteredPlayerRow): void {
+    setDetailsUserId(player.userId);
+    detailsSheetRef.current?.present();
   }
 
   function openRegistrationDetails(player: RegistrationSummary): void {
@@ -360,8 +319,8 @@ export default function VerifiedRegisteredPlayersScreen(): React.ReactElement {
   }
 
   const emptyMessage =
-    hasAppliedFilters
-      ? 'No players match your search or filters.'
+    search.trim().length > 0
+      ? 'No players match your search.'
       : isLeather
         ? 'No registered players yet.'
         : statusTab === 'waitlist'
@@ -382,36 +341,34 @@ export default function VerifiedRegisteredPlayersScreen(): React.ReactElement {
         <View className="min-w-0 flex-1">
           <TextInput
             placeholder="Search by name or center…"
-            value={appliedFilters.search}
-            onChangeText={(text) => {
-              setDraftFilters((current) => ({ ...current, search: text }));
-              setAppliedFilters((current) => ({ ...current, search: text }));
-            }}
+            value={search}
+            onChangeText={setSearch}
             autoCapitalize="none"
             autoCorrect={false}
             returnKeyType="search"
             containerClassName="mb-0"
             rightAccessory={
-              showCenterFilter ? (
+              !isLeather && !loading && !error ? (
                 <Pressable
-                  onPress={toggleFiltersPanel}
+                  onPress={() => filtersSheetRef.current?.present()}
                   accessibilityRole="button"
                   accessibilityLabel={
-                    filtersOpen ? 'Hide player filters' : 'Show player filters'
+                    filtersActive ? 'Filter players, filters active' : 'Filter players'
                   }
-                  accessibilityState={{ expanded: filtersOpen }}
                   hitSlop={8}
                   className="h-9 w-9 items-center justify-center active:opacity-70"
                 >
                   <MaterialIcons
                     name="filter-list"
                     size={22}
-                    color={
-                      appliedFilters.centerId != null || filtersOpen
-                        ? FIELD_ORANGE
-                        : FIELD_MUTED
-                    }
+                    color={filtersActive ? FIELD_ORANGE : FIELD_MUTED}
                   />
+                  {filtersActive ? (
+                    <View
+                      className="absolute right-1 top-1 h-2 w-2 rounded-full"
+                      style={{ backgroundColor: FIELD_ORANGE }}
+                    />
+                  ) : null}
                 </Pressable>
               ) : undefined
             }
@@ -440,64 +397,16 @@ export default function VerifiedRegisteredPlayersScreen(): React.ReactElement {
 
       {!loading && !error ? (
         <KeyboardAwareFormContainer>
-          <View className="gap-4 px-4 pb-2">
-          {filtersOpen && showCenterFilter ? (
-            <View className="gap-3 rounded-control border border-outline-variant bg-surface-container-lowest p-3">
-              <Select
-                placeholder="All centers"
-                value={draftFilters.centerId ?? ALL_CENTER_VALUE}
-                options={centerOptions}
-                onChange={(value) =>
-                  setDraftFilters((current) => ({
-                    ...current,
-                    centerId: value === ALL_CENTER_VALUE ? null : value,
-                  }))
-                }
-                emptyMessage="No centers for this tournament"
-                containerClassName="mb-0"
+          {!isLeather && showStatusTabs ? (
+            <View className="px-4 pb-2">
+              <NavyPillTabBar
+                options={tennisTabOptions}
+                value={statusTab}
+                onChange={setStatusTab}
+                accessibilityLabel="Registration status"
               />
-              <View className="flex-row gap-3">
-                <View className="min-w-0 flex-1">
-                  <Button
-                    label="Clear"
-                    variant="tertiary"
-                    onPress={clearFilters}
-                    className=""
-                  />
-                </View>
-                <View className="min-w-0 flex-1">
-                  <Button label="Apply" onPress={applyFilters} className="" />
-                </View>
-              </View>
             </View>
           ) : null}
-
-          {!isLeather ? (
-            <View className="gap-1">
-              {showStatusTabs ? (
-                <PillTabBar
-                  options={tennisTabOptions}
-                  value={statusTab}
-                  onChange={setStatusTab}
-                  layout="scroll"
-                  accessibilityLabel="Registration status"
-                />
-              ) : null}
-              {!showStatusTabs || statusTab === 'confirmed' ? (
-                <PillTabBar
-                  options={VERIFIED_PLAYER_SKILL_FILTER_ORDER.map((key) => ({
-                    value: key,
-                    label: VERIFIED_PLAYER_SKILL_FILTER_LABELS[key],
-                  }))}
-                  value={skillFilter}
-                  onChange={setSkillFilter}
-                  layout="scroll"
-                  accessibilityLabel="Player type"
-                />
-              ) : null}
-            </View>
-          ) : null}
-          </View>
           {isLeather ? (
             <FlatList
               className="flex-1"
@@ -530,25 +439,66 @@ export default function VerifiedRegisteredPlayersScreen(): React.ReactElement {
               renderItem={({ item }) => (
                 <RegisteredPlayerListCard
                   player={item}
-                  onPress={() => openRegistrationDetails(item)}
+                  highlightRatings={
+                    sheetFilters.sort === RankingSort.Default
+                      ? undefined
+                      : RANK_BASIS[sheetFilters.basis].ratings
+                  }
+                  onPress={() => openDetails(item)}
+                  accessibilityLabel={`View ${item.firstName} ${item.lastName}'s registration details`}
                   favouritePending={pendingFavouriteUserId === item.userId}
                   onToggleFavourite={
                     canFavourite && statusTab === 'confirmed'
                       ? () => void toggleFavourite(item)
                       : undefined
                   }
-                  onViewProfile={() => openProfile(item)}
                   onViewVideo={() => skillVideo.openVideo(item)}
                 />
               )}
               ListEmptyComponent={
-                <Text className="py-16 text-center font-sans text-base text-on-surface-variant">
-                  {emptyMessage}
-                </Text>
+                sheetFilters.centerId ? (
+                  <View className="items-center gap-4 py-16">
+                    <Text className="text-center font-sans text-base text-on-surface-variant">
+                      No players match these filters
+                    </Text>
+                    <Button label="Reset filters" variant="tertiary" onPress={resetFilters} />
+                  </View>
+                ) : (
+                  <Text className="py-16 text-center font-sans text-base text-on-surface-variant">
+                    {emptyMessage}
+                  </Text>
+                )
               }
             />
           )}
         </KeyboardAwareFormContainer>
+      ) : null}
+
+      {!isLeather ? (
+        <RegisteredPlayerDetailsSheet
+          ref={detailsSheetRef}
+          player={detailsPlayerRow}
+          statusLabel={detailsPlayerRow ? STATUS_TAB_LABELS[detailsPlayerRow.status] : ''}
+          onViewProfile={() => {
+            if (detailsPlayerRow) openPlayerStats(detailsPlayerRow);
+          }}
+          favouritePending={pendingFavouriteUserId === detailsPlayerRow?.userId}
+          onToggleFavourite={
+            detailsPlayerRow && canFavourite && statusTab === 'confirmed'
+              ? () => void toggleFavourite(detailsPlayerRow)
+              : undefined
+          }
+          onViewVideo={detailsPlayerRow ? () => skillVideo.openVideo(detailsPlayerRow) : undefined}
+        />
+      ) : null}
+
+      {!isLeather ? (
+        <RegisteredPlayerFiltersSheet
+          ref={filtersSheetRef}
+          applied={sheetFilters}
+          centers={registeredCenters}
+          onApply={setSheetFilters}
+        />
       ) : null}
 
       {!isLeather ? (

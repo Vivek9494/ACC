@@ -16,11 +16,21 @@ function emptyStatsMessage(ballType: typeof BallType.Leather | typeof BallType.T
   return ballType === BallType.Leather ? 'No Leather stats yet' : 'No Tennis stats yet';
 }
 
+export interface OwnPlayerStatsScreenProps {
+  /** Another player's stats; omit for the logged-in user's Stats tab. */
+  loadStats?: (ballType: BallType) => Promise<OwnPlayerStatsView>;
+  initialBallType?: typeof BallType.Leather | typeof BallType.Tennis;
+}
+
 /** Stats tab — logged-in player's overall career stats (reuses tournament profile components). */
-export function OwnPlayerStatsScreen(): React.ReactElement {
+export function OwnPlayerStatsScreen({
+  loadStats,
+  initialBallType = BallType.Leather,
+}: OwnPlayerStatsScreenProps = {}): React.ReactElement {
   const router = useRouter();
+  const isOwn = loadStats === undefined;
   const [ballType, setBallType] = useState<typeof BallType.Leather | typeof BallType.Tennis>(
-    BallType.Leather,
+    initialBallType,
   );
   const [stats, setStats] = useState<OwnPlayerStatsView | null>(null);
   const [loading, setLoading] = useState(true);
@@ -29,7 +39,7 @@ export function OwnPlayerStatsScreen(): React.ReactElement {
   const load = useCallback(() => {
     setLoading(true);
     setError(null);
-    getOwnPlayerStats(ballType)
+    (loadStats ?? getOwnPlayerStats)(ballType)
       .then((data) => {
         setStats(data);
         if (data.hasLeatherParticipation === false && ballType === BallType.Leather) {
@@ -38,10 +48,16 @@ export function OwnPlayerStatsScreen(): React.ReactElement {
       })
       .catch((err: unknown) => {
         setStats(null);
-        setError(err instanceof ApiRequestError ? err.message : 'Could not load your stats.');
+        setError(
+          err instanceof ApiRequestError
+            ? err.message
+            : isOwn
+              ? 'Could not load your stats.'
+              : 'Could not load player stats.',
+        );
       })
       .finally(() => setLoading(false));
-  }, [ballType]);
+  }, [ballType, isOwn, loadStats]);
 
   useFocusEffect(
     useCallback(() => {
@@ -50,10 +66,17 @@ export function OwnPlayerStatsScreen(): React.ReactElement {
   );
 
   const showBallTypeSwitch = stats?.hasLeatherParticipation !== false;
+  const openMomMatches = isOwn
+    ? () => router.push(`/stats/man-of-the-match?ballType=${encodeURIComponent(ballType)}`)
+    : undefined;
 
   return (
     <SafeAreaView className="flex-1 bg-background" edges={['top']}>
-      <ScreenHeader showBack={false} title="My Stats" titlePlacement="inline" />
+      {isOwn ? (
+        <ScreenHeader showBack={false} title="My Stats" titlePlacement="inline" />
+      ) : (
+        <ScreenHeader onBack={() => router.back()} title="Player Stats" />
+      )}
       <ScrollView className="flex-1" contentContainerClassName="px-4 pb-10 pt-2">
         {stats ? (
           <StatsProfileHeader
@@ -90,12 +113,7 @@ export function OwnPlayerStatsScreen(): React.ReactElement {
 
           {!loading && stats && stats.career.matches === 0 ? (
             <View>
-              <PlayerMomStatsCard
-                summary={stats.manOfTheMatch}
-                onPress={() =>
-                  router.push(`/stats/man-of-the-match?ballType=${encodeURIComponent(ballType)}`)
-                }
-              />
+              <PlayerMomStatsCard summary={stats.manOfTheMatch} onPress={openMomMatches} />
             </View>
           ) : null}
 
@@ -108,13 +126,9 @@ export function OwnPlayerStatsScreen(): React.ReactElement {
                 byTournament={stats.byTournament}
                 showStumpingsCard={stats.showStumpingsCard}
                 hideBallTypeLabel
+                elevatedStatCards
                 afterStatsGrid={
-                  <PlayerMomStatsCard
-                    summary={stats.manOfTheMatch}
-                    onPress={() =>
-                      router.push(`/stats/man-of-the-match?ballType=${encodeURIComponent(ballType)}`)
-                    }
-                  />
+                  <PlayerMomStatsCard summary={stats.manOfTheMatch} onPress={openMomMatches} />
                 }
               />
             </View>

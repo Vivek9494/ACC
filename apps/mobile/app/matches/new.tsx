@@ -1,7 +1,7 @@
 import { type CreateMatchRequest, type TournamentDetail } from '@acc/types';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, Pressable, View } from 'react-native';
+import { ActivityIndicator, View } from 'react-native';
 import { ScreenHeader } from '../../src/components/ui/ScreenHeader';
 import { Button, Text, TextInput, FIELD_ORANGE } from '@acc/ui';
 import { KeyboardAwareFormScrollView } from '../../src/components/ui/KeyboardAwareFormScrollView';

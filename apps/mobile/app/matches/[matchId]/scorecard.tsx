@@ -12,10 +12,11 @@ import {
   type ScorecardConfirmationView,
   type ScorecardResponse,
 } from '@acc/types';
-import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
+import { useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
 import { ActivityIndicator, ScrollView, View } from 'react-native';
 import { ScreenHeader } from '../../../src/components/ui/ScreenHeader';
+import { ScorecardHeader } from '../../../src/components/match/ScorecardHeader';
 import { Button, EmptyState, Text, FIELD_ORANGE } from '@acc/ui';
 import { openConfirmSheet } from '../../../src/components/ui/ConfirmSheetProvider';
 import { CANCELLED_MATCH_ILLUSTRATION } from '../../../src/components/ui/empty-state-illustrations';
@@ -41,6 +42,7 @@ import {
 } from '@acc/api-client';
 
 import { useAuth } from '../../../src/lib/auth-context';
+import { useMatchScreenNavigation } from '../../../src/lib/match-screen-navigation';
 import { resolveVenueDisplayTimezone } from '../../../src/lib/venue-time';
 
 /**
@@ -52,9 +54,8 @@ import { resolveVenueDisplayTimezone } from '../../../src/lib/venue-time';
  */
 export default function ScorecardResultScreen(): React.ReactElement {
   const { matchId } = useLocalSearchParams<{ matchId: string }>();
-  const router = useRouter();
-  const { user, status: authStatus } = useAuth();
-  const isGuest = authStatus !== 'authenticated';
+  const { backFromMatchScreen } = useMatchScreenNavigation();
+  const { user } = useAuth();
 
   const [match, setMatch] = useState<MatchDetail | null>(null);
   const [card, setCard] = useState<ScorecardResponse | null>(null);
@@ -222,32 +223,15 @@ export default function ScorecardResultScreen(): React.ReactElement {
 
   return (
     <SafeAreaView className="flex-1 bg-background" edges={['top']}>
-      <ScreenHeader
-        title={
-          match
-            ? `${match.homeTeamName ?? 'TBD'} vs ${match.awayTeamName ?? match.externalOpponentName ?? 'TBD'}`
-            : 'Scorecard'
-        }
-        titleNumberOfLines={2}
-        onBack={() => router.back()}
-        titleTrailing={
-          matchId && !isGuest ? (
-            <Button
-              variant="tertiary"
-              className="h-9 px-3"
-              onPress={() => router.push(`/matches/${matchId}`)}
-            >
-              <Text className="font-sans text-caption text-on-surface">Details</Text>
-            </Button>
-          ) : null
-        }
-      />
+      <ScreenHeader compact onBack={() => backFromMatchScreen(match?.tournamentId)} />
       <ScrollView
         contentContainerClassName={
           showCancelledEmpty ? 'flex-grow px-4 pt-0' : 'gap-4 px-4 pb-4 pt-0'
         }
         contentContainerStyle={showCancelledEmpty ? { flexGrow: 1 } : undefined}
       >
+        <ScorecardHeader match={match} matchId={matchId} />
+
         {error ? <ErrorState message={error} onRetry={() => void load()} /> : null}
 
         {showCancelledEmpty ? (

@@ -1,6 +1,5 @@
 import {
   type CreateLeatherInvitesRequest,
-  type CreateLeatherInvitesResponse,
   type LeatherInviteCandidatesResponse,
   type LeatherTournamentInvitesResponse,
 } from '@acc/types';

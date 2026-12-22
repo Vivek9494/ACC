@@ -33,7 +33,7 @@ export const TYPE = {
   /** In-screen section headings. */
   section: 18,
   /** Stack screen titles ({@link ScreenHeader}). */
-  screenTitle: 20,
+  screenTitle: 30,
 } as const;
 
 export type TypeToken = keyof typeof TYPE;

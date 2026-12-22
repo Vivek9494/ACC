@@ -4,7 +4,6 @@ import {
   buildProfilePhotoStorageKey,
   buildTeamLogoStorageKey,
   buildTournamentPosterStorageKey,
-  IMAGE_UPLOAD_MIME_TYPE,
   isImageUploadMimeType,
   profilePhotoSizeError,
   type ImageUploadMimeType,

@@ -9,7 +9,8 @@ import {
   StyleSheet,
   View,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { BottomSheetScrollView } from '@gorhom/bottom-sheet';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { PlayerAvatarWithStatus } from '../../../../src/components/tournament/verify-players/PlayerAvatarWithStatus';
 import {
@@ -48,6 +49,7 @@ export default function LateRegisterPickerScreen(): React.ReactElement {
   const params = useLocalSearchParams<{ id?: string; tournamentId?: string }>();
   const tournamentId = tournamentIdFromParams(params);
   const router = useRouter();
+  const insets = useSafeAreaInsets();
   const filterSheetRef = useRef<AppBottomSheetHandle>(null);
 
   const [players, setPlayers] = useState<CenterPlayerRosterEntry[]>([]);
@@ -261,9 +263,16 @@ export default function LateRegisterPickerScreen(): React.ReactElement {
         )}
       </KeyboardAwareFormContainer>
 
-      <AppBottomSheet ref={filterSheetRef} maxDynamicContentSizeFraction={0.85}>
+      <AppBottomSheet ref={filterSheetRef} snapPoints={['50%']} wrapInBottomSheetView={false}>
         <View style={styles.sheetContent}>
           <Text style={styles.sheetTitle}>Filter by center</Text>
+        </View>
+        <BottomSheetScrollView
+          contentContainerStyle={[
+            styles.sheetContent,
+            { paddingBottom: Math.max(insets.bottom, 12) },
+          ]}
+        >
           <Pressable
             onPress={() => pickCenter(null)}
             style={[styles.sheetRow, centerId == null && styles.sheetRowSelected]}
@@ -301,7 +310,7 @@ export default function LateRegisterPickerScreen(): React.ReactElement {
               </Pressable>
             );
           })}
-        </View>
+        </BottomSheetScrollView>
       </AppBottomSheet>
     </SafeAreaView>
   );
@@ -346,7 +355,6 @@ const styles = StyleSheet.create({
   sheetContent: {
     paddingHorizontal: 20,
     paddingTop: 4,
-    gap: 4,
   },
   sheetTitle: {
     fontFamily: 'Montserrat_700Bold',
@@ -360,9 +368,9 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
-    minHeight: 52,
+    minHeight: 44,
     paddingHorizontal: 12,
-    paddingVertical: 10,
+    paddingVertical: 6,
     borderRadius: radius,
   },
   sheetRowSelected: {

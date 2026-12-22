@@ -9,6 +9,12 @@ export type StatusPillVariant = 'ongoing' | 'upcoming' | 'completed' | 'live' | 
 /** White-fill pill on light primary/secondary tint cards. */
 export type StatusPillTintTone = 'primary' | 'secondary';
 
+/**
+ * Compact capsule shared by match-card meta badges (Home/Away + compact status pills):
+ * hugs a `caption` semibold label with 10×4 padding.
+ */
+export const COMPACT_PILL_CLASS = 'items-center justify-center rounded-full px-2.5 py-1';
+
 export interface StatusPillProps {
   variant: StatusPillVariant;
   label: string;
@@ -18,6 +24,8 @@ export interface StatusPillProps {
    * card surfaces (Home Upcoming alternating cards).
    */
   onTintTone?: StatusPillTintTone;
+  /** Match the Home/Away badge size ({@link COMPACT_PILL_CLASS}) instead of the 32px pill. */
+  compact?: boolean;
 }
 
 /**
@@ -29,17 +37,22 @@ export function StatusPill({
   label,
   className,
   onTintTone,
+  compact = false,
 }: StatusPillProps): React.ReactElement {
+  const shell = compact ? COMPACT_PILL_CLASS : 'h-8 items-center justify-center rounded-full px-3';
+  const shellClass = (fill: string): string => `${shell} ${fill} ${className ?? ''}`.trim();
+  const labelClass = (weightAndColor: string): string =>
+    compact
+      ? `font-sans-semibold ${weightAndColor}`
+      : `${weightAndColor} text-[12px] tracking-wide`;
+
   if (onTintTone) {
     const textColor = onTintTone === 'secondary' ? palette.tealText : palette.orangeText;
     return (
-      <View
-        className={`h-8 items-center justify-center rounded-full px-3 ${className ?? ''}`.trim()}
-        style={styles.onTintFill}
-      >
+      <View className={shellClass('')} style={styles.onTintFill}>
         <Text
           variant="caption"
-          className="font-sans-semibold text-[12px] tracking-wide"
+          className={labelClass('font-sans-semibold')}
           style={{ color: textColor }}
         >
           {label}
@@ -50,11 +63,13 @@ export function StatusPill({
 
   if (variant === 'live') {
     return (
-      <View
-        className={`h-8 flex-row items-center gap-1 rounded-full bg-[#FF7A0F] px-3 ${className ?? ''}`.trim()}
-      >
-        <View className="h-2 w-2 rounded-full bg-white" />
-        <Text variant="caption" className="font-sans-semibold text-[12px] tracking-wide text-white">
+      <View className={shellClass('flex-row gap-1 bg-[#FF7A0F]')}>
+        <View
+          className={
+            compact ? 'h-1.5 w-1.5 rounded-full bg-white' : 'h-2 w-2 rounded-full bg-white'
+          }
+        />
+        <Text variant="caption" className={labelClass('font-sans-semibold text-white')}>
           {label}
         </Text>
       </View>
@@ -63,10 +78,8 @@ export function StatusPill({
 
   if (variant === 'completed') {
     return (
-      <View
-        className={`h-8 items-center justify-center rounded-full bg-[#01B4BA] px-3 ${className ?? ''}`.trim()}
-      >
-        <Text variant="caption" className="font-sans-semibold text-[12px] tracking-wide text-white">
+      <View className={shellClass('bg-[#01B4BA]')}>
+        <Text variant="caption" className={labelClass('font-sans-semibold text-white')}>
           {label}
         </Text>
       </View>
@@ -75,10 +88,8 @@ export function StatusPill({
 
   if (variant === 'cancelled') {
     return (
-      <View
-        className={`h-8 items-center justify-center rounded-full bg-[#8FA6B8] px-3 ${className ?? ''}`.trim()}
-      >
-        <Text variant="caption" className="font-sans-semibold text-[12px] tracking-wide text-white">
+      <View className={shellClass('bg-[#8FA6B8]')}>
+        <Text variant="caption" className={labelClass('font-sans-semibold text-white')}>
           {label}
         </Text>
       </View>
@@ -86,10 +97,11 @@ export function StatusPill({
   }
 
   return (
-    <View
-      className={`h-8 items-center justify-center rounded-full bg-[#E2EBF2] px-3 ${className ?? ''}`.trim()}
-    >
-      <Text variant="caption" className="font-sans-medium text-[12px] tracking-wide text-[#01406D]">
+    <View className={shellClass('bg-[#E2EBF2]')}>
+      <Text
+        variant="caption"
+        className={labelClass(compact ? 'text-[#01406D]' : 'font-sans-medium text-[#01406D]')}
+      >
         {label}
       </Text>
     </View>

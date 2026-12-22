@@ -1,4 +1,3 @@
-import { canMidMatchSwapMatchScorer } from './match';
 import { type AuthUser, UserRole } from './auth';
 import type { PlayerRegistrationRole } from './registration';
 import { BallType, CitySelection, type BallType as BallTypeValue } from './rbac';

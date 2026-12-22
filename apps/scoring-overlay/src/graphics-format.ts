@@ -338,7 +338,7 @@ export function combineCareerBowlingWithLive(
       ? Math.round((totalRuns / (totalBalls / 6)) * 100) / 100
       : null;
 
-  let bestCareer =
+  const bestCareer =
     career.bestBowlingWickets != null && career.bestBowlingRunsConceded != null
       ? {
           wickets: career.bestBowlingWickets,

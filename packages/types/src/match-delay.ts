@@ -1,6 +1,6 @@
 import { DateTime } from 'luxon';
 
-import { MatchState, isPreLiveMatchState, type MatchState as MatchStateType } from './match';
+import { isPreLiveMatchState, type MatchState as MatchStateType } from './match';
 import { formatMatchDetailScheduleLabel } from './timezone';
 
 /** Preset increments for the Match Detail "Delayed By" dropdown. */

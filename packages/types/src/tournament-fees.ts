@@ -1,6 +1,6 @@
 /** Sanitizes a currency text field — digits and one decimal point, max 2 fractional digits. */
 export function sanitizeTournamentFeeInput(raw: string): string {
-  let cleaned = raw.replace(/[^\d.]/g, '');
+  const cleaned = raw.replace(/[^\d.]/g, '');
   const dotIndex = cleaned.indexOf('.');
   if (dotIndex === -1) {
     return cleaned;

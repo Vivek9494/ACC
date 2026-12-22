@@ -1,4 +1,4 @@
-import { MIN_SIGNUP_AGE, PASSWORD_MIN_LENGTH } from './auth';
+import { MIN_SIGNUP_AGE } from './auth';
 import {
   isPasswordPolicyCompliant,
   PASSWORD_POLICY_INVALID_MESSAGE,
@@ -14,13 +14,13 @@ export const SIGNUP_PROFILE_PHOTO_MAX_BYTES = 5 * 1024 * 1024;
  * Strip XSS / control characters while typing. Does not remove other disallowed
  * punctuation — those fail {@link validateSignupName} on submit.
  */
-export const SIGNUP_NAME_UNSAFE_CHARS_REGEX = /[<>\u0000-\u001F\u007F-\u009F]/g;
+export const SIGNUP_NAME_UNSAFE_CHARS_REGEX = /[<>\p{Cc}]/gu;
 
 /**
  * Personal names: Unicode letters and marks, spaces, apostrophes (' and ’),
  * hyphens, periods, and parentheses. Used by client + server validators.
  */
-export const SIGNUP_NAME_REGEX = /^[\p{L}\p{M} '\u2019().\-]+$/u;
+export const SIGNUP_NAME_REGEX = /^[\p{L}\p{M} '\u2019().-]+$/u;
 
 /** Exactly ten digits (Canadian local mobile without country code). */
 export const SIGNUP_MOBILE_REGEX = /^\d{10}$/;

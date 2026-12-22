@@ -7,8 +7,10 @@ import {
   type PunchTimePlayerRow,
 } from '@acc/types';
 import { MaterialIcons } from '@expo/vector-icons';
+import { usePreventRemove } from '@react-navigation/native';
+import { useNavigation } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, View } from 'react-native';
+import { ActivityIndicator, Alert, Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import {
@@ -21,9 +23,10 @@ import {
 } from '@acc/api-client';
 import { EditPunchTimeDialog } from '../attendance/EditPunchTimeDialog';
 import { PlayerAvatar } from '../tournament/PlayerAvatar';
-import { CARD_ELEVATION_STYLE, Text, FIELD_ORANGE } from '@acc/ui';
+import { Button, CARD_ELEVATION_STYLE, Text, FIELD_ORANGE } from '@acc/ui';
 import { EditEmojiButton } from '../ui/EditEmojiButton';
 import { PillTabBar } from '../ui/PillTabBar';
+import { showAppToast } from '../../lib/app-toast';
 import { colors } from '@/theme/colors';
 
 /** Player row chrome — matches Confirmed Playing 11 (p-2 + sm avatar). */
@@ -45,6 +48,28 @@ function matchScheduleAnchor(view: PunchTimeAttendanceView): {
     matchDate: view.matchDate,
     startTime: view.startTime ?? view.reportingTime,
   };
+}
+
+const LATE_CHANGE_ERROR_MESSAGES: Record<string, string> = {
+  NOT_VERIFIABLE: 'No longer marked late.',
+  NOT_UNVERIFIABLE: 'Late arrival is no longer verified.',
+  NOT_FOUND: 'Arrival record was cleared.',
+  FORBIDDEN: 'You no longer have permission to change this.',
+  PUNCH_TIME_READ_ONLY: 'Punch time is closed for this match.',
+  INVALID_MATCH_STATE: 'Punch time is closed for this match.',
+  PENALTY_ALREADY_ASSIGNED: "Penalty already assigned to be served, can't remove",
+  PENALTY_NOT_REVERSIBLE: "Penalty came from an earlier match, can't remove here",
+};
+
+function lateChangeFailureReason(reason: unknown): string {
+  if (reason instanceof ApiRequestError) {
+    return LATE_CHANGE_ERROR_MESSAGES[reason.error.code] ?? reason.message;
+  }
+  return 'Network error — check your connection.';
+}
+
+function playerFullName(player: PunchTimePlayerRow): string {
+  return `${player.firstName} ${player.lastName}`.trim();
 }
 
 function SectionHeader({ label }: { label: string }): React.ReactElement {
@@ -101,6 +126,56 @@ function PlayerCard({
   );
 }
 
+/**
+ * Local toggle — saved only via the bottom button.
+ * Verified: solid check → pending removal (minus outline).
+ * Unverified: empty circle → pending add (check outline).
+ */
+function LateVerifyToggle({
+  player,
+  pending,
+  disabled,
+  onPress,
+}: {
+  player: PunchTimePlayerRow;
+  pending: boolean;
+  disabled: boolean;
+  onPress: () => void;
+}): React.ReactElement {
+  const name = playerFullName(player);
+  const checked = player.verifiedLate !== pending;
+  const iconName = player.verifiedLate
+    ? pending
+      ? 'remove-circle-outline'
+      : 'check-circle'
+    : pending
+      ? 'check-circle-outline'
+      : 'radio-button-unchecked';
+  const label = player.verifiedLate
+    ? pending
+      ? `${name}: late arrival will be removed. Tap to keep it`
+      : `Select ${name} to remove late arrival`
+    : pending
+      ? `${name}: late arrival will be confirmed. Tap to cancel`
+      : `Select ${name} to confirm late arrival`;
+  return (
+    <Pressable
+      onPress={onPress}
+      disabled={disabled}
+      accessibilityRole="checkbox"
+      accessibilityState={{ checked, disabled }}
+      accessibilityLabel={label}
+      className="h-10 w-10 items-center justify-center active:opacity-70"
+    >
+      <MaterialIcons
+        name={iconName}
+        size={24}
+        color={player.verifiedLate && !pending ? colors.primary : FIELD_ORANGE}
+      />
+    </Pressable>
+  );
+}
+
 function PlayerCardSection({
   label,
   players,
@@ -150,10 +225,61 @@ export function PunchTimeScreen({
   const [working, setWorking] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [editTarget, setEditTarget] = useState<EditTarget | null>(null);
+  /**
+   * Late players whose verification should flip on save (userId). Unverified → verify,
+   * verified → un-verify; direction comes from the row's current `verifiedLate`.
+   */
+  const [pendingLateIds, setPendingLateIds] = useState<ReadonlySet<string>>(new Set());
+  const [confirmingLate, setConfirmingLate] = useState(false);
+  const navigation = useNavigation();
+
+  const pendingVerify =
+    view?.late.filter((p) => pendingLateIds.has(p.userId) && !p.verifiedLate) ?? [];
+  const pendingUnverify =
+    view?.late.filter((p) => pendingLateIds.has(p.userId) && p.verifiedLate) ?? [];
+  const pendingTotal = pendingVerify.length + pendingUnverify.length;
 
   useEffect(() => {
     setSelectedTeamId(teamId);
   }, [teamId]);
+
+  useEffect(() => {
+    setPendingLateIds(new Set());
+  }, [selectedTeamId]);
+
+  usePreventRemove(pendingTotal > 0 && !confirmingLate, ({ data }) => {
+    Alert.alert('Discard unsaved late arrival changes?', undefined, [
+      { text: 'Stay', style: 'cancel' },
+      {
+        text: 'Discard',
+        style: 'destructive',
+        onPress: () => navigation.dispatch(data.action),
+      },
+    ]);
+  });
+
+  function changeTeam(nextTeamId: string): void {
+    if (nextTeamId === selectedTeamId || pendingTotal === 0) {
+      setSelectedTeamId(nextTeamId);
+      return;
+    }
+    Alert.alert('Discard unsaved late arrival changes?', undefined, [
+      { text: 'Stay', style: 'cancel' },
+      { text: 'Discard', style: 'destructive', onPress: () => setSelectedTeamId(nextTeamId) },
+    ]);
+  }
+
+  function togglePendingLate(userId: string): void {
+    setPendingLateIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(userId)) {
+        next.delete(userId);
+      } else {
+        next.add(userId);
+      }
+      return next;
+    });
+  }
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -227,27 +353,86 @@ export function PunchTimeScreen({
     }
   }
 
-  async function handleToggleLateVerify(player: PunchTimePlayerRow): Promise<void> {
+  async function submitPendingLateChanges(): Promise<void> {
+    const changes = [...pendingVerify, ...pendingUnverify];
+    if (changes.length === 0) {
+      setPendingLateIds(new Set());
+      return;
+    }
+
+    setConfirmingLate(true);
     setWorking(true);
-    try {
-      setView(
+    const results = await Promise.allSettled(
+      changes.map((player) =>
         player.verifiedLate
-          ? await unverifyLateAttendancePunch(matchId, player.userId, selectedTeamId)
-          : await verifyLateAttendancePunch(matchId, player.userId, selectedTeamId),
-      );
+          ? unverifyLateAttendancePunch(matchId, player.userId, selectedTeamId)
+          : verifyLateAttendancePunch(matchId, player.userId, selectedTeamId),
+      ),
+    );
+    const failures = changes.flatMap((player, index) => {
+      const result = results[index];
+      return result?.status === 'rejected'
+        ? [{ player, reason: lateChangeFailureReason(result.reason) }]
+        : [];
+    });
+
+    let refreshed: PunchTimeAttendanceView | null = null;
+    try {
+      refreshed = await getPunchTimeAttendance(matchId, selectedTeamId);
+      setView(refreshed);
+    } catch {
+      // Keep the last good view; failures below still report per player.
+    }
+
+    // A failed change stays pending only if the row still has the state it was flipping from.
+    const wasVerified = new Map(failures.map((f) => [f.player.userId, f.player.verifiedLate]));
+    const rows = refreshed?.late ?? view?.late ?? [];
+    setPendingLateIds(
+      new Set(
+        rows.filter((p) => wasVerified.get(p.userId) === p.verifiedLate).map((p) => p.userId),
+      ),
+    );
+    setConfirmingLate(false);
+    setWorking(false);
+
+    const savedCount = changes.length - failures.length;
+    if (savedCount > 0) {
       setError(null);
-    } catch (err) {
-      setError(
-        err instanceof ApiRequestError
-          ? err.message
-          : player.verifiedLate
-            ? 'Could not unverify late arrival.'
-            : 'Could not verify late arrival.',
+      showAppToast(
+        savedCount === 1 ? 'Late arrival change saved' : `${savedCount} late arrival changes saved`,
       );
-    } finally {
-      setWorking(false);
+    }
+    if (failures.length > 0) {
+      Alert.alert(
+        failures.length === 1
+          ? 'Could not save 1 change'
+          : `Could not save ${failures.length} changes`,
+        failures.map((f) => `${playerFullName(f.player)}: ${f.reason}`).join('\n'),
+      );
     }
   }
+
+  function confirmPendingLateChanges(): void {
+    const players = (n: number): string => `${n} player${n === 1 ? '' : 's'}`;
+    const addPart =
+      pendingVerify.length > 0 ? `mark ${players(pendingVerify.length)} late (adds a penalty)` : '';
+    const removePart =
+      pendingUnverify.length > 0
+        ? `remove late for ${players(pendingUnverify.length)} (reverses their penalty)`
+        : '';
+    const body = [addPart, removePart].filter(Boolean).join(' and ');
+    Alert.alert(`${body.charAt(0).toUpperCase()}${body.slice(1)}?`, undefined, [
+      { text: 'Cancel', style: 'cancel' },
+      { text: 'Confirm', onPress: () => void submitPendingLateChanges() },
+    ]);
+  }
+
+  const pendingActionLabel =
+    pendingUnverify.length === 0
+      ? `Confirm Late Arrival (${pendingTotal})`
+      : pendingVerify.length === 0
+        ? `Remove Late Arrival (${pendingTotal})`
+        : `Save Changes (${pendingTotal})`;
 
   const pencilButton = (
     player: PunchTimePlayerRow,
@@ -273,7 +458,7 @@ export function PunchTimeScreen({
           <PillTabBar
             options={teamTabs.map((team) => ({ value: team.id, label: team.name }))}
             value={selectedTeamId}
-            onChange={setSelectedTeamId}
+            onChange={changeTeam}
             accessibilityLabel="ASC team punch time"
           />
         </View>
@@ -349,22 +534,12 @@ export function PunchTimeScreen({
                   ) : (
                     <View className="flex-row items-center">
                       {pencilButton(player, 'Edit arrival time', true)}
-                      <Pressable
-                        onPress={() => void handleToggleLateVerify(player)}
+                      <LateVerifyToggle
+                        player={player}
+                        pending={pendingLateIds.has(player.userId)}
                         disabled={working}
-                        accessibilityRole="checkbox"
-                        accessibilityState={{ checked: player.verifiedLate }}
-                        accessibilityLabel={
-                          player.verifiedLate ? 'Unverify late arrival' : 'Verify late arrival'
-                        }
-                        className="h-10 w-10 items-center justify-center active:opacity-70"
-                      >
-                        <MaterialIcons
-                          name={player.verifiedLate ? 'check-circle' : 'radio-button-unchecked'}
-                          size={24}
-                          color={player.verifiedLate ? colors.primary : FIELD_ORANGE}
-                        />
-                      </Pressable>
+                        onPress={() => togglePendingLate(player.userId)}
+                      />
                     </View>
                   )
                 }
@@ -386,6 +561,22 @@ export function PunchTimeScreen({
             )}
           />
         </ScrollView>
+      ) : null}
+
+      {!readOnly && !loading && view && pendingTotal > 0 ? (
+        <View
+          className="border-t border-outline-variant bg-surface px-4 pt-3"
+          style={{ paddingBottom: Math.max(insets.bottom, 12) }}
+        >
+          <Button
+            fullWidth
+            label={pendingActionLabel}
+            accessibilityLabel={`${pendingActionLabel}: ${pendingVerify.length} to mark late, ${pendingUnverify.length} to remove`}
+            loading={confirmingLate}
+            disabled={working}
+            onPress={confirmPendingLateChanges}
+          />
+        </View>
       ) : null}
 
       {!loading && error && !view ? (

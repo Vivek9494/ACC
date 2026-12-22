@@ -5,7 +5,7 @@ import { Pressable, View } from 'react-native';
 
 import { updateMatchYoutubeUrl } from '@acc/api-client';
 import { HostedModal } from '@acc/scoring-ui';
-import { Button, Text, TextInput, FIELD_ORANGE } from '@acc/ui';
+import { Button, Text, TextInput } from '@acc/ui';
 
 const CARD = { maxWidth: 384, paddingTop: 0, paddingBottom: 0 };
 
@@ -15,24 +15,6 @@ export interface CockpitSettingsModalProps {
   youtubeUrl: string | null;
   onClose: () => void;
   onYoutubeUrlSaved: (youtubeUrl: string | null) => void;
-}
-
-/** Header gear — matches ScreenHeader back arrow size/colour. */
-export function CockpitSettingsHeaderButton({
-  onPress,
-}: {
-  onPress: () => void;
-}): React.ReactElement {
-  return (
-    <Pressable
-      onPress={onPress}
-      className="h-9 w-9 shrink-0 items-center justify-center rounded-full active:bg-press web:hover:bg-press"
-      accessibilityRole="button"
-      accessibilityLabel="Settings"
-    >
-      <Ionicons name="settings-outline" size={24} color={FIELD_ORANGE} />
-    </Pressable>
-  );
 }
 
 export function CockpitSettingsModal({

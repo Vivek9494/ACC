@@ -1,4 +1,3 @@
-import { Ionicons } from '@expo/vector-icons';
 import {
   TEAM_FORM_MESSAGES,
   TEAM_NAME_MAX_LENGTH,
@@ -7,11 +6,7 @@ import {
 } from '@acc/types';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
-import {
-  ActivityIndicator,
-  Pressable,
-  View,
-} from 'react-native';
+import { ActivityIndicator, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Button, FIELD_ORANGE, Text, TextInput } from '@acc/ui';

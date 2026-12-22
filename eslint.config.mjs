@@ -32,6 +32,21 @@ export default tseslint.config(
   js.configs.recommended,
   ...tseslint.configs.recommended,
   {
+    rules: {
+      // `_`-prefixed names are intentionally unused (positional params, rest omits).
+      '@typescript-eslint/no-unused-vars': [
+        'error',
+        {
+          argsIgnorePattern: '^_',
+          varsIgnorePattern: '^_',
+          caughtErrorsIgnorePattern: '^_',
+          destructuredArrayIgnorePattern: '^_',
+          ignoreRestSiblings: true,
+        },
+      ],
+    },
+  },
+  {
     files: ['**/*.{js,cjs}'],
     languageOptions: {
       sourceType: 'commonjs',
@@ -42,8 +57,31 @@ export default tseslint.config(
         process: 'readonly',
         __dirname: 'readonly',
         __filename: 'readonly',
+        Buffer: 'readonly',
+        console: 'readonly',
+        fetch: 'readonly',
+        setTimeout: 'readonly',
+        clearTimeout: 'readonly',
+        setInterval: 'readonly',
+        clearInterval: 'readonly',
+        URL: 'readonly',
+        URLSearchParams: 'readonly',
       },
     },
+    rules: {
+      '@typescript-eslint/no-require-imports': 'off',
+    },
+  },
+  {
+    // Electron renderer / preload scripts run with DOM globals.
+    files: ['apps/broadcast-desktop/src/shell.js', 'apps/broadcast-desktop/src/panel-preload.js'],
+    languageOptions: {
+      globals: { window: 'readonly', document: 'readonly' },
+    },
+  },
+  {
+    // jest.mock factories are hoisted and must load modules with require().
+    files: ['apps/mobile/test/**/*.{ts,tsx}'],
     rules: {
       '@typescript-eslint/no-require-imports': 'off',
     },

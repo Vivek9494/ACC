@@ -15,7 +15,6 @@ import {
   type MatchScheduleAnchor,
 } from './timezone';
 import {
-  computeLiveStartAllowedAt,
   isLiveStartTimeWindowOpen,
   liveStartTooEarlyMessage,
   matchScheduledKickoffInstant,

@@ -11,6 +11,7 @@ import {
 } from '../lib/dashboard-refresh';
 import { dashboardFetchError, logFetchError } from '../lib/fetch-error';
 import { subscribeMatchDataInvalidation } from '../lib/match-data-invalidation';
+import { useHomeLiveRefresh } from './useHomeLiveRefresh';
 import { useUserScorerAssignedListener } from '../lib/user-socket';
 
 export interface UseCaptainDashboardResult {
@@ -67,6 +68,7 @@ export function useCaptainDashboard(): UseCaptainDashboardResult {
     }, [fetchDashboard]),
   );
   useUserScorerAssignedListener(silentRefresh);
+  useHomeLiveRefresh(dashboard?.liveMatches.map((m) => m.matchId) ?? [], silentRefresh);
   useEffect(() => subscribeMatchDataInvalidation(silentRefresh), [silentRefresh]);
   useEffect(
     () => subscribeHomeDashboardRefresh(() => fetchDashboard({ silent: true })),

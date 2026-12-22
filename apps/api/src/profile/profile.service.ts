@@ -1,11 +1,12 @@
 import {
   AuditEntityType,
   AuthErrorCode,
+  type AuthUser,
+  Permission,
   INVALID_POSTAL_CODE_MESSAGE,
   MIN_SIGNUP_AGE,
   MOBILE_NUMBER_EXISTS_MESSAGE,
   OTP_LENGTH,
-  OTP_MAX_FAILED_ATTEMPTS,
   OTP_MAX_REQUESTS_PER_DAY,
   OTP_TTL_SECONDS,
   isValidCanadianPostalCode,
@@ -25,15 +26,18 @@ import {
 import {
   BadRequestException,
   ConflictException,
+  ForbiddenException,
   HttpException,
   HttpStatus,
   Inject,
   Injectable,
+  NotFoundException,
 } from '@nestjs/common';
 import type { Center, JerseySize, Province, User } from '@prisma/client';
 import { randomInt } from 'node:crypto';
 
 import { AuditService } from '../audit/audit.service';
+import { PermissionService } from '../authz/permission.service';
 import { auditDiff, auditSnapshot, changedAuditKeys } from '../audit/audit-snapshot';
 import { PlayerMomStatsService } from '../player-stats/player-mom-stats.service';
 import { PlayerStatsService } from '../player-stats/player-stats.service';
@@ -45,7 +49,6 @@ import { S3StorageService } from '../storage/s3-storage.service';
 import type { UpdateProfileDto } from './dto/update-profile.dto';
 import {
   profileMobileOtpCodeKey,
-  profileMobileOtpFailedKey,
   profileMobileOtpPendingKey,
   profileMobileOtpRequestKey,
 } from './profile.constants';
@@ -87,6 +90,7 @@ export class ProfileService {
     @Inject(SMS_PROVIDER) private readonly sms: SmsProvider,
     private readonly playerStats: PlayerStatsService,
     private readonly playerMomStats: PlayerMomStatsService,
+    private readonly permissions: PermissionService,
   ) {}
 
   async getOwnStats(userId: string, ballType: BallType): Promise<OwnPlayerStatsView> {
@@ -148,6 +152,40 @@ export class ProfileService {
         wicketkeeperRegistration !== null && statsBundle.career.stumpings > 0,
       manOfTheMatch,
     };
+  }
+
+  /**
+   * Career stats for a player registered in this tournament — Registered Players
+   * "View full profile". Same audience as the verified list (Sevak: own center).
+   */
+  async getRegisteredPlayerStats(
+    actor: AuthUser,
+    tournamentId: string,
+    userId: string,
+    ballType: BallType,
+  ): Promise<OwnPlayerStatsView> {
+    const registration = await this.prisma.registration.findUnique({
+      where: { tournamentId_userId: { tournamentId, userId } },
+      select: { id: true },
+    });
+    if (!registration) {
+      throw new NotFoundException({
+        message: 'Player is not registered in this tournament',
+        error: 'NOT_FOUND',
+      });
+    }
+    const allowed = await this.permissions.check(
+      Permission.VIEW_VERIFIED_REGISTERED_PLAYERS,
+      actor,
+      { registrationId: registration.id },
+    );
+    if (!allowed) {
+      throw new ForbiddenException({
+        message: 'You do not have permission to view this player',
+        error: 'FORBIDDEN',
+      });
+    }
+    return this.getOwnStats(userId, ballType);
   }
 
   async getOwnMomMatches(userId: string, ballType: BallType): Promise<OwnPlayerMomMatchesView> {

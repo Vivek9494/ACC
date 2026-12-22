@@ -9,7 +9,6 @@ import type { ScorerStartableMatch } from './player';
 import type { ParticipationPollCardView } from './poll';
 import { BallType, type BallType as BallTypeValue } from './rbac';
 import type { PendingScorecardConfirmationCardView } from './scorecard';
-import type { TournamentSummary } from './tournament';
 import {
   DEFAULT_VENUE_TIMEZONE,
   getMatchCalendarDayInZone,

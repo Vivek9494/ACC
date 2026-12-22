@@ -6,7 +6,7 @@ import {
 } from '@acc/types';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, View } from 'react-native';
+import { ActivityIndicator, ScrollView, View } from 'react-native';
 import { ScreenHeader } from '../../../../src/components/ui/ScreenHeader';
 import { Button, Text, FIELD_ORANGE } from '@acc/ui';
 import { SafeAreaView } from 'react-native-safe-area-context';

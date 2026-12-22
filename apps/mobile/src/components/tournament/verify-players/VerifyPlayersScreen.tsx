@@ -1,5 +1,3 @@
-import { Ionicons } from '@expo/vector-icons';
-import { colors } from '@/theme/colors';
 import {
   BallType,
   RegistrationStatus,
@@ -11,7 +9,7 @@ import {
 } from '@acc/types';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
-import { ActivityIndicator, FlatList, Pressable, View } from 'react-native';
+import { ActivityIndicator, FlatList, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import {
@@ -24,10 +22,11 @@ import {
 } from '@acc/api-client';
 import { useAuth } from '../../../lib/auth-context';
 import { tournamentSubpathHref } from '../../../lib/tournament-detail-route';
-import { EmptyState, AccentGradientFill, FIELD_ORANGE, Text } from '@acc/ui';
+import { EmptyState, FIELD_ORANGE, Text } from '@acc/ui';
 import { ErrorState } from '../../ui/ErrorState';
 import { openConfirmSheet } from '../../ui/ConfirmSheetProvider';
-import { PillTabBar } from '../../ui/PillTabBar';
+import { CircularAddButton } from '../../ui/CircularAddButton';
+import { NavyPillTabBar } from '../../ui/NavyPillTabBar';
 import { ScreenHeader } from '../../ui/ScreenHeader';
 import { SuccessDialog } from '../../ui/SuccessDialog';
 import { VerifyNotRegisteredCard } from './VerifyNotRegisteredCard';
@@ -103,9 +102,9 @@ export function VerifyPlayersScreen({ tournamentId }: VerifyPlayersScreenProps):
 
   const tabOptions = useMemo(
     () => [
-      { value: 'pending' as const, label: `Pending (${pending.length})` },
-      { value: 'verified' as const, label: `Verified (${verified.length})` },
-      { value: 'declined' as const, label: `Declined (${declined.length})` },
+      { value: 'pending' as const, label: 'Pending', count: pending.length },
+      { value: 'verified' as const, label: 'Verified', count: verified.length },
+      { value: 'declined' as const, label: 'Declined', count: declined.length },
     ],
     [pending.length, verified.length, declined.length],
   );
@@ -219,15 +218,11 @@ export function VerifyPlayersScreen({ tournamentId }: VerifyPlayersScreenProps):
   const registeredCount = queue?.registeredCount ?? 0;
   const lateRegisterTrailing =
     queue?.canLateRegister === true ? (
-      <Pressable
-        onPress={onLateRegisterPress}
-        accessibilityRole="button"
+      <CircularAddButton
+        shape="square"
         accessibilityLabel="Late register a player"
-        className="h-[52px] w-[52px] shrink-0 items-center justify-center overflow-hidden rounded-full active:opacity-90"
-      >
-        <AccentGradientFill />
-        <Ionicons name="add" size={22} color="#FFFFFF" />
-      </Pressable>
+        onPress={onLateRegisterPress}
+      />
     ) : undefined;
 
   const emptyMessage =
@@ -256,11 +251,10 @@ export function VerifyPlayersScreen({ tournamentId }: VerifyPlayersScreenProps):
           </Text>
         ) : null}
         {!loading && queue ? (
-          <PillTabBar
+          <NavyPillTabBar
             options={tabOptions}
             value={statusTab}
             onChange={setStatusTab}
-            layout="equal"
             accessibilityLabel="Verification status"
           />
         ) : null}

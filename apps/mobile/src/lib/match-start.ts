@@ -13,7 +13,6 @@ export function deriveInningsTeamsFromToss(
   battingTeamId: string | null;
   bowlingTeamId: string | null;
 } {
-  const teamBIsExternal = match.awayTeamId == null && Boolean(match.externalOpponentName?.trim());
   const winnerIsTeamA = tossWinner === MatchSide.TeamA;
   const winnerTeamId = winnerIsTeamA ? match.homeTeamId : match.awayTeamId;
   const loserTeamId = winnerIsTeamA ? match.awayTeamId : match.homeTeamId;

@@ -6,13 +6,6 @@ const SCORER_FUTURE_MATCH_CODE = 'SCORER-FUTURE';
 const CAPTAIN_ASSIGN_MATCH_CODE = 'CAPTAIN-ASSIGN-TODAY';
 export const SCORER_PLAYER_MOBILE = '+15555550007';
 
-function utcTodayAt(hour: number, minute: number): Date {
-  const day = formatUtcIsoDate(new Date());
-  const hh = String(hour).padStart(2, '0');
-  const mm = String(minute).padStart(2, '0');
-  return new Date(`${day}T${hh}:${mm}:00.000Z`);
-}
-
 /** Today at the next whole hour + 1 — keeps fixtures inside the 2h pre-start window after seed. */
 function utcTodaySoon(): Date {
   const now = new Date();

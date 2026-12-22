@@ -9,7 +9,7 @@ import { Modal, Pressable, ScrollView, View } from 'react-native';
 
 import { PlayerAvatar } from './PlayerAvatar';
 import { TournamentDetailInfoRow } from '../ui/TournamentDetailSectionCard';
-import { Text, FIELD_ORANGE, INPUT_SHADOW_STYLE } from '@acc/ui';
+import { Text, INPUT_SHADOW_STYLE } from '@acc/ui';
 
 export interface RegisteredPlayerRegistrationDetailsModalProps {
   visible: boolean;

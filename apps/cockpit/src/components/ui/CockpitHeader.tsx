@@ -7,10 +7,13 @@ import { Pressable, View } from 'react-native';
 /** Cockpit page header: optional back arrow, optional title, trailing actions. */
 export function CockpitHeader({
   onBack,
+  leading,
   title,
   trailing,
 }: {
   onBack?: () => void;
+  /** Rendered right after the back arrow (e.g. the cockpit layout menu). */
+  leading?: ReactNode;
   title?: string;
   trailing?: ReactNode;
 }): ReactElement {
@@ -31,6 +34,7 @@ export function CockpitHeader({
           </View>
         </Pressable>
       ) : null}
+      {leading}
       <Text variant="screenTitle" numberOfLines={1} className="min-w-0 flex-1 font-sans-bold text-on-surface">
         {title ?? ''}
       </Text>

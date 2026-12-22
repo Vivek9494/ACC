@@ -39,7 +39,6 @@ function resolveFfmpegPath() {
     }
   }
   try {
-    // eslint-disable-next-line global-require, import/no-extraneous-dependencies
     const bundled = require('ffmpeg-static');
     if (typeof bundled === 'string' && bundled && fs.existsSync(bundled)) {
       return bundled;

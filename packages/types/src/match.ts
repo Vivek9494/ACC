@@ -10,10 +10,9 @@ import type {
   PlayerRegistrationRole,
   RegistrationPlayerType,
 } from './registration';
-import { type AuthUser, UserRole } from './auth';
+import { UserRole } from './auth';
 import { BallType } from './rbac';
 import type { MatchTennisScorerView } from './tournament-scorers';
-import { canManageTournamentScorers } from './tournament-scorers';
 import { canViewAdminUsersDirectory } from './admin';
 import type { OverlayThemeKey } from './overlay-theme';
 import type { MatchSchedulingFormat } from './match-scheduling-format';

@@ -137,7 +137,7 @@ export default function FavouritePlayersScreen(): React.ReactElement {
                 onToggleFavourite={
                   canFavourite ? () => void unfavourite(player) : undefined
                 }
-                onViewProfile={() => openProfile(player)}
+                onPress={() => openProfile(player)}
                 onViewVideo={() => skillVideo.openVideo(player)}
               />
             ))

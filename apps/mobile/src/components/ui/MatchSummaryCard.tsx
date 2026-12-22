@@ -122,7 +122,7 @@ function CardBody({
   return (
     <View className="gap-4">
       <View className="gap-1">
-        <View className="flex-row items-start justify-between gap-2">
+        <View className="flex-row items-center justify-between gap-2">
           <Text
             variant="secondary"
             numberOfLines={1}
@@ -135,9 +135,9 @@ function CardBody({
           </Text>
           <View className="shrink-0 flex-row items-center gap-1.5">
             <MatchHomeAwayBadgeOrNull homeAway={homeAway} onTintTone={surfaceTint} />
-            {status === 'LIVE' ? <StatusPill variant="live" label="Live" /> : null}
+            {status === 'LIVE' ? <StatusPill variant="live" label="Live" compact /> : null}
             {status === 'UPCOMING' ? (
-              <StatusPill variant="upcoming" label="Upcoming" onTintTone={surfaceTint} />
+              <StatusPill variant="upcoming" label="Upcoming" onTintTone={surfaceTint} compact />
             ) : null}
           </View>
         </View>
@@ -251,7 +251,7 @@ export function MatchSummaryCard({
   }
 
   return (
-    <Card accent onPress={onPress} className="rounded-control">
+    <Card accent={status !== 'LIVE'} onPress={onPress} className="rounded-control">
       {body}
     </Card>
   );

@@ -1,5 +1,4 @@
 import {
-  BallType,
   REGISTRATION_PLAYER_TYPE_OPTIONS,
   REGISTRATION_RATING_OPTIONS,
   type RegistrationDetail,

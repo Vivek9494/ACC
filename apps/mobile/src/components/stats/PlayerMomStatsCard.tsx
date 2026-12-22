@@ -13,7 +13,8 @@ import { Text, INPUT_SHADOW_STYLE } from '@acc/ui';
 
 export interface PlayerMomStatsCardProps {
   summary: OwnPlayerMomStatsSummary;
-  onPress: () => void;
+  /** Omit for another player's stats — the awards list is own-only. */
+  onPress?: () => void;
 }
 
 function formatMatchContextLine(match: PlayerMomMatchSummary): string {
@@ -74,7 +75,7 @@ export function PlayerMomStatsCard({ summary, onPress }: PlayerMomStatsCardProps
         </View>
         <View className="items-center gap-1">
           <Ionicons name="star" size={28} color={colors.gold} />
-          {hasAwards ? (
+          {hasAwards && onPress ? (
             <Ionicons
               name="chevron-forward"
               size={18}
@@ -92,7 +93,7 @@ export function PlayerMomStatsCard({ summary, onPress }: PlayerMomStatsCardProps
   const cardClassName =
     'overflow-hidden rounded-control border border-outline-variant/30 bg-secondary p-4';
 
-  if (!hasAwards) {
+  if (!hasAwards || !onPress) {
     return (
       <View className={cardClassName} style={INPUT_SHADOW_STYLE}>
         {content}

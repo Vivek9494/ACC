@@ -15,10 +15,9 @@ import {
   formatMatchListDeletedAttribution,
 } from '../../lib/match-display';
 import { useSafeNavigate } from '../../lib/use-safe-navigate';
-import { Button, INPUT_SHADOW_STYLE, Text, MarqueeText } from '@acc/ui';
+import { INPUT_SHADOW_STYLE, Text } from '@acc/ui';
 import { venueLocationIsOpenable } from '../../lib/open-tournament-venue';
 import { GroundLocationLink } from '../match/GroundLocationLink';
-import { MatchHomeAwayBadge } from '../match/MatchHomeAwayBadge';
 import { MATCH_CARD_CENTER_COL_WIDTH, MatchCardDisplayBadge } from './MatchCardDisplayBadge';
 import { MatchDeletedBadge } from './MatchDeletedBadge';
 
@@ -28,6 +27,10 @@ const CENTER_COL_WIDTH = MATCH_CARD_CENTER_COL_WIDTH;
 /** Gap between name and logo in each team block (and matching score-row spacers). */
 const TEAM_INNER_GAP = 8;
 const SCORE_ROW_GAP = 6;
+/** Between team | centre | team columns — kept tight so full-size scores fit at iPhone SE width. */
+const COLUMN_GAP = 4;
+/** Score text / compact status badge row height. */
+const BOTTOM_SLOT_HEIGHT = 24;
 const RESULT_ROW_GAP = 10;
 const FALLBACK_BG = palette.navyTint;
 
@@ -89,86 +92,61 @@ function splitMatchListScoreLine(scoreLine: string): { primary: string; overs: s
   return { primary: scoreLine.trim(), overs: null };
 }
 
-function TeamScoreText({
-  scoreLine,
-  align,
-}: {
-  scoreLine: string;
-  align: 'left' | 'right';
-}): React.ReactElement {
+function TeamScoreText({ scoreLine }: { scoreLine: string }): React.ReactElement {
   const { primary, overs } = splitMatchListScoreLine(scoreLine);
   return (
-    <Text
-      numberOfLines={1}
-      adjustsFontSizeToFit
-      minimumFontScale={0.8}
-      style={[styles.scoreLine, { textAlign: align }]}
-    >
+    <Text numberOfLines={1} style={styles.scoreLine}>
       <Text style={styles.scorePrimary}>{primary}</Text>
       {overs ? <Text style={styles.scoreOvers}>{` (${overs})`}</Text> : null}
     </Text>
   );
 }
 
+/** logo on the card's outer edge + name (top slot), score centred beneath (bottom slot — kept empty so the badge stays aligned). */
 function TeamColumn({
   name,
   logoUrl,
   side,
+  scoreLine,
+  showScoreSlot,
 }: {
   name: string;
   logoUrl: string | null;
   side: 'left' | 'right';
+  scoreLine: string | null;
+  showScoreSlot: boolean;
 }): React.ReactElement {
   const logo = <MatchCardTeamLogo name={name} logoUrl={logoUrl} />;
   const label = (
-    <MarqueeText
-      text={name}
-      style={styles.teamName}
-      containerStyle={styles.teamNameShell}
-      align={side === 'left' ? 'right' : 'left'}
-    />
+    <Text
+      numberOfLines={1}
+      ellipsizeMode="tail"
+      style={[styles.teamName, { textAlign: side === 'left' ? 'left' : 'right' }]}
+    >
+      {name}
+    </Text>
   );
 
   return (
-    <View style={styles.teamBlock}>
-      {side === 'left' ? (
-        <>
-          {label}
-          {logo}
-        </>
-      ) : (
-        <>
-          {logo}
-          {label}
-        </>
-      )}
-    </View>
-  );
-}
-
-/**
- * Mirrors the team row so each score sits under its name column:
- * name | gap | logo | row-gap | centre | row-gap | logo | gap | name
- * → score | (gap+logo+row-gap) | centre | (row-gap+logo+gap) | score
- */
-function TeamScoreRow({
-  scoreA,
-  scoreB,
-}: {
-  scoreA: string | null;
-  scoreB: string | null;
-}): React.ReactElement {
-  return (
-    <View style={styles.scoreRow}>
-      <View style={styles.scoreCol}>
-        {scoreA ? <TeamScoreText scoreLine={scoreA} align="right" /> : null}
+    <View style={styles.teamCol}>
+      <View style={styles.teamNameRow}>
+        {side === 'left' ? (
+          <>
+            {logo}
+            {label}
+          </>
+        ) : (
+          <>
+            {label}
+            {logo}
+          </>
+        )}
       </View>
-      <View style={styles.scoreSideSpacer} />
-      <View style={styles.centerSpacer} />
-      <View style={styles.scoreSideSpacer} />
-      <View style={styles.scoreCol}>
-        {scoreB ? <TeamScoreText scoreLine={scoreB} align="left" /> : null}
-      </View>
+      {showScoreSlot ? (
+        <View style={styles.bottomSlot}>
+          {scoreLine ? <TeamScoreText scoreLine={scoreLine} /> : null}
+        </View>
+      ) : null}
     </View>
   );
 }
@@ -176,36 +154,44 @@ function TeamScoreRow({
 function MatchCenterColumn({
   match,
   showSchedule,
+  showBadge,
 }: {
   match: MatchListItem;
   showSchedule: boolean;
+  showBadge: boolean;
 }): React.ReactElement {
   const { timeLabel, dateLabel } = formatMatchCardCenterSchedule(match);
 
   return (
     <View style={styles.centerCol}>
-      {showSchedule ? (
-        <>
-          <Text
-            variant="caption"
-            className="text-center font-sans-bold text-primary"
-            numberOfLines={1}
-          >
-            {timeLabel}
-          </Text>
-          {dateLabel ? (
+      <View style={styles.centerTopSlot}>
+        {showSchedule ? (
+          <>
             <Text
               variant="caption"
-              className="text-center font-sans-medium uppercase text-outline"
-              style={styles.dateLabel}
+              className="text-center font-sans-bold text-outline"
               numberOfLines={1}
             >
-              {dateLabel}
+              {timeLabel}
             </Text>
-          ) : null}
-        </>
+            {dateLabel ? (
+              <Text
+                variant="caption"
+                className="text-center font-sans-medium uppercase text-outline"
+                style={styles.dateLabel}
+                numberOfLines={1}
+              >
+                {dateLabel}
+              </Text>
+            ) : null}
+          </>
+        ) : null}
+      </View>
+      {showBadge ? (
+        <View style={styles.bottomSlot}>
+          <MatchCardDisplayBadge state={match.state} variant="tournamentPrimary" size="caption" />
+        </View>
       ) : null}
-      <MatchCardDisplayBadge state={match.state} variant="tournamentPrimary" size="caption" />
     </View>
   );
 }
@@ -215,14 +201,12 @@ function MatchListCard({
   onPress,
   onWatchLivePress,
   onScorecardPress,
-  showLiveMatchDetails = false,
   showMatchVenue,
 }: {
   match: MatchListItem;
   onPress: () => void;
   onWatchLivePress: () => void;
   onScorecardPress: () => void;
-  showLiveMatchDetails?: boolean;
   /** Leather only — Tennis uses one tournament-level ground. */
   showMatchVenue: boolean;
 }): React.ReactElement {
@@ -239,6 +223,8 @@ function MatchListCard({
   };
   const showVenueRow = showMatchVenue && isScheduled && venueLocationIsOpenable(venueLocation);
   const hasTeamScores = Boolean(match.teamA.scoreLine || match.teamB.scoreLine);
+  /** Score / badge row — every non-deleted card (empty scores when upcoming); deleted cards only with scores. */
+  const showBottomSlot = hasTeamScores || !isDeleted;
   const showResultSummary = isCompletedTerminal && Boolean(match.resultSummary);
   /** Time + date in the centre for all non-deleted cards (same as Scheduled). */
   const showCenterSchedule = !isDeleted;
@@ -264,20 +250,16 @@ function MatchListCard({
           : ''
   }`;
 
-  /** Main body is pressable; venue link + footer Buttons stay siblings (no nested press). */
+  /** Main body is pressable; venue link stays a sibling (no nested press). */
   return (
     <View className={shellClass} style={INPUT_SHADOW_STYLE}>
-      {isDeleted || match.homeAway ? (
+      {isDeleted ? (
         <Pressable
           accessibilityRole="button"
           onPress={onCardPress}
           className="self-start active:opacity-90"
         >
-          {isDeleted ? (
-            <MatchDeletedBadge />
-          ) : match.homeAway ? (
-            <MatchHomeAwayBadge homeAway={match.homeAway} />
-          ) : null}
+          <MatchDeletedBadge />
         </Pressable>
       ) : null}
 
@@ -287,20 +269,30 @@ function MatchListCard({
         className="active:opacity-90"
         style={styles.cardBody}
       >
-        <View style={styles.teamsBlock}>
-          <View style={styles.teamRow}>
-            <TeamColumn name={match.teamA.name} logoUrl={match.teamA.logoUrl} side="left" />
-            {isDeleted ? (
-              <View style={styles.centerSpacer} />
-            ) : (
-              <MatchCenterColumn match={match} showSchedule={showCenterSchedule} />
-            )}
-            <TeamColumn name={match.teamB.name} logoUrl={match.teamB.logoUrl} side="right" />
-          </View>
-
-          {hasTeamScores ? (
-            <TeamScoreRow scoreA={match.teamA.scoreLine} scoreB={match.teamB.scoreLine} />
-          ) : null}
+        <View style={styles.teamRow}>
+          <TeamColumn
+            name={match.teamA.name}
+            logoUrl={match.teamA.logoUrl}
+            side="left"
+            scoreLine={match.teamA.scoreLine}
+            showScoreSlot={showBottomSlot}
+          />
+          {isDeleted ? (
+            <View style={styles.centerSpacer} />
+          ) : (
+            <MatchCenterColumn
+              match={match}
+              showSchedule={showCenterSchedule}
+              showBadge={!isCompletedTerminal}
+            />
+          )}
+          <TeamColumn
+            name={match.teamB.name}
+            logoUrl={match.teamB.logoUrl}
+            side="right"
+            scoreLine={match.teamB.scoreLine}
+            showScoreSlot={showBottomSlot}
+          />
         </View>
 
         {isDeleted ? (
@@ -321,32 +313,6 @@ function MatchListCard({
           <GroundLocationLink location={venueLocation} />
         </View>
       ) : null}
-
-      {isLive ? (
-        showLiveMatchDetails ? (
-          <View className="flex-row gap-2">
-            <Button
-              label="Watch Live"
-              variant="primary"
-              className="min-w-0 flex-1"
-              onPress={onWatchLivePress}
-            />
-            <Button
-              label="Details"
-              variant="tertiary"
-              className="min-w-0 flex-1"
-              onPress={onPress}
-            />
-          </View>
-        ) : (
-          <Button
-            label="Watch Live"
-            variant="primary"
-            className="w-full"
-            onPress={onWatchLivePress}
-          />
-        )
-      ) : null}
     </View>
   );
 }
@@ -356,8 +322,6 @@ export interface MatchListProps {
   onMatchPress: (matchId: string) => void;
   onWatchLivePress: (matchId: string) => void;
   onScorecardPress: (matchId: string) => void;
-  /** Admin / Club Manager — secondary Details CTA beside Watch Live on live cards. */
-  showLiveMatchDetails?: boolean;
   /** Tournament ball type — venue row only on Leather match cards. */
   ballType: BallTypeValue;
 }
@@ -368,7 +332,6 @@ export function MatchList({
   onMatchPress,
   onWatchLivePress,
   onScorecardPress,
-  showLiveMatchDetails = false,
   ballType,
 }: MatchListProps): React.ReactElement {
   const showMatchVenue = ballType === BallType.Leather;
@@ -382,7 +345,6 @@ export function MatchList({
           onPress={() => onMatchPress(match.id)}
           onWatchLivePress={() => onWatchLivePress(match.id)}
           onScorecardPress={() => onScorecardPress(match.id)}
-          showLiveMatchDetails={showLiveMatchDetails}
           showMatchVenue={showMatchVenue}
         />
       ))}
@@ -413,16 +375,20 @@ const styles = StyleSheet.create({
   cardBody: {
     gap: RESULT_ROW_GAP,
   },
-  teamsBlock: {
-    gap: SCORE_ROW_GAP,
-  },
   teamRow: {
     flexDirection: 'row',
-    alignItems: 'center',
-    gap: TEAM_INNER_GAP,
+    alignItems: 'flex-start',
+    gap: COLUMN_GAP,
   },
-  teamBlock: {
+  teamCol: {
     flex: 1,
+    minWidth: 0,
+    alignItems: 'center',
+    gap: SCORE_ROW_GAP,
+  },
+  teamNameRow: {
+    height: LOGO_SIZE,
+    alignSelf: 'stretch',
     minWidth: 0,
     flexDirection: 'row',
     alignItems: 'center',
@@ -430,6 +396,12 @@ const styles = StyleSheet.create({
   },
   centerCol: {
     width: CENTER_COL_WIDTH,
+    flexShrink: 0,
+    alignItems: 'center',
+    gap: SCORE_ROW_GAP,
+  },
+  centerTopSlot: {
+    height: LOGO_SIZE,
     alignItems: 'center',
     justifyContent: 'center',
     gap: 4,
@@ -437,20 +409,12 @@ const styles = StyleSheet.create({
   centerSpacer: {
     width: CENTER_COL_WIDTH,
   },
-  /**
-   * Covers: name↔logo gap + logo + team-row gap before/after centre.
-   * Keeps score columns the same width as the MarqueeText name columns.
-   */
-  scoreSideSpacer: {
-    width: LOGO_SIZE + TEAM_INNER_GAP * 2,
-  },
-  scoreRow: {
-    flexDirection: 'row',
+  /** Same height in all three columns so score | badge | score share one line. */
+  bottomSlot: {
+    height: BOTTOM_SLOT_HEIGHT,
+    alignSelf: 'stretch',
     alignItems: 'center',
-  },
-  scoreCol: {
-    flex: 1,
-    minWidth: 0,
+    justifyContent: 'center',
   },
   dateLabel: {
     letterSpacing: 0.5,
@@ -460,13 +424,12 @@ const styles = StyleSheet.create({
     fontSize: TYPE.secondary,
     lineHeight: 20,
     color: colors.text,
-  },
-  teamNameShell: {
     flex: 1,
     minWidth: 0,
   },
   scoreLine: {
     alignSelf: 'stretch',
+    textAlign: 'center',
   },
   scorePrimary: {
     fontFamily: 'Montserrat_600SemiBold',

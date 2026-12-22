@@ -143,6 +143,32 @@ export function isCaptainOrViceOfMatchTeam(
   return teamIds.some((teamId) => isCaptainOrViceCaptain(user, match.tournamentId, teamId));
 }
 
+/**
+ * Viewer is on Team A or Team B: rostered there (`myTeamId` = server-resolved TeamMembership
+ * from the tournament detail) or Captain/VC of either side.
+ */
+export function isMatchTeamMember(
+  user: AuthUser | null | undefined,
+  myTeamId: string | null | undefined,
+  match: MatchTeamSides,
+): boolean {
+  if (!user) {
+    return false;
+  }
+  if (myTeamId && (myTeamId === match.homeTeamId || myTeamId === match.awayTeamId)) {
+    return true;
+  }
+  return isCaptainOrViceOfMatchTeam(user, match);
+}
+
+/** Home/Away (ground setup) and reporting time — match organizers and match-team members only. */
+export function canViewMatchTeamLogistics(
+  user: AuthUser | null | undefined,
+  input: { isOrganizer: boolean; isMatchTeamMember: boolean },
+): boolean {
+  return Boolean(user) && (input.isOrganizer || input.isMatchTeamMember);
+}
+
 /** @deprecated Prefer {@link isCaptainOrViceOfMatchTeam}. */
 export function isMatchTeamCaptainOrViceCaptain(
   user: AuthUser | null | undefined,

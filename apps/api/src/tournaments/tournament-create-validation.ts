@@ -1,6 +1,5 @@
 import {
   BallType,
-  CitySelection,
   TOURNAMENT_FORM_MESSAGES,
   validateCreateTournamentForm,
   validateTennisTournamentLocation,

@@ -96,7 +96,6 @@ export const STAT_CARD_PALETTE: readonly StatCardPalette[] = [
 const PALETTE_BY_ID: Record<StatCardPaletteId, StatCardPalette> = Object.fromEntries(
   STAT_CARD_PALETTE.map((entry) => [entry.id, entry]),
 ) as Record<StatCardPaletteId, StatCardPalette>;
-
 /**
  * Fixed colour per known stat key — same stat always gets the same colour.
  * Keys cover tournament aggregates and common leaderboard / career labels.
