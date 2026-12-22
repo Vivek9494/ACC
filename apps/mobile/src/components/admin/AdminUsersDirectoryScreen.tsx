@@ -5,8 +5,9 @@ import {
   type AdminUsersPage,
   type ListAdminUsersParams,
 } from '@acc/types';
+import { MaterialIcons } from '@expo/vector-icons';
 import { useFocusEffect, useRouter, type Href } from 'expo-router';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
@@ -22,8 +23,15 @@ import { AssignRoleSheet } from './AssignRoleSheet';
 import { CircularAddButton } from '../ui/CircularAddButton';
 import { KeyboardAwareFormContainer } from '../ui/KeyboardAwareFormScrollView';
 import { ScreenHeader } from '../ui/ScreenHeader';
-import { Select } from '../ui/Select';
-import { Text, TextInput, FIELD_ORANGE } from '@acc/ui';
+import {
+  DEFAULT_USER_LIST_FILTERS,
+  UsersFilterSheet,
+  type UserListFilters,
+  type UsersFilterCenter,
+  type UsersFilterProvince,
+  type UsersFilterSheetHandle,
+} from './UsersFilterSheet';
+import { Button, Text, TextInput, FIELD_MUTED, FIELD_ORANGE } from '@acc/ui';
 import {
   ApiRequestError,
   deleteAdminUser,
@@ -40,23 +48,6 @@ import { confirmActionAlert } from '../../lib/confirm-action-alert';
 import { confirmDestructiveDeleteAlert } from '../../lib/confirm-destructive-delete';
 
 const SEARCH_DEBOUNCE_MS = 350;
-const ALL_FILTER_VALUE = '';
-
-interface GeoProvince {
-  id: string;
-  name: string;
-}
-
-interface GeoCenter {
-  id: string;
-  name: string;
-  provinceId: string;
-}
-
-interface UserListFilters {
-  provinceId: string | null;
-  centerId: string | null;
-}
 
 export interface AdminUsersDirectoryScreenProps {
   /** When true, show create/edit/delete affordances and load admin geography APIs. */
@@ -80,10 +71,10 @@ export function AdminUsersDirectoryScreen({
   const [assignRoleUser, setAssignRoleUser] = useState<AdminUserSummary | null>(null);
   const [search, setSearch] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
-  const [provinceId, setProvinceId] = useState<string | null>(null);
-  const [centerId, setCenterId] = useState<string | null>(null);
-  const [provinces, setProvinces] = useState<GeoProvince[]>([]);
-  const [centers, setCenters] = useState<GeoCenter[]>([]);
+  const [filters, setFilters] = useState<UserListFilters>(DEFAULT_USER_LIST_FILTERS);
+  const [provinces, setProvinces] = useState<UsersFilterProvince[]>([]);
+  const [centers, setCenters] = useState<UsersFilterCenter[]>([]);
+  const filterSheetRef = useRef<UsersFilterSheetHandle>(null);
   const [geoLoading, setGeoLoading] = useState(true);
   const [geoError, setGeoError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -93,11 +84,15 @@ export function AdminUsersDirectoryScreen({
   const [actionError, setActionError] = useState<string | null>(null);
   const requestIdRef = useRef(0);
 
-  const filters: UserListFilters = useMemo(
-    () => ({ provinceId, centerId }),
-    [centerId, provinceId],
-  );
-  const hasActiveFilters = provinceId != null || centerId != null;
+  const hasActiveFilters =
+    filters.provinceId != null || filters.centerId != null || filters.role != null;
+  const filterSummary = [
+    provinces.find((province) => province.id === filters.provinceId)?.name,
+    centers.find((center) => center.id === filters.centerId)?.name,
+    filters.role ? ADMIN_USER_ROLE_LABELS[filters.role] : undefined,
+  ]
+    .filter((name): name is string => Boolean(name))
+    .join(' · ');
 
   useEffect(() => {
     const timer = setTimeout(() => setDebouncedSearch(search), SEARCH_DEBOUNCE_MS);
@@ -140,24 +135,6 @@ export function AdminUsersDirectoryScreen({
     void loadGeography();
   }, [loadGeography]);
 
-  const provinceOptions = useMemo(
-    () => [
-      { value: ALL_FILTER_VALUE, label: 'All provinces' },
-      ...provinces.map((province) => ({ value: province.id, label: province.name })),
-    ],
-    [provinces],
-  );
-
-  const centerOptions = useMemo(() => {
-    const pool = provinceId
-      ? centers.filter((center) => center.provinceId === provinceId)
-      : centers;
-    return [
-      { value: ALL_FILTER_VALUE, label: 'All centers' },
-      ...pool.map((center) => ({ value: center.id, label: center.name })),
-    ];
-  }, [centers, provinceId]);
-
   const loadPage = useCallback(
     async (
       mode: 'reset' | 'more',
@@ -180,6 +157,7 @@ export function AdminUsersDirectoryScreen({
           q: query.trim() || undefined,
           provinceId: activeFilters.provinceId ?? undefined,
           centerId: activeFilters.centerId ?? undefined,
+          role: activeFilters.role ?? undefined,
           limit: ADMIN_USERS_PAGE_SIZE,
           ...(mode === 'more' && cursor ? { cursor } : {}),
         };
@@ -232,31 +210,8 @@ export function AdminUsersDirectoryScreen({
     void loadPage('more', debouncedSearch, filters, nextCursor);
   }, [debouncedSearch, filters, loadPage, loading, loadingMore, nextCursor]);
 
-  function handleProvinceChange(value: string): void {
-    const nextProvinceId = value === ALL_FILTER_VALUE ? null : value;
-    setProvinceId(nextProvinceId);
-    if (nextProvinceId && centerId) {
-      const selectedCenter = centers.find((center) => center.id === centerId);
-      if (selectedCenter && selectedCenter.provinceId !== nextProvinceId) {
-        setCenterId(null);
-      }
-    }
-  }
-
-  function handleCenterChange(value: string): void {
-    const nextCenterId = value === ALL_FILTER_VALUE ? null : value;
-    setCenterId(nextCenterId);
-    if (nextCenterId) {
-      const selectedCenter = centers.find((center) => center.id === nextCenterId);
-      if (selectedCenter) {
-        setProvinceId(selectedCenter.provinceId);
-      }
-    }
-  }
-
   function clearFilters(): void {
-    setProvinceId(null);
-    setCenterId(null);
+    setFilters(DEFAULT_USER_LIST_FILTERS);
   }
 
   async function applyStatusChange(user: AdminUserSummary, nextActive: boolean): Promise<void> {
@@ -327,40 +282,7 @@ export function AdminUsersDirectoryScreen({
       <ScreenHeader showBack={false} title="Users" titlePlacement="inline" />
       <KeyboardAwareFormContainer>
         <View className="z-10 bg-background px-4 pb-4">
-          <View className="flex-row gap-3">
-            <View className="min-w-0 flex-1">
-              <Select
-                placeholder="All provinces"
-                value={provinceId ?? ALL_FILTER_VALUE}
-                options={provinceOptions}
-                onChange={handleProvinceChange}
-                loading={geoLoading}
-                disabled={geoLoading}
-                error={geoError}
-                onRetry={() => void loadGeography()}
-                emptyMessage="No provinces found"
-              />
-            </View>
-            <View className="min-w-0 flex-1">
-              <Select
-                placeholder="All centers"
-                value={centerId ?? ALL_FILTER_VALUE}
-                options={centerOptions}
-                onChange={handleCenterChange}
-                loading={geoLoading}
-                disabled={geoLoading}
-                emptyMessage={
-                  provinceId ? 'No centers in this province' : 'No centers found'
-                }
-              />
-            </View>
-          </View>
-          {hasActiveFilters ? (
-            <Pressable onPress={clearFilters} className="mt-2 self-start py-1">
-              <Text className="font-sans-semibold text-sm text-primary">Clear filters</Text>
-            </Pressable>
-          ) : null}
-          <View className="mt-1 flex-row items-center gap-3">
+          <View className="flex-row items-center gap-3">
             <View className="min-w-0 flex-1">
               <TextInput
                 placeholder="Search by name or mobile number…"
@@ -369,6 +291,30 @@ export function AdminUsersDirectoryScreen({
                 autoCapitalize="none"
                 autoCorrect={false}
                 returnKeyType="search"
+                containerClassName="mb-0"
+                rightAccessory={
+                  <Pressable
+                    onPress={() => filterSheetRef.current?.present()}
+                    accessibilityRole="button"
+                    accessibilityLabel={
+                      hasActiveFilters ? 'Filter users, filters active' : 'Filter users'
+                    }
+                    hitSlop={8}
+                    className="h-9 w-9 items-center justify-center active:opacity-70"
+                  >
+                    <MaterialIcons
+                      name="filter-list"
+                      size={22}
+                      color={hasActiveFilters ? FIELD_ORANGE : FIELD_MUTED}
+                    />
+                    {hasActiveFilters ? (
+                      <View
+                        className="absolute right-1 top-1 h-2 w-2 rounded-full"
+                        style={{ backgroundColor: FIELD_ORANGE }}
+                      />
+                    ) : null}
+                  </Pressable>
+                }
               />
             </View>
             {manageUsers && newUserHref ? (
@@ -379,6 +325,25 @@ export function AdminUsersDirectoryScreen({
               />
             ) : null}
           </View>
+          {hasActiveFilters && filterSummary ? (
+            <View className="mt-2 flex-row items-center gap-1">
+              <Text
+                className="min-w-0 shrink font-sans-semibold text-sm text-primary"
+                numberOfLines={1}
+              >
+                {filterSummary}
+              </Text>
+              <Pressable
+                onPress={clearFilters}
+                accessibilityRole="button"
+                accessibilityLabel="Clear filters"
+                hitSlop={12}
+                className="h-6 w-6 items-center justify-center active:opacity-70"
+              >
+                <MaterialIcons name="close" size={16} color={FIELD_MUTED} />
+              </Pressable>
+            </View>
+          ) : null}
           {actionError ? (
             <Text className="mt-2 font-sans text-sm text-primary">{actionError}</Text>
           ) : null}
@@ -425,11 +390,18 @@ export function AdminUsersDirectoryScreen({
               />
             )}
             ListEmptyComponent={
-              !loading ? (
+              loading ? null : hasActiveFilters ? (
+                <View className="items-center gap-4 py-16">
+                  <Text className="text-center font-sans text-base text-text-muted">
+                    No users match these filters
+                  </Text>
+                  <Button label="Reset filters" variant="tertiary" onPress={clearFilters} />
+                </View>
+              ) : (
                 <Text className="py-16 text-center font-sans text-base text-text-muted">
-                  No users match your search or filters.
+                  No users match your search.
                 </Text>
-              ) : null
+              )
             }
             ListFooterComponent={
               loadingMore ? (
@@ -446,6 +418,17 @@ export function AdminUsersDirectoryScreen({
           />
         ) : null}
       </KeyboardAwareFormContainer>
+
+      <UsersFilterSheet
+        ref={filterSheetRef}
+        applied={filters}
+        provinces={provinces}
+        centers={centers}
+        loading={geoLoading}
+        error={geoError}
+        onRetry={() => void loadGeography()}
+        onApply={setFilters}
+      />
 
       <AssignRoleSheet
         user={assignRoleUser}
