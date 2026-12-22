@@ -792,6 +792,9 @@ export function listAdminUsers(params: ListAdminUsersParams = {}): Promise<Admin
   if (params.q?.trim()) {
     qs.set('q', params.q.trim());
   }
+  if (params.role) {
+    qs.set('role', params.role);
+  }
   if (params.provinceId) {
     qs.set('provinceId', params.provinceId);
   }
