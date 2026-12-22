@@ -47,7 +47,12 @@ import {
   listVerifiedRegisteredPlayers,
   setRegistrationFavourite,
 } from '@acc/api-client';
+import { showAppToast } from '../../../../src/lib/app-toast';
 import { useAuth } from '../../../../src/lib/auth-context';
+import {
+  REGISTERED_PLAYERS_ORIGIN,
+  takeRegisteredPlayerAdded,
+} from '../../../../src/lib/registered-player-added';
 import { tournamentSubpathHref } from '../../../../src/lib/tournament-detail-route';
 
 type TennisStatusTab = 'waitlist' | 'confirmed' | 'declined';
@@ -65,6 +70,12 @@ const STATUS_TAB_LABELS: Record<RegistrationStatus, string> = {
   [RegistrationStatus.InWaitlist]: 'Waitlist',
   [RegistrationStatus.Confirmed]: 'Confirmed',
   [RegistrationStatus.Declined]: 'Declined',
+};
+
+const STATUS_TAB_BY_REGISTRATION_STATUS: Record<RegistrationStatus, TennisStatusTab> = {
+  [RegistrationStatus.InWaitlist]: 'waitlist',
+  [RegistrationStatus.Confirmed]: 'confirmed',
+  [RegistrationStatus.Declined]: 'declined',
 };
 
 function matchesPlayerSearch(
@@ -185,6 +196,19 @@ export default function VerifiedRegisteredPlayersScreen(): React.ReactElement {
     useCallback(() => {
       void load();
     }, [load]),
+  );
+
+  useFocusEffect(
+    useCallback(() => {
+      const added = tournamentId ? takeRegisteredPlayerAdded(tournamentId) : null;
+      if (!added) {
+        return;
+      }
+      if (showStatusTabs) {
+        setStatusTab(STATUS_TAB_BY_REGISTRATION_STATUS[added.status]);
+      }
+      showAppToast(`${added.playerName} added`);
+    }, [tournamentId, showStatusTabs]),
   );
 
   const tennisTabOptions = useMemo(
@@ -315,7 +339,11 @@ export default function VerifiedRegisteredPlayersScreen(): React.ReactElement {
     if (!tournamentId) {
       return;
     }
-    router.push(tournamentSubpathHref(user, tournamentId, 'registrations/late-register'));
+    router.push(
+      tournamentSubpathHref(user, tournamentId, 'registrations/late-register', {
+        from: REGISTERED_PLAYERS_ORIGIN,
+      }),
+    );
   }
 
   const emptyMessage =

@@ -38,6 +38,7 @@ import {
   listRegistrationFields,
   submitRegistration,
 } from '@acc/api-client';
+import { setRegisteredPlayerAdded } from '../../lib/registered-player-added';
 import { useAuth } from '../../lib/auth-context';
 import { tournamentDetailHref, tournamentSubpathHref } from '../../lib/tournament-detail-route';
 import { TOURNAMENT_DETAIL_TAB } from '../../lib/tournament-detail-tabs';
@@ -84,6 +85,8 @@ export interface TournamentRegistrationFormScreenProps {
   prefilledLastName?: string;
   prefilledCenterId?: string;
   lateRegister?: boolean;
+  /** Add Player was opened from Registered Players — return there, not Verify Players. */
+  fromRegisteredPlayers?: boolean;
 }
 
 /** Player registration form — §7.1 default fields + custom form answers. */
@@ -94,6 +97,7 @@ export function TournamentRegistrationFormScreen({
   prefilledLastName,
   prefilledCenterId,
   lateRegister = false,
+  fromRegisteredPlayers = false,
 }: TournamentRegistrationFormScreenProps): React.ReactElement {
   const router = useRouter();
   const { user } = useAuth();
@@ -238,9 +242,9 @@ export function TournamentRegistrationFormScreen({
     return null;
   }
 
-  /** After late register: Leather → Registered Players; Tennis → Verify Players. */
+  /** After late register: Leather or opened from Registered Players → Registered Players; else Verify Players. */
   function navigateAfterLateRegister(): void {
-    const destination = isLeatherBall
+    const destination = isLeatherBall || fromRegisteredPlayers
       ? tournamentSubpathHref(user, tournamentId, 'registered-players')
       : tournamentSubpathHref(user, tournamentId, 'registrations/queue');
     // Pop to destination when it's in the stack; otherwise replace (drops form + picker).
@@ -275,7 +279,17 @@ export function TournamentRegistrationFormScreen({
         customFields: fields.length > 0 ? custom : null,
       };
       if (isLateOnBehalf && onBehalfOfUserId) {
-        await lateRegisterPlayer(tournamentId, { ...payload, userId: onBehalfOfUserId });
+        const added = await lateRegisterPlayer(tournamentId, {
+          ...payload,
+          userId: onBehalfOfUserId,
+        });
+        if (fromRegisteredPlayers && !isLeatherBall) {
+          setRegisteredPlayerAdded({
+            tournamentId,
+            playerName: `${added.firstName} ${added.lastName}`.trim(),
+            status: added.status,
+          });
+        }
         if (isLeatherBall) {
           setShowLateRegisterSuccess(true);
         } else {

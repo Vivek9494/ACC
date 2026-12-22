@@ -5,7 +5,7 @@ export default function Route(): React.ReactElement {
   return (
     <RedirectToRoleTournamentSubpage
       subpath="registrations/register"
-      extraParamKeys={['onBehalfOfUserId', 'firstName', 'lastName', 'centerId', 'lateRegister']}
+      extraParamKeys={['onBehalfOfUserId', 'firstName', 'lastName', 'centerId', 'lateRegister', 'from']}
     />
   );
 }

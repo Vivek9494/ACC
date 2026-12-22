@@ -1,6 +1,7 @@
 import { useLocalSearchParams } from 'expo-router';
 
 import { TournamentRegistrationFormScreen } from '../../../../src/components/tournament/TournamentRegistrationFormScreen';
+import { REGISTERED_PLAYERS_ORIGIN } from '../../../../src/lib/registered-player-added';
 import { tournamentIdFromParams } from '../../../../src/lib/tournament-route-params';
 
 export default function TournamentRegistrationScreen(): React.ReactElement {
@@ -12,6 +13,7 @@ export default function TournamentRegistrationScreen(): React.ReactElement {
     lastName?: string;
     centerId?: string;
     lateRegister?: string;
+    from?: string;
   }>();
 
   return (
@@ -22,6 +24,7 @@ export default function TournamentRegistrationScreen(): React.ReactElement {
       prefilledLastName={params.lastName}
       prefilledCenterId={params.centerId}
       lateRegister={params.lateRegister === '1'}
+      fromRegisteredPlayers={params.from === REGISTERED_PLAYERS_ORIGIN}
     />
   );
 }

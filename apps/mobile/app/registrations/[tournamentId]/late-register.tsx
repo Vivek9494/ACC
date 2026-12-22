@@ -5,7 +5,7 @@ export default function Route(): React.ReactElement {
   return (
     <RedirectToRoleTournamentSubpage
       subpath="registrations/late-register"
-      extraParamKeys={[]}
+      extraParamKeys={['from']}
     />
   );
 }

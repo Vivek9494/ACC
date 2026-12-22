@@ -18,6 +18,7 @@ export default function CenterSevakLayout(): React.ReactElement {
   return (
     <Stack screenOptions={{ headerShown: false }}>
       <Stack.Screen name="(tabs)" />
+      <Stack.Screen name="birthdays" />
     </Stack>
   );
 }

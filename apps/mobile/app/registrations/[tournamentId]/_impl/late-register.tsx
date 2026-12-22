@@ -46,7 +46,7 @@ interface CenterFilterOption {
 
 export default function LateRegisterPickerScreen(): React.ReactElement {
   const { user } = useAuth();
-  const params = useLocalSearchParams<{ id?: string; tournamentId?: string }>();
+  const params = useLocalSearchParams<{ id?: string; tournamentId?: string; from?: string }>();
   const tournamentId = tournamentIdFromParams(params);
   const router = useRouter();
   const insets = useSafeAreaInsets();
@@ -124,6 +124,7 @@ export default function LateRegisterPickerScreen(): React.ReactElement {
         lastName: player.lastName,
         centerId: player.centerId,
         lateRegister: '1',
+        ...(params.from ? { from: params.from } : {}),
       }),
     );
   }

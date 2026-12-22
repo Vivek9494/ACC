@@ -1,3 +1,4 @@
+import { DialogHeader } from '@acc/scoring-ui';
 import {
   REGISTRATION_PLAYER_TYPE_OPTIONS,
   REGISTRATION_RATING_OPTIONS,
@@ -5,11 +6,11 @@ import {
   type RegistrationSummary,
   RegistrationPlayerType,
 } from '@acc/types';
-import { useEffect, useState } from 'react';
-import { Modal, Pressable, ScrollView, View } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import { View } from 'react-native';
 
 import { ApiRequestError, updateRegistrationRatings } from '@acc/api-client';
-import { Button, INPUT_SHADOW_STYLE, Text } from '@acc/ui';
+import { AppBottomSheet, Button, Text, type AppBottomSheetHandle } from '@acc/ui';
 import { RadioGroup } from '../../ui/RadioGroup';
 import { Select, type SelectOption } from '../../ui/Select';
 
@@ -24,7 +25,7 @@ const BOWLING_OPTIONS = ratingOptions(REGISTRATION_RATING_OPTIONS);
 const FIELDING_OPTIONS = ratingOptions(REGISTRATION_RATING_OPTIONS);
 
 export interface VerifyPlayerRatingSheetProps {
-  visible: boolean;
+  /** Player being edited; null keeps the sheet closed. */
   row: RegistrationSummary | null;
   tournamentId: string;
   isLeatherBall: boolean;
@@ -32,15 +33,15 @@ export interface VerifyPlayerRatingSheetProps {
   onSaved: (updated: RegistrationDetail) => void;
 }
 
-/** Centered modal to edit BAT/BOWL/FIELD ratings after the registration window closes (§7.5). */
+/** Bottom sheet to edit BAT/BOWL/FIELD ratings after the registration window closes (§7.5). */
 export function VerifyPlayerRatingSheet({
-  visible,
   row,
   tournamentId,
   isLeatherBall,
   onClose,
   onSaved,
 }: VerifyPlayerRatingSheetProps): React.ReactElement {
+  const sheetRef = useRef<AppBottomSheetHandle>(null);
   const [battingRating, setBattingRating] = useState<string | null>(null);
   const [bowlingRating, setBowlingRating] = useState<string | null>(null);
   const [fieldingRating, setFieldingRating] = useState<string | null>(null);
@@ -49,6 +50,7 @@ export function VerifyPlayerRatingSheet({
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
+    // Never dismiss() a sheet that hasn't been presented — gorhom then ignores later present().
     if (!row) {
       return;
     }
@@ -57,6 +59,7 @@ export function VerifyPlayerRatingSheet({
     setFieldingRating(row.fieldingRating === null ? null : String(row.fieldingRating));
     setPlayerType(row.playerType);
     setError(null);
+    sheetRef.current?.present();
   }, [row]);
 
   async function submit(): Promise<void> {
@@ -72,6 +75,7 @@ export function VerifyPlayerRatingSheet({
         fieldingRating: fieldingRating === null ? null : Number(fieldingRating),
         playerType: isLeatherBall ? playerType : null,
       });
+      sheetRef.current?.dismiss();
       onSaved(updated);
     } catch (err) {
       setError(err instanceof ApiRequestError ? err.message : 'Could not save ratings.');
@@ -81,76 +85,58 @@ export function VerifyPlayerRatingSheet({
   }
 
   return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
-      <Pressable className="flex-1 items-center justify-center bg-scrim px-6" onPress={onClose}>
-        <Pressable
-          className="w-full max-w-sm gap-4 rounded-control bg-surface p-5"
-          style={INPUT_SHADOW_STYLE}
-          onPress={(event) => event.stopPropagation()}
-        >
-          {row ? (
-            <View className="gap-1">
-              <Text className="font-sans-bold text-lg text-on-surface">
-                {row.firstName} {row.lastName}
-              </Text>
-              <Text className="font-sans text-sm text-on-surface-variant">{row.mobileNumber}</Text>
-            </View>
-          ) : null}
+    <AppBottomSheet
+      ref={sheetRef}
+      onDismiss={onClose}
+      enablePanDownToClose={!submitting}
+      backdropPressBehavior={submitting ? 'none' : 'close'}
+    >
+      <DialogHeader
+        title={row ? `${row.firstName} ${row.lastName}`.trim() : ''}
+        subtitle={row?.mobileNumber}
+        onClose={() => sheetRef.current?.dismiss()}
+        closeDisabled={submitting}
+      />
+      <View className="gap-3 px-5 pb-2 pt-4">
+        <Select
+          label="Batting Rating"
+          value={battingRating}
+          options={BATTING_OPTIONS}
+          onChange={setBattingRating}
+        />
+        <Select
+          label="Bowling Rating"
+          value={bowlingRating}
+          options={BOWLING_OPTIONS}
+          onChange={setBowlingRating}
+        />
+        <Select
+          label="Fielding Rating"
+          value={fieldingRating}
+          options={FIELDING_OPTIONS}
+          onChange={setFieldingRating}
+        />
+        {isLeatherBall ? (
+          <RadioGroup
+            label="Player Type"
+            value={playerType}
+            onChange={setPlayerType}
+            options={REGISTRATION_PLAYER_TYPE_OPTIONS.map((option) => ({
+              value: option.value,
+              label: option.label,
+            }))}
+          />
+        ) : null}
 
-          <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
-            <View className="gap-3">
-              <Select
-                label="Batting Rating"
-                value={battingRating}
-                options={BATTING_OPTIONS}
-                onChange={setBattingRating}
-              />
-              <Select
-                label="Bowling Rating"
-                value={bowlingRating}
-                options={BOWLING_OPTIONS}
-                onChange={setBowlingRating}
-              />
-              <Select
-                label="Fielding Rating"
-                value={fieldingRating}
-                options={FIELDING_OPTIONS}
-                onChange={setFieldingRating}
-              />
-              {isLeatherBall ? (
-                <RadioGroup
-                  label="Player Type"
-                  value={playerType}
-                  onChange={setPlayerType}
-                  options={REGISTRATION_PLAYER_TYPE_OPTIONS.map((option) => ({
-                    value: option.value,
-                    label: option.label,
-                  }))}
-                />
-              ) : null}
-            </View>
-          </ScrollView>
+        {error ? <Text className="font-sans text-sm text-error">{error}</Text> : null}
 
-          {error ? <Text className="font-sans text-sm text-primary">{error}</Text> : null}
-
-          <View className="gap-3">
-            <Button
-              label={submitting ? 'Submitting…' : 'Submit'}
-              onPress={() => void submit()}
-              disabled={submitting}
-              className="w-full"
-            />
-            <Button
-              variant="tertiary"
-              label="Cancel"
-              onPress={onClose}
-              disabled={submitting}
-              className="w-full border-primary"
-              textClassName="text-primary"
-            />
-          </View>
-        </Pressable>
-      </Pressable>
-    </Modal>
+        <Button
+          label="Submit"
+          onPress={() => void submit()}
+          loading={submitting}
+          className="mt-1 w-full"
+        />
+      </View>
+    </AppBottomSheet>
   );
 }

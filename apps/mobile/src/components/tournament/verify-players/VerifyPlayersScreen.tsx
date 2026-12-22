@@ -20,6 +20,7 @@ import {
   getTournament,
   revertRegistrationToWaitlist,
 } from '@acc/api-client';
+import { showAppToast } from '../../../lib/app-toast';
 import { useAuth } from '../../../lib/auth-context';
 import { tournamentSubpathHref } from '../../../lib/tournament-detail-route';
 import { EmptyState, FIELD_ORANGE, Text } from '@acc/ui';
@@ -28,7 +29,6 @@ import { openConfirmSheet } from '../../ui/ConfirmSheetProvider';
 import { CircularAddButton } from '../../ui/CircularAddButton';
 import { NavyPillTabBar } from '../../ui/NavyPillTabBar';
 import { ScreenHeader } from '../../ui/ScreenHeader';
-import { SuccessDialog } from '../../ui/SuccessDialog';
 import { VerifyNotRegisteredCard } from './VerifyNotRegisteredCard';
 import { VerifyPlayerCard } from './VerifyPlayerCard';
 import { VerifyPlayerRatingSheet } from './VerifyPlayerRatingSheet';
@@ -56,8 +56,6 @@ export function VerifyPlayersScreen({ tournamentId }: VerifyPlayersScreenProps):
   const [error, setError] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [editingRow, setEditingRow] = useState<RegistrationSummary | null>(null);
-  const [showRatingsSaved, setShowRatingsSaved] = useState(false);
-
   const load = useCallback(async () => {
     if (!tournamentId) {
       return;
@@ -211,7 +209,7 @@ export function VerifyPlayersScreen({ tournamentId }: VerifyPlayersScreenProps):
         : current,
     );
     setEditingRow(null);
-    setShowRatingsSaved(true);
+    showAppToast(`Ratings updated for ${updated.firstName} ${updated.lastName}`.trim());
   }
 
   const isViewOnly = queue?.phase === RegistrationVerificationPhase.ViewOnly;
@@ -237,7 +235,7 @@ export function VerifyPlayersScreen({ tournamentId }: VerifyPlayersScreenProps):
   return (
     <SafeAreaView className="flex-1 bg-background" edges={['top']}>
       <ScreenHeader
-        title={tournament?.name ?? 'Verify Players'}
+        title="Verify Players"
         subtitle={`Total Registered Players - ${registeredCount}`}
         onBack={() => router.back()}
         titleTrailing={lateRegisterTrailing}
@@ -305,21 +303,11 @@ export function VerifyPlayersScreen({ tournamentId }: VerifyPlayersScreenProps):
       ) : null}
 
       <VerifyPlayerRatingSheet
-        visible={editingRow !== null}
         row={editingRow}
         tournamentId={tournamentId}
         isLeatherBall={tournament?.ballType === BallType.Leather}
         onClose={() => setEditingRow(null)}
         onSaved={onRatingsSaved}
-      />
-
-      <SuccessDialog
-        visible={showRatingsSaved}
-        title="Ratings updated"
-        message="Player ratings have been saved."
-        autoDismissMs={2500}
-        onDismiss={() => setShowRatingsSaved(false)}
-        continueLabel="OK"
       />
     </SafeAreaView>
   );

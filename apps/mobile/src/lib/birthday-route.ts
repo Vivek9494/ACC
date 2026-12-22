@@ -19,6 +19,9 @@ export function resolveBirthdaysHref(user: AuthUser): Href | null {
   if (home === '/home') {
     return '/home/birthdays';
   }
+  if (home === '/center-sevak') {
+    return '/center-sevak/birthdays';
+  }
 
   return null;
 }
