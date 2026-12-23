@@ -1,7 +1,8 @@
 /* Premium CURRENT PARTNERSHIP — package layout (three panels + share bar). */
 
 .partnership-graphic {
-  /* Positioned by .graphic / .graphic-centered. */
+  /* Positioned by .graphic / .graphic-centered; nudged down so the bottom edge sits ~292px above the score strip at 1080p. */
+  margin-top: 16px;
 }
 
 .panel-partnership-card {
@@ -164,39 +165,8 @@
 .ps-mono-shield {
   position: relative;
   flex-shrink: 0;
-  display: grid;
-  place-items: center;
   width: 52px;
   height: 58px;
-  clip-path: polygon(50% 0%, 100% 16%, 100% 70%, 50% 100%, 0% 70%, 0% 16%);
-  background: var(--ps-navy-dark);
-  box-shadow: inset 0 0 0 1.5px var(--ps-blue);
-}
-
-.ps-mono-star {
-  position: absolute;
-  top: 6px;
-  font-size: 8px;
-  line-height: 1;
-  color: var(--ps-gold);
-}
-
-.ps-mono-abbr {
-  font-family: 'Barlow Condensed', sans-serif;
-  font-size: 14px;
-  font-weight: 800;
-  letter-spacing: 0.04em;
-  color: #fff;
-  margin-top: 5px;
-}
-
-.ps-mono-stripe {
-  position: absolute;
-  bottom: 9px;
-  left: 22%;
-  right: 22%;
-  height: 2.5px;
-  background: var(--ps-gold);
 }
 
 .ps-header-sweep {
@@ -425,9 +395,10 @@
 
 /* —— Share bar —— */
 .ps-share {
-  padding: 14px 18px 12px;
+  padding: 14px 18px;
   background: #0a1f38;
   border-top: 1px solid rgba(33, 139, 255, 0.28);
+  border-bottom: 2px solid var(--ps-blue);
 }
 
 .ps-share-head {
@@ -522,43 +493,6 @@
 
 .ps-share-pcts [data-ps-pct-right] {
   justify-self: end;
-}
-
-/* —— Footer —— */
-.ps-footer {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 9px 16px 10px;
-  background: var(--ps-navy);
-  border-top: 1px solid rgba(33, 139, 255, 0.22);
-  border-bottom: 2px solid var(--ps-blue);
-}
-
-.ps-footer-format {
-  margin: 0;
-  min-width: 0;
-  font-family: 'Barlow Condensed', sans-serif;
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: rgba(242, 245, 248, 0.7);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.ps-footer-brand {
-  margin: 0;
-  flex-shrink: 0;
-  font-family: 'Barlow Condensed', sans-serif;
-  font-size: 12px;
-  font-weight: 800;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: var(--ps-gold);
 }
 
 @media (max-width: 720px) {

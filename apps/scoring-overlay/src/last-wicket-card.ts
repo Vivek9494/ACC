@@ -5,7 +5,6 @@
 import './last-wicket-card.css';
 import {
   battingTeamLabel,
-  bowlingTeamLabel,
   deriveBatterDotBalls,
   findInningsByKey,
   formatDismissalShort,
@@ -14,6 +13,7 @@ import {
   resolveActiveInnings,
   shortName,
 } from './graphics-format';
+import { fitOneLine } from './fit-text';
 import { concealGraphic, revealGraphic } from './graphic-visibility';
 import type {
   BatterCard,
@@ -21,7 +21,6 @@ import type {
   InningsScorecard,
   ScorecardResponse,
 } from './types';
-import { teamInitials } from './view-model';
 
 const SECTION_STAGGER_MS = 45;
 const EXIT_MS = 320;
@@ -108,13 +107,6 @@ function strikeRateText(batter: BatterCard | undefined): string {
   return ((batter.runs / batter.balls) * 100).toFixed(2);
 }
 
-function boundaryRuns(batter: BatterCard | undefined): number {
-  if (!batter) {
-    return 0;
-  }
-  return batter.fours * 4 + batter.sixes * 6;
-}
-
 function buildMarkup(): string {
   return `
     <div class="panel panel-last-wicket">
@@ -125,8 +117,7 @@ function buildMarkup(): string {
         <div class="lw-w-badge" aria-hidden="true">W</div>
         <div class="lw-header-copy">
           <p class="lw-kicker">Fall of wicket</p>
-          <p class="lw-title">Last Wicket</p>
-          <p data-lw-vs class="lw-vs-line">—</p>
+          <p class="lw-title premium-title">Last Wicket</p>
         </div>
         <p data-lw-wicket-chip class="lw-wicket-chip">—</p>
         <div class="lw-header-sweep" aria-hidden="true"></div>
@@ -163,11 +154,6 @@ function buildMarkup(): string {
       </div>
       <section class="lw-section lw-dismissal" data-lw-section="dismissal">
         <p data-lw-dismissal class="lw-dismissal-text">out</p>
-        <p data-lw-boundaries class="lw-boundaries">0 RUNS IN BOUNDARIES</p>
-      </section>
-      <section class="lw-section lw-footer" data-lw-section="footer">
-        <p class="lw-footer-mark">ASC</p>
-        <p data-lw-footer-note class="lw-footer-note"></p>
       </section>
     </div>
   `.trim();
@@ -280,7 +266,6 @@ export function mountLastWicketCard(host: HTMLElement): LastWicketCardController
   ): boolean => {
     ensureMarkup();
     const idLine = qs<HTMLElement>('[data-lw-id-line]');
-    const vs = qs<HTMLElement>('[data-lw-vs]');
     const chip = qs<HTMLElement>('[data-lw-wicket-chip]');
     const name = qs<HTMLElement>('[data-lw-name]');
     const runs = qs<HTMLElement>('[data-lw-runs]');
@@ -290,12 +275,9 @@ export function mountLastWicketCard(host: HTMLElement): LastWicketCardController
     const sixes = qs<HTMLElement>('[data-lw-sixes]');
     const sr = qs<HTMLElement>('[data-lw-sr]');
     const dismissal = qs<HTMLElement>('[data-lw-dismissal]');
-    const boundaries = qs<HTMLElement>('[data-lw-boundaries]');
-    const footerNote = qs<HTMLElement>('[data-lw-footer-note]');
 
     if (
       !idLine ||
-      !vs ||
       !chip ||
       !name ||
       !runs ||
@@ -304,21 +286,17 @@ export function mountLastWicketCard(host: HTMLElement): LastWicketCardController
       !fours ||
       !sixes ||
       !sr ||
-      !dismissal ||
-      !boundaries ||
-      !footerNote
+      !dismissal
     ) {
       return false;
     }
 
     const battingName = battingTeamLabel(card, innings);
-    const bowlingName = bowlingTeamLabel(card, innings);
     const heading = inningsHeading(innings);
     idLine.textContent = `${battingName.toUpperCase()} · ${heading.toUpperCase()}`;
-    vs.textContent = `${teamInitials(battingName)} vs ${bowlingName}`;
     chip.textContent = `${wicketOrdinal(fow.wicketNumber)} WICKET`;
 
-    name.textContent = nameOf(card, fow.playerId);
+    name.textContent = fow.playerId ? playerName(card.display, fow.playerId) : '—';
     runs.textContent = String(batter?.runs ?? 0);
     balls.textContent = String(batter?.balls ?? 0);
     dots.textContent = String(deriveBatterDotBalls(batter));
@@ -330,10 +308,24 @@ export function mountLastWicketCard(host: HTMLElement): LastWicketCardController
       ? formatDismissalShort(batter, (id) => nameOf(card, id)).trim()
       : '';
     dismissal.textContent = howOut || 'out';
-    const bound = boundaryRuns(batter);
-    boundaries.textContent = `${bound} RUNS IN BOUNDARIES`;
-    footerNote.textContent = `${battingName} vs ${bowlingName} · ${fow.oversText} ov`;
+    fitName();
     return true;
+  };
+
+  /** Long names first widen the NAME column, then shrink to fit on one line. */
+  const fitName = (): void => {
+    const stats = qs<HTMLElement>('.lw-stats');
+    const name = qs<HTMLElement>('[data-lw-name]');
+    if (!stats || !name) {
+      return;
+    }
+    stats.classList.remove('is-long-name');
+    name.style.fontSize = '';
+    if (name.scrollWidth <= name.clientWidth) {
+      return;
+    }
+    stats.classList.add('is-long-name');
+    fitOneLine(name);
   };
 
   const hideNode = (): void => {
@@ -360,6 +352,8 @@ export function mountLastWicketCard(host: HTMLElement): LastWicketCardController
 
   const reveal = (animate: boolean): void => {
     revealGraphic(host);
+    fitName();
+    void document.fonts.ready.then(fitName);
     if (animate) {
       requestAnimationFrame(() => runEntrance());
       return;

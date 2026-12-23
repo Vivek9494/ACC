@@ -1073,6 +1073,7 @@ export function OverlayControlPanel({
                   action: 'show',
                   graphic: 'wagon_wheel',
                   payload: {
+                    inningsId: innings.inningsId,
                     subject: parsed.subject,
                     filter: parsed.filter,
                   },

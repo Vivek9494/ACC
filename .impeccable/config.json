@@ -13,6 +13,17 @@
         "reason": "Existing live score header uses the same orange left accent as Card accent / MatchSummaryCard; not introduced in this slice."
       },
       {
+        "rule": "side-tab",
+        "value": "*",
+        "files": [
+          "apps/scoring-overlay/src/last-wicket-card.css",
+          "apps/scoring-overlay/src/batsman-match-card.css",
+          "apps/scoring-overlay/src/bowler-match-card.css"
+        ],
+        "createdAt": "2026-12-22T23:45:00.000Z",
+        "reason": "user instruction (Last Wicket / Batter This Innings / Bowling card updates): keep colors unchanged; existing blue / gold stat-cell edges, not introduced by these edits"
+      },
+      {
         "rule": "low-contrast",
         "value": "*",
         "files": [

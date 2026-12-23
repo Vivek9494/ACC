@@ -93,11 +93,7 @@ function buildMarkup(): string {
           <p data-bowl-vs class="bowl-vs-line">—</p>
         </div>
         <div class="bowl-header-aside">
-          <div class="bowl-score-block">
-            <p class="bowl-score-label">Figures</p>
-            <p data-bowl-headline class="bowl-score-value">0/0</p>
-          </div>
-          <p data-bowl-chip class="bowl-role-chip" hidden>—</p>
+          <p data-bowl-headline class="bowl-score-value">0/0</p>
         </div>
         <div class="bowl-header-sweep" aria-hidden="true"></div>
       </section>
@@ -127,10 +123,6 @@ function buildMarkup(): string {
           <p data-bowl-econ class="bowl-cell-value">—</p>
         </section>
       </div>
-      <section class="bowl-section bowl-footer" data-bowl-section="footer">
-        <p class="bowl-footer-mark">ASC</p>
-        <p data-bowl-footer-note class="bowl-footer-note"></p>
-      </section>
     </div>
   `.trim();
 }
@@ -225,28 +217,24 @@ export function mountBowlerMatchCard(
     const name = qs<HTMLElement>('[data-bowl-name]');
     const vs = qs<HTMLElement>('[data-bowl-vs]');
     const headline = qs<HTMLElement>('[data-bowl-headline]');
-    const chip = qs<HTMLElement>('[data-bowl-chip]');
     const overs = qs<HTMLElement>('[data-bowl-overs]');
     const maidens = qs<HTMLElement>('[data-bowl-maidens]');
     const runs = qs<HTMLElement>('[data-bowl-runs]');
     const wickets = qs<HTMLElement>('[data-bowl-wickets]');
     const dots = qs<HTMLElement>('[data-bowl-dots]');
     const econ = qs<HTMLElement>('[data-bowl-econ]');
-    const footerNote = qs<HTMLElement>('[data-bowl-footer-note]');
 
     if (
       !idLine ||
       !name ||
       !vs ||
       !headline ||
-      !chip ||
       !overs ||
       !maidens ||
       !runs ||
       !wickets ||
       !dots ||
-      !econ ||
-      !footerNote
+      !econ
     ) {
       return false;
     }
@@ -263,21 +251,12 @@ export function mountBowlerMatchCard(
     const r = bowler?.runsConceded ?? 0;
     headline.textContent = `${w}/${r}`;
 
-    if (innings.currentBowlerId === playerId) {
-      chip.hidden = false;
-      chip.textContent = 'CURRENT';
-    } else {
-      chip.hidden = true;
-      chip.textContent = '';
-    }
-
     overs.textContent = bowler?.oversText?.trim() || '0.0';
     maidens.textContent = String(bowler?.maidens ?? 0);
     runs.textContent = String(r);
     wickets.textContent = String(w);
     dots.textContent = String(bowler?.dotBalls ?? 0);
     econ.textContent = economyText(bowler);
-    footerNote.textContent = `${bowlingName} vs ${battingName} · ${heading}`;
     return true;
   };
 

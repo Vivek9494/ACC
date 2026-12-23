@@ -282,7 +282,12 @@ export interface TimelineEntry {
   isBoundary: boolean;
   description: string;
   strikerId?: string | null;
+  nonStrikerId?: string | null;
   bowlerId?: string | null;
+  runsBat?: number;
+  /** Normalized wagon-wheel ground coordinates [-1, 1]; null when not placed. */
+  shotX?: number | null;
+  shotY?: number | null;
 }
 
 export interface ScorecardInningsLabels {

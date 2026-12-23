@@ -1,6 +1,7 @@
 /* Premium broadcast batting scorecard — package layout (shield + RUNS/WICKETS + OVERS). */
 
 @import './premium-scorecard-width.css';
+@import './premium-title.css';
 
 .batting-card-graphic {
   /* Positioned by .graphic / .graphic-centered. */
@@ -22,6 +23,7 @@
   max-width: var(--premium-scorecard-max-width);
   max-height: 92vh;
   border-radius: 0;
+  border-bottom: 2px solid var(--bc-blue);
   overflow: hidden;
   background: var(--bc-navy);
   color: #f2f5f8;
@@ -114,7 +116,7 @@
 .bc-header {
   position: relative;
   background: linear-gradient(180deg, #0a1f38 0%, var(--bc-navy) 55%, #071628 100%);
-  padding: 12px 16px;
+  padding: 12px 16px 14px;
   overflow: hidden;
 }
 
@@ -128,39 +130,8 @@
 .bc-mono-shield {
   position: relative;
   flex-shrink: 0;
-  display: grid;
-  place-items: center;
   width: 48px;
   height: 54px;
-  clip-path: polygon(50% 0%, 100% 16%, 100% 70%, 50% 100%, 0% 70%, 0% 16%);
-  background: var(--bc-navy-dark);
-  box-shadow: inset 0 0 0 1.5px var(--bc-blue);
-}
-
-.bc-mono-star {
-  position: absolute;
-  top: 5px;
-  font-size: 8px;
-  line-height: 1;
-  color: var(--bc-gold);
-}
-
-.bc-mono-abbr {
-  font-family: 'Barlow Condensed', sans-serif;
-  font-size: 14px;
-  font-weight: 800;
-  letter-spacing: 0.04em;
-  color: #fff;
-  margin-top: 5px;
-}
-
-.bc-mono-stripe {
-  position: absolute;
-  bottom: 8px;
-  left: 22%;
-  right: 22%;
-  height: 2.5px;
-  background: var(--bc-gold);
 }
 
 .bc-header-copy {
@@ -170,12 +141,6 @@
 
 .bc-team-name {
   margin: 0;
-  font-family: 'Barlow Condensed', sans-serif;
-  font-size: 28px;
-  font-weight: 800;
-  line-height: 1.05;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
   color: #fff;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -191,22 +156,9 @@
   min-width: 0;
 }
 
-.bc-score-label {
-  font-family: 'Barlow Condensed', sans-serif;
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: var(--bc-gold);
-}
-
 .bc-score-total {
   margin: 0;
-  font-family: 'Barlow Condensed', sans-serif;
-  font-size: 42px;
-  font-weight: 800;
-  line-height: 1;
-  letter-spacing: 0.02em;
+  white-space: nowrap;
   font-variant-numeric: tabular-nums;
   color: #fff;
 }
@@ -225,14 +177,15 @@
   flex-direction: column;
   align-items: flex-start;
   justify-content: center;
-  gap: 1px;
+  gap: 0;
   min-width: 72px;
-  padding: 2px 0 2px 2px;
+  padding: 0 0 0 2px;
+  line-height: 1.15;
 }
 
 .bc-overs-label {
   font-family: 'Barlow Condensed', sans-serif;
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 700;
   letter-spacing: 0.14em;
   text-transform: uppercase;
@@ -344,6 +297,23 @@
 .bc-row.is-batting {
   background: #ffffff;
   box-shadow: inset 3px 0 0 var(--bc-blue);
+}
+
+/* Full lineup in one table: fixed rows so yet-to-bat, batting and out rows never shift. */
+.panel-batting-card .bc-rows-wrap {
+  max-height: none;
+  overflow: visible;
+}
+
+.panel-batting-card .bc-row {
+  box-sizing: border-box;
+  height: 39px;
+  align-items: center;
+}
+
+.panel-batting-card .bc-col-head,
+.panel-batting-card .bc-not-out-legend {
+  font-size: 12px;
 }
 
 .bc-row .bc-col-name {
@@ -460,31 +430,6 @@
   flex-shrink: 0;
 }
 
-/* —— Yet to bat —— */
-.bc-ytb {
-  background: var(--bc-navy-dark);
-  padding: 10px 14px 12px;
-  border-top: 1px solid rgba(255, 175, 56, 0.28);
-}
-
-.bc-ytb-label {
-  margin: 0 0 4px;
-  font-family: 'Barlow Condensed', sans-serif;
-  font-size: 12px;
-  font-weight: 800;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: var(--bc-gold);
-}
-
-.bc-ytb-names {
-  margin: 0;
-  font-size: 13px;
-  font-weight: 600;
-  line-height: 1.45;
-  color: rgba(242, 245, 248, 0.9);
-}
-
 /* —— Footer —— */
 .bc-footer {
   display: flex;
@@ -497,42 +442,9 @@
   border-bottom: 2px solid var(--bc-blue);
 }
 
-.bc-footer-format {
-  margin: 0;
-  min-width: 0;
-  font-family: 'Barlow Condensed', sans-serif;
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: rgba(242, 245, 248, 0.7);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.bc-footer-brand {
-  margin: 0;
-  flex-shrink: 0;
-  font-family: 'Barlow Condensed', sans-serif;
-  font-size: 12px;
-  font-weight: 800;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: var(--bc-gold);
-}
-
 @media (max-height: 720px), (max-width: 720px) {
   .panel-batting-card {
     min-width: min(96vw, 640px);
-  }
-
-  .bc-team-name {
-    font-size: 20px;
-  }
-
-  .bc-score-total {
-    font-size: 30px;
   }
 
   .bc-overs-value {

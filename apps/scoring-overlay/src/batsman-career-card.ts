@@ -8,8 +8,8 @@
 import './batsman-career-card.css';
 import type { GraphicsDataSource } from './broadcast-fetch';
 import { concealGraphic, revealGraphic } from './graphic-visibility';
+import { fitOneLine } from './fit-text';
 import {
-  formatHighestScoreMeta,
   formatStat,
   hasBatsmanCareerStats,
   isUuid,
@@ -48,26 +48,6 @@ function prefersReducedMotion(): boolean {
     typeof window !== 'undefined' &&
     window.matchMedia('(prefers-reduced-motion: reduce)').matches
   );
-}
-
-function formatLabel(ballType: BallType | string | null | undefined): string {
-  if (ballType === 'LEATHER') {
-    return 'LEATHER CAREER';
-  }
-  if (ballType === 'TENNIS') {
-    return 'TENNIS CAREER';
-  }
-  return 'CAREER';
-}
-
-function formatBadgeText(ballType: BallType | string | null | undefined): string {
-  if (ballType === 'LEATHER') {
-    return 'LEATHER';
-  }
-  if (ballType === 'TENNIS') {
-    return 'TENNIS';
-  }
-  return 'CAREER';
 }
 
 function battingStyleLabel(style: string | null | undefined): string | null {
@@ -116,8 +96,6 @@ function buildCardMarkup(): string {
       </section>
       <section class="bc-section bc-header" data-bc-section="header">
         <div class="bc-header-copy">
-          <p class="bc-kicker">Career profile</p>
-          <p class="bc-title">Batter Career Profile</p>
           <p data-bc="name" class="bc-player-name">—</p>
           <p data-bc="meta" class="bc-meta-line">—</p>
         </div>
@@ -126,12 +104,11 @@ function buildCardMarkup(): string {
             <p class="bc-runs-label">Career runs</p>
             <p data-bc="career-runs" class="bc-runs-value">—</p>
           </div>
-          <p data-bc="format-badge" class="bc-format-badge">—</p>
         </div>
         <div class="bc-header-sweep" aria-hidden="true"></div>
       </section>
       <div class="bc-stats-row" role="group" aria-label="Career batting summary">
-        <section class="bc-section bc-cell is-edge" data-bc-section="matches">
+        <section class="bc-section bc-cell" data-bc-section="matches">
           <p class="bc-cell-label">Matches</p>
           <p data-bc="matches" class="bc-cell-value">—</p>
         </section>
@@ -147,13 +124,13 @@ function buildCardMarkup(): string {
           <p class="bc-cell-label">Average</p>
           <p data-bc="avg" class="bc-cell-value">—</p>
         </section>
-        <section class="bc-section bc-cell is-gold-edge" data-bc-section="sr">
+        <section class="bc-section bc-cell" data-bc-section="sr">
           <p class="bc-cell-label">Strike rate</p>
           <p data-bc="sr" class="bc-cell-value">—</p>
         </section>
       </div>
       <div class="bc-stats-row is-second" role="group" aria-label="Career milestones">
-        <section class="bc-section bc-cell is-edge" data-bc-section="hundreds">
+        <section class="bc-section bc-cell" data-bc-section="hundreds">
           <p class="bc-cell-label">Hundreds</p>
           <p data-bc="hundreds" class="bc-cell-value">—</p>
         </section>
@@ -169,15 +146,11 @@ function buildCardMarkup(): string {
           <p class="bc-cell-label">Sixes</p>
           <p data-bc="sixes" class="bc-cell-value">—</p>
         </section>
-        <section class="bc-section bc-cell is-gold-edge" data-bc-section="not-outs">
+        <section class="bc-section bc-cell" data-bc-section="not-outs">
           <p class="bc-cell-label">Not outs</p>
           <p data-bc="not-outs" class="bc-cell-value">—</p>
         </section>
       </div>
-      <section class="bc-section bc-footer" data-bc-section="footer">
-        <p class="bc-footer-mark">ASC</p>
-        <p data-bc="footer-note" class="bc-footer-note"></p>
-      </section>
     </div>
   `.trim();
 }
@@ -291,11 +264,9 @@ export function mountBatsmanCareerCard(
     teamName: string | null | undefined,
   ): boolean => {
     ensureMarkup();
-    const idLine = qs<HTMLElement>('[data-bc="id-line"]');
     const name = qs<HTMLElement>('[data-bc="name"]');
     const meta = qs<HTMLElement>('[data-bc="meta"]');
     const careerRuns = qs<HTMLElement>('[data-bc="career-runs"]');
-    const formatBadge = qs<HTMLElement>('[data-bc="format-badge"]');
     const matches = qs<HTMLElement>('[data-bc="matches"]');
     const innings = qs<HTMLElement>('[data-bc="innings"]');
     const hs = qs<HTMLElement>('[data-bc="hs"]');
@@ -306,14 +277,11 @@ export function mountBatsmanCareerCard(
     const fours = qs<HTMLElement>('[data-bc="fours"]');
     const sixes = qs<HTMLElement>('[data-bc="sixes"]');
     const notOuts = qs<HTMLElement>('[data-bc="not-outs"]');
-    const footerNote = qs<HTMLElement>('[data-bc="footer-note"]');
 
     if (
-      !idLine ||
       !name ||
       !meta ||
       !careerRuns ||
-      !formatBadge ||
       !matches ||
       !innings ||
       !hs ||
@@ -323,18 +291,14 @@ export function mountBatsmanCareerCard(
       !fifties ||
       !fours ||
       !sixes ||
-      !notOuts ||
-      !footerNote
+      !notOuts
     ) {
       return false;
     }
 
-    const display = playerDisplayName(stats);
-    idLine.textContent = `${formatLabel(stats.ballType)} · ${display.toUpperCase()}`;
-    name.textContent = display;
+    name.textContent = playerDisplayName(stats);
     meta.textContent = metaLine(teamName, stats.battingStyle);
     careerRuns.textContent = countText(stats.runs);
-    formatBadge.textContent = formatBadgeText(stats.ballType);
 
     matches.textContent = countText(stats.matches);
     innings.textContent = countText(stats.battingInnings);
@@ -346,12 +310,14 @@ export function mountBatsmanCareerCard(
     fours.textContent = countText(stats.fours);
     sixes.textContent = countText(stats.sixes);
     notOuts.textContent = countText(stats.notOuts);
-
-    const hsMeta = formatHighestScoreMeta(stats);
-    footerNote.textContent = hsMeta
-      ? `Highest ${hsText(stats.highestScore)} · ${hsMeta}`
-      : formatLabel(stats.ballType);
     return true;
+  };
+
+  const fitName = (): void => {
+    const name = qs<HTMLElement>('[data-bc="name"]');
+    if (name) {
+      fitOneLine(name, 16);
+    }
   };
 
   const hideNode = (): void => {
@@ -378,6 +344,8 @@ export function mountBatsmanCareerCard(
 
   const reveal = (animate: boolean): void => {
     revealGraphic(host);
+    fitName();
+    void document.fonts.ready.then(fitName);
     if (animate) {
       requestAnimationFrame(() => runEntrance());
       return;

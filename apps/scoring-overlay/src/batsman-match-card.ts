@@ -9,8 +9,8 @@ import {
   deriveBatterDotBalls,
   playerName,
   resolveActiveInnings,
-  shortName,
 } from './graphics-format';
+import { fitOneLine } from './fit-text';
 import { concealGraphic, revealGraphic } from './graphic-visibility';
 import type {
   BatterCard,
@@ -52,14 +52,6 @@ function prefersReducedMotion(): boolean {
   );
 }
 
-function nameOf(card: ScorecardResponse, id: string | null): string {
-  if (!id) {
-    return '—';
-  }
-  const full = playerName(card.display, id);
-  return full === '—' ? '—' : shortName(full);
-}
-
 function inningsHeading(innings: InningsScorecard): string {
   const n = innings.sequence;
   if (n === 1) {
@@ -84,19 +76,6 @@ function strikeRateText(batter: BatterCard | undefined): string {
   return ((batter.runs / batter.balls) * 100).toFixed(2);
 }
 
-function creaseChip(
-  innings: InningsScorecard,
-  playerId: string,
-): string | null {
-  if (innings.currentStrikerId === playerId) {
-    return 'STRIKER';
-  }
-  if (innings.currentNonStrikerId === playerId) {
-    return 'NON-STRIKER';
-  }
-  return null;
-}
-
 function buildMarkup(): string {
   return `
     <div class="panel panel-batsman-match">
@@ -113,9 +92,11 @@ function buildMarkup(): string {
         <div class="bm-header-aside">
           <div class="bm-score-block">
             <p class="bm-score-label">Score</p>
-            <p data-bm-headline class="bm-score-value">0 (0)</p>
+            <p class="bm-score-value">
+              <span data-bm-headline-runs>0</span>
+              <span data-bm-headline-balls class="bm-score-balls">(0)</span>
+            </p>
           </div>
-          <p data-bm-chip class="bm-role-chip" hidden>—</p>
         </div>
         <div class="bm-header-sweep" aria-hidden="true"></div>
       </section>
@@ -145,10 +126,6 @@ function buildMarkup(): string {
           <p data-bm-sr class="bm-cell-value">—</p>
         </section>
       </div>
-      <section class="bm-section bm-footer" data-bm-section="footer">
-        <p class="bm-footer-mark">ASC</p>
-        <p data-bm-footer-note class="bm-footer-note"></p>
-      </section>
     </div>
   `.trim();
 }
@@ -242,29 +219,27 @@ export function mountBatsmanMatchCard(
     const idLine = qs<HTMLElement>('[data-bm-id-line]');
     const name = qs<HTMLElement>('[data-bm-name]');
     const vs = qs<HTMLElement>('[data-bm-vs]');
-    const headline = qs<HTMLElement>('[data-bm-headline]');
-    const chip = qs<HTMLElement>('[data-bm-chip]');
+    const headlineRuns = qs<HTMLElement>('[data-bm-headline-runs]');
+    const headlineBalls = qs<HTMLElement>('[data-bm-headline-balls]');
     const runs = qs<HTMLElement>('[data-bm-runs]');
     const balls = qs<HTMLElement>('[data-bm-balls]');
     const dots = qs<HTMLElement>('[data-bm-dots]');
     const fours = qs<HTMLElement>('[data-bm-fours]');
     const sixes = qs<HTMLElement>('[data-bm-sixes]');
     const sr = qs<HTMLElement>('[data-bm-sr]');
-    const footerNote = qs<HTMLElement>('[data-bm-footer-note]');
 
     if (
       !idLine ||
       !name ||
       !vs ||
-      !headline ||
-      !chip ||
+      !headlineRuns ||
+      !headlineBalls ||
       !runs ||
       !balls ||
       !dots ||
       !fours ||
       !sixes ||
-      !sr ||
-      !footerNote
+      !sr
     ) {
       return false;
     }
@@ -273,21 +248,14 @@ export function mountBatsmanMatchCard(
     const bowlingName = bowlingTeamLabel(card, innings);
     const heading = inningsHeading(innings);
     idLine.textContent = `${battingName.toUpperCase()} · ${heading.toUpperCase()}`;
-    name.textContent = nameOf(card, playerId);
+    name.textContent = playerName(card.display, playerId);
+    fitName();
     vs.textContent = `${battingName} vs ${bowlingName}`;
 
     const r = batter?.runs ?? 0;
     const b = batter?.balls ?? 0;
-    headline.textContent = `${r} (${b})`;
-
-    const role = creaseChip(innings, playerId);
-    if (role) {
-      chip.hidden = false;
-      chip.textContent = role;
-    } else {
-      chip.hidden = true;
-      chip.textContent = '';
-    }
+    headlineRuns.textContent = String(r);
+    headlineBalls.textContent = `(${b})`;
 
     runs.textContent = String(r);
     balls.textContent = String(b);
@@ -295,8 +263,14 @@ export function mountBatsmanMatchCard(
     fours.textContent = String(batter?.fours ?? 0);
     sixes.textContent = String(batter?.sixes ?? 0);
     sr.textContent = strikeRateText(batter);
-    footerNote.textContent = `${battingName} vs ${bowlingName} · ${heading}`;
     return true;
+  };
+
+  const fitName = (): void => {
+    const name = qs<HTMLElement>('[data-bm-name]');
+    if (name) {
+      fitOneLine(name, 16);
+    }
   };
 
   const hideNode = (): void => {
@@ -324,6 +298,8 @@ export function mountBatsmanMatchCard(
 
   const reveal = (animate: boolean): void => {
     revealGraphic(host);
+    fitName();
+    void document.fonts.ready.then(fitName);
     if (animate) {
       requestAnimationFrame(() => runEntrance());
       return;

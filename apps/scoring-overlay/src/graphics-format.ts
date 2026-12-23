@@ -931,6 +931,37 @@ export function partnershipBatterBalls(
   return balls;
 }
 
+/**
+ * Balls each batter faced in each stand (wides excluded, no-balls included). Stands end at
+ * wickets and retirements, so deliveries are matched to stands by batting pair, in order.
+ */
+export function standBatterBalls(
+  timeline: readonly TimelineEntry[] | undefined,
+  stands: readonly Pick<CompletedPartnership, 'batterIds'>[],
+): Map<string, number>[] {
+  const pairKey = (a: string, b: string): string => (a < b ? `${a}|${b}` : `${b}|${a}`);
+  const keys = stands.map(({ batterIds: [a, b] }) => (a && b ? pairKey(a, b) : null));
+  const result = stands.map(() => new Map<string, number>());
+  let at = 0;
+  for (const entry of timeline ?? []) {
+    const { strikerId, nonStrikerId } = entry;
+    if (!strikerId || !nonStrikerId || !timelineEntryCountsAsFaced(entry)) {
+      continue;
+    }
+    const key = pairKey(strikerId, nonStrikerId);
+    if (keys[at] !== key) {
+      const next = keys.indexOf(key, at + 1);
+      if (next < 0) {
+        continue;
+      }
+      at = next;
+    }
+    const balls = result[at];
+    balls?.set(strikerId, (balls.get(strikerId) ?? 0) + 1);
+  }
+  return result;
+}
+
 /** 1-based wicket ordinal for the current unbroken stand (1st … 10th). */
 export function currentPartnershipWicketNumber(
   innings: Pick<InningsScorecard, 'wickets'>,

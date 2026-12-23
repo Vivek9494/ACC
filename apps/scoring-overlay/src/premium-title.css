@@ -1,0 +1,19 @@
+/* Shared headline type: Playing XI title, Batting card team name and score. */
+:root {
+  --premium-title-size: 28px;
+}
+
+@media (max-height: 720px), (max-width: 820px) {
+  :root {
+    --premium-title-size: 22px;
+  }
+}
+
+.premium-title {
+  font-family: 'Barlow Condensed', 'Barlow', sans-serif;
+  font-size: var(--premium-title-size);
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  line-height: 1;
+  text-transform: uppercase;
+}

@@ -24,7 +24,8 @@ export type OverlayGraphicComponentKey =
   | 'bowling_card'
   | 'leaderboard'
   | 'points_table'
-  | 'team_partnerships';
+  | 'team_partnerships'
+  | 'wagon_wheel';
 
 export type ThemeGraphicHost = 'score_strip' | 'graphics_stage' | 'standalone';
 

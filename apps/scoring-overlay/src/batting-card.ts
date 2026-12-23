@@ -3,25 +3,18 @@
  * Layout matches the package reference (navy/blue/gold, shield, RUNS/WICKETS + OVERS header).
  */
 
-import {
-  battingTeamLabel,
-  findInningsByKey,
-  formatDismissalShort,
-  formatStat,
-  playerName,
-  resolveBattingSide,
-  shortName,
-  type SidePlayer,
-} from './graphics-format';
+import { battingLineupRows, battingRowElement } from './batting-lineup';
+import { battingTeamLabel, findInningsByKey } from './graphics-format';
+import { fitOneLine } from './fit-text';
 import { concealGraphic, revealGraphic } from './graphic-visibility';
+import { setTeamLogo, teamLogoUrl } from './team-logo';
 import type {
-  BatterCard,
   ExtrasBreakdown,
   InningsScorecard,
   MatchContext,
   ScorecardResponse,
 } from './types';
-import { teamInitials } from './view-model';
+import { inningsTeamIds, teamInitials } from './view-model';
 
 import './batting-card.css';
 
@@ -70,39 +63,6 @@ function prefersReducedMotion(): boolean {
   );
 }
 
-function nameOf(card: ScorecardResponse, id: string | null): string {
-  if (!id) {
-    return '—';
-  }
-  const full = playerName(card.display, id);
-  return full === '—' ? '—' : shortName(full);
-}
-
-/** BATTER column — full first + surname (keeps disambiguators like "(PEI)"). */
-function batterColumnName(card: ScorecardResponse, id: string | null): string {
-  return playerName(card.display, id);
-}
-
-function howOutText(card: ScorecardResponse, batter: BatterCard): string {
-  if (batter.retiredHurt && !batter.isOut) {
-    return 'retired hurt';
-  }
-  if (!batter.isOut) {
-    return 'batting';
-  }
-  return formatDismissalShort(batter, (id) => nameOf(card, id)).trim() || 'out';
-}
-
-function strikeRateText(batter: BatterCard): string {
-  if (batter.balls <= 0) {
-    return '—';
-  }
-  if (Number.isFinite(batter.strikeRate)) {
-    return formatStat(batter.strikeRate, 2);
-  }
-  return formatStat((batter.runs / batter.balls) * 100, 2);
-}
-
 function inningsHeading(innings: InningsScorecard): string {
   const n = innings.sequence;
   if (n === 1) {
@@ -141,14 +101,6 @@ function normalizeExtras(innings: InningsScorecard): ExtrasBreakdown {
   };
 }
 
-function formatLine(innings: InningsScorecard): string {
-  const parts = [inningsHeadingShort(innings)];
-  if (innings.oversAllotted != null && innings.oversAllotted > 0) {
-    parts.push(`${innings.oversAllotted} OVERS`);
-  }
-  return parts.join(' · ');
-}
-
 function matchupLine(ctx: MatchContext | null): string {
   if (!ctx) {
     return 'ASC LIVE';
@@ -159,48 +111,6 @@ function matchupLine(ctx: MatchContext | null): string {
     return 'ASC LIVE';
   }
   return `${a || 'Home'} vs ${b || 'Away'}`.toUpperCase();
-}
-
-function dnbInRosterOrder(
-  xi: SidePlayer[],
-  seen: ReadonlySet<string>,
-): SidePlayer[] {
-  const remaining = xi.filter((p) => !seen.has(String(p.playerId)));
-  if (remaining.length === 0) {
-    return remaining;
-  }
-  const allHaveOrder = remaining.every((p) => p.order != null);
-  if (!allHaveOrder) {
-    return remaining;
-  }
-  return [...remaining].sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
-}
-
-function yetToBatNames(
-  card: ScorecardResponse,
-  innings: InningsScorecard,
-  ctx: MatchContext | null,
-): string[] {
-  const side = resolveBattingSide(card, innings, ctx);
-  if (!side || side.players.length === 0) {
-    return [];
-  }
-  const seen = new Set(innings.batters.map((b) => String(b.playerId)));
-  const waiting = dnbInRosterOrder(side.players, seen);
-  const names: string[] = [];
-  for (const p of waiting) {
-    const fromDisplay = playerName(card.display, p.playerId);
-    const label =
-      fromDisplay !== '—'
-        ? shortName(fromDisplay)
-        : p.name
-          ? shortName(p.name)
-          : '—';
-    if (label !== '—') {
-      names.push(label);
-    }
-  }
-  return names;
 }
 
 function buildMarkup(): string {
@@ -221,17 +131,12 @@ function buildMarkup(): string {
         data-bc-delay="${DELAY.header}"
       >
         <div class="bc-header-inner">
-          <div class="bc-mono-shield" aria-hidden="true">
-            <span class="bc-mono-star">★</span>
-            <span data-bc-abbr class="bc-mono-abbr">—</span>
-            <span class="bc-mono-stripe"></span>
-          </div>
+          <div data-bc-shield class="bc-mono-shield team-badge" aria-hidden="true"></div>
           <div class="bc-header-copy">
-            <p data-bc-team class="bc-team-name">—</p>
+            <p data-bc-team class="bc-team-name premium-title">—</p>
           </div>
           <div class="bc-score-block">
-            <span class="bc-score-label">Runs / Wickets</span>
-            <p data-bc-total class="bc-score-total">0 / 0</p>
+            <p data-bc-total class="bc-score-total premium-title">0 / 0</p>
           </div>
           <div class="bc-header-vdiv" aria-hidden="true"></div>
           <div class="bc-overs-block">
@@ -285,23 +190,6 @@ function buildMarkup(): string {
           <span class="bc-not-out-mark" aria-hidden="true"></span>
           Not out
         </span>
-      </section>
-      <section
-        class="bc-section bc-ytb"
-        data-bc-section="ytb"
-        data-bc-delay="765"
-        hidden
-      >
-        <p data-bc-ytb-label class="bc-ytb-label">Yet to bat</p>
-        <p data-bc-ytb-names class="bc-ytb-names"></p>
-      </section>
-      <section
-        class="bc-section bc-footer"
-        data-bc-section="footer"
-        data-bc-delay="810"
-      >
-        <p data-bc-footer-format class="bc-footer-format">—</p>
-        <p class="bc-footer-brand">ASC</p>
       </section>
     </div>
   `.trim();
@@ -404,7 +292,6 @@ export function mountBattingCard(host: HTMLElement): BattingCardController {
     const idLeft = qs<HTMLElement>('[data-bc-id-left]');
     const idCenter = qs<HTMLElement>('[data-bc-id-center]');
     const idRight = qs<HTMLElement>('[data-bc-id-right]');
-    const abbr = qs<HTMLElement>('[data-bc-abbr]');
     const teamEl = qs<HTMLElement>('[data-bc-team]');
     const totalEl = qs<HTMLElement>('[data-bc-total]');
     const oversEl = qs<HTMLElement>('[data-bc-overs]');
@@ -416,16 +303,13 @@ export function mountBattingCard(host: HTMLElement): BattingCardController {
     const exLb = qs<HTMLElement>('[data-bc-ex-lb]');
     const exWd = qs<HTMLElement>('[data-bc-ex-wd]');
     const exNb = qs<HTMLElement>('[data-bc-ex-nb]');
-    const ytbSection = qs<HTMLElement>('[data-bc-section="ytb"]');
-    const ytbLabel = qs<HTMLElement>('[data-bc-ytb-label]');
-    const ytbNames = qs<HTMLElement>('[data-bc-ytb-names]');
-    const footerFormat = qs<HTMLElement>('[data-bc-footer-format]');
+    const shield = qs<HTMLElement>('[data-bc-shield]');
 
     if (
       !idLeft ||
       !idCenter ||
       !idRight ||
-      !abbr ||
+      !shield ||
       !teamEl ||
       !totalEl ||
       !oversEl ||
@@ -436,11 +320,7 @@ export function mountBattingCard(host: HTMLElement): BattingCardController {
       !exB ||
       !exLb ||
       !exWd ||
-      !exNb ||
-      !ytbSection ||
-      !ytbLabel ||
-      !ytbNames ||
-      !footerFormat
+      !exNb
     ) {
       return false;
     }
@@ -449,84 +329,42 @@ export function mountBattingCard(host: HTMLElement): BattingCardController {
     idLeft.textContent = 'ASC';
     idCenter.textContent = matchupLine(ctx);
     idRight.textContent = inningsHeadingShort(innings);
-    abbr.textContent = teamInitials(teamName);
+    setTeamLogo(
+      shield,
+      teamLogoUrl(ctx, inningsTeamIds(card, innings).batting),
+      teamInitials(teamName),
+    );
     teamEl.textContent = teamName;
     totalEl.textContent = `${innings.runs} / ${innings.wickets}`;
     oversEl.textContent = innings.oversText || '0.0';
     rrEl.textContent = `RR ${runRateText(innings)}`;
 
     rowsHost.replaceChildren();
-    const batters = innings.batters;
-    empty.hidden = batters.length > 0;
+    const lineup = battingLineupRows(card, innings, ctx, {
+      notOut: 'batting',
+      waiting: innings.closed ? 'Did not bat' : 'Yet to Bat',
+    });
+    const rowCount = lineup.length;
+    empty.hidden = rowCount > 0;
 
-    batters.forEach((batter, index) => {
-      const batting = !batter.isOut;
-
-      const row = document.createElement('div');
-      row.className = 'bc-section bc-row bc-col-grid';
+    lineup.forEach((entry, index) => {
+      const batting = entry.batter != null && !entry.batter.isOut;
+      const row = battingRowElement(entry, index, {
+        sectionClass: 'bc-section',
+        runsClass: 'bc-col-runs',
+        highlight: batting,
+        star: batting,
+      });
       row.setAttribute('data-bc-section', 'row');
-      row.setAttribute(
-        'data-bc-delay',
-        String(DELAY.row0 + index * DELAY.rowStep),
-      );
-      if (index % 2 === 0) {
-        row.classList.add('bc-row-alt-a');
-      } else {
-        row.classList.add('bc-row-alt-b');
-      }
-      if (batting) {
-        row.classList.add('is-batting');
-      }
-
-      const name = document.createElement('span');
-      name.className = 'bc-col-name';
-      const fullName = batterColumnName(card, batter.playerId);
-      name.textContent = `${fullName}${batting ? ' *' : ''}`;
-      if (fullName !== '—') {
-        name.title = fullName;
-      }
-
-      const how = document.createElement('span');
-      how.className = 'bc-col-how';
-      if (batting) {
-        how.classList.add('is-batting-how');
-      }
-      how.textContent = howOutText(card, batter);
-      how.title = how.textContent;
-
-      const runs = document.createElement('span');
-      runs.className = 'bc-col-runs';
-      runs.textContent = String(batter.runs);
-
-      const cells: Array<[string, string]> = [
-        ['bc-col-num', String(batter.balls)],
-        ['bc-col-num', String(batter.fours)],
-        ['bc-col-num', String(batter.sixes)],
-        ['bc-col-num', strikeRateText(batter)],
-      ];
-
-      row.append(name, how, runs);
-      for (const [cls, text] of cells) {
-        const span = document.createElement('span');
-        span.className = cls;
-        span.textContent = text;
-        row.appendChild(span);
-      }
+      row.setAttribute('data-bc-delay', String(DELAY.row0 + index * DELAY.rowStep));
       rowsHost.appendChild(row);
     });
 
-    const waiting = yetToBatNames(card, innings, ctx);
-    const waitingWillShow = waiting.length > 0;
-
-    const rowCount = batters.length > 0 ? batters.length : empty.hidden ? 0 : 1;
-    const afterRows = DELAY.row0 + rowCount * DELAY.rowStep;
+    const shownRows = rowCount > 0 ? rowCount : 1;
     const extrasSection = qs<HTMLElement>('[data-bc-section="extras"]');
-    const footerSection = qs<HTMLElement>('[data-bc-section="footer"]');
-    extrasSection?.setAttribute('data-bc-delay', String(afterRows));
-    ytbSection.setAttribute('data-bc-delay', String(afterRows + DELAY.rowStep));
-    footerSection?.setAttribute(
+    extrasSection?.setAttribute(
       'data-bc-delay',
-      String(afterRows + DELAY.rowStep * (waitingWillShow ? 2 : 1)),
+      String(DELAY.row0 + shownRows * DELAY.rowStep),
     );
 
     const extras = normalizeExtras(innings);
@@ -536,18 +374,15 @@ export function mountBattingCard(host: HTMLElement): BattingCardController {
     exWd.textContent = String(extras.wides);
     exNb.textContent = String(extras.noBalls);
 
-    if (waitingWillShow) {
-      ytbSection.hidden = false;
-      ytbLabel.textContent = innings.closed ? 'Did not bat' : 'Yet to bat';
-      ytbNames.textContent = waiting.join(', ');
-    } else {
-      ytbSection.hidden = true;
-      ytbNames.textContent = '';
-    }
-
-    footerFormat.textContent = formatLine(innings);
-
+    fitOneLine(teamEl);
     return true;
+  };
+
+  const fitTeamName = (): void => {
+    const teamEl = qs<HTMLElement>('[data-bc-team]');
+    if (teamEl) {
+      fitOneLine(teamEl);
+    }
   };
 
   const hideNode = (): void => {
@@ -574,6 +409,8 @@ export function mountBattingCard(host: HTMLElement): BattingCardController {
 
   const reveal = (animate: boolean): void => {
     revealGraphic(host);
+    fitTeamName();
+    void document.fonts.ready.then(fitTeamName);
     if (animate) {
       requestAnimationFrame(() => runEntrance());
     } else {

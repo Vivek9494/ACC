@@ -90,6 +90,11 @@ export const theme1Definition: OverlayThemeDefinition = {
       host: 'graphics_stage',
       componentId: 'theme1/graphics-stage:team-partnerships-card',
     },
+    wagon_wheel: {
+      status: 'implemented',
+      host: 'graphics_stage',
+      componentId: 'theme1/graphics-stage:wagon-wheel-card',
+    },
     leaderboard: {
       status: 'implemented',
       host: 'graphics_stage',

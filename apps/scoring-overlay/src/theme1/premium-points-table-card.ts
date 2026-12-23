@@ -5,6 +5,7 @@
 
 import './premium-points-table-card.css';
 import { concealGraphic, revealGraphic } from '../graphic-visibility';
+import { setTeamLogo } from '../team-logo';
 import type { TeamStandingRowView, TournamentStandingsView } from '../types';
 import { teamInitials } from '../view-model';
 
@@ -78,17 +79,6 @@ function buildMarkup(): string {
       <section class="ppt-section ppt-list-wrap" data-ppt-section="list">
         <ol class="ppt-list" data-ppt-list aria-label="Tournament points table"></ol>
         <p class="ppt-empty" data-ppt-empty hidden>No standings yet</p>
-      </section>
-      <section class="ppt-section ppt-legend" data-ppt-section="legend">
-        <p data-ppt-qualify class="ppt-qualify">
-          <span class="ppt-qualify-mark" aria-hidden="true"></span>
-          Top ${POINTS_TABLE_QUALIFICATION_TOP_N} · Qualification positions
-        </p>
-        <p class="ppt-keys">NR = No result · NRR = Net run rate</p>
-      </section>
-      <section class="ppt-section ppt-footer" data-ppt-section="footer">
-        <p class="ppt-footer-mark">ASC</p>
-        <p class="ppt-footer-note">Ordered by points, then NRR</p>
       </section>
     </div>
   `.trim();
@@ -249,12 +239,9 @@ export function mountPremiumPointsTableCard(
       const teamEl = document.createElement('div');
       teamEl.className = 'ppt-team';
       const shield = document.createElement('div');
-      shield.className = 'ppt-mono-shield';
+      shield.className = 'ppt-mono-shield team-badge';
       shield.setAttribute('aria-hidden', 'true');
-      shield.innerHTML =
-        '<span class="ppt-mono-star">★</span>' +
-        `<span class="ppt-mono-abbr">${teamInitials(row.teamName)}</span>` +
-        '<span class="ppt-mono-stripe"></span>';
+      setTeamLogo(shield, row.logoUrl, teamInitials(row.teamName));
       const nameEl = document.createElement('span');
       nameEl.className = 'ppt-team-name';
       nameEl.textContent = row.teamName;

@@ -4,6 +4,7 @@ import {
   matchBoundaryTotals,
 } from '../../graphics-format';
 import { concealGraphic, revealGraphic } from '../../graphic-visibility';
+import { setTeamLogo } from '../../team-logo';
 import type {
   BroadcastPlayerStatsView,
   ScorecardResponse,
@@ -136,7 +137,7 @@ function renderBatters(vm: StripViewModel): void {
     const strike = el<HTMLSpanElement>(`batter-${i}-strike`);
     if (strike) {
       // Faint diamond immediately LEFT of the name — striker only.
-      strike.hidden = !batter.onStrike;
+      strike.classList.toggle('is-on', batter.onStrike);
     }
     const empty = !batter.name.trim() || batter.name.trim() === '—';
     setText(`batter-${i}-name`, batter.name || '—');
@@ -319,7 +320,6 @@ function flipBowlerSlot(
 function paintBowlerFigures(vm: StripViewModel): void {
   setText('bowler-name', vm.bowlerName);
   setText('bowler-figs', vm.bowlerFigs);
-  setText('bowler-overs', `(${vm.bowlerOvers} ov)`);
   renderOverTracker(vm);
 }
 
@@ -488,16 +488,17 @@ export function createTheme1ScoreStripHost(): ScoreStripHost {
       idle.hidden = true;
       wrap.hidden = hideStrip;
 
-      // Monogram shields only (reference) — batting LEFT, bowling RIGHT.
-      setText('bat-initials', vm.batting.initials);
-      setText('bowl-initials', vm.bowling.initials);
+      // Batting LEFT, bowling RIGHT — logo when available, monogram otherwise.
+      const batShield = el<HTMLDivElement>('bat-shield');
+      const bowlShield = el<HTMLDivElement>('bowl-shield');
+      if (batShield) {
+        setTeamLogo(batShield, vm.batting.logoUrl, vm.batting.initials);
+      }
+      if (bowlShield) {
+        setTeamLogo(bowlShield, vm.bowling.logoUrl, vm.bowling.initials);
+      }
 
-      setText('strip-banner', vm.inningsBanner);
-      setText(
-        'strip-matchup',
-        `${vm.batting.name} v ${vm.bowling.name}`.toUpperCase(),
-      );
-      setText('team-line', vm.batting.initials);
+      setText('team-line', vm.batting.name);
       setText('score-line', vm.scoreLine);
       setText('overs-line', vm.oversCurrent);
       setText('rr-line', `RR ${vm.rrValue}`);

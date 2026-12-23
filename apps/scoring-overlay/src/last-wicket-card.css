@@ -1,7 +1,16 @@
 /* Premium LAST WICKET batter card — navy / blue / gold package. */
 
-.last-wicket-graphic {
-  /* Positioned by .graphic / .graphic-centered. */
+@import './premium-title.css';
+
+/* Bottom-anchored where the taller centered card (≈296px) used to end, so it doesn't drift up. */
+.graphics-stage-layer .graphic.graphic-centered.last-wicket-graphic {
+  top: auto;
+  bottom: calc(58% - 148px);
+  transform: translate(-50%, 28px);
+}
+
+.graphics-stage-layer .graphic.graphic-centered.last-wicket-graphic.is-visible {
+  transform: translate(-50%, 0);
 }
 
 .panel-last-wicket {
@@ -124,23 +133,7 @@
 
 .lw-title {
   margin: 2px 0 0;
-  font-family: 'Barlow Condensed', sans-serif;
-  font-size: 26px;
-  font-weight: 800;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
   color: #fff;
-}
-
-.lw-vs-line {
-  margin: 4px 0 0;
-  font-size: 12px;
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  color: rgba(242, 245, 248, 0.65);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 .lw-wicket-chip {
@@ -195,6 +188,14 @@
   background: var(--lw-navy-dark);
 }
 
+.lw-stats.is-long-name {
+  grid-template-columns:
+    minmax(140px, 2.2fr)
+    minmax(72px, 0.8fr)
+    repeat(4, minmax(56px, 0.6fr))
+    minmax(88px, 0.85fr);
+}
+
 .lw-cell {
   display: flex;
   flex-direction: column;
@@ -247,6 +248,7 @@
 }
 
 .lw-cell.is-name .lw-cell-value {
+  contain: inline-size;
   font-size: 22px;
   letter-spacing: 0.02em;
   text-transform: uppercase;
@@ -283,49 +285,6 @@
   font-weight: 700;
   letter-spacing: 0.02em;
   color: #f2f5f8;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.lw-boundaries {
-  margin: 0;
-  flex-shrink: 0;
-  font-family: 'Barlow Condensed', sans-serif;
-  font-size: 13px;
-  font-weight: 800;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--lw-gold);
-  font-variant-numeric: tabular-nums;
-}
-
-.lw-footer {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 10px 16px 12px;
-  background: var(--lw-navy);
-  border-top: 1px solid rgba(33, 139, 255, 0.22);
-}
-
-.lw-footer-mark {
-  margin: 0;
-  font-family: 'Barlow Condensed', sans-serif;
-  font-size: 12px;
-  font-weight: 800;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: var(--lw-gold);
-}
-
-.lw-footer-note {
-  margin: 0;
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  color: rgba(242, 245, 248, 0.55);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;

@@ -16,8 +16,9 @@ import {
   shortName,
 } from './graphics-format';
 import { concealGraphic, revealGraphic } from './graphic-visibility';
-import type { InningsScorecard, Partnership, ScorecardResponse } from './types';
-import { teamInitials } from './view-model';
+import { setTeamLogo, teamLogoUrl } from './team-logo';
+import type { InningsScorecard, MatchContext, Partnership, ScorecardResponse } from './types';
+import { inningsTeamIds, teamInitials } from './view-model';
 
 const SECTION_STAGGER_MS = 65;
 const BAR_WIPE_DELAY_MS = 350;
@@ -34,9 +35,10 @@ export interface PartnershipCardController {
   hide: () => void;
   show: (
     card: ScorecardResponse | null,
+    ctx: MatchContext | null,
     options?: PartnershipCardShowOptions,
   ) => boolean;
-  update: (card: ScorecardResponse | null) => boolean;
+  update: (card: ScorecardResponse | null, ctx: MatchContext | null) => boolean;
 }
 
 function warnGraphics(err: unknown): void {
@@ -56,24 +58,6 @@ function nameOf(card: ScorecardResponse, id: string | null): string {
   }
   const full = playerName(card.display, id);
   return full === '—' ? '—' : shortName(full);
-}
-
-function inningsHeading(innings: InningsScorecard): string {
-  const n = innings.sequence;
-  if (n === 1) {
-    return '1st Innings';
-  }
-  if (n === 2) {
-    return '2nd Innings';
-  }
-  if (n === 3) {
-    return '3rd Innings';
-  }
-  return `${n}th Innings`;
-}
-
-function inningsHeadingShort(innings: InningsScorecard): string {
-  return inningsHeading(innings).toUpperCase();
 }
 
 function wicketOrdinal(n: number): string {
@@ -106,14 +90,6 @@ function pctText(part: number, total: number): string {
     return '0.0%';
   }
   return `${((part / total) * 100).toFixed(1)}%`;
-}
-
-function formatFooter(innings: InningsScorecard): string {
-  const parts = [inningsHeadingShort(innings)];
-  if (innings.oversAllotted != null && innings.oversAllotted > 0) {
-    parts.push(`${innings.oversAllotted} OVERS`);
-  }
-  return parts.join(' · ');
 }
 
 function buildBatterPanel(side: 'a' | 'b'): string {
@@ -152,11 +128,7 @@ function buildMarkup(): string {
             <span class="ps-title-accent">Partnership</span>
           </p>
         </div>
-        <div class="ps-mono-shield" aria-hidden="true">
-          <span class="ps-mono-star">★</span>
-          <span data-ps-abbr class="ps-mono-abbr">—</span>
-          <span class="ps-mono-stripe"></span>
-        </div>
+        <div data-ps-shield class="ps-mono-shield team-badge" aria-hidden="true"></div>
         <div class="ps-header-sweep" aria-hidden="true"></div>
       </section>
       <section class="ps-section ps-figures" data-ps-section="figures">
@@ -186,10 +158,6 @@ function buildMarkup(): string {
           <span data-ps-pct-extras>Extras 0</span>
           <span data-ps-pct-right>0.0%</span>
         </div>
-      </section>
-      <section class="ps-section ps-footer" data-ps-section="footer">
-        <p data-ps-footer-format class="ps-footer-format">—</p>
-        <p class="ps-footer-brand">ASC</p>
       </section>
     </div>
   `.trim();
@@ -340,12 +308,13 @@ export function mountPartnershipCard(host: HTMLElement): PartnershipCardControll
     card: ScorecardResponse,
     innings: InningsScorecard,
     ps: Partnership,
+    ctx: MatchContext | null,
   ): boolean => {
     ensureMarkup();
+    const shield = qs<HTMLElement>('[data-ps-shield]');
     const idLeft = qs<HTMLElement>('[data-ps-id-left]');
     const idCenter = qs<HTMLElement>('[data-ps-id-center]');
     const idRight = qs<HTMLElement>('[data-ps-id-right]');
-    const abbr = qs<HTMLElement>('[data-ps-abbr]');
     const matchup = qs<HTMLElement>('[data-ps-matchup]');
     const aName = qs<HTMLElement>('[data-ps-a-name]');
     const aRuns = qs<HTMLElement>('[data-ps-a-runs]');
@@ -358,13 +327,12 @@ export function mountPartnershipCard(host: HTMLElement): PartnershipCardControll
     const total = qs<HTMLElement>('[data-ps-total]');
     const fromBalls = qs<HTMLElement>('[data-ps-from-balls]');
     const rrEl = qs<HTMLElement>('[data-ps-rr]');
-    const footerFormat = qs<HTMLElement>('[data-ps-footer-format]');
 
     if (
+      !shield ||
       !idLeft ||
       !idCenter ||
       !idRight ||
-      !abbr ||
       !matchup ||
       !aName ||
       !aRuns ||
@@ -376,8 +344,7 @@ export function mountPartnershipCard(host: HTMLElement): PartnershipCardControll
       !bSr ||
       !total ||
       !fromBalls ||
-      !rrEl ||
-      !footerFormat
+      !rrEl
     ) {
       return false;
     }
@@ -390,7 +357,11 @@ export function mountPartnershipCard(host: HTMLElement): PartnershipCardControll
     idCenter.textContent = `${battingName} v ${bowlingName}`.toUpperCase();
     idRight.textContent = `${wicketOrdinal(wicketNo)} WICKET`;
 
-    abbr.textContent = teamInitials(battingName);
+    setTeamLogo(
+      shield,
+      teamLogoUrl(ctx, inningsTeamIds(card, innings).batting),
+      teamInitials(battingName),
+    );
     matchup.textContent = `${battingName} v ${bowlingName}`;
 
     const [aId, bId] = ps.batterIds;
@@ -428,7 +399,6 @@ export function mountPartnershipCard(host: HTMLElement): PartnershipCardControll
     }
 
     paintBar(leftRuns, extras, rightRuns);
-    footerFormat.textContent = formatFooter(innings);
     return true;
   };
 
@@ -496,10 +466,10 @@ export function mountPartnershipCard(host: HTMLElement): PartnershipCardControll
         host.classList.remove('is-visible');
       }
     },
-    show(card, options) {
+    show(card, ctx, options) {
       try {
         const resolved = resolve(card);
-        if (!resolved || !paint(resolved.card, resolved.innings, resolved.ps)) {
+        if (!resolved || !paint(resolved.card, resolved.innings, resolved.ps, ctx)) {
           hideNode();
           return false;
         }
@@ -512,13 +482,13 @@ export function mountPartnershipCard(host: HTMLElement): PartnershipCardControll
         return false;
       }
     },
-    update(card) {
+    update(card, ctx) {
       try {
         if (!onAir) {
           return false;
         }
         const resolved = resolve(card);
-        if (!resolved || !paint(resolved.card, resolved.innings, resolved.ps)) {
+        if (!resolved || !paint(resolved.card, resolved.innings, resolved.ps, ctx)) {
           hideNode();
           return false;
         }

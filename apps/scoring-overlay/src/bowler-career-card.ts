@@ -7,6 +7,7 @@
 
 import './bowler-career-card.css';
 import type { GraphicsDataSource } from './broadcast-fetch';
+import { fitOneLine, fitOneLineGroup } from './fit-text';
 import { concealGraphic, revealGraphic } from './graphic-visibility';
 import {
   formatStat,
@@ -49,26 +50,6 @@ function prefersReducedMotion(): boolean {
   );
 }
 
-function formatLabel(ballType: BallType | string | null | undefined): string {
-  if (ballType === 'LEATHER') {
-    return 'LEATHER CAREER';
-  }
-  if (ballType === 'TENNIS') {
-    return 'TENNIS CAREER';
-  }
-  return 'CAREER';
-}
-
-function formatBadgeText(ballType: BallType | string | null | undefined): string {
-  if (ballType === 'LEATHER') {
-    return 'LEATHER';
-  }
-  if (ballType === 'TENNIS') {
-    return 'TENNIS';
-  }
-  return 'CAREER';
-}
-
 function bowlingStyleLabel(style: string | null | undefined): string | null {
   if (style === 'PACE') {
     return 'Pace';
@@ -105,12 +86,10 @@ function buildCardMarkup(): string {
   return `
     <div class="panel panel-bowler-career">
       <section class="bwc-section bwc-id-strip" data-bwc-section="id">
-        <p data-bwc="id-line" class="bwc-id-line">BOWLER CAREER PROFILE</p>
+        <p class="bwc-id-line">BOWLING CAREER PROFILE</p>
       </section>
       <section class="bwc-section bwc-header" data-bwc-section="header">
         <div class="bwc-header-copy">
-          <p class="bwc-kicker">Career profile</p>
-          <p class="bwc-title">Bowler Career Profile</p>
           <p data-bwc="name" class="bwc-player-name">—</p>
           <p data-bwc="meta" class="bwc-meta-line">—</p>
         </div>
@@ -119,12 +98,11 @@ function buildCardMarkup(): string {
             <p class="bwc-runs-label">Career wickets</p>
             <p data-bwc="career-wickets" class="bwc-runs-value">—</p>
           </div>
-          <p data-bwc="format-badge" class="bwc-format-badge">—</p>
         </div>
         <div class="bwc-header-sweep" aria-hidden="true"></div>
       </section>
       <div class="bwc-stats-row" role="group" aria-label="Career bowling summary">
-        <section class="bwc-section bwc-cell is-edge" data-bwc-section="matches">
+        <section class="bwc-section bwc-cell" data-bwc-section="matches">
           <p class="bwc-cell-label">Matches</p>
           <p data-bwc="matches" class="bwc-cell-value">—</p>
         </section>
@@ -140,29 +118,23 @@ function buildCardMarkup(): string {
           <p class="bwc-cell-label">Runs</p>
           <p data-bwc="runs" class="bwc-cell-value">—</p>
         </section>
-        <section class="bwc-section bwc-cell is-gold-edge" data-bwc-section="best">
+        <section class="bwc-section bwc-cell" data-bwc-section="best">
           <p class="bwc-cell-label">Best</p>
           <p data-bwc="best" class="bwc-cell-value">—</p>
         </section>
-      </div>
-      <div class="bwc-stats-row is-second" role="group" aria-label="Career bowling rates">
-        <section class="bwc-section bwc-cell is-edge" data-bwc-section="three-wkt">
+        <section class="bwc-section bwc-cell is-alt" data-bwc-section="three-wkt">
           <p class="bwc-cell-label">3-Wkt</p>
           <p data-bwc="three-wkt" class="bwc-cell-value">—</p>
         </section>
-        <section class="bwc-section bwc-cell is-alt" data-bwc-section="five-wkt">
+        <section class="bwc-section bwc-cell" data-bwc-section="five-wkt">
           <p class="bwc-cell-label">5-Wkt</p>
           <p data-bwc="five-wkt" class="bwc-cell-value">—</p>
         </section>
-        <section class="bwc-section bwc-cell is-gold-edge" data-bwc-section="econ">
+        <section class="bwc-section bwc-cell is-alt" data-bwc-section="econ">
           <p class="bwc-cell-label">Economy</p>
           <p data-bwc="econ" class="bwc-cell-value">—</p>
         </section>
       </div>
-      <section class="bwc-section bwc-footer" data-bwc-section="footer">
-        <p class="bwc-footer-mark">ASC</p>
-        <p data-bwc="footer-note" class="bwc-footer-note"></p>
-      </section>
     </div>
   `.trim();
 }
@@ -275,11 +247,9 @@ export function mountBowlerCareerCard(
     teamName: string | null | undefined,
   ): boolean => {
     ensureMarkup();
-    const idLine = qs<HTMLElement>('[data-bwc="id-line"]');
     const name = qs<HTMLElement>('[data-bwc="name"]');
     const meta = qs<HTMLElement>('[data-bwc="meta"]');
     const careerWickets = qs<HTMLElement>('[data-bwc="career-wickets"]');
-    const formatBadge = qs<HTMLElement>('[data-bwc="format-badge"]');
     const matches = qs<HTMLElement>('[data-bwc="matches"]');
     const innings = qs<HTMLElement>('[data-bwc="innings"]');
     const wickets = qs<HTMLElement>('[data-bwc="wickets"]');
@@ -288,14 +258,11 @@ export function mountBowlerCareerCard(
     const threeWkt = qs<HTMLElement>('[data-bwc="three-wkt"]');
     const fiveWkt = qs<HTMLElement>('[data-bwc="five-wkt"]');
     const runs = qs<HTMLElement>('[data-bwc="runs"]');
-    const footerNote = qs<HTMLElement>('[data-bwc="footer-note"]');
 
     if (
-      !idLine ||
       !name ||
       !meta ||
       !careerWickets ||
-      !formatBadge ||
       !matches ||
       !innings ||
       !wickets ||
@@ -303,18 +270,14 @@ export function mountBowlerCareerCard(
       !econ ||
       !threeWkt ||
       !fiveWkt ||
-      !runs ||
-      !footerNote
+      !runs
     ) {
       return false;
     }
 
-    const display = playerDisplayName(stats);
-    idLine.textContent = `${formatLabel(stats.ballType)} · ${display.toUpperCase()}`;
-    name.textContent = display;
+    name.textContent = playerDisplayName(stats);
     meta.textContent = metaLine(teamName, stats.bowlingStyle);
     careerWickets.textContent = countText(stats.wickets);
-    formatBadge.textContent = formatBadgeText(stats.ballType);
 
     matches.textContent = countText(stats.matches);
     innings.textContent = countText(stats.bowlingInnings);
@@ -324,13 +287,16 @@ export function mountBowlerCareerCard(
     threeWkt.textContent = countText(stats.threeWicketHauls);
     fiveWkt.textContent = countText(stats.fiveWicketHauls);
     runs.textContent = countText(stats.bowlingRunsConceded);
-
-    const bestLine = bestText(stats.bestBowling);
-    footerNote.textContent =
-      bestLine !== '—'
-        ? `Best ${bestLine} · ${formatLabel(stats.ballType)}`
-        : formatLabel(stats.ballType);
     return true;
+  };
+
+  const fitText = (): void => {
+    const name = qs<HTMLElement>('[data-bwc="name"]');
+    if (name) {
+      fitOneLine(name, 16);
+    }
+    fitOneLineGroup([...host.querySelectorAll<HTMLElement>('.bwc-cell-value')], 14);
+    fitOneLineGroup([...host.querySelectorAll<HTMLElement>('.bwc-cell-label')]);
   };
 
   const hideNode = (): void => {
@@ -357,6 +323,8 @@ export function mountBowlerCareerCard(
 
   const reveal = (animate: boolean): void => {
     revealGraphic(host);
+    fitText();
+    void document.fonts.ready.then(fitText);
     if (animate) {
       requestAnimationFrame(() => runEntrance());
       return;

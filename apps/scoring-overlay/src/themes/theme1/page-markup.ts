@@ -2,22 +2,9 @@
 export const THEME1_PAGE_MARKUP = `
       <div id="strip-wrap" class="t1-strip-wrap" hidden>
         <div id="strip" class="t1-strip" role="img" aria-label="Live score strip">
-          <div class="t1-id-bar t1-strip-section" data-strip-section="id">
-            <div class="t1-id-left">
-              <span class="t1-id-diamond" aria-hidden="true"></span>
-              <span class="t1-id-live">ASC</span>
-            </div>
-            <p id="strip-banner" class="t1-id-center">—</p>
-            <p id="strip-matchup" class="t1-id-right">—</p>
-          </div>
-
           <div class="t1-scorebar t1-strip-section" data-strip-section="main">
             <div class="t1-end-panel t1-end-bat">
-              <div class="t1-mono-shield" aria-label="Batting team">
-                <span class="t1-mono-star" aria-hidden="true">★</span>
-                <span id="bat-initials" class="t1-mono-abbr">?</span>
-                <span class="t1-mono-stripe" aria-hidden="true"></span>
-              </div>
+              <div id="bat-shield" class="t1-mono-shield team-badge" aria-label="Batting team"></div>
             </div>
 
             <div class="t1-total-block">
@@ -42,7 +29,7 @@ export const THEME1_PAGE_MARKUP = `
 
             <div class="t1-batters">
               <div id="batter-0" class="t1-batter-row">
-                <span id="batter-0-strike" class="t1-strike-mark" hidden aria-hidden="true"></span>
+                <span id="batter-0-strike" class="t1-strike-mark" aria-hidden="true"></span>
                 <span id="batter-0-name" class="t1-batter-name">—</span>
                 <span class="t1-batter-fig">
                   <span id="batter-0-runs" class="t1-batter-runs">0</span>
@@ -50,7 +37,7 @@ export const THEME1_PAGE_MARKUP = `
                 </span>
               </div>
               <div id="batter-1" class="t1-batter-row">
-                <span id="batter-1-strike" class="t1-strike-mark" hidden aria-hidden="true"></span>
+                <span id="batter-1-strike" class="t1-strike-mark" aria-hidden="true"></span>
                 <span id="batter-1-name" class="t1-batter-name">—</span>
                 <span class="t1-batter-fig">
                   <span id="batter-1-runs" class="t1-batter-runs">0</span>
@@ -66,11 +53,10 @@ export const THEME1_PAGE_MARKUP = `
                 <div id="bowler-normal" class="t1-bowler-face t1-bowler-face-bowler t1-bowler-normal">
                   <div class="t1-bowler-head">
                     <span class="t1-bowler-role">BOWLING</span>
-                    <span id="bowler-overs" class="t1-bowler-ov">(0.0 ov)</span>
                   </div>
                   <div class="t1-bowler-main">
                     <span id="bowler-name" class="t1-bowler-name">—</span>
-                    <span id="bowler-figs" class="t1-bowler-figs">0 / 0</span>
+                    <span id="bowler-figs" class="t1-bowler-figs">0.0-0-0-0</span>
                   </div>
                   <div id="over-tracker" class="t1-over-balls" aria-label="This over"></div>
                   <p id="over-empty" class="t1-over-empty" hidden>Awaiting first delivery</p>
@@ -96,11 +82,7 @@ export const THEME1_PAGE_MARKUP = `
             </div>
 
             <div class="t1-end-panel t1-end-bowl">
-              <div class="t1-mono-shield" aria-label="Bowling team">
-                <span class="t1-mono-star" aria-hidden="true">★</span>
-                <span id="bowl-initials" class="t1-mono-abbr">?</span>
-                <span class="t1-mono-stripe" aria-hidden="true"></span>
-              </div>
+              <div id="bowl-shield" class="t1-mono-shield team-badge" aria-label="Bowling team"></div>
             </div>
           </div>
         </div>

@@ -5,6 +5,7 @@
 
 import './toss-result-card.css';
 import { concealGraphic, revealGraphic } from './graphic-visibility';
+import { setTeamLogo, teamLogoUrl } from './team-logo';
 import type { MatchContext } from './types';
 import { formatTossLine, teamInitials } from './view-model';
 
@@ -38,16 +39,16 @@ function prefersReducedMotion(): boolean {
 function teamSide(
   ctx: MatchContext,
   side: 'A' | 'B',
-): { name: string; initials: string } {
+): { name: string; initials: string; logoUrl: string | null } {
   if (side === 'A') {
     const name = ctx.homeTeamName?.trim() || 'Home';
-    return { name, initials: teamInitials(name) };
+    return { name, initials: teamInitials(name), logoUrl: teamLogoUrl(ctx, ctx.homeTeamId) };
   }
   const name =
     ctx.awayTeamName?.trim() ||
     ctx.externalOpponentName?.trim() ||
     'Away';
-  return { name, initials: teamInitials(name) };
+  return { name, initials: teamInitials(name), logoUrl: teamLogoUrl(ctx, ctx.awayTeamId) };
 }
 
 function buildCardMarkup(): string {
@@ -62,20 +63,12 @@ function buildCardMarkup(): string {
       </section>
       <section class="tr-section tr-teams" data-tr-section="teams" aria-label="Match teams">
         <div class="tr-team" data-tr-side="a">
-          <div class="tr-mono-shield" aria-hidden="true">
-            <span class="tr-mono-star">★</span>
-            <span data-tr-abbr="a" class="tr-mono-abbr">—</span>
-            <span class="tr-mono-stripe"></span>
-          </div>
+          <div data-tr-shield="a" class="tr-mono-shield team-badge" aria-hidden="true"></div>
           <p data-tr-name="a" class="tr-name">—</p>
         </div>
         <p class="tr-vs" aria-hidden="true">VS</p>
         <div class="tr-team" data-tr-side="b">
-          <div class="tr-mono-shield" aria-hidden="true">
-            <span class="tr-mono-star">★</span>
-            <span data-tr-abbr="b" class="tr-mono-abbr">—</span>
-            <span class="tr-mono-stripe"></span>
-          </div>
+          <div data-tr-shield="b" class="tr-mono-shield team-badge" aria-hidden="true"></div>
           <p data-tr-name="b" class="tr-name">—</p>
         </div>
       </section>
@@ -189,17 +182,17 @@ export function mountTossResultCard(
     const b = teamSide(ctx, 'B');
     const nameA = qs<HTMLElement>('[data-tr-name="a"]');
     const nameB = qs<HTMLElement>('[data-tr-name="b"]');
-    const abbrA = qs<HTMLElement>('[data-tr-abbr="a"]');
-    const abbrB = qs<HTMLElement>('[data-tr-abbr="b"]');
     const lineEl = qs<HTMLElement>('[data-tr-line]');
-    if (!nameA || !nameB || !abbrA || !abbrB || !lineEl) {
+    const shieldA = qs<HTMLElement>('[data-tr-shield="a"]');
+    const shieldB = qs<HTMLElement>('[data-tr-shield="b"]');
+    if (!nameA || !nameB || !lineEl || !shieldA || !shieldB) {
       return false;
     }
 
     nameA.textContent = a.name;
     nameB.textContent = b.name;
-    abbrA.textContent = a.initials;
-    abbrB.textContent = b.initials;
+    setTeamLogo(shieldA, a.logoUrl, a.initials);
+    setTeamLogo(shieldB, b.logoUrl, b.initials);
 
     const winnerName = ctx.tossWinner === 'TEAM_A' ? a.name : b.name;
     const choice = ctx.tossDecision === 'BAT' ? 'BAT' : 'BOWL';

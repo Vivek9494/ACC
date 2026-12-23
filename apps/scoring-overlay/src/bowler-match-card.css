@@ -1,7 +1,8 @@
 /* Premium in-match BOWLER card — navy / blue / gold package. */
 
 .bowler-match-graphic {
-  /* Positioned by .graphic / .graphic-centered. */
+  /* Positioned by .graphic / .graphic-centered; offset keeps the bottom edge's gap above the strip. */
+  margin-top: 17.3px;
 }
 
 .panel-bowler-match {
@@ -70,6 +71,11 @@
   background: var(--bowl-navy-dark);
   padding: 8px 18px;
   border-bottom: 2px solid var(--bowl-blue);
+}
+
+/* bowling-card.css also styles .bowl-id-strip as a 3-column grid; this strip has one centered line. */
+.panel-bowler-match .bowl-id-strip {
+  display: block;
 }
 
 .bowl-id-line {
@@ -151,41 +157,14 @@
   flex-shrink: 0;
 }
 
-.bowl-score-block {
-  text-align: right;
-}
-
-.bowl-score-label {
-  margin: 0;
-  font-family: 'Barlow Condensed', sans-serif;
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: var(--bowl-gold);
-}
-
 .bowl-score-value {
-  margin: 2px 0 0;
+  margin: 0;
   font-family: 'Barlow Condensed', sans-serif;
   font-size: 40px;
   font-weight: 800;
   font-variant-numeric: tabular-nums;
   line-height: 1;
   color: #fff;
-}
-
-.bowl-role-chip {
-  margin: 0;
-  padding: 6px 10px;
-  border: 1px solid rgba(255, 175, 56, 0.45);
-  border-radius: 4px;
-  font-family: 'Barlow Condensed', sans-serif;
-  font-size: 13px;
-  font-weight: 800;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--bowl-gold);
 }
 
 .bowl-header-sweep {
@@ -220,6 +199,7 @@
   gap: 2px;
   padding: 2px;
   background: var(--bowl-navy-dark);
+  border-bottom: 2px solid var(--bowl-blue);
 }
 
 .bowl-cell {
@@ -239,11 +219,14 @@
 
 .bowl-cell.is-edge {
   border-left: 4px solid var(--bowl-blue);
+  /* Card radius (10px) minus the 4px of stats padding + bottom line below the cells. */
+  border-bottom-left-radius: 6px;
 }
 
 .bowl-cell.is-sr {
   background: var(--bowl-sr);
   border-right: 4px solid var(--bowl-gold);
+  border-bottom-right-radius: 6px;
 }
 
 .bowl-cell-label {
@@ -273,39 +256,6 @@
   font-size: 24px;
 }
 
-.bowl-footer {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 10px 16px 12px;
-  background: var(--bowl-navy);
-  border-top: 1px solid rgba(33, 139, 255, 0.22);
-}
-
-.bowl-footer-mark {
-  margin: 0;
-  font-family: 'Barlow Condensed', sans-serif;
-  font-size: 12px;
-  font-weight: 800;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: var(--bowl-gold);
-}
-
-.bowl-footer-note {
-  margin: 0;
-  min-width: 0;
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  color: rgba(242, 245, 248, 0.55);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  text-align: right;
-}
-
 @media (max-width: 760px) {
   .bowl-header {
     grid-template-columns: 1fr;
@@ -313,10 +263,6 @@
 
   .bowl-header-aside {
     align-items: flex-start;
-  }
-
-  .bowl-score-block {
-    text-align: left;
   }
 
   .bowl-player-name {
@@ -329,6 +275,14 @@
 
   .bowl-stats {
     grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .bowl-cell.is-edge {
+    border-bottom-left-radius: 0;
+  }
+
+  .bowl-cell:nth-child(4) {
+    border-bottom-left-radius: 6px;
   }
 
   .bowl-cell-value {

@@ -1,4 +1,7 @@
+import { formatBowlerOmRw } from '@acc/types';
+
 import { buildCurrentOverTracker, type CurrentOverTracker } from './over-tracker';
+import { teamLogoUrl } from './team-logo';
 import type {
   InningsScorecard,
   MatchContext,
@@ -53,14 +56,11 @@ export interface StripViewModel {
   oversRemainingLine: string | null;
   /** Overs display, e.g. "8.0/10" or "8.0". */
   oversLine: string;
-  /** Top-bar center message, e.g. "1ST INNINGS • 25 OVERS". */
-  inningsBanner: string;
   showPowerplay: boolean;
   subtitle: string | null;
   bowlerName: string;
-  /** wickets / runs, e.g. "1 / 15". */
+  /** Innings figures as overs-maidens-runs-wickets, e.g. "0.3-0-7-0". */
   bowlerFigs: string;
-  bowlerOvers: string;
   overTracker: CurrentOverTracker;
 }
 
@@ -124,7 +124,18 @@ export function resolveActiveInnings(card: ScorecardResponse): InningsScorecard 
   return card.innings[card.innings.length - 1] ?? null;
 }
 
-function inningsLabels(
+export function inningsTeamIds(
+  card: ScorecardResponse,
+  innings: InningsScorecard,
+): { batting: string | null; bowling: string | null } {
+  const labels = inningsLabels(card, innings);
+  return {
+    batting: labels?.battingTeamId ?? innings.battingTeamId,
+    bowling: labels?.bowlingTeamId ?? innings.bowlingTeamId,
+  };
+}
+
+export function inningsLabels(
   card: ScorecardResponse,
   innings: InningsScorecard,
 ): ScorecardInningsLabels | null {
@@ -324,22 +335,6 @@ function formatRrValue(innings: InningsScorecard): string {
   return Number.isFinite(rr) ? rr.toFixed(2) : '0.00';
 }
 
-function formatInningsBanner(innings: InningsScorecard): string {
-  const n = innings.sequence;
-  let ordinal = `${n}TH INNINGS`;
-  if (n === 1) {
-    ordinal = '1ST INNINGS';
-  } else if (n === 2) {
-    ordinal = '2ND INNINGS';
-  } else if (n === 3) {
-    ordinal = '3RD INNINGS';
-  }
-  if (innings.oversAllotted != null && innings.oversAllotted > 0) {
-    return `${ordinal} • ${innings.oversAllotted} OVERS`;
-  }
-  return ordinal;
-}
-
 /** e.g. "ACC 3 won the toss and chose to bat" — null until toss is recorded. */
 export function formatTossLine(ctx: MatchContext | null): string | null {
   if (!ctx?.tossWinner || !ctx.tossDecision) {
@@ -433,11 +428,9 @@ function teamVm(
   ctx: MatchContext | null,
 ): StripTeamVm {
   const trimmed = name.trim() || '—';
-  const logoUrl =
-    teamId && ctx?.logosByTeamId[teamId] ? ctx.logosByTeamId[teamId] : null;
   return {
     name: trimmed,
-    logoUrl,
+    logoUrl: teamLogoUrl(ctx, teamId),
     initials: teamInitials(trimmed),
   };
 }
@@ -520,14 +513,12 @@ export function buildStripViewModel(
       formatRunsToWinLine(card) ?? formatRatesLine(card, innings),
     oversRemainingLine: formatOversRemaining(innings),
     oversLine: formatOversLine(innings),
-    inningsBanner: formatInningsBanner(innings),
     showPowerplay: inPowerplay(innings, ctx),
     subtitle: buildSubtitle(card, innings, ctx),
     bowlerName,
-    bowlerFigs: bowlRow
-      ? `${bowlRow.wickets} / ${bowlRow.runsConceded}`
-      : '0 / 0',
-    bowlerOvers: bowlRow?.oversText ?? '0.0',
+    bowlerFigs: formatBowlerOmRw(
+      bowlRow ?? { oversText: '0.0', maidens: 0, runsConceded: 0, wickets: 0 },
+    ),
     overTracker:
       card.scoringMode === 'SCORECARD_ONLY'
         ? { slots: [] }

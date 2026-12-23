@@ -11,22 +11,21 @@ import {
   playerName,
 } from './graphics-format';
 import { concealGraphic, revealGraphic } from './graphic-visibility';
+import { setTeamLogo, teamLogoUrl } from './team-logo';
 import type {
   BowlerCard,
   ExtrasBreakdown,
   InningsScorecard,
+  MatchContext,
   ScorecardResponse,
 } from './types';
-import { teamInitials } from './view-model';
+import { inningsTeamIds, teamInitials } from './view-model';
 
 import './bowling-card.css';
 
 const BALLS_PER_OVER = 6;
 const SECTION_STAGGER_MS = 48;
 const EXIT_MS = 320;
-
-const ANALYSIS_DESCRIPTOR =
-  'Figures shown as overs · maidens · runs · wickets';
 
 export interface BowlingCardShowOptions {
   /** When false, repaint live data without replaying section entrance. */
@@ -40,11 +39,13 @@ export interface BowlingCardController {
   show: (
     card: ScorecardResponse | null,
     inningsId: string | null,
+    ctx: MatchContext | null,
     options?: BowlingCardShowOptions,
   ) => boolean;
   update: (
     card: ScorecardResponse | null,
     inningsId: string | null,
+    ctx: MatchContext | null,
   ) => boolean;
 }
 
@@ -62,32 +63,6 @@ function prefersReducedMotion(): boolean {
 /** BOWLER column — full first + surname (keeps disambiguators like "(PEI)"). */
 function bowlerColumnName(card: ScorecardResponse, id: string | null): string {
   return playerName(card.display, id);
-}
-
-function inningsHeading(innings: InningsScorecard): string {
-  const n = innings.sequence;
-  if (n === 1) {
-    return '1st Innings';
-  }
-  if (n === 2) {
-    return '2nd Innings';
-  }
-  if (n === 3) {
-    return '3rd Innings';
-  }
-  return `${n}th Innings`;
-}
-
-function inningsHeadingShort(innings: InningsScorecard): string {
-  return inningsHeading(innings).toUpperCase();
-}
-
-function oppositionRunRate(innings: InningsScorecard): string {
-  if (innings.legalBalls <= 0) {
-    return '0.00';
-  }
-  const rr = (innings.runs * BALLS_PER_OVER) / innings.legalBalls;
-  return Number.isFinite(rr) ? rr.toFixed(2) : '0.00';
 }
 
 /** Reuse feed economy — never recompute from oversText. Em dash at 0 legal balls. */
@@ -117,14 +92,6 @@ function normalizeExtras(innings: InningsScorecard): ExtrasBreakdown {
     penalties: e?.penalties ?? 0,
     total: e?.total ?? 0,
   };
-}
-
-function formatLine(innings: InningsScorecard): string {
-  const parts = [inningsHeadingShort(innings)];
-  if (innings.oversAllotted != null && innings.oversAllotted > 0) {
-    parts.push(`${innings.oversAllotted} OVERS`);
-  }
-  return parts.join(' · ');
 }
 
 /**
@@ -161,28 +128,13 @@ function buildMarkup(): string {
       <section class="bowl-section bowl-id-strip" data-bowl-section="id">
         <p data-bowl-id-left class="bowl-id-left">ASC</p>
         <p data-bowl-id-center class="bowl-id-center">ASC LIVE</p>
-        <p data-bowl-id-right class="bowl-id-right">—</p>
       </section>
       <section class="bowl-section bowl-header" data-bowl-section="header">
         <div class="bowl-header-inner">
-          <div class="bowl-mono-shield" aria-hidden="true">
-            <span class="bowl-mono-star">★</span>
-            <span data-bowl-abbr class="bowl-mono-abbr">—</span>
-            <span class="bowl-mono-stripe"></span>
-          </div>
+          <div data-bowl-shield class="bowl-mono-shield team-badge" aria-hidden="true"></div>
           <div class="bowl-header-copy">
             <p data-bowl-team class="bowl-team-name">—</p>
             <p data-bowl-vs class="bowl-vs-line">—</p>
-          </div>
-          <div class="bowl-score-block">
-            <span class="bowl-score-label">Opposition total</span>
-            <p data-bowl-total class="bowl-score-total">0 / 0</p>
-          </div>
-          <div class="bowl-header-vdiv" aria-hidden="true"></div>
-          <div class="bowl-overs-block">
-            <span class="bowl-overs-label">Overs</span>
-            <p data-bowl-overs class="bowl-overs-value">0.0</p>
-            <p data-bowl-rr class="bowl-rr-value">RR 0.00</p>
           </div>
         </div>
         <div class="bowl-header-sweep" aria-hidden="true"></div>
@@ -218,14 +170,6 @@ function buildMarkup(): string {
           Current spell
         </span>
       </section>
-      <section class="bowl-section bowl-analysis" data-bowl-section="analysis">
-        <p class="bowl-analysis-label">Bowling analysis</p>
-        <p class="bowl-analysis-desc">${ANALYSIS_DESCRIPTOR}</p>
-      </section>
-      <section class="bowl-section bowl-footer" data-bowl-section="footer">
-        <p data-bowl-footer-format class="bowl-footer-format">—</p>
-        <p class="bowl-footer-brand">ASC</p>
-      </section>
     </div>
   `.trim();
 }
@@ -252,8 +196,7 @@ export function mountBowlingCard(host: HTMLElement): BowlingCardController {
   const panel = (): HTMLElement | null => host.querySelector('.panel-bowling-card');
 
   const ensureMarkup = (): void => {
-    // Rebuild when upgrading from the prior gold-square / total-pill markup.
-    if (!host.querySelector('.panel-bowling-card .bowl-score-block')) {
+    if (!host.querySelector('.panel-bowling-card')) {
       host.innerHTML = buildMarkup();
     }
   };
@@ -306,7 +249,7 @@ export function mountBowlingCard(host: HTMLElement): BowlingCardController {
     ];
     const fixedAfter = [
       ...p.querySelectorAll<HTMLElement>(
-        '[data-bowl-section="extras"], [data-bowl-section="analysis"], [data-bowl-section="footer"]',
+        '[data-bowl-section="extras"]',
       ),
     ].filter((el) => !el.hidden);
 
@@ -338,17 +281,17 @@ export function mountBowlingCard(host: HTMLElement): BowlingCardController {
     }
   };
 
-  const paint = (card: ScorecardResponse, innings: InningsScorecard): boolean => {
+  const paint = (
+    card: ScorecardResponse,
+    innings: InningsScorecard,
+    ctx: MatchContext | null,
+  ): boolean => {
     ensureMarkup();
+    const shield = qs<HTMLElement>('[data-bowl-shield]');
     const idLeft = qs<HTMLElement>('[data-bowl-id-left]');
     const idCenter = qs<HTMLElement>('[data-bowl-id-center]');
-    const idRight = qs<HTMLElement>('[data-bowl-id-right]');
-    const abbr = qs<HTMLElement>('[data-bowl-abbr]');
     const teamEl = qs<HTMLElement>('[data-bowl-team]');
     const vsEl = qs<HTMLElement>('[data-bowl-vs]');
-    const totalEl = qs<HTMLElement>('[data-bowl-total]');
-    const oversEl = qs<HTMLElement>('[data-bowl-overs]');
-    const rrEl = qs<HTMLElement>('[data-bowl-rr]');
     const rowsHost = qs<HTMLElement>('[data-bowl-rows]');
     const empty = qs<HTMLElement>('[data-bowl-empty]');
     const extrasTotal = qs<HTMLElement>('[data-bowl-extras-total]');
@@ -356,26 +299,20 @@ export function mountBowlingCard(host: HTMLElement): BowlingCardController {
     const exLb = qs<HTMLElement>('[data-bowl-ex-lb]');
     const exWd = qs<HTMLElement>('[data-bowl-ex-wd]');
     const exNb = qs<HTMLElement>('[data-bowl-ex-nb]');
-    const footerFormat = qs<HTMLElement>('[data-bowl-footer-format]');
 
     if (
+      !shield ||
       !idLeft ||
       !idCenter ||
-      !idRight ||
-      !abbr ||
       !teamEl ||
       !vsEl ||
-      !totalEl ||
-      !oversEl ||
-      !rrEl ||
       !rowsHost ||
       !empty ||
       !extrasTotal ||
       !exB ||
       !exLb ||
       !exWd ||
-      !exNb ||
-      !footerFormat
+      !exNb
     ) {
       return false;
     }
@@ -385,16 +322,14 @@ export function mountBowlingCard(host: HTMLElement): BowlingCardController {
 
     idLeft.textContent = 'ASC';
     idCenter.textContent = `${bowlingName} vs ${battingName}`.toUpperCase();
-    idRight.textContent = inningsHeadingShort(innings);
 
-    abbr.textContent = teamInitials(bowlingName);
+    setTeamLogo(
+      shield,
+      teamLogoUrl(ctx, inningsTeamIds(card, innings).bowling),
+      teamInitials(bowlingName),
+    );
     teamEl.textContent = bowlingName;
     vsEl.textContent = `Bowling · v ${battingName}`;
-
-    // Header total = OPPOSITION (batting side) — the score this team bowled at.
-    totalEl.textContent = `${innings.runs} / ${innings.wickets}`;
-    oversEl.textContent = innings.oversText || '0.0';
-    rrEl.textContent = `RR ${oppositionRunRate(innings)}`;
 
     rowsHost.replaceChildren();
     const bowlers = bowlersWhoHaveBowled(innings);
@@ -456,8 +391,6 @@ export function mountBowlingCard(host: HTMLElement): BowlingCardController {
     exWd.textContent = String(extras.wides);
     exNb.textContent = String(extras.noBalls);
 
-    footerFormat.textContent = formatLine(innings);
-
     return true;
   };
 
@@ -503,6 +436,7 @@ export function mountBowlingCard(host: HTMLElement): BowlingCardController {
   const showInternal = (
     card: ScorecardResponse | null,
     inningsId: string | null,
+    ctx: MatchContext | null,
     animate: boolean,
   ): boolean => {
     try {
@@ -511,7 +445,7 @@ export function mountBowlingCard(host: HTMLElement): BowlingCardController {
         return false;
       }
       const innings = resolveInnings(card, inningsId);
-      if (!innings || !paint(card, innings)) {
+      if (!innings || !paint(card, innings, ctx)) {
         hideNode();
         return false;
       }
@@ -538,13 +472,13 @@ export function mountBowlingCard(host: HTMLElement): BowlingCardController {
         host.classList.remove('is-visible');
       }
     },
-    show(card, inningsId, options) {
+    show(card, inningsId, ctx, options) {
       const animate = options?.animate !== false;
-      return showInternal(card, inningsId, animate);
+      return showInternal(card, inningsId, ctx, animate);
     },
-    update(card, inningsId) {
+    update(card, inningsId, ctx) {
       if (!onAir) {
-        return showInternal(card, inningsId, false);
+        return showInternal(card, inningsId, ctx, false);
       }
       try {
         if (!card) {
@@ -552,7 +486,7 @@ export function mountBowlingCard(host: HTMLElement): BowlingCardController {
           return false;
         }
         const innings = resolveInnings(card, inningsId);
-        if (!innings || !paint(card, innings)) {
+        if (!innings || !paint(card, innings, ctx)) {
           hideNode();
           return false;
         }

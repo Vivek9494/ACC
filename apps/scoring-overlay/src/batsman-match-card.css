@@ -1,7 +1,14 @@
 /* Premium in-match BATTER card — navy / blue / gold package. */
 
-.batsman-match-graphic {
-  /* Positioned by .graphic / .graphic-centered. */
+/* Bottom-anchored where the taller centered card (≈274px) used to end, so it doesn't drift up. */
+.graphics-stage-layer .graphic.graphic-centered.batsman-match-graphic {
+  top: auto;
+  bottom: calc(58% - 137px);
+  transform: translate(-50%, 28px);
+}
+
+.graphics-stage-layer .graphic.graphic-centered.batsman-match-graphic.is-visible {
+  transform: translate(-50%, 0);
 }
 
 .panel-batsman-match {
@@ -118,6 +125,7 @@
 }
 
 .bm-player-name {
+  contain: inline-size;
   margin: 6px 0 0;
   font-family: 'Barlow Condensed', sans-serif;
   font-size: 32px;
@@ -164,26 +172,25 @@
 }
 
 .bm-score-value {
+  display: flex;
+  align-items: baseline;
+  justify-content: flex-end;
+  gap: 0.12em;
   margin: 2px 0 0;
   font-family: 'Barlow Condensed', sans-serif;
   font-size: 40px;
   font-weight: 800;
   font-variant-numeric: tabular-nums;
   line-height: 1;
+  white-space: nowrap;
   color: #fff;
 }
 
-.bm-role-chip {
-  margin: 0;
-  padding: 6px 10px;
-  border: 1px solid rgba(255, 175, 56, 0.45);
-  border-radius: 4px;
-  font-family: 'Barlow Condensed', sans-serif;
-  font-size: 13px;
-  font-weight: 800;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--bm-gold);
+/* Same weight / grey as the scoring strip's balls. */
+.bm-score-balls {
+  font-size: 0.5em;
+  font-weight: 600;
+  color: rgba(242, 245, 248, 0.62);
 }
 
 .bm-header-sweep {
@@ -237,11 +244,13 @@
 
 .bm-cell.is-edge {
   border-left: 4px solid var(--bm-blue);
+  border-bottom-left-radius: 8px;
 }
 
 .bm-cell.is-sr {
   background: var(--bm-sr);
   border-right: 4px solid var(--bm-gold);
+  border-bottom-right-radius: 8px;
 }
 
 .bm-cell-label {
@@ -271,39 +280,6 @@
   font-size: 24px;
 }
 
-.bm-footer {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 10px 16px 12px;
-  background: var(--bm-navy);
-  border-top: 1px solid rgba(33, 139, 255, 0.22);
-}
-
-.bm-footer-mark {
-  margin: 0;
-  font-family: 'Barlow Condensed', sans-serif;
-  font-size: 12px;
-  font-weight: 800;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: var(--bm-gold);
-}
-
-.bm-footer-note {
-  margin: 0;
-  min-width: 0;
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  color: rgba(242, 245, 248, 0.55);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  text-align: right;
-}
-
 @media (max-width: 760px) {
   .bm-header {
     grid-template-columns: 1fr;
@@ -322,7 +298,12 @@
   }
 
   .bm-score-value {
+    justify-content: flex-start;
     font-size: 32px;
+  }
+
+  .bm-cell.is-edge {
+    border-bottom-left-radius: 0;
   }
 
   .bm-stats {

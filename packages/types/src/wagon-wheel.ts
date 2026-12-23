@@ -67,11 +67,10 @@ export function wagonWheelRunsFromEntry(
   return Number.isFinite(parsed) ? parsed : 0;
 }
 
-export function filterTimelineForWagonWheel(
-  timeline: readonly TimelineEntry[],
-  filter: WagonWheelFilter,
-  batterId?: string | null,
-): TimelineEntry[] {
+export function filterTimelineForWagonWheel<
+  T extends Pick<TimelineEntry, 'shotX' | 'shotY' | 'runsBat' | 'code'> &
+    Partial<Pick<TimelineEntry, 'strikerId'>>,
+>(timeline: readonly T[], filter: WagonWheelFilter, batterId?: string | null): T[] {
   return timeline.filter((entry) => {
     if (!timelineEntryHasShotPlacement(entry)) {
       return false;

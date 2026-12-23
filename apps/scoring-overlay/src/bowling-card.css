@@ -3,7 +3,8 @@
 @import './premium-scorecard-width.css';
 
 .bowling-card-graphic {
-  /* Positioned by .graphic / .graphic-centered. */
+  /* Positioned by .graphic / .graphic-centered; offset keeps the bottom edge's gap above the strip. */
+  margin-top: 48.4px;
 }
 
 .panel-bowling-card {
@@ -82,8 +83,7 @@
 }
 
 .bowl-id-left,
-.bowl-id-center,
-.bowl-id-right {
+.bowl-id-center {
   margin: 0;
   font-family: 'Barlow Condensed', 'Barlow', sans-serif;
   font-size: 12px;
@@ -106,12 +106,6 @@
   color: #f2f5f8;
 }
 
-.bowl-id-right {
-  justify-self: end;
-  text-align: right;
-  color: var(--bowl-gold);
-}
-
 /* —— Header —— */
 .bowl-header {
   position: relative;
@@ -130,39 +124,8 @@
 .bowl-mono-shield {
   position: relative;
   flex-shrink: 0;
-  display: grid;
-  place-items: center;
   width: 48px;
   height: 54px;
-  clip-path: polygon(50% 0%, 100% 16%, 100% 70%, 50% 100%, 0% 70%, 0% 16%);
-  background: var(--bowl-navy-dark);
-  box-shadow: inset 0 0 0 1.5px var(--bowl-blue);
-}
-
-.bowl-mono-star {
-  position: absolute;
-  top: 5px;
-  font-size: 8px;
-  line-height: 1;
-  color: var(--bowl-gold);
-}
-
-.bowl-mono-abbr {
-  font-family: 'Barlow Condensed', sans-serif;
-  font-size: 14px;
-  font-weight: 800;
-  letter-spacing: 0.04em;
-  color: #fff;
-  margin-top: 5px;
-}
-
-.bowl-mono-stripe {
-  position: absolute;
-  bottom: 8px;
-  left: 22%;
-  right: 22%;
-  height: 2.5px;
-  background: var(--bowl-gold);
 }
 
 .bowl-header-copy {
@@ -194,84 +157,6 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-
-.bowl-score-block {
-  flex-shrink: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 1px;
-  min-width: 0;
-}
-
-.bowl-score-label {
-  font-family: 'Barlow Condensed', sans-serif;
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: var(--bowl-gold);
-}
-
-.bowl-score-total {
-  margin: 0;
-  font-family: 'Barlow Condensed', sans-serif;
-  font-size: 42px;
-  font-weight: 800;
-  line-height: 1;
-  letter-spacing: 0.02em;
-  font-variant-numeric: tabular-nums;
-  color: #fff;
-}
-
-.bowl-header-vdiv {
-  width: 1px;
-  align-self: stretch;
-  margin: 6px 0;
-  background: rgba(33, 139, 255, 0.35);
-  flex-shrink: 0;
-}
-
-.bowl-overs-block {
-  flex-shrink: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  justify-content: center;
-  gap: 1px;
-  min-width: 72px;
-  padding: 2px 0 2px 2px;
-}
-
-.bowl-overs-label {
-  font-family: 'Barlow Condensed', sans-serif;
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: rgba(242, 245, 248, 0.55);
-}
-
-.bowl-overs-value {
-  margin: 0;
-  font-family: 'Barlow Condensed', sans-serif;
-  font-size: 22px;
-  font-weight: 800;
-  line-height: 1.05;
-  font-variant-numeric: tabular-nums;
-  color: #fff;
-}
-
-.bowl-rr-value {
-  margin: 0;
-  font-family: 'Barlow Condensed', sans-serif;
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--bowl-gold);
-  font-variant-numeric: tabular-nums;
 }
 
 .bowl-header-sweep {
@@ -417,6 +302,7 @@
   padding: 9px 14px;
   background: #e8eef4;
   border-top: 1px solid rgba(19, 40, 61, 0.1);
+  border-bottom: 2px solid var(--bowl-blue);
   color: var(--bowl-text);
 }
 
@@ -475,68 +361,6 @@
   flex-shrink: 0;
 }
 
-/* —— Bowling analysis —— */
-.bowl-analysis {
-  background: var(--bowl-navy-dark);
-  padding: 10px 14px 12px;
-  border-top: 1px solid rgba(255, 175, 56, 0.28);
-}
-
-.bowl-analysis-label {
-  margin: 0 0 4px;
-  font-family: 'Barlow Condensed', sans-serif;
-  font-size: 12px;
-  font-weight: 800;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: var(--bowl-gold);
-}
-
-.bowl-analysis-desc {
-  margin: 0;
-  font-size: 13px;
-  font-weight: 600;
-  line-height: 1.45;
-  color: rgba(242, 245, 248, 0.88);
-}
-
-/* —— Footer —— */
-.bowl-footer {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 9px 14px 10px;
-  background: var(--bowl-navy);
-  border-top: 1px solid rgba(33, 139, 255, 0.22);
-  border-bottom: 2px solid var(--bowl-blue);
-}
-
-.bowl-footer-format {
-  margin: 0;
-  min-width: 0;
-  font-family: 'Barlow Condensed', sans-serif;
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: rgba(242, 245, 248, 0.7);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.bowl-footer-brand {
-  margin: 0;
-  flex-shrink: 0;
-  font-family: 'Barlow Condensed', sans-serif;
-  font-size: 12px;
-  font-weight: 800;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: var(--bowl-gold);
-}
-
 @media (max-height: 720px), (max-width: 720px) {
   .panel-bowling-card {
     min-width: min(96vw, 640px);
@@ -544,14 +368,6 @@
 
   .bowl-team-name {
     font-size: 20px;
-  }
-
-  .bowl-score-total {
-    font-size: 30px;
-  }
-
-  .bowl-overs-value {
-    font-size: 18px;
   }
 
   .bowl-row {

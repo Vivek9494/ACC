@@ -8,23 +8,18 @@ import './batting-card.css';
 import './bowling-card.css';
 import './team-partnerships-card.css';
 import './innings-scorecard.css';
+import { battingLineupRows, battingRowElement } from './batting-lineup';
 import {
   battingTeamLabel,
-  bowlingTeamLabel,
   extrasTotal,
-  formatDismissalShort,
   formatStat,
   groupTimelineByOver,
-  partnershipBatterRuns,
-  partnershipExtras,
   playerName,
   resolveBattingSide,
   resolveInningsBreakInnings,
-  shortName,
-  teamPartnershipStandRows,
-  type SidePlayer,
 } from './graphics-format';
 import { concealGraphic, revealGraphic } from './graphic-visibility';
+import { partnershipRowElements } from './partnership-rows';
 import type {
   BatterCard,
   BowlerCard,
@@ -37,7 +32,8 @@ import type {
   ScorecardViewSource,
 } from './types';
 import { parseInningsBreakView, parseScorecardViewSource } from './types';
-import { teamInitials } from './view-model';
+import { setTeamLogo, teamLogoUrl } from './team-logo';
+import { inningsTeamIds, teamInitials } from './view-model';
 
 const SECTION_STAGGER_MS = 45;
 const EXIT_MS = 320;
@@ -97,41 +93,9 @@ function prefersReducedMotion(): boolean {
   );
 }
 
-/** Abbreviated name for dismissal strings (c … b …). */
-function shortNameOf(card: ScorecardResponse, id: string | null | undefined): string {
-  if (!id) {
-    return '—';
-  }
-  const full = playerName(card.display, id);
-  return full === '—' ? '—' : shortName(full);
-}
-
 /** Full first + surname for pane name labels (keeps disambiguators). */
 function nameOf(card: ScorecardResponse, id: string | null | undefined): string {
   return playerName(card.display, id);
-}
-
-function sidePlayerName(p: SidePlayer, card: ScorecardResponse): string {
-  const fromDisplay = playerName(card.display, p.playerId);
-  if (fromDisplay !== '—') {
-    return shortName(fromDisplay);
-  }
-  return p.name ? shortName(p.name) : '—';
-}
-
-function dnbInRosterOrder(
-  xi: SidePlayer[],
-  seen: ReadonlySet<string>,
-): SidePlayer[] {
-  const remaining = xi.filter((p) => !seen.has(String(p.playerId)));
-  if (remaining.length === 0) {
-    return remaining;
-  }
-  const allHaveOrder = remaining.every((p) => p.order != null);
-  if (!allHaveOrder) {
-    return remaining;
-  }
-  return [...remaining].sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
 }
 
 function inningsHeading(innings: InningsScorecard): string {
@@ -166,26 +130,6 @@ function wicketOrdinal(n: number): string {
   return `${n}TH`;
 }
 
-function howOutText(card: ScorecardResponse, batter: BatterCard): string {
-  if (batter.retiredHurt && !batter.isOut) {
-    return 'retired hurt';
-  }
-  if (!batter.isOut) {
-    return 'not out';
-  }
-  return formatDismissalShort(batter, (id) => shortNameOf(card, id)).trim() || 'out';
-}
-
-function strikeRateText(batter: BatterCard): string {
-  if (batter.balls <= 0) {
-    return '—';
-  }
-  if (Number.isFinite(batter.strikeRate)) {
-    return formatStat(batter.strikeRate, 2);
-  }
-  return formatStat((batter.runs / batter.balls) * 100, 2);
-}
-
 function economyText(bowler: BowlerCard): string {
   if (bowler.legalBalls <= 0) {
     return '—';
@@ -214,29 +158,6 @@ function normalizeExtras(innings: InningsScorecard): ExtrasBreakdown {
   };
 }
 
-function formatExtrasHeader(extras: ExtrasBreakdown): string {
-  const parts: string[] = [];
-  if (extras.wides > 0) {
-    parts.push(`${extras.wides} wd`);
-  }
-  if (extras.noBalls > 0) {
-    parts.push(`${extras.noBalls} nb`);
-  }
-  if (extras.byes > 0) {
-    parts.push(`${extras.byes} b`);
-  }
-  if (extras.legByes > 0) {
-    parts.push(`${extras.legByes} lb`);
-  }
-  if (extras.penalties > 0) {
-    parts.push(`${extras.penalties} p`);
-  }
-  if (parts.length > 0) {
-    return `${extras.total} EXTRAS (${parts.join(', ')})`;
-  }
-  return `${extras.total} EXTRAS`;
-}
-
 function formatExtrasSummary(extras: ExtrasBreakdown): string {
   const parts: string[] = [];
   if (extras.wides > 0) {
@@ -256,27 +177,6 @@ function formatExtrasSummary(extras: ExtrasBreakdown): string {
   }
   const breakdown = parts.length > 0 ? ` (${parts.join(', ')})` : '';
   return `Extras${breakdown} = ${extras.total}`;
-}
-
-function yetToBatNames(
-  card: ScorecardResponse,
-  innings: InningsScorecard,
-  ctx: MatchContext | null,
-): string[] {
-  const side = resolveBattingSide(card, innings, ctx);
-  if (!side || side.players.length === 0) {
-    return [];
-  }
-  const seen = new Set(innings.batters.map((b) => String(b.playerId)));
-  const waiting = dnbInRosterOrder(side.players, seen);
-  const names: string[] = [];
-  for (const p of waiting) {
-    const label = sidePlayerName(p, card);
-    if (label !== '—') {
-      names.push(label);
-    }
-  }
-  return names;
 }
 
 function batterById(
@@ -381,6 +281,14 @@ function paintOversChart(host: HTMLElement, overs: OverSummary[]): void {
   host.appendChild(svg);
 }
 
+/** Extras row shared by every tab that shows one (Batting, Bowling). */
+function extrasRowMarkup(): string {
+  return `
+            <div class="isc-section isc-extras" data-isc-motion="extras">
+              <p data-isc-extras-line class="isc-extras-line">Extras</p>
+            </div>`;
+}
+
 function buildCardMarkup(): string {
   return `
     <div class="panel panel-innings-break">
@@ -389,13 +297,15 @@ function buildCardMarkup(): string {
       </section>
       <section class="isc-section isc-header" data-isc-section="header">
         <div class="isc-header-inner">
-          <div data-isc-monogram class="isc-monogram" aria-hidden="true">—</div>
+          <div data-isc-shield class="isc-monogram team-badge" aria-hidden="true"></div>
           <div class="isc-header-copy">
             <p class="isc-kicker">Innings break</p>
             <p data-isc-team class="isc-team-name">—</p>
             <p data-isc-meta class="isc-meta-line">—</p>
           </div>
-          <p data-isc-total class="isc-total-badge">0–0</p>
+          <div class="bc-score-block">
+            <p data-isc-total class="bc-score-total premium-title">0 / 0</p>
+          </div>
         </div>
         <div class="isc-header-sweep" aria-hidden="true"></div>
       </section>
@@ -425,19 +335,7 @@ function buildCardMarkup(): string {
               <div data-isc-bat-rows class="bc-rows"></div>
               <p data-isc-bat-empty class="isc-section bc-empty" data-isc-motion="empty" hidden>No batters yet</p>
             </div>
-            <div class="isc-section bc-extras" data-isc-motion="extras">
-              <p data-isc-bat-extras class="bc-extras-line">Extras</p>
-              <div class="bc-extras-grid">
-                <div class="bc-extra-cell"><span class="bc-extra-k">B</span><span data-isc-ex-b class="bc-extra-v">0</span></div>
-                <div class="bc-extra-cell"><span class="bc-extra-k">LB</span><span data-isc-ex-lb class="bc-extra-v">0</span></div>
-                <div class="bc-extra-cell"><span class="bc-extra-k">WD</span><span data-isc-ex-wd class="bc-extra-v">0</span></div>
-                <div class="bc-extra-cell"><span class="bc-extra-k">NB</span><span data-isc-ex-nb class="bc-extra-v">0</span></div>
-              </div>
-            </div>
-            <div data-isc-ytb class="isc-section bc-ytb" data-isc-motion="ytb" hidden>
-              <p data-isc-ytb-label class="bc-ytb-label">Yet to bat</p>
-              <p data-isc-ytb-names class="bc-ytb-names"></p>
-            </div>
+            ${extrasRowMarkup()}
             <p data-isc-note class="isc-section isc-note" data-isc-motion="note" hidden></p>
           </div>
           <div data-isc-pane="bowling" class="isc-pane isc-embed isc-embed-bowling" hidden>
@@ -457,15 +355,7 @@ function buildCardMarkup(): string {
               <div data-isc-bowl-rows class="bowl-rows"></div>
               <p data-isc-bowl-empty class="isc-section bowl-empty" data-isc-motion="empty" hidden>No bowlers yet</p>
             </div>
-            <div class="isc-section bowl-extras" data-isc-motion="extras">
-              <p data-isc-bowl-extras class="bowl-extras-line">Extras</p>
-              <div class="bowl-extras-grid">
-                <div class="bowl-extra-cell"><span class="bowl-extra-k">B</span><span data-isc-bowl-ex-b class="bowl-extra-v">0</span></div>
-                <div class="bowl-extra-cell"><span class="bowl-extra-k">LB</span><span data-isc-bowl-ex-lb class="bowl-extra-v">0</span></div>
-                <div class="bowl-extra-cell"><span class="bowl-extra-k">WD</span><span data-isc-bowl-ex-wd class="bowl-extra-v">0</span></div>
-                <div class="bowl-extra-cell"><span class="bowl-extra-k">NB</span><span data-isc-bowl-ex-nb class="bowl-extra-v">0</span></div>
-              </div>
-            </div>
+            ${extrasRowMarkup()}
           </div>
           <div data-isc-pane="fow" class="isc-pane" hidden>
             <div class="isc-section isc-fow-heads" data-isc-fow-heads data-isc-motion="columns">
@@ -483,33 +373,9 @@ function buildCardMarkup(): string {
               <span>Batter</span>
               <span>Contribution</span>
               <span>Batter</span>
-              <span>Runs</span>
-              <span>Balls</span>
             </section>
             <div data-isc-ps-rows class="tp-rows"></div>
             <p data-isc-ps-empty class="isc-section tp-empty" data-isc-motion="empty" hidden>No partnerships</p>
-            <section class="isc-section tp-legend" data-isc-ps-legend data-isc-motion="legend">
-              <span class="tp-legend-item">
-                <span class="tp-swatch is-left"></span> Batter A
-              </span>
-              <span class="tp-legend-item">
-                <span class="tp-swatch is-extras"></span> Extras
-              </span>
-              <span class="tp-legend-item">
-                <span class="tp-swatch is-right"></span> Batter B
-              </span>
-              <span class="tp-legend-item">* Current stand</span>
-            </section>
-            <section class="isc-section tp-summary" data-isc-ps-summary data-isc-motion="summary">
-              <div class="tp-summary-cell">
-                <p class="tp-summary-label">Highest stand</p>
-                <p data-isc-ps-highest class="tp-summary-value">0</p>
-              </div>
-              <div class="tp-summary-cell">
-                <p class="tp-summary-label">Total extras</p>
-                <p data-isc-ps-extras class="tp-summary-value">0</p>
-              </div>
-            </section>
           </div>
           <div data-isc-pane="overs" class="isc-pane" hidden>
             <div data-isc-overs-chart class="isc-section isc-overs-chart" data-isc-motion="chart"></div>
@@ -520,10 +386,6 @@ function buildCardMarkup(): string {
             <p data-isc-overs-empty class="isc-section isc-empty" data-isc-motion="empty" hidden>No overs recorded</p>
           </div>
         </div>
-      </section>
-      <section class="isc-section isc-footer" data-isc-section="footer">
-        <p class="isc-footer-mark">ASC</p>
-        <p data-isc-footer-note class="isc-footer-note"></p>
       </section>
     </div>
   `.trim();
@@ -560,7 +422,7 @@ export function mountInningsScorecard(
   };
 
   const shellSelectors =
-    '[data-isc-section="id"], [data-isc-section="header"], [data-isc-section="tabs"], [data-isc-section="footer"], [data-isc-section="content"]';
+    '[data-isc-section="id"], [data-isc-section="header"], [data-isc-section="tabs"], [data-isc-section="content"]';
 
   const resetBodyVisibility = (p: HTMLElement): void => {
     for (const pane of p.querySelectorAll<HTMLElement>('[data-isc-pane]')) {
@@ -599,7 +461,7 @@ export function mountInningsScorecard(
       body.push(el);
     }
     for (const el of pane.querySelectorAll<HTMLElement>(
-      '[data-isc-motion="extras"], [data-isc-motion="ytb"], [data-isc-motion="note"], [data-isc-motion="legend"], [data-isc-motion="summary"], [data-isc-motion="chart"], [data-isc-motion="empty"]',
+      '[data-isc-motion="extras"], [data-isc-motion="note"], [data-isc-motion="legend"], [data-isc-motion="chart"], [data-isc-motion="empty"]',
     )) {
       if (!el.hidden) {
         body.push(el);
@@ -690,12 +552,7 @@ export function mountInningsScorecard(
     applyPaneVisibility();
     const shell = collectShellPieces(p);
     const body = collectBodyPieces(p);
-    const footer = p.querySelector<HTMLElement>('[data-isc-section="footer"]');
-    const sequence = [
-      ...shell,
-      ...body,
-      ...(footer && !footer.hidden ? [footer] : []),
-    ];
+    const sequence = [...shell, ...body];
 
     p.classList.remove('isc-exiting');
     p.classList.add('isc-entering');
@@ -820,99 +677,32 @@ export function mountInningsScorecard(
   ): void => {
     const rowsHost = qs<HTMLElement>('[data-isc-bat-rows]');
     const empty = qs<HTMLElement>('[data-isc-bat-empty]');
-    const extrasLine = qs<HTMLElement>('[data-isc-bat-extras]');
-    const exB = qs<HTMLElement>('[data-isc-ex-b]');
-    const exLb = qs<HTMLElement>('[data-isc-ex-lb]');
-    const exWd = qs<HTMLElement>('[data-isc-ex-wd]');
-    const exNb = qs<HTMLElement>('[data-isc-ex-nb]');
-    const ytb = qs<HTMLElement>('[data-isc-ytb]');
-    const ytbLabel = qs<HTMLElement>('[data-isc-ytb-label]');
-    const ytbNames = qs<HTMLElement>('[data-isc-ytb-names]');
     const noteEl = qs<HTMLElement>('[data-isc-note]');
-    if (
-      !rowsHost ||
-      !empty ||
-      !extrasLine ||
-      !exB ||
-      !exLb ||
-      !exWd ||
-      !exNb ||
-      !ytb ||
-      !ytbLabel ||
-      !ytbNames ||
-      !noteEl
-    ) {
+    if (!rowsHost || !empty || !noteEl) {
       return;
     }
 
     rowsHost.replaceChildren();
-    const batters = innings.batters;
-    empty.hidden = batters.length > 0;
-
-    batters.forEach((batter, index) => {
-      const atCrease =
-        !batter.isOut &&
-        (batter.playerId === innings.currentStrikerId ||
-          batter.playerId === innings.currentNonStrikerId);
-      const onStrike =
-        !batter.isOut && batter.playerId === innings.currentStrikerId;
-
-      const row = document.createElement('div');
-      row.className = 'isc-section bc-row bc-col-grid';
-      if (index % 2 === 0) {
-        row.classList.add('bc-row-alt-a');
-      } else {
-        row.classList.add('bc-row-alt-b');
-      }
-      if (atCrease) {
-        row.classList.add('is-crease');
-      }
-
-      const name = document.createElement('span');
-      name.className = 'bc-col-name';
-      const fullName = nameOf(card, batter.playerId);
-      name.textContent = `${fullName}${onStrike ? ' *' : ''}`;
-      if (fullName !== '—') {
-        name.title = fullName;
-      }
-
-      const how = document.createElement('span');
-      how.className = 'bc-col-how';
-      how.textContent = howOutText(card, batter);
-      how.title = how.textContent;
-
-      row.append(name, how);
-      for (const text of [
-        String(batter.runs),
-        String(batter.balls),
-        String(batter.fours),
-        String(batter.sixes),
-        strikeRateText(batter),
-      ]) {
-        const span = document.createElement('span');
-        span.className = 'bc-col-num';
-        span.textContent = text;
-        row.appendChild(span);
-      }
-      rowsHost.appendChild(row);
+    const lineup = battingLineupRows(card, innings, ctx, {
+      notOut: 'not out',
+      waiting: 'Yet to Bat',
     });
+    empty.hidden = lineup.length > 0;
 
-    const extras = normalizeExtras(innings);
-    exB.textContent = String(extras.byes);
-    exLb.textContent = String(extras.legByes);
-    exWd.textContent = String(extras.wides);
-    exNb.textContent = String(extras.noBalls);
-    extrasLine.textContent = formatExtrasSummary(extras);
-
-    const waiting = yetToBatNames(card, innings, ctx);
-    if (waiting.length > 0) {
-      ytb.hidden = false;
-      ytbLabel.textContent = innings.closed ? 'Did not bat' : 'Yet to bat';
-      ytbNames.textContent = waiting.join(', ');
-    } else {
-      ytb.hidden = true;
-      ytbNames.textContent = '';
-    }
+    lineup.forEach((entry, index) => {
+      const onStrike =
+        entry.batter != null &&
+        !entry.batter.isOut &&
+        entry.batter.playerId === innings.currentStrikerId;
+      rowsHost.appendChild(
+        battingRowElement(entry, index, {
+          sectionClass: 'isc-section',
+          runsClass: 'bc-col-num',
+          highlight: false,
+          star: onStrike,
+        }),
+      );
+    });
 
     const side = status === 'full' ? resolveBattingSide(card, innings, ctx) : null;
     const showNote = status !== 'full' || (side?.players.length ?? 0) === 0;
@@ -926,12 +716,7 @@ export function mountInningsScorecard(
   ): void => {
     const rowsHost = qs<HTMLElement>('[data-isc-bowl-rows]');
     const empty = qs<HTMLElement>('[data-isc-bowl-empty]');
-    const extrasLine = qs<HTMLElement>('[data-isc-bowl-extras]');
-    const exB = qs<HTMLElement>('[data-isc-bowl-ex-b]');
-    const exLb = qs<HTMLElement>('[data-isc-bowl-ex-lb]');
-    const exWd = qs<HTMLElement>('[data-isc-bowl-ex-wd]');
-    const exNb = qs<HTMLElement>('[data-isc-bowl-ex-nb]');
-    if (!rowsHost || !empty || !extrasLine || !exB || !exLb || !exWd || !exNb) {
+    if (!rowsHost || !empty) {
       return;
     }
 
@@ -980,12 +765,6 @@ export function mountInningsScorecard(
       rowsHost.appendChild(row);
     });
 
-    const extras = normalizeExtras(innings);
-    exB.textContent = String(extras.byes);
-    exLb.textContent = String(extras.legByes);
-    exWd.textContent = String(extras.wides);
-    exNb.textContent = String(extras.noBalls);
-    extrasLine.textContent = formatExtrasSummary(extras);
   };
 
   const paintFowPane = (
@@ -1015,21 +794,21 @@ export function mountInningsScorecard(
       const batterEl = document.createElement('span');
       batterEl.className = 'isc-fow-batter';
       const name = nameOf(card, fow.playerId);
+      const nameEl = document.createElement('span');
+      nameEl.className = 'isc-fow-name';
+      nameEl.textContent = name;
+      if (name !== '—') {
+        batterEl.title = name;
+      }
+      batterEl.appendChild(nameEl);
       if (batter != null) {
-        batterEl.innerHTML = '';
-        batterEl.appendChild(document.createTextNode(name));
-        if (name !== '—') {
-          batterEl.title = name;
-        }
-        const meta = document.createElement('span');
-        meta.className = 'isc-fow-batter-meta';
-        meta.textContent = `  ${batter.runs} (${batter.balls})`;
-        batterEl.appendChild(meta);
-      } else {
-        batterEl.textContent = name;
-        if (name !== '—') {
-          batterEl.title = name;
-        }
+        const runs = document.createElement('span');
+        runs.className = 'isc-fow-runs';
+        runs.textContent = String(batter.runs);
+        const balls = document.createElement('span');
+        balls.className = 'isc-fow-balls';
+        balls.textContent = `(${batter.balls})`;
+        batterEl.append(runs, balls);
       }
 
       const score = document.createElement('span');
@@ -1052,146 +831,42 @@ export function mountInningsScorecard(
     const rowsHost = qs<HTMLElement>('[data-isc-ps-rows]');
     const empty = qs<HTMLElement>('[data-isc-ps-empty]');
     const cols = qs<HTMLElement>('[data-isc-ps-cols]');
-    const legend = qs<HTMLElement>('[data-isc-ps-legend]');
-    const summary = qs<HTMLElement>('[data-isc-ps-summary]');
-    const highest = qs<HTMLElement>('[data-isc-ps-highest]');
-    const extrasTotalEl = qs<HTMLElement>('[data-isc-ps-extras]');
-    if (
-      !rowsHost ||
-      !empty ||
-      !cols ||
-      !legend ||
-      !summary ||
-      !highest ||
-      !extrasTotalEl
-    ) {
+    if (!rowsHost || !empty || !cols) {
       return;
     }
-
-    const stands = teamPartnershipStandRows(innings).slice(0, MAX_STANDS);
-    rowsHost.replaceChildren();
-
-    if (stands.length === 0) {
-      empty.hidden = false;
-      cols.hidden = true;
-      legend.hidden = true;
-      summary.hidden = true;
-      highest.textContent = '0';
-      extrasTotalEl.textContent = '0';
-      return;
-    }
-
-    empty.hidden = true;
-    cols.hidden = false;
-    legend.hidden = false;
-    summary.hidden = false;
-
-    const maxStandRuns = Math.max(...stands.map((row) => row.stand.runs), 0);
-    let extrasSum = 0;
-
-    for (const row of stands) {
-      const leftId = row.stand.batterIds[0] ?? null;
-      const rightId = row.stand.batterIds[1] ?? null;
-      const leftRuns = leftId ? partnershipBatterRuns(row.stand, leftId) : 0;
-      const rightRuns = rightId ? partnershipBatterRuns(row.stand, rightId) : 0;
-      const extras = partnershipExtras(row.stand);
-      extrasSum += extras;
-
-      const el = document.createElement('div');
-      el.className = `isc-section tp-row${row.isCurrent ? ' is-current' : ''}`;
-
-      const wicket = document.createElement('span');
-      wicket.className = 'tp-wicket';
-      wicket.textContent = `${wicketOrdinal(row.standNumber)}${row.isCurrent ? '*' : ''}`;
-
-      const batterA = document.createElement('span');
-      batterA.className = 'tp-batter is-a';
-      batterA.textContent =
-        leftId != null ? `${nameOf(card, leftId)} (${leftRuns})` : '—';
-
-      const contrib = document.createElement('div');
-      contrib.className = 'tp-contrib';
-      const track = document.createElement('div');
-      track.className = 'tp-bar-track';
-      const scale = document.createElement('div');
-      scale.className = 'tp-bar-scale';
-      const scalePct =
-        maxStandRuns > 0 ? Math.max(0, (row.stand.runs / maxStandRuns) * 100) : 0;
-      scale.style.width = `${scalePct}%`;
-      const fill = document.createElement('div');
-      fill.className = 'tp-bar-fill is-ready';
-      const segTotal = leftRuns + extras + rightRuns;
-      if (segTotal > 0) {
-        if (leftRuns > 0) {
-          const a = document.createElement('div');
-          a.className = 'tp-bar-seg is-left';
-          a.style.flexGrow = String(leftRuns);
-          fill.appendChild(a);
-        }
-        if (extras > 0) {
-          const e = document.createElement('div');
-          e.className = 'tp-bar-seg is-extras';
-          e.style.flexGrow = String(extras);
-          fill.appendChild(e);
-        }
-        if (rightRuns > 0) {
-          const b = document.createElement('div');
-          b.className = 'tp-bar-seg is-right';
-          b.style.flexGrow = String(rightRuns);
-          fill.appendChild(b);
-        }
-      }
-      scale.appendChild(fill);
-      track.appendChild(scale);
-      contrib.appendChild(track);
-
-      const batterB = document.createElement('span');
-      batterB.className = 'tp-batter is-b';
-      batterB.textContent =
-        rightId != null ? `(${rightRuns}) ${nameOf(card, rightId)}` : '—';
-
-      const runs = document.createElement('span');
-      runs.className = 'tp-runs';
-      runs.textContent = `${row.stand.runs}${row.isCurrent ? '*' : ''}`;
-
-      const balls = document.createElement('span');
-      balls.className = 'tp-balls';
-      balls.textContent = String(row.stand.balls);
-
-      el.append(wicket, batterA, contrib, batterB, runs, balls);
-      rowsHost.appendChild(el);
-    }
-
-    highest.textContent = String(maxStandRuns);
-    extrasTotalEl.textContent = String(extrasSum);
+    const rows = partnershipRowElements(card, innings, 'isc-section', MAX_STANDS);
+    rowsHost.replaceChildren(...rows);
+    empty.hidden = rows.length > 0;
+    cols.hidden = rows.length === 0;
   };
 
   const paintHeader = (
     card: ScorecardResponse,
     innings: InningsScorecard,
+    ctx: MatchContext | null,
   ): void => {
     const idLine = qs<HTMLElement>('[data-isc-id-line]');
-    const monogram = qs<HTMLElement>('[data-isc-monogram]');
+    const shield = qs<HTMLElement>('[data-isc-shield]');
     const teamEl = qs<HTMLElement>('[data-isc-team]');
     const metaEl = qs<HTMLElement>('[data-isc-meta]');
     const totalEl = qs<HTMLElement>('[data-isc-total]');
-    const footerNote = qs<HTMLElement>('[data-isc-footer-note]');
-    if (!idLine || !monogram || !teamEl || !metaEl || !totalEl || !footerNote) {
+    if (!idLine || !shield || !teamEl || !metaEl || !totalEl) {
       return;
     }
 
     const teamName = battingTeamLabel(card, innings);
-    const bowlingName = bowlingTeamLabel(card, innings);
     const heading = inningsHeading(innings);
-    const extras = normalizeExtras(innings);
     const overs = innings.oversText?.trim() || '0.0';
 
     idLine.textContent = `INNINGS BREAK · ${heading.toUpperCase()}`;
-    monogram.textContent = teamInitials(teamName);
+    setTeamLogo(
+      shield,
+      teamLogoUrl(ctx, inningsTeamIds(card, innings).batting),
+      teamInitials(teamName),
+    );
     teamEl.textContent = teamName;
-    totalEl.textContent = `${innings.runs}–${innings.wickets}`;
-    metaEl.textContent = `${overs} OVERS  ·  ${formatExtrasHeader(extras)}`;
-    footerNote.textContent = `${teamName} vs ${bowlingName}`;
+    totalEl.textContent = `${innings.runs} / ${innings.wickets}`;
+    metaEl.textContent = `${overs} OVERS`;
   };
 
   const paint = (
@@ -1202,7 +877,11 @@ export function mountInningsScorecard(
   ): boolean => {
     ensureMarkup();
     setLoadingUi(false);
-    paintHeader(card, innings);
+    paintHeader(card, innings, ctx);
+    const extrasText = formatExtrasSummary(normalizeExtras(innings));
+    for (const line of host.querySelectorAll<HTMLElement>('[data-isc-extras-line]')) {
+      line.textContent = extrasText;
+    }
 
     try {
       paintBattingPane(card, innings, ctx, status);

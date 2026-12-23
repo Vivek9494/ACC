@@ -5,6 +5,8 @@
 
 import './playing-xi-card.css';
 import { concealGraphic, revealGraphic } from './graphic-visibility';
+import { fitOneLine } from './fit-text';
+import { setTeamLogo, teamLogoUrl } from './team-logo';
 import type { MatchContext, MatchSquadContext, MatchSquadPlayer } from './types';
 import { teamInitials } from './view-model';
 
@@ -19,8 +21,6 @@ const DELAY = {
   colHeads: 180,
   row0: 225,
   rowStep: 45,
-  legend: 750,
-  footer: 795,
 } as const;
 
 export type PlayingXiVariant = 'both' | 'single' | 'lineup';
@@ -42,6 +42,8 @@ export interface PlayingXiPlayerRow {
 export interface PlayingXiSide {
   name: string;
   initials: string;
+  /** Presigned team logo; null → initials shield. */
+  logoUrl: string | null;
   players: PlayingXiPlayerRow[];
 }
 
@@ -226,11 +228,13 @@ export function resolvePlayingXiSides(ctx: MatchContext): {
     a: {
       name: nameA,
       initials: teamInitials(nameA),
+      logoUrl: teamLogoUrl(ctx, ctx.homeTeamId),
       players: squadXi(squadA),
     },
     b: {
       name: nameB,
       initials: teamInitials(nameB),
+      logoUrl: teamLogoUrl(ctx, ctx.awayTeamId),
       players: playersB,
     },
   };
@@ -255,6 +259,7 @@ export function resolveTeamPlayingXiSide(
     return {
       name,
       initials: teamInitials(name),
+      logoUrl: null,
       players: externalXi(ctx),
     };
   }
@@ -265,6 +270,7 @@ export function resolveTeamPlayingXiSide(
     return {
       name,
       initials: teamInitials(name),
+      logoUrl: teamLogoUrl(ctx, teamId),
       players: pickPlayers(squad),
     };
   }
@@ -278,6 +284,7 @@ export function resolveTeamPlayingXiSide(
     return {
       name,
       initials: teamInitials(name),
+      logoUrl: teamLogoUrl(ctx, teamId),
       players: pickPlayers(squad),
     };
   }
@@ -297,14 +304,23 @@ export function formatPlayingXiPreview(ctx: MatchContext | null): string | null 
   return `${a || 'Home'} vs ${b || 'Away'}`;
 }
 
-function setShield(root: ParentNode, side: 'a' | 'b', initials: string): void {
-  const abbr = qs<HTMLSpanElement>(root, `[data-pxi-abbr="${side}"]`);
-  if (abbr) {
-    abbr.textContent = initials || '—';
+function setShield(
+  root: ParentNode,
+  side: 'a' | 'b' | 'title',
+  initials: string,
+  logoUrl: string | null,
+): void {
+  const shield = qs<HTMLElement>(root, `[data-pxi-shield="${side}"]`);
+  if (shield) {
+    setTeamLogo(shield, logoUrl, initials);
   }
-  const code = qs<HTMLElement>(root, `[data-pxi-team-code="${side}"]`);
-  if (code) {
-    code.textContent = initials || '';
+}
+
+/** Long team names shrink the one-line title instead of wrapping or clipping. */
+function fitTitle(host: HTMLElement): void {
+  const title = qs<HTMLElement>(host, '[data-pxi-title]');
+  if (title) {
+    fitOneLine(title);
   }
 }
 
@@ -323,7 +339,6 @@ function paintCell(
 
   num.textContent = String(slot).padStart(2, '0');
   cell.classList.toggle('is-blank', row == null);
-  cell.classList.toggle('is-captain', row?.isCaptain === true);
 
   if (!row) {
     name.textContent = '';
@@ -412,22 +427,21 @@ function buildCardMarkup(): string {
       >
         <p data-pxi-id-left class="pxi-id-left">ASC</p>
         <p data-pxi-id-center class="pxi-id-center">ASC LIVE</p>
-        <p data-pxi-id-right class="pxi-id-right">TEAM SHEET</p>
       </div>
       <div
         class="pxi-title-bar pxi-section"
         data-pxi-section="title"
         data-pxi-delay="${DELAY.title}"
       >
+        <div data-pxi-shield="title" class="pxi-mono-shield pxi-title-shield team-badge" aria-hidden="true"></div>
         <div class="pxi-title-left">
           <p data-pxi-title-kicker class="pxi-title-kicker">Lineups</p>
-          <p class="pxi-title" data-pxi-title>
+          <p class="pxi-title premium-title" data-pxi-title>
             <span data-pxi-title-main class="pxi-title-main">Playing</span>
             <span data-pxi-title-accent class="pxi-title-accent">XI</span>
           </p>
         </div>
         <div class="pxi-title-right">
-          <p data-pxi-title-right-label class="pxi-title-right-label">The lineup</p>
           <p data-pxi-title-right-value class="pxi-title-right-value">11 players</p>
         </div>
         <div class="pxi-title-sweep" aria-hidden="true"></div>
@@ -438,28 +452,18 @@ function buildCardMarkup(): string {
         data-pxi-delay="${DELAY.headers}"
       >
         <header class="pxi-team-head" data-pxi-side="a" aria-label="Team A">
-          <div class="pxi-mono-shield" aria-hidden="true">
-            <span class="pxi-mono-star">★</span>
-            <span data-pxi-abbr="a" class="pxi-mono-abbr">—</span>
-            <span class="pxi-mono-stripe"></span>
-          </div>
+          <div data-pxi-shield="a" class="pxi-mono-shield team-badge" aria-hidden="true"></div>
           <div class="pxi-team-copy">
             <p data-pxi-team="a" class="pxi-team-name">—</p>
             <p class="pxi-team-sub">Playing XI</p>
           </div>
-          <p data-pxi-team-code="a" class="pxi-team-code" aria-hidden="true"></p>
         </header>
         <header class="pxi-team-head" data-pxi-side="b" aria-label="Team B">
-          <div class="pxi-mono-shield" aria-hidden="true">
-            <span class="pxi-mono-star">★</span>
-            <span data-pxi-abbr="b" class="pxi-mono-abbr">—</span>
-            <span class="pxi-mono-stripe"></span>
-          </div>
+          <div data-pxi-shield="b" class="pxi-mono-shield team-badge" aria-hidden="true"></div>
           <div class="pxi-team-copy">
             <p data-pxi-team="b" class="pxi-team-name">—</p>
             <p class="pxi-team-sub">Playing XI</p>
           </div>
-          <p data-pxi-team-code="b" class="pxi-team-code" aria-hidden="true"></p>
         </header>
       </div>
       <div
@@ -468,38 +472,14 @@ function buildCardMarkup(): string {
         data-pxi-delay="${DELAY.colHeads}"
       >
         <div class="pxi-col-head" data-pxi-side="a">
-          <span>No.</span><span>Player</span><span>Role</span>
+          <span class="pxi-col-num">No.</span><span>Player</span><span>Role</span>
         </div>
         <div class="pxi-col-head" data-pxi-side="b">
-          <span>No.</span><span>Player</span><span>Role</span>
+          <span class="pxi-col-num">No.</span><span>Player</span><span>Role</span>
         </div>
       </div>
       <div class="pxi-rows" data-pxi-rows>
         ${buildRowPairsMarkup()}
-      </div>
-      <div
-        class="pxi-legend pxi-section"
-        data-pxi-section="legend"
-        data-pxi-delay="${DELAY.legend}"
-      >
-        <div class="pxi-legend-keys">
-          <span class="pxi-legend-item">
-            <span class="pxi-badge pxi-badge-c">C</span> Captain
-          </span>
-          <span class="pxi-legend-item">
-            <span class="pxi-badge pxi-badge-wk">WK</span> Wicketkeeper
-          </span>
-          <span class="pxi-legend-item">White row = captain</span>
-        </div>
-        <p data-pxi-legend-format class="pxi-legend-format">Team sheet</p>
-      </div>
-      <div
-        class="pxi-footer pxi-section"
-        data-pxi-section="footer"
-        data-pxi-delay="${DELAY.footer}"
-      >
-        <p class="pxi-footer-mark">ASC</p>
-        <p class="pxi-footer-brand">Cricket <span class="pxi-footer-slash">/</span> ASC</p>
       </div>
     </div>
   `.trim();
@@ -516,7 +496,7 @@ export function mountPlayingXiCard(host: HTMLElement): PlayingXiCardController {
 
   const ensureMarkup = (): void => {
     // Rebuild when upgrading from the prior centered single-line title/ID strip.
-    if (!host.querySelector('.panel-playing-xi .pxi-title-accent')) {
+    if (!host.querySelector('.panel-playing-xi [data-pxi-shield="title"]')) {
       host.innerHTML = buildCardMarkup();
     }
   };
@@ -603,6 +583,8 @@ export function mountPlayingXiCard(host: HTMLElement): PlayingXiCardController {
 
   const reveal = (animate: boolean): void => {
     revealGraphic(host);
+    fitTitle(host);
+    void document.fonts.ready.then(() => fitTitle(host));
     if (animate) {
       requestAnimationFrame(() => runEntrance());
       return;
@@ -625,27 +607,21 @@ export function mountPlayingXiCard(host: HTMLElement): PlayingXiCardController {
     const titleMain = qs<HTMLElement>(host, '[data-pxi-title-main]');
     const titleAccent = qs<HTMLElement>(host, '[data-pxi-title-accent]');
     const titleKicker = qs<HTMLElement>(host, '[data-pxi-title-kicker]');
-    const titleRightLabel = qs<HTMLElement>(host, '[data-pxi-title-right-label]');
     const titleRightValue = qs<HTMLElement>(host, '[data-pxi-title-right-value]');
     const idLeft = qs<HTMLElement>(host, '[data-pxi-id-left]');
     const idCenter = qs<HTMLElement>(host, '[data-pxi-id-center]');
-    const idRight = qs<HTMLElement>(host, '[data-pxi-id-right]');
     const nameA = qs<HTMLElement>(host, '[data-pxi-team="a"]');
     const nameB = qs<HTMLElement>(host, '[data-pxi-team="b"]');
-    const legendFormat = qs<HTMLElement>(host, '[data-pxi-legend-format]');
     if (
       !p ||
       !titleMain ||
       !titleAccent ||
       !titleKicker ||
-      !titleRightLabel ||
       !titleRightValue ||
       !idLeft ||
       !idCenter ||
-      !idRight ||
       !nameA ||
-      !nameB ||
-      !legendFormat
+      !nameB
     ) {
       return false;
     }
@@ -655,19 +631,11 @@ export function mountPlayingXiCard(host: HTMLElement): PlayingXiCardController {
 
     idLeft.textContent = 'ASC';
     idCenter.textContent = preview ? preview.toUpperCase() : 'ASC LIVE';
-    idRight.textContent = variant === 'lineup' ? 'BATTING ORDER' : 'TEAM SHEET';
 
-    if (variant === 'lineup') {
-      titleKicker.textContent = 'Batting order';
-      titleMain.textContent = 'Batting';
-      titleAccent.textContent = 'XI';
-      titleRightLabel.textContent = 'The lineup';
-    } else {
-      titleKicker.textContent = 'Lineups';
-      titleMain.textContent = 'Playing';
-      titleAccent.textContent = 'XI';
-      titleRightLabel.textContent = 'The lineup';
-    }
+    const titleWord = variant === 'lineup' ? 'Batting' : 'Playing';
+    titleKicker.textContent = variant === 'lineup' ? 'Batting order' : 'Lineups';
+    titleMain.textContent = titleWord;
+    titleAccent.textContent = 'XI';
 
     if (variant === 'both') {
       if (!preview) {
@@ -677,15 +645,10 @@ export function mountPlayingXiCard(host: HTMLElement): PlayingXiCardController {
       const sides = resolvePlayingXiSides(ctx);
       nameA.textContent = sides.a.name;
       nameB.textContent = sides.b.name;
-      setShield(host, 'a', sides.a.initials);
-      setShield(host, 'b', sides.b.initials);
+      setShield(host, 'a', sides.a.initials, sides.a.logoUrl);
+      setShield(host, 'b', sides.b.initials, sides.b.logoUrl);
       paintSide(host, 'a', sides.a.players);
       paintSide(host, 'b', sides.b.players);
-      const count =
-        sides.a.players.filter((row) => row.name.trim()).length +
-        sides.b.players.filter((row) => row.name.trim()).length;
-      titleRightValue.textContent = `${count || 22} players`;
-      legendFormat.textContent = preview.toUpperCase();
       return true;
     }
 
@@ -699,15 +662,14 @@ export function mountPlayingXiCard(host: HTMLElement): PlayingXiCardController {
       return false;
     }
     p.classList.add('is-single');
+    titleMain.textContent = `${side.name} - ${titleWord}`;
     nameA.textContent = side.name;
     nameB.textContent = '';
-    setShield(host, 'a', side.initials);
-    setShield(host, 'b', '—');
+    setShield(host, 'title', side.initials, side.logoUrl);
     paintSide(host, 'a', side.players);
     paintSide(host, 'b', []);
     const count = side.players.filter((row) => row.name.trim()).length;
     titleRightValue.textContent = `${count || XI_SLOTS} players`;
-    legendFormat.textContent = side.name.toUpperCase();
     return true;
   };
 

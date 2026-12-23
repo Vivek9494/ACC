@@ -25,6 +25,7 @@ import { mountInningsScorecard } from './innings-scorecard';
 import { mountLastWicketCard } from './last-wicket-card';
 import { mountPartnershipCard } from './partnership-card';
 import { mountTeamPartnershipsCard } from './team-partnerships-card';
+import { mountWagonWheelCard, type WagonWheelShowOptions } from './wagon-wheel-card';
 import {
   careerTeamLabelForPlayer,
   findInningsByKey,
@@ -56,8 +57,6 @@ import type { ScorecardViewSource } from './types';
 
 /** Strip page owns these — stage ignores them. */
 export type StripOwnedKind = 'toss' | 'chase' | 'boundaries';
-/** Known command kinds with no stage panel yet (control may still emit). */
-export type PendingOverlayKind = 'wagon_wheel';
 /** Tournament aggregates — handled by Theme 1 tournament graphics module. */
 export type TournamentOverlayKind =
   | 'points_table'
@@ -69,7 +68,7 @@ export type TournamentOverlayKind =
   | 'most_fours';
 export type OverlayKind = Exclude<
   GraphicsKind,
-  StripOwnedKind | PendingOverlayKind | TournamentOverlayKind
+  StripOwnedKind | TournamentOverlayKind
 >;
 
 const GRAPHIC_IDS: Record<OverlayKind, string> = {
@@ -85,15 +84,12 @@ const GRAPHIC_IDS: Record<OverlayKind, string> = {
   batting_card: 'g-batting-card',
   bowling_card: 'g-bowling-card',
   team_partnerships: 'g-team-partnerships',
+  wagon_wheel: 'g-wagon-wheel',
   hello: 'g-hello',
 };
 
 export function isStripOwnedKind(kind: GraphicsKind): kind is StripOwnedKind {
   return kind === 'toss' || kind === 'chase' || kind === 'boundaries';
-}
-
-export function isPendingOverlayKind(kind: GraphicsKind): kind is PendingOverlayKind {
-  return kind === 'wagon_wheel';
 }
 
 export function isTournamentOverlayKind(kind: GraphicsKind): kind is TournamentOverlayKind {
@@ -130,6 +126,8 @@ export function buildGraphicsStageMarkup(): string {
       <div id="g-bowling-card" class="graphic graphic-centered bowling-card-graphic" hidden></div>
 
       <div id="g-team-partnerships" class="graphic graphic-centered team-partnerships-graphic" hidden></div>
+
+      <div id="g-wagon-wheel" class="graphic graphic-centered wagon-wheel-graphic" hidden></div>
 
       <div id="g-bowler" class="graphic graphic-centered bowler-match-graphic" hidden></div>
 
@@ -208,6 +206,7 @@ export function createGraphicsStage(
   let battingCardInningsId: string | null = null;
   let bowlingCardInningsId: string | null = null;
   let teamPartnershipsInningsId: string | null = null;
+  let wagonWheelCmd: WagonWheelShowOptions = {};
   let fowInningsId: string | null = null;
 
   const mountOrNull = <T>(id: string, mount: (host: HTMLElement) => T): T | null => {
@@ -231,6 +230,7 @@ export function createGraphicsStage(
     'g-team-partnerships',
     mountTeamPartnershipsCard,
   );
+  const wagonWheelCard = mountOrNull('g-wagon-wheel', mountWagonWheelCard);
   const lastWicketCard = mountOrNull('g-fow', mountLastWicketCard);
   const inningsCard = mountOrNull('g-innings', mountInningsScorecard);
   const boundaryTracker = mountOrNull('g-boundary-tracker', mountBoundaryTrackerCard);
@@ -251,6 +251,7 @@ export function createGraphicsStage(
     kind === 'bowling_card' ||
     kind === 'partnership' ||
     kind === 'team_partnerships' ||
+    kind === 'wagon_wheel' ||
     kind === 'fow' ||
     kind === 'innings_break';
 
@@ -277,6 +278,7 @@ export function createGraphicsStage(
     bowlingCard?.hide();
     partnershipCard?.hide();
     teamPartnershipsCard?.hide();
+    wagonWheelCard?.hide();
     lastWicketCard?.hide();
     inningsCard?.hide();
     boundaryTracker?.hide();
@@ -293,9 +295,6 @@ export function createGraphicsStage(
 
   const hideGraphic = (kind: GraphicsKind): void => {
     if (isStripOwnedKind(kind)) {
-      return;
-    }
-    if (isPendingOverlayKind(kind)) {
       return;
     }
     if (isTournamentOverlayKind(kind)) {
@@ -346,6 +345,10 @@ export function createGraphicsStage(
       teamPartnershipsCard?.hide();
       return;
     }
+    if (kind === 'wagon_wheel') {
+      wagonWheelCard?.hide();
+      return;
+    }
     if (kind === 'fow') {
       lastWicketCard?.hide();
       return;
@@ -367,12 +370,12 @@ export function createGraphicsStage(
     }
     try {
       if (animate) {
-        return partnershipCard.show(scorecard, { animate: true });
+        return partnershipCard.show(scorecard, matchCtx, { animate: true });
       }
       if (partnershipCard.isOnAir()) {
-        return partnershipCard.update(scorecard);
+        return partnershipCard.update(scorecard, matchCtx);
       }
-      return partnershipCard.show(scorecard, { animate: false });
+      return partnershipCard.show(scorecard, matchCtx, { animate: false });
     } catch (err) {
       console.warn('[graphics] partnership failed', err);
       partnershipCard.hide();
@@ -387,15 +390,31 @@ export function createGraphicsStage(
     try {
       const opts = { inningsId: teamPartnershipsInningsId };
       if (animate) {
-        return teamPartnershipsCard.show(scorecard, { ...opts, animate: true });
+        return teamPartnershipsCard.show(scorecard, matchCtx, { ...opts, animate: true });
       }
       if (teamPartnershipsCard.isOnAir()) {
-        return teamPartnershipsCard.update(scorecard, opts);
+        return teamPartnershipsCard.update(scorecard, matchCtx, opts);
       }
-      return teamPartnershipsCard.show(scorecard, { ...opts, animate: false });
+      return teamPartnershipsCard.show(scorecard, matchCtx, { ...opts, animate: false });
     } catch (err) {
       console.warn('[graphics] team partnerships failed', err);
       teamPartnershipsCard.hide();
+      return false;
+    }
+  };
+
+  const showWagonWheel = (animate: boolean): boolean => {
+    if (!wagonWheelCard) {
+      return false;
+    }
+    try {
+      if (!animate && wagonWheelCard.isOnAir()) {
+        return wagonWheelCard.update(scorecard, matchCtx);
+      }
+      return wagonWheelCard.show(scorecard, matchCtx, { ...wagonWheelCmd, animate });
+    } catch (err) {
+      console.warn('[graphics] wagon wheel failed', err);
+      wagonWheelCard.hide();
       return false;
     }
   };
@@ -631,9 +650,9 @@ export function createGraphicsStage(
         return false;
       }
       if (animate) {
-        return bowlingCard.show(card, bowlingCardInningsId, { animate: true });
+        return bowlingCard.show(card, bowlingCardInningsId, matchCtx, { animate: true });
       }
-      return bowlingCard.update(card, bowlingCardInningsId);
+      return bowlingCard.update(card, bowlingCardInningsId, matchCtx);
     } catch (err) {
       console.warn('[graphics] bowling card failed', err);
       return false;
@@ -684,6 +703,10 @@ export function createGraphicsStage(
     }
     if (kind === 'team_partnerships') {
       teamPartnershipsCard?.hide();
+      return;
+    }
+    if (kind === 'wagon_wheel') {
+      wagonWheelCard?.hide();
       return;
     }
     if (kind === 'fow') {
@@ -856,6 +879,11 @@ export function createGraphicsStage(
           hideGraphic('team_partnerships');
         }
         break;
+      case 'wagon_wheel':
+        if (!showWagonWheel(false) && activeKind === 'wagon_wheel') {
+          hideGraphic('wagon_wheel');
+        }
+        break;
       case 'fow':
         if (!showLastWicket(false) && activeKind === 'fow') {
           hideGraphic('fow');
@@ -923,10 +951,6 @@ export function createGraphicsStage(
     payload?: GraphicsCommandMessage['payload'],
   ): Promise<void> => {
     if (isStripOwnedKind(kind)) {
-      return;
-    }
-    // Follow-up: broadcast wagon-wheel SVG graphic (shotX/shotY) not built yet.
-    if (isPendingOverlayKind(kind)) {
       return;
     }
     if (isTournamentOverlayKind(kind)) {
@@ -1017,6 +1041,17 @@ export function createGraphicsStage(
               : null) ?? resolveActiveInnings(scorecard);
           return innings != null && teamPartnershipStandRows(innings).length > 0;
         })();
+    } else if (kind === 'wagon_wheel') {
+      wagonWheelCmd = {
+        inningsId: payload?.inningsId?.trim() || null,
+        subject: payload?.subject,
+        filter: payload?.filter,
+      };
+      ok =
+        scorecard != null &&
+        ((wagonWheelCmd.inningsId
+          ? findInningsByKey(scorecard, wagonWheelCmd.inningsId)
+          : null) ?? resolveActiveInnings(scorecard)) != null;
     }
 
     if (!ok) {
@@ -1076,6 +1111,11 @@ export function createGraphicsStage(
       }
     } else if (kind === 'team_partnerships') {
       if (!showTeamPartnerships(true) && activeKind === 'team_partnerships') {
+        activeKind = null;
+        activePlayerId = null;
+      }
+    } else if (kind === 'wagon_wheel') {
+      if (!showWagonWheel(true) && activeKind === 'wagon_wheel') {
         activeKind = null;
         activePlayerId = null;
       }
@@ -1142,6 +1182,18 @@ export function createGraphicsStage(
             }
           });
         }
+        if (activeKind === 'team_partnerships') {
+          showTeamPartnerships(false);
+        }
+        if (activeKind === 'wagon_wheel') {
+          showWagonWheel(false);
+        }
+        if (activeKind === 'partnership') {
+          showPartnership(false);
+        }
+        if (activeKind === 'bowling_card') {
+          showBowlingCard(false);
+        }
         if (activeKind === 'batting_card') {
           void showBattingCard(false).then((ok) => {
             if (!ok && activeKind === 'batting_card') {
@@ -1168,6 +1220,7 @@ export function createGraphicsStage(
       Boolean(playingXi?.isOnAir()) ||
       Boolean(battingCard?.isOnAir()) ||
       Boolean(bowlingCard?.isOnAir()) ||
+      Boolean(wagonWheelCard?.isOnAir()) ||
       Boolean(inningsCard?.isOnAir()) ||
       Boolean(boundaryTracker?.isOnAir()),
     activeKind: () => activeKind,
@@ -1181,9 +1234,6 @@ export function createGraphicsStage(
           return;
         }
         if (isStripOwnedKind(cmd.graphic)) {
-          return;
-        }
-        if (isPendingOverlayKind(cmd.graphic)) {
           return;
         }
         if (isTournamentOverlayKind(cmd.graphic)) {

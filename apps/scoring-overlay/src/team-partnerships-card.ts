@@ -4,20 +4,12 @@
  */
 
 import './team-partnerships-card.css';
-import {
-  battingTeamLabel,
-  bowlingTeamLabel,
-  findInningsByKey,
-  partnershipBatterRuns,
-  partnershipExtras,
-  playerName,
-  resolveActiveInnings,
-  shortName,
-  teamPartnershipStandRows,
-} from './graphics-format';
+import { battingTeamLabel, findInningsByKey, resolveActiveInnings } from './graphics-format';
 import { concealGraphic, revealGraphic } from './graphic-visibility';
-import type { InningsScorecard, ScorecardResponse } from './types';
-import { teamInitials } from './view-model';
+import { partnershipRowElements } from './partnership-rows';
+import { setTeamLogo, teamLogoUrl } from './team-logo';
+import type { InningsScorecard, MatchContext, ScorecardResponse } from './types';
+import { inningsTeamIds, teamInitials } from './view-model';
 
 const MAX_STANDS = 10;
 const SECTION_STAGGER_MS = 45;
@@ -36,10 +28,12 @@ export interface TeamPartnershipsCardController {
   hide: () => void;
   show: (
     card: ScorecardResponse | null,
+    ctx: MatchContext | null,
     options?: TeamPartnershipsShowOptions,
   ) => boolean;
   update: (
     card: ScorecardResponse | null,
+    ctx: MatchContext | null,
     options?: Pick<TeamPartnershipsShowOptions, 'inningsId'>,
   ) => boolean;
 }
@@ -53,14 +47,6 @@ function prefersReducedMotion(): boolean {
     typeof window !== 'undefined' &&
     window.matchMedia('(prefers-reduced-motion: reduce)').matches
   );
-}
-
-function nameOf(card: ScorecardResponse, id: string | null): string {
-  if (!id) {
-    return '—';
-  }
-  const full = playerName(card.display, id);
-  return full === '—' ? '—' : shortName(full);
 }
 
 function inningsHeading(innings: InningsScorecard): string {
@@ -77,24 +63,6 @@ function inningsHeading(innings: InningsScorecard): string {
   return `${n}th Innings`;
 }
 
-function wicketOrdinal(n: number): string {
-  const mod100 = n % 100;
-  if (mod100 >= 11 && mod100 <= 13) {
-    return `${n}TH`;
-  }
-  const mod10 = n % 10;
-  if (mod10 === 1) {
-    return `${n}ST`;
-  }
-  if (mod10 === 2) {
-    return `${n}ND`;
-  }
-  if (mod10 === 3) {
-    return `${n}RD`;
-  }
-  return `${n}TH`;
-}
-
 /** Non-decimal overs from legal balls (255 → 42.3). */
 function oversFromLegalBalls(legalBalls: number): string {
   const whole = Math.floor(legalBalls / 6);
@@ -109,15 +77,10 @@ function buildMarkup(): string {
         <p data-tp-id-line class="tp-id-line">TEAM PARTNERSHIPS</p>
       </section>
       <section class="tp-section tp-header" data-tp-section="header">
-        <div class="tp-mono-shield" aria-hidden="true">
-          <span class="tp-mono-star">★</span>
-          <span data-tp-abbr class="tp-mono-abbr">—</span>
-          <span class="tp-mono-stripe"></span>
-        </div>
+        <div data-tp-shield class="tp-mono-shield team-badge" aria-hidden="true"></div>
         <div class="tp-header-copy">
           <p class="tp-kicker">Innings stands</p>
-          <p class="tp-title">Team Partnerships</p>
-          <p data-tp-vs class="tp-vs-line">—</p>
+          <p class="tp-title premium-title">Team Partnerships</p>
         </div>
         <div class="tp-total-block">
           <p data-tp-total class="tp-total-badge">0/0</p>
@@ -130,37 +93,9 @@ function buildMarkup(): string {
         <span>Batter</span>
         <span>Contribution</span>
         <span>Batter</span>
-        <span>Runs</span>
-        <span>Balls</span>
       </section>
       <div data-tp-rows class="tp-rows"></div>
       <p data-tp-empty class="tp-empty" hidden>No partnerships yet</p>
-      <section class="tp-section tp-legend" data-tp-section="legend">
-        <span class="tp-legend-item">
-          <span class="tp-swatch is-left"></span> Batter A
-        </span>
-        <span class="tp-legend-item">
-          <span class="tp-swatch is-extras"></span> Extras
-        </span>
-        <span class="tp-legend-item">
-          <span class="tp-swatch is-right"></span> Batter B
-        </span>
-        <span class="tp-legend-item">* Current stand</span>
-      </section>
-      <section class="tp-section tp-summary" data-tp-section="summary">
-        <div class="tp-summary-cell">
-          <p class="tp-summary-label">Highest stand</p>
-          <p data-tp-highest class="tp-summary-value">0</p>
-        </div>
-        <div class="tp-summary-cell">
-          <p class="tp-summary-label">Total extras</p>
-          <p data-tp-extras-total class="tp-summary-value">0</p>
-        </div>
-      </section>
-      <section class="tp-section tp-footer" data-tp-section="footer">
-        <p class="tp-footer-mark">ASC</p>
-        <p data-tp-footer-note class="tp-footer-note"></p>
-      </section>
     </div>
   `.trim();
 }
@@ -267,151 +202,43 @@ export function mountTeamPartnershipsCard(
     }
   };
 
-  const paint = (card: ScorecardResponse, innings: InningsScorecard): boolean => {
+  const paint = (
+    card: ScorecardResponse,
+    innings: InningsScorecard,
+    ctx: MatchContext | null,
+  ): boolean => {
     ensureMarkup();
     const idLine = qs<HTMLElement>('[data-tp-id-line]');
-    const abbr = qs<HTMLElement>('[data-tp-abbr]');
-    const vs = qs<HTMLElement>('[data-tp-vs]');
+    const shield = qs<HTMLElement>('[data-tp-shield]');
     const total = qs<HTMLElement>('[data-tp-total]');
     const overs = qs<HTMLElement>('[data-tp-overs]');
     const rowsHost = qs<HTMLElement>('[data-tp-rows]');
     const empty = qs<HTMLElement>('[data-tp-empty]');
-    const highest = qs<HTMLElement>('[data-tp-highest]');
-    const extrasTotal = qs<HTMLElement>('[data-tp-extras-total]');
-    const footerNote = qs<HTMLElement>('[data-tp-footer-note]');
-    const legend = qs<HTMLElement>('[data-tp-section="legend"]');
-    const summary = qs<HTMLElement>('[data-tp-section="summary"]');
     const cols = qs<HTMLElement>('[data-tp-section="cols"]');
 
-    if (
-      !idLine ||
-      !abbr ||
-      !vs ||
-      !total ||
-      !overs ||
-      !rowsHost ||
-      !empty ||
-      !highest ||
-      !extrasTotal ||
-      !footerNote ||
-      !legend ||
-      !summary ||
-      !cols
-    ) {
+    if (!idLine || !shield || !total || !overs || !rowsHost || !empty || !cols) {
       return false;
     }
 
     const battingName = battingTeamLabel(card, innings);
-    const bowlingName = bowlingTeamLabel(card, innings);
     const heading = inningsHeading(innings);
     idLine.textContent = `${battingName.toUpperCase()} · ${heading.toUpperCase()}`;
-    abbr.textContent = teamInitials(battingName);
-    vs.textContent = `vs ${bowlingName}`;
+    setTeamLogo(
+      shield,
+      teamLogoUrl(ctx, inningsTeamIds(card, innings).batting),
+      teamInitials(battingName),
+    );
     total.textContent = `${innings.runs}/${innings.wickets}`;
     overs.textContent = `${innings.oversText?.trim() || oversFromLegalBalls(innings.legalBalls)} ov`;
-    footerNote.textContent = `${battingName} vs ${bowlingName}`;
 
-    const stands = teamPartnershipStandRows(innings).slice(0, MAX_STANDS);
-    rowsHost.replaceChildren();
-
-    if (stands.length === 0) {
-      empty.hidden = false;
-      cols.hidden = true;
-      legend.hidden = true;
-      summary.hidden = true;
-      highest.textContent = '0';
-      extrasTotal.textContent = '0';
-      return true;
+    const rows = partnershipRowElements(card, innings, 'tp-section', MAX_STANDS);
+    for (const row of rows) {
+      row.setAttribute('data-tp-section', 'row');
     }
+    rowsHost.replaceChildren(...rows);
+    empty.hidden = rows.length > 0;
+    cols.hidden = rows.length === 0;
 
-    empty.hidden = true;
-    cols.hidden = false;
-    legend.hidden = false;
-    summary.hidden = false;
-
-    const maxStandRuns = Math.max(...stands.map((row) => row.stand.runs), 0);
-    let extrasSum = 0;
-
-    for (const row of stands) {
-      const leftId = row.stand.batterIds[0] ?? null;
-      const rightId = row.stand.batterIds[1] ?? null;
-      const leftRuns = leftId ? partnershipBatterRuns(row.stand, leftId) : 0;
-      const rightRuns = rightId ? partnershipBatterRuns(row.stand, rightId) : 0;
-      const extras = partnershipExtras(row.stand);
-      extrasSum += extras;
-
-      const el = document.createElement('div');
-      el.className = `tp-section tp-row${row.isCurrent ? ' is-current' : ''}`;
-      el.setAttribute('data-tp-section', 'row');
-
-      const wicket = document.createElement('span');
-      wicket.className = 'tp-wicket';
-      wicket.textContent = `${wicketOrdinal(row.standNumber)}${row.isCurrent ? '*' : ''}`;
-
-      const batterA = document.createElement('span');
-      batterA.className = 'tp-batter is-a';
-      batterA.textContent =
-        leftId != null
-          ? `${nameOf(card, leftId)} (${leftRuns})`
-          : '—';
-
-      const contrib = document.createElement('div');
-      contrib.className = 'tp-contrib';
-      const track = document.createElement('div');
-      track.className = 'tp-bar-track';
-      const scale = document.createElement('div');
-      scale.className = 'tp-bar-scale';
-      const scalePct =
-        maxStandRuns > 0 ? Math.max(0, (row.stand.runs / maxStandRuns) * 100) : 0;
-      scale.style.width = `${scalePct}%`;
-      const fill = document.createElement('div');
-      fill.className = 'tp-bar-fill';
-      const segTotal = leftRuns + extras + rightRuns;
-      if (segTotal > 0) {
-        if (leftRuns > 0) {
-          const a = document.createElement('div');
-          a.className = 'tp-bar-seg is-left';
-          a.style.flexGrow = String(leftRuns);
-          fill.appendChild(a);
-        }
-        if (extras > 0) {
-          const e = document.createElement('div');
-          e.className = 'tp-bar-seg is-extras';
-          e.style.flexGrow = String(extras);
-          fill.appendChild(e);
-        }
-        if (rightRuns > 0) {
-          const b = document.createElement('div');
-          b.className = 'tp-bar-seg is-right';
-          b.style.flexGrow = String(rightRuns);
-          fill.appendChild(b);
-        }
-      }
-      scale.appendChild(fill);
-      track.appendChild(scale);
-      contrib.appendChild(track);
-
-      const batterB = document.createElement('span');
-      batterB.className = 'tp-batter is-b';
-      batterB.textContent =
-        rightId != null
-          ? `(${rightRuns}) ${nameOf(card, rightId)}`
-          : '—';
-
-      const runs = document.createElement('span');
-      runs.className = 'tp-runs';
-      runs.textContent = `${row.stand.runs}${row.isCurrent ? '*' : ''}`;
-
-      const balls = document.createElement('span');
-      balls.className = 'tp-balls';
-      balls.textContent = String(row.stand.balls);
-
-      el.append(wicket, batterA, contrib, batterB, runs, balls);
-      rowsHost.appendChild(el);
-    }
-
-    highest.textContent = String(maxStandRuns);
-    extrasTotal.textContent = String(extrasSum);
     return true;
   };
 
@@ -485,10 +312,10 @@ export function mountTeamPartnershipsCard(
         host.classList.remove('is-visible');
       }
     },
-    show(card, options) {
+    show(card, ctx, options) {
       try {
         const resolved = resolve(card, options?.inningsId);
-        if (!resolved || !paint(resolved.card, resolved.innings)) {
+        if (!resolved || !paint(resolved.card, resolved.innings, ctx)) {
           hideNode();
           return false;
         }
@@ -501,13 +328,13 @@ export function mountTeamPartnershipsCard(
         return false;
       }
     },
-    update(card, options) {
+    update(card, ctx, options) {
       try {
         if (!onAir) {
           return false;
         }
         const resolved = resolve(card, options?.inningsId);
-        if (!resolved || !paint(resolved.card, resolved.innings)) {
+        if (!resolved || !paint(resolved.card, resolved.innings, ctx)) {
           hideNode();
           return false;
         }

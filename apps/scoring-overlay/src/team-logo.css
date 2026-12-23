@@ -1,0 +1,41 @@
+.team-logo {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  visibility: hidden;
+}
+
+.has-logo > .team-logo {
+  visibility: visible;
+}
+
+/* Initials badge that swaps to the logo: two classes so it beats each card's single-class badge rules. */
+.team-badge {
+  position: relative;
+}
+
+.team-badge.has-logo > :not(.team-logo) {
+  display: none;
+}
+
+/* Fallback square: same box and contain-scaling as .team-logo, square corners like the logo. */
+.team-initials {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.team-initials-bg {
+  fill: #218bff;
+}
+
+.team-initials-text {
+  fill: #fff;
+  font-family: 'Barlow Condensed', 'Barlow', sans-serif;
+  font-size: 40px;
+  font-weight: 800;
+}

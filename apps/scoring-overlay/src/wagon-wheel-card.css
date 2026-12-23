@@ -1,0 +1,297 @@
+/* Premium WAGON WHEEL — shot lines on the cockpit's ground drawing. */
+
+@import './premium-title.css';
+
+.wagon-wheel-graphic {
+  /* Positioned by .graphic / .graphic-centered. */
+}
+
+.panel-wagon-wheel {
+  --ww-navy: #081a30;
+  --ww-navy-dark: #061323;
+  --ww-blue: #218bff;
+  --ww-gold: #ffaf38;
+  --ww-field-size: min(560px, 52vh);
+
+  display: flex;
+  flex-direction: column;
+  width: min(94vw, 680px);
+  max-height: 86vh;
+  border-radius: 10px;
+  overflow: hidden;
+  background: var(--ww-navy);
+  color: #f2f5f8;
+  box-shadow:
+    0 22px 56px rgba(0, 0, 0, 0.55),
+    0 0 0 1px rgba(33, 139, 255, 0.18);
+  pointer-events: none;
+  font-family: 'Barlow', 'Montserrat', system-ui, sans-serif;
+}
+
+.ww-section {
+  opacity: 0;
+  transform: translateX(-60px);
+  transition:
+    opacity 650ms cubic-bezier(0.16, 1, 0.3, 1),
+    transform 650ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.panel-wagon-wheel.ww-entering .ww-section.ww-section-visible {
+  opacity: 1;
+  transform: translateX(0);
+}
+
+.panel-wagon-wheel.ww-exiting .ww-section {
+  opacity: 0;
+  transform: translateX(48px);
+  transition:
+    opacity 320ms ease-in,
+    transform 320ms ease-in;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ww-section {
+    transform: none;
+    transition: opacity 120ms ease;
+  }
+
+  .panel-wagon-wheel.ww-exiting .ww-section {
+    transform: none;
+  }
+
+  .ww-header-sweep {
+    animation: none !important;
+  }
+}
+
+.ww-id-strip {
+  background: var(--ww-navy-dark);
+  padding: 8px 18px;
+  border-bottom: 2px solid var(--ww-blue);
+}
+
+.ww-id-line {
+  margin: 0;
+  font-family: 'Barlow Condensed', 'Barlow', sans-serif;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  text-align: center;
+  color: var(--ww-gold);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ww-header {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 18px 12px;
+  background: linear-gradient(135deg, var(--ww-navy) 0%, #0c2545 100%);
+  overflow: hidden;
+}
+
+.ww-mono-shield {
+  position: relative;
+  flex-shrink: 0;
+  width: 48px;
+  height: 54px;
+}
+
+.ww-header-copy {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.ww-kicker {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ww-gold);
+}
+
+.ww-title {
+  margin: 2px 0 0;
+  color: #fff;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ww-total-block {
+  flex-shrink: 0;
+  text-align: right;
+}
+
+.ww-total-badge {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+  color: #fff;
+}
+
+.ww-total-meta {
+  margin: 4px 0 0;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: rgba(242, 245, 248, 0.65);
+  font-variant-numeric: tabular-nums;
+}
+
+.ww-header-sweep {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    105deg,
+    transparent 35%,
+    rgba(255, 175, 56, 0.14) 50%,
+    transparent 65%
+  );
+  transform: translateX(-120%);
+  pointer-events: none;
+}
+
+.panel-wagon-wheel.ww-entering .ww-header-sweep {
+  animation: ww-sweep 900ms cubic-bezier(0.22, 1, 0.36, 1) 80ms both;
+}
+
+@keyframes ww-sweep {
+  from {
+    transform: translateX(-120%);
+  }
+  to {
+    transform: translateX(120%);
+  }
+}
+
+.ww-field {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  padding: 16px 18px;
+  border-top: 2px solid var(--ww-blue);
+}
+
+.ww-svg {
+  display: block;
+  width: var(--ww-field-size);
+  height: var(--ww-field-size);
+}
+
+/* —— Entrance: ground, then shot lines grow from the batting point, then end dots pop.
+   Timings come from custom properties set in wagon-wheel-card.ts. —— */
+.ww-ground.is-animated,
+.ww-origin.is-animated {
+  transform-box: view-box;
+  transform-origin: 50% 50%;
+  animation: ww-ground-in var(--ww-ground-ms) ease-out var(--ww-ground-delay) both;
+}
+
+.ww-shot.is-animated .ww-shot-line {
+  stroke-dasharray: 1 2;
+  animation: ww-line-draw var(--ww-line-ms) cubic-bezier(0.33, 1, 0.68, 1) var(--ww-delay) both;
+}
+
+.ww-shot.is-animated .ww-shot-dot {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: ww-dot-pop var(--ww-dot-ms) ease-out calc(var(--ww-delay) + var(--ww-line-ms)) both;
+}
+
+@keyframes ww-ground-in {
+  from {
+    opacity: 0;
+    transform: scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+/* Round caps paint a dot even for a zero-length dash, so the stroke stays hidden until it grows. */
+@keyframes ww-line-draw {
+  from {
+    stroke-dashoffset: 1;
+    stroke-opacity: 0;
+  }
+  1% {
+    stroke-opacity: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes ww-dot-pop {
+  from {
+    transform: scale(0);
+  }
+  to {
+    transform: scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ww-ground.is-animated,
+  .ww-origin.is-animated,
+  .ww-shot.is-animated .ww-shot-line,
+  .ww-shot.is-animated .ww-shot-dot {
+    animation: none;
+    stroke-dasharray: none;
+  }
+}
+
+.ww-empty {
+  position: absolute;
+  left: 50%;
+  top: 68%;
+  transform: translateX(-50%);
+  margin: 0;
+  padding: 8px 16px;
+  border-radius: 6px;
+  background: rgba(6, 19, 35, 0.88);
+  font-family: 'Barlow Condensed', 'Barlow', sans-serif;
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: #fff;
+}
+
+.ww-empty[hidden] {
+  display: none;
+}
+
+.ww-legend {
+  display: flex;
+  justify-content: center;
+  gap: 24px;
+  padding: 8px 18px 10px;
+  background: var(--ww-navy-dark);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: rgba(242, 245, 248, 0.8);
+}
+
+.ww-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.ww-legend-item i {
+  display: inline-block;
+  width: 18px;
+  height: 4px;
+  border-radius: 2px;
+}
